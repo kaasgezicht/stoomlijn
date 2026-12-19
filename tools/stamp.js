@@ -1,0 +1,66 @@
+// Version stamp for GitHub Pages, which lets browsers keep old files.
+// Writes into index.html (between the stamp markers):
+//   <meta name="version">  and an import map giving every game module a
+//   ?v=<content hash>, so a changed file gets a new URL and nothing stale loads.
+// Also stamps style.css and writes version.json (checked by core/version.js).
+//   node tools/stamp.js          update
+//   node tools/stamp.js --check  exit 1 if index.html is out of date
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
+const SKIP = new Set(['tools', 'tests', 'demo', 'node_modules', 'shots', '.git']);
+const hash = buf => createHash('sha1').update(buf).digest('hex').slice(0, 8);
+
+function modules(dir = ROOT, out = []) {
+  for (const name of readdirSync(dir).sort()) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) { if (!SKIP.has(name)) modules(p, out); }
+    else if (name.endsWith('.js')) out.push(p);
+  }
+  return out;
+}
+
+export function stamp() {
+  const imports = {};
+  const all = createHash('sha1');
+  for (const p of modules()) {
+    const rel = './' + relative(ROOT, p).split('\\').join('/');
+    const h = hash(readFileSync(p));
+    imports[rel] = `${rel}?v=${h}`;
+    all.update(rel + h);
+  }
+  const css = readFileSync(join(ROOT, 'style.css'));
+  const cssV = hash(css);
+  all.update('style.css' + cssV);
+  const version = all.digest('hex').slice(0, 10);
+
+  const idxPath = join(ROOT, 'index.html');
+  const old = readFileSync(idxPath, 'utf8');
+  const block = `<!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
+<meta name="version" content="${version}">
+<script type="importmap">
+${JSON.stringify({ imports }, null, 1)}
+</script>
+<!-- stamp:end -->`;
+  const html = old
+    .replace(/<!-- stamp:start[\s\S]*?<!-- stamp:end -->/, block)
+    .replace(/href="style\.css(\?v=[0-9a-f]+)?"/, `href="style.css?v=${cssV}"`);
+  const verPath = join(ROOT, 'version.json');
+  const verJson = JSON.stringify({ v: version }) + '\n';
+  const changed = html !== old || !existsSync(verPath) || readFileSync(verPath, 'utf8') !== verJson;
+  return { version, html, verJson, idxPath, verPath, changed };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const s = stamp();
+  if (process.argv.includes('--check')) {
+    if (s.changed) { console.error('index.html stamp is out of date: run node tools/stamp.js'); process.exit(1); }
+  } else {
+    writeFileSync(s.idxPath, s.html);
+    writeFileSync(s.verPath, s.verJson);
+    console.log(`version ${s.version}`);
+  }
+}

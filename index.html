@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stoomlijn</title>
+<!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
+<meta name="version" content="ac85c1b4e3">
+<script type="importmap">
+{
+ "imports": {
+  "./core/loop.js": "./core/loop.js?v=e919c0f4",
+  "./core/version.js": "./core/version.js?v=09d1a12f",
+  "./main.js": "./main.js?v=f915efba",
+  "./render/boot.js": "./render/boot.js?v=1435482c",
+  "./render/screen.js": "./render/screen.js?v=082ecd4c",
+  "./sim/clock.js": "./sim/clock.js?v=c91b0b61",
+  "./sim/rng.js": "./sim/rng.js?v=0b6d79a0",
+  "./sim/world.js": "./sim/world.js?v=25307f82",
+  "./ui/hud.js": "./ui/hud.js?v=229cb336",
+  "./ui/strings.js": "./ui/strings.js?v=557ded77"
+ }
+}
+</script>
+<!-- stamp:end -->
+<link rel="stylesheet" href="style.css?v=81f5ccaa">
+</head>
+<body>
+<div id="hud"></div>
+<canvas id="game" width="640" height="360"></canvas>
+<pre id="debug" hidden></pre>
+<div id="note" hidden></div>
+<div id="banner" hidden></div>
+<div id="ver"></div>
+<div id="crash" hidden></div>
+<script>
+  // Shows start-up and runtime errors instead of a silent blank page.
+  addEventListener('error', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent += (e.message || e) + '\n'; });
+  addEventListener('unhandledrejection', e => { const c = document.getElementById('crash'); c.hidden = false; c.textContent += String(e.reason) + '\n'; });
+</script>
+<script type="module">import './main.js';</script>
+</body>
+</html>

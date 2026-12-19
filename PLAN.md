@@ -1,0 +1,388 @@
+# Steam railway game: design plan (19 Dec 2026, rev. 4)
+
+An isometric pixel-art railway game, grown from the Ashby & Mere Vale demo (`index.html`). Its gameplay is taken from
+the earlier **Trein** game (`kaasgezicht/oefening`, branch `claude/trein-village-growth-texture-lhhj3b`: web version in `js/`,
+Godot port in `game/`), trimmed and adapted to isometric pixel art.
+
+Step A1 (skeleton) is built; the demo now lives in `demo/ashby.html`.
+
+**How to use the two files.** This file is the *design reference*. Read only the sections a step names (`grep -n "^##"` finds them).
+**`STEPS.md`** is the *work list*: the steps in order, each one session long, with "Next up" at the top. Read it at the start of every session.
+
+## Decisions (19 Dec 2026)
+- **Web only.**
+- **Era:** not strictly Victorian. Everything in the Trein web game fits, from the small tank engine up to the DB class 01.
+- **Very large maps:** designed in from the start (section 6).
+- **Open sandbox.** Money comes from transport and is spent on track, trains, stations and upgrades.
+- **Cargo is kept small:**
+  - **Passengers** between villages, which slowly grow into cities. They grow **upwards and denser, not much wider**.
+  - **Wood**: sawmill → wood workshop.
+  - **Coal and iron**: mines → factory.
+- **Detailed loading stations** at every industry: the loading and unloading can be seen happening, and the design is compact, simple and believable.
+- **Mountains and canyons**, with bridges and tunnels as in Trein, in the pixel isometric style.
+- **Stations**: built from station tiles. They can be lengthened, and given more tracks and platforms after an upgrade (section 2).
+- **No roads for now.**
+- **Factory and wood workshop are end points** for now: they pay on delivery and give growth points to a nearby village; nothing is made to carry onwards.
+- **Repository**: `stoomlijn`, public, played on GitHub Pages.
+- **No underground mine game.**
+- **Track building**: three tools (pieces, drawing, automatic routing), several kinds of junction and signal (sections 4 and 5).
+
+---
+
+## 1. From Trein: what carries over, what changes, what is left out
+
+### Carries over (the rules, adapted)
+| From Trein | In this game |
+|---|---|
+| **Money**: start cash, loans up to a maximum, interest, building costs (track per metre, bridges and tunnels extra), station and train prices | Same rules with costs per tile. A ledger per day, per train and for the company |
+| **Fares** by distance and travel time (`Money.fare`) | Same: fast, direct lines pay best |
+| **Village growth**: transport gives growth points → Hamlet → Village → Town | Extended to **Hamlet → Village → Town → City**. Growth replaces buildings on the same plots with bigger ones (cottages → terraces → shops and inns → 3–4 storey blocks, church, town hall). The footprint grows only a little. More people means more passengers |
+| **Station growth**: a small station becomes the grand one at town size; a second track and platforms; stations kept out of the village core | Same, on the grid. The station reserves the space it will need when grown |
+| **Goods delivery pays by amount × distance** (`Goods` rates) | Same for wood, coal and iron |
+| **Sawmill with the travelling gantry crane** loading timber wagons; wood workshops as the destination | Kept, and the centrepiece of the wood chain (section 3) |
+| **Mines** (coal, iron) and processing factories (`js/harbor.js`, the 4.57 "Victorian set" factories) | Coal and iron mines → a factory (steelworks), each with its own detailed loading station (section 3) |
+| **Track wear** (`js/upkeep.js`): wear from traffic (heavier trains wear it more) and age. 50 % → 60 km/h, 70 % → 40, 85 % → 20, 100 % → broken and closed. Sparks; tap the track to see its health and an explanation | Same rules. Worn tiles look dirty, weedy and rusty: a palette swap per wear band |
+| **Rail maintenance vehicle** (rail Unimog): sent onto a line, repairs piece by piece, trains wait or it steps aside, then an "automatic maintenance" upgrade | A platelayers' gang with a trolley first, a maintenance train later, then automatic maintenance |
+| **Fuel and breakdowns**: coal and water run down with distance and throttle; random breakdowns; the planned water tower, coal stage and engine shed | Built: water towers and coal stages on the line, engine sheds that service locos and cut breakdowns |
+| **Store** with cards and a rotating 3D preview; locked items (the DB 01) | Same. The voxel sprites are already drawn at 32 angles, so the preview turns for free |
+| **Locos and wagons**: the green loco, the DB 01 118, pulling power (`te`), the wagon editor | Locos unlocked by buying them: small tank engine → mixed-traffic 4-4-0 → 0-6-0 goods engine → heavy 2-8-0 freight → DB 01-style express. Wagons: coaches, timber wagons, coal hoppers, ore hoppers |
+| **Passengers on foot**: crowds that board and alight; people on village streets | Already in the demo; extended to villages and cities |
+| **Signals and routing** (`Signals`, `Route`, `Planner`) and the planned OpenTTD features: orders (full load / unload / non-stop), path signals, passing loops, station ratings, profit per train, depots, clone train, minimap, terraforming | All part of the core, spread over the phases |
+| **Seasons, weather, day and night, lake ice, wildlife** | Pixel versions: seasonal palettes, rain and snow, lit windows and lamps, ice, animal sprites |
+| **Working method**: "Next up", one or two items per session, a self-test per feature, check pictures, the bug button with a save | Same from day one (section 8) |
+
+### Changed to fit isometric 2D
+| In Trein | Here |
+|---|---|
+| Track drawn freely at any angle and radius | **Grid track**: 8 directions, fixed 45° and 90° curves, switches and crossings as tile pieces. Drag to draw, with automatic pathing around obstacles (like Trein's route tool), a ghost, then confirm |
+| Smooth terrain at any height | **Height levels** (8 px each, up to about 32 levels for mountains) with slope and cliff tiles. Track climbs at most one level per 3 tiles, more slowly for steep lines. Grades slow heavy trains, so stronger locos are worth buying |
+| Bridges and tunnels as spans on a free line | **Bridge pieces**: girder spans, brick viaducts with tall piers that reach the canyon floor, timber trestles. **Tunnels**: a portal at each end, the train vanishes and reappears; the hidden route can be shown as a dotted line |
+| Free 3D camera, follow and cab cameras | Pan, integer zoom, and a zoomed-out map view; "follow this train" |
+| Big 3D models with valve gear | Voxel models → pixel sprites at 32 angles (as in the demo); 2-frame rod animation at most |
+
+### Left out (for now)
+- **Roads and road vehicles.**
+- **Aircraft, helicopter and water bomber missions, and boats you steer.** They aren't railway gameplay and need free 3D movement. Balloons or ships could come back later as scenery.
+- **Other goods**: grain, produce, mail and precious ores. Farms are scenery only.
+- **The 3D graphics work**: FFT ocean, volumetric clouds, god rays, CDLOD terrain, phone and Steam Deck tuning.
+- **The underground mine game** (`js/minegame.js`): dropped (decided 19 Dec 2026).
+
+---
+
+## 2. Stations: how they're built, lengthened and upgraded
+
+### 2.1 The model
+- A **station** is one object: an id, a name (from its village, can be renamed), a class, a rating, a stock per cargo, and the **station tiles** that belong to it.
+- **Station tiles** lie on the map like any other tile, in a rectangle along one grid axis. Each holds one of:
+  - **track lane**: straight, level track with a platform edge on one side, both sides or neither;
+  - **platform lane**: a wide platform between tracks, for crowds, lamps and benches;
+  - **building lane**: the station building, behind the outermost platform;
+  - **end tile**: platform ramp, buffer stops (terminus), or the throat where the tracks leave.
+- **Station tracks are ordinary track bits** flagged as platform. The track graph and signals treat them like other track, so trains route through stations without special cases.
+- **Through or terminus**:
+  - through stations have track leaving at both ends;
+  - a terminus has buffer stops at one end and its main building across that end (a concourse).
+- **Joining**: tiles built next to a station (or within one tile) join it; a modifier key starts a separate station instead.
+- **Industry stations** (section 3) use the same system. Their machinery is a fixed part placed at one loading tile, and the rest of their lanes are ordinary station tiles.
+- **Depots** are a separate small building on a track end, not station tiles.
+
+### 2.2 Classes and upgrades
+| Class | Tracks | Length | Building | Unlocked by |
+|---|---|---|---|---|
+| **Halt** | 1 | 2–4 tiles | A shelter and a nameboard | From the start |
+| **Station** | 1–2 | up to 8 | Small building, canopy, lamps | From the start |
+| **Junction station** | up to 4 | up to 12 | Bigger building, footbridge or subway, more canopy | Store upgrade + the village a Town |
+| **Grand station** | up to 8 | up to 16 | Main hall, clock tower, overall train-shed roof, terminus concourse | Store upgrade + the village a City |
+
+- **The building follows the village**: the same class looks grander as its village grows (Trein's rule that a town gets the grand station), but tracks and length are bought by the player.
+- **Catchment** grows with the class (halt 3 tiles, grand 7), shown while placing and when selected.
+
+### 2.3 Lengthening and shortening
+- **Drag either end** of a selected station.
+  - Extra tiles are added along the axis if the track ahead is straight and level (or can be made level with earthworks) and nothing stands in the way.
+  - Otherwise the drag stops at the obstacle and says what it is.
+- **Cost per tile**; the class limit caps the length.
+- **The building, canopy and platforms are modular** (two end pieces, repeating middle bays, a centre entrance), so any length looks right without new art.
+- Shortening refunds part of the cost. It's refused while a train stands on the tiles that would go.
+- **Train length checks**: the wagon editor and the orders panel warn when a train is longer than one of its platforms.
+  - A train that is too long still stops, with its front at the platform end, but only the doors along the platform are used, so loading is slower.
+
+### 2.4 Adding tracks and platforms (after an upgrade)
+- **"Add track"** on a selected station: choose the side (away from the building by default) and the layout:
+  - **side platform**: a new track with a platform against the next new lane;
+  - **island platform**: two new tracks with one platform between them.
+- The new lanes take the station's full length. The ground is levelled and obstacles must be cleared first (the ghost shows them, red with reasons).
+- **The tracks leaving the station**:
+  - the new tracks' ends are left as gold rings for the player to join, as in Trein's second track;
+  - or **"Connect automatically"** builds a station throat from the junction templates (5.1): switches fanning back into the line, with path signals.
+- **Getting to the platforms**: a footbridge (or a subway for grand stations) is added when a platform can't be reached from the building side. Crowds walk over it (Trein had the railing and stair rules, `art/models/footbridge.py`).
+- **Platform choice**: path signals at the station entrance pick a free platform (5.2). Orders can ask for a platform. Terminus stations need path signals so trains can enter while another leaves.
+
+### 2.5 Drawing stations
+- Canopies and building are drawn so they never hide trains standing at the platform: canopies are narrow (as in the demo), the building stands behind the outermost platform.
+- **The grand train-shed roof** is drawn see-through (iron ribs and glass) or cut away while the camera is close, so trains under it stay visible.
+- Station tiles are baked into chunks (section 6); tall parts (clock tower, footbridge, train-shed ribs, crane machinery) are drawn as separate objects with depth (9.4).
+- **People**: waiting spots per platform tile; boarding at the coach doors (as in the demo); flows from the building over the footbridge.
+
+### 2.6 Ratings and passengers
+- **Rating** (0–100 %): how often trains call, how long people wait, train speed, crowding, and the station's class and age. A good rating brings more passengers and more cargo from industries.
+- Passengers appear at stations from the villages in the catchment (9.1). Each platform has a crowd limit, and overflow leaves (rating drops).
+
+---
+
+## 3. The industries and their stations (the showpieces)
+
+Each industry comes with **its own station** (built with the station system of section 2): a fixed, compact layout with a loading or unloading track and its machinery. You build your line to its ends. It can be lengthened for longer trains (they draw forward under the machinery wagon by wagon), and a second loading track can be added with an upgrade.
+- Animations are driven by the simulation: a wagon fills only when the machinery has put the load in.
+- Loads show on the wagons: a heap that grows in a hopper, logs stacked on a timber wagon.
+- Each station has a self-test (the loaded amount matches what the animation delivered) and a check picture of each stage.
+
+**Sawmill (loading wood)**
+- A log yard with stacked log piles.
+- A **travelling gantry crane** on rails, spanning the loading track and the yard. The sequence:
+  1. it travels to a pile;
+  2. the trolley moves across, the hoist lowers and the grab closes on a bundle of logs;
+  3. it lifts and travels over the wagon;
+  4. it lowers the bundle onto the timber wagon's bolsters and releases it.
+- After each wagon the train draws forward one wagon (as in Trein, where the train draws up its wagons).
+- The mill shed behind it with a log carriage, sawdust and steam; the piles shrink as the crane loads.
+
+**Wood workshop (unloading wood)**
+- A smaller crane lifts the logs off into a timber yard.
+- The stacks grow, and the workshop (sheds, a saw pit, a chimney) works faster when stocked.
+
+**Coal mine (loading coal)**
+- The headframe with turning winding wheels over the shaft.
+- Mine tubs come up and run along a short narrow-gauge track to a **tipple**, where they tip into a **loading bunker** that stands over the main track.
+- A **chute** fills one hopper wagon at a time, and the coal heap visibly rises in it. Then the train draws forward one wagon.
+- Spoil heap, lamp room and boiler house with a smoking chimney.
+
+**Iron ore mine (loading iron)**
+- Same idea in rust colours: an adit in a hillside, ore tubs on a trestle, ore bins with pocket chutes over the track.
+- Ore pours into ore hoppers. A crusher house beside the bins.
+
+**Factory / steelworks (unloading coal and iron)**
+- An **unloading track over a grated pit**: the hopper doors open and coal or ore drops through.
+- A conveyor carries it to two stockpiles that visibly grow (coal black, ore rust-red).
+- A blast furnace with a skip hoist taking from the piles; chimneys and a glow at night.
+- It works best with both coal and iron, which gives a reason to serve both mines.
+
+**Design rules for all of them:** about 6–10 tiles long and 3–4 tiles deep; the track straight along one axis; the machinery on the side away from the camera, so it hides nothing.
+
+---
+
+## 4. Building track: pieces, drawing and automatic routing
+
+Trein had all three tools (`js/build.js`, `js/route.js`, `game/src/rail/Planner.cs`). Here they work on the tile grid.
+
+### 4.1 The track model (decided in step A1; it shapes everything)
+- **Track bits per tile**, as in OpenTTD:
+  - each tile can hold track along the two grid axes and the four diagonal halves;
+  - so two diagonal lines can run side by side on one tile, and crossings and switches are combinations of bits.
+- A **track graph** is built from the tiles and kept up to date with each edit. Nodes are switches, stations, signals and line ends; edges are runs of track with length, grade and speed limit. Trains and routing use only the graph.
+- **Piece set** (the sprites and the rules):
+
+| Piece | Notes |
+|---|---|
+| Straight along an axis, straight diagonal | Basic pieces |
+| Curve 45° (axis ↔ diagonal) | Wide (over 2–3 tiles) for speed; tight (1 tile) cheaper but with a speed limit |
+| Gradient up/down | Only on straight axis pieces; one height level over 2 tiles (steep) or 3–4 tiles (easy) |
+| Switch left/right | Not on gradients, bridges or in tunnels |
+| Crossing (diamond) | 90° and 45° |
+| Bridge span, bridge ramp | Spans straight or diagonal; ramps at both ends |
+| Tunnel portal | Straight only; the tunnel runs straight, at one level or a steady grade |
+| Buffer stop | Line end |
+
+- **Speed limits** come from the pieces: tight curves, switches taken on the turnout side, steep gradients for heavy trains, and track wear.
+
+### 4.2 The three building tools (switchable at the top of the build bar, as in Trein)
+1. **Pieces** (like RollerCoaster Tycoon):
+   - pick a track end (gold ring), then a piece from the palette (straight, curve left/right wide or tight, up, down, bridge, tunnel) and place it;
+   - the build head moves on and the camera follows;
+   - ends snap together when they meet.
+   - For precise work: stations, yards, junctions.
+2. **Draw** (finger or mouse):
+   - drag a line over the map; it is turned into the shortest valid sequence of pieces along the stroke, respecting curve radii and gradients;
+   - starting on a gold ring extends that track, and ending on track joins it.
+   - For quick lines across open country.
+3. **Route** (automatic, like Factorio's rail planner and Trein's `planRoute`):
+   - tap a start (a track end, a point on a line to branch from, or open ground) and a destination (a station, track, or ground);
+   - an A* search over (tile, direction, height) finds the line.
+   - **What a route costs in the search:** length, curves, gradient, earthworks (cuttings, embankments), bridges and tunnels.
+   - **Four preferences** (from Trein): *Cheapest*, *Direct* (short, earthworks don't matter), *Tunnels* (straight through mountains on an easy grade), *Follow the ground* (winds around hills, short tunnels and bridges only).
+   - **Grade ladder** (from Trein): try easy grades first, so the line winds or spirals up a mountain; then steeper grades; then tunnels. Never steeper than the maximum.
+   - Limits for the longest bridge and tunnel; a "may cross other lines" switch (on a bridge or a diamond).
+   - Runs in a Web Worker with a progress bar. It can be cancelled and never freezes the game.
+   - The result can be edited: drag a waypoint to pull the line, then search again.
+
+### 4.3 Shared by all three tools
+- **Ghost first, then Build**:
+  - **green** fine, **amber** heavy earthworks or a long bridge or tunnel, **red** impossible (with the reason shown);
+  - the cost and its breakdown (track, earthworks, bridges, tunnels) shown before building;
+  - a height profile of the line (Trein's Profile button).
+- **Automatic earthworks**: the ground along the track is cut or filled with slope tiles, so a line doesn't need hand terraforming.
+- **Branching from mid-line**: start on an existing line and a switch is put in automatically, as in Trein.
+- **Double track**: a "parallel" option builds a second line alongside, at the right distance, with the same bridges and tunnels. Crossovers can be added.
+- **Demolish** with a partial refund; **undo** of the last builds, only while no train has used them.
+- **Rules that protect the game**:
+  - no building or demolishing on track a train occupies;
+  - stations and industry sites are protected;
+  - village houses can be demolished for a price.
+
+## 5. Junctions and signals
+
+### 5.1 Junctions
+| Option | What it does |
+|---|---|
+| **Switch** (left/right) | Put in automatically when branching. Set by the route a train has reserved; can be set by hand when no train has reserved it |
+| **Diamond crossing** | Lines cross at the same level, at 90° or 45°; one train at a time |
+| **Crossover** (single, double scissors) | Between parallel tracks; as a ready-made piece group |
+| **Flying junction** | Ready-made: one branch crosses the other line on a bridge, so the junction needs no crossing at all |
+| **Wye / turning loop** | For turning a train round (see 9.1) |
+| **Junction templates** | A short menu of common layouts placed in one go: passing loop, double-track junction, station throat, yard fan |
+
+### 5.2 Signals
+Like Trein and Factorio, signals cut the network into **blocks**. A train enters a block only when it's free, and never runs a red: it brakes as hard as it takes.
+
+| Signal | Use |
+|---|---|
+| **Block signal** (semaphore) | Plain line: one train per block |
+| **Path signal** | Before junctions and stations: the train reserves only its own path through the block, so trains on routes that don't cross can pass at the same time. Picks a free platform at multi-platform stations |
+| **One-way path signal** | Trains can't enter from behind: for double track |
+| **Distant signal** | For looks: shows the state of the next signal; no rule of its own (on the menu only if wanted) |
+| **Platform signals** | Placed automatically at the ends of every platform |
+
+- **Signal tools**:
+  - place or remove one signal;
+  - **drag along a line** to place signals every N tiles (the spacing chosen in the bar);
+  - "signal this line" on a selected stretch;
+  - signals on the correct side for the direction.
+- **Shown clearly**:
+  - arms move and lamps light at night;
+  - a block overlay colours each block free or occupied;
+  - shapes differ by type, not only colour (colour-blind friendly);
+  - tap a signal to see why it's red ("block occupied by train 4").
+- **Deadlock help**: when trains wait on each other in a circle for more than a minute, a message names them and shows the spot. A "this layout can deadlock" warning appears when single track with passing loops has no path signals.
+- **Orders interact with routing**: waypoints in orders ("via this track"), a preferred platform, "non-stop".
+
+## 6. Very large maps (designed in from the start)
+
+**Targets**: map sizes from 256×256 up to **2048×2048 tiles** (4 million tiles; many hours of building). No waiting while scrolling or zooming. One loading bar while a new world is generated is fine.
+
+- **World data is compact.** About 4 bytes per tile (height, ground type, flags) in typed arrays: 16 MB at 2048². Track, stations, industries and villages are stored sparsely: lists plus a spatial index by chunk, not per tile.
+- **Generated by seed, in a Web Worker**:
+  - a coarse height map of the whole world: mountain ranges, valleys, rivers carving canyons;
+  - fine detail per chunk;
+  - village and industry sites placed on the coarse map.
+  - Saves store the seed plus only what the player changed (track, terraforming, built things, village state), so saves stay small for huge maps.
+- **Drawing per chunk** (32×32 tiles):
+  - each chunk is drawn once into an image with its depth, made in a worker (OffscreenCanvas), and kept in a cache;
+  - only chunks on or near the screen exist;
+  - edits redraw only the chunks they touch.
+- **Zoom levels**:
+  - normal and close views at full pixel detail;
+  - further out, chunk images at half and quarter size;
+  - fully out, a **map view**: one pixel per tile, coloured by height and ground, with lines, stations, villages and moving train dots. It's built from the coarse map and is always available.
+- **The simulation runs everywhere but cheaply.**
+  - Trains move along a **track graph**: nodes at junctions and stations, edges are runs of track. Routing uses A* on that graph, never on tiles.
+  - Villages and industries update once every few seconds of game time.
+  - Away from the camera nothing is animated: loading takes its time without drawing the crane.
+- **Hiding behind mountains**: tall mountains hide what lies behind them in isometric view. Trains and stations hidden behind terrain are drawn as an **outline through the mountain**. This is cheap with the depth buffer the renderer already has. Later, optionally, mountains near the cursor are cut away.
+- **Measured from the start**: a benchmark scene on a 2048² map (scroll, zoom out, 100 trains) gates every phase, as Trein's `bench.sh` did.
+
+---
+
+## 7. Architecture (low token cost per feature)
+
+- **A repository of its own** (for example `kaasgezicht/stoomlijn`), played on GitHub Pages, as Trein's web version was.
+- **Plain JavaScript in ES modules, no build step.** Files of at most about 300 lines, each with one job; a feature touches 2–4 files.
+- **Simulation separate from drawing.** `sim/` has no canvas, is deterministic from a seed and runs a fixed 10 Hz step. It's tested in Node in seconds.
+- **Content as data.** `data/*.json` holds locos, wagons, cargo, industries, prices and unlocks; `models/` holds the voxel recipes. A new loco is a data entry plus a recipe.
+- **Rendering** grows out of the demo: voxel models → sprite atlases, baked offline by a Node script so start-up stays fast; per-pixel depth compositing; chunk cache; a fixed internal resolution, scaled up crisply.
+- **Save**: versioned JSON (seed + changes); autosave in the browser; export and import as a file.
+- **Folder layout:**
+```
+index.html  main.js  style.css  version.json (stamped)
+core/     loop.js version.js   (real time, frame loop, release checks)
+sim/      world.js gen/ (coarse.js detail.js rivers.js sites.js) map.js trackbits.js graph.js reserve.js signals.js trains.js
+          build/ (pieces.js draw.js route.js earthworks.js validate.js) passengers.js
+          stations.js villages.js industries.js cargo.js economy.js upkeep.js store.js clock.js save.js
+render/   voxel.js atlas.js chunks.js terrain.js trackview.js trainview.js industryview.js villageview.js fx.js mapview.js
+ui/       hud.js buildtool.js panels.js store.js stats.js
+data/     locos.json wagons.json cargo.json industries.json buildings.json prices.json
+models/   locos/ wagons/ stations/ industries/ village/ scenery/   (voxel recipes, one per file)
+workers/  gen.worker.js chunk.worker.js
+tests/    sim/*.test.js  scenes/*.js  bench/
+tools/    bake-atlas.js check.sh shot.js bench.js
+CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md (one line per commit)
+```
+
+## 8. Working method (from Trein)
+- `CLAUDE.md` is short: rules, the code map, commands.
+- **`STEPS.md`** holds the steps and "Next up"; "continue" means the first open step. Every commit updates it and adds a line to `LOG.md`.
+- **One step per session** (STEPS.md explains how big a step is), then commit and start a fresh conversation.
+- **Every step ends with:**
+  - simulation tests for what it added;
+  - a check picture for what it shows;
+  - the benchmark at the end of each phase.
+- The in-game bug button saves the game, the camera, a screenshot and a note, so the exact moment can be reloaded.
+- Clarifying questions before long code.
+
+---
+
+## 9. Things we would otherwise run into (decide or plan for them early)
+
+### 9.1 Decisions for step A1 (hard to change later)
+| Question | Proposal |
+|---|---|
+| **Track model** | Track bits per tile (4.1), with the graph derived from them |
+| **Units** | A tile is 16 m; train lengths, platforms and speeds count in tiles and km/h. A loco is about 1.5 tiles, a coach or wagon 1 tile |
+| **Reversing** | Trains may reverse at terminus stations and buffer stops: a tank engine runs bunker first, a tender loco runs tender first at a lower speed limit. Wyes, turning loops and turntables are optional and remove that limit |
+| **Passenger model** | Passengers have a destination village. They board any train whose orders reach it, and change trains at shared stations. A simple version first ("to any of this train's stops"), the destinations later, but the data has room for them from the start |
+| **Cargo model** | Each station keeps a stock per cargo that grows from the industry and slowly drops when nobody collects it. Loading takes time per wagon (the crane's work). Partial loads unless "full load" |
+| **Time** | Decided in A1: the simulation steps at a fixed 10 Hz of game time (one step = 0.1 s, used for train physics). Calendar: 1 day = 300 steps = 30 s at 1×; 1 month = 10 days; 1 year = 12 months = 1 hour at 1×; seasons are 3 months each. 4× speed = 40 steps per real second, within a time budget |
+| **Money in a sandbox** | Never game over: when cash and loan run out, you can't build or buy, but trains keep earning. A difficulty setting scales costs |
+
+### 9.2 Gameplay traps
+- **Platform length**: trains longer than the platform. Placing a station shows its length in wagons; the wagon editor warns when a train won't fit its stops.
+- **Building where trains run**: no demolishing under a train; when track is removed, trains reroute or stop with a message. Undo only for track no train has used.
+- **Lost and stuck trains**: no route to the next order → "lost" status with a message and a "go to" button; waiting at a red signal for very long → a deadlock warning (5.2).
+- **Villages growing into the railway**: villages keep track, stations and their reserved space free; track through a village needs houses demolished (with a price and the village's displeasure).
+- **Stations next to two villages or industries**: catchments can overlap; the catchment preview shows which places a station serves.
+- **Industries running out or overflowing**: stock caps, production rising when served well and falling when ignored, never closing in the first version (a setting later).
+- **Balance**: income versus costs over hours of play. A simulated playthrough in the test suite (an automatic player building a few lines) shows the money curve, so price changes can be checked in seconds.
+- **Vehicle ageing**: old locos break down more often; an engine shed visit lowers it; "replace when old" as a later option.
+- **First minutes**: a short guided start (build a line between two villages, buy a train), skippable, and hints in the build bar as in Trein.
+
+### 9.3 Large-map traps
+- **Finding things**: lists of trains, stations and villages with "go to"; clickable messages that jump to the place; the map view with search; bookmarks.
+- **Route search on long lines**: the Route tool's A* can run for a long time across 2048 tiles; it runs in the worker with a node limit and a progress bar, and a waypoint helps it.
+- **Graph updates**: an edit rebuilds only the graph edges it touches, never the whole network; routing results are cached and cleared per area.
+- **Many trains at 4×**: the simulation has a time budget per frame. When it can't keep up, the game slows itself down and says so, rather than stuttering.
+- **Background tab**: browsers pause animation in hidden tabs. On return, catch up at most a few seconds, or pause automatically.
+- **Storage**: browser `localStorage` holds only about 5 MB, so saves go to IndexedDB. Export as a compressed file (built-in `CompressionStream`).
+- **Generator failures**: some seeds give worlds without room for industries or with unreachable villages. The generator checks its result, moves sites, and the 50-seed test catches regressions.
+
+### 9.4 Drawing traps
+- **Depth around bridges and tunnels**: a train under a bridge, a train on a bridge over another train, track going into a hillside. The per-pixel depth handles these, but each gets a check picture.
+- **Sprites across chunk borders**: tall things (furnace chimneys, viaduct piers, the gantry crane) reach over chunk edges. They're drawn as moving objects, not baked into chunks.
+- **Train cars on curves and diagonals**: cars are placed along the track with the right spacing; diagonal tiles are longer on screen than axis tiles, so speeds are measured along the track, not in pixels.
+- **Jitter at low speed**: positions are smoothed between simulation steps and snapped to whole pixels only when drawn.
+- **Rotations of fixed layouts**: stations and industry stations stand along either grid axis, and can be mirrored. That's 4 variants per model, baked automatically from the voxel recipe.
+- **Atlas size**: about 30 models × 32 angles × variants, plus building sets per level. Baked offline into a few atlas images; checked for memory.
+- **Zoom**: whole-number zoom steps only, otherwise the pixels blur. The map view replaces zooming out further.
+- **Consistent art**: a small style guide (palette ramps, light direction, outline rule, voxel size) and a shared recipe library (walls, roofs, windows, chimneys), like Trein's `art/lib/kit.py`, so new models match the old ones.
+
+### 9.5 Practical traps
+- **Updates on GitHub Pages**: browsers keep old files. Each release gets a version stamp on its file names, with a "new version, reload" note.
+- **Old saves after updates**: every save has a version number and the game converts old saves step by step. A test loads saves from earlier versions.
+- **Many sounds at once**: sound only for things near the camera, a limit on simultaneous sounds, and silence in a hidden tab.
+- **Touch and mouse**: no hover on touch screens (tap to show info), long press instead of right click, big targets. Keyboard shortcuts for desktop.
+- **Text**: all UI text in one file, so a Dutch version can follow. Panels in HTML at sharp resolution, the pixel font only in the world.
+- **Determinism**: one seeded random generator for the simulation (never `Math.random()` there), so bugs replay and tests are stable.
+
+## 10. Answered questions (19 Dec 2026)
+1. **Track and station model**: accepted as proposed (9.1 and section 2).
+2. **Repository**: `stoomlijn`, public.
+3. **Factory and workshop**: end points only for now (they pay on delivery and give village growth points).
+4. **Underground mine game**: dropped.

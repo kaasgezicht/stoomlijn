@@ -1,0 +1,12 @@
+{
+  "name": "stoomlijn",
+  "private": true,
+  "type": "module",
+  "description": "Isometric pixel-art steam railway game. Plain ES modules, no build step.",
+  "scripts": {
+    "serve": "node tools/serve.js",
+    "test": "node --test \"tests/sim/*.test.js\"",
+    "stamp": "node tools/stamp.js",
+    "check": "bash tools/check.sh"
+  }
+}

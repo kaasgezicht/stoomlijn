@@ -1,0 +1,47 @@
+// Runs scenes in the browser and saves check pictures to shots/.
+//   node tools/shot.js            all scenes in tests/scenes/
+//   node tools/shot.js boot       one scene
+// A scene module exports { query, run(page, ctx) }. Fails on any console error,
+// page error or failed check (ctx.expect).
+import { createRequire } from 'node:module';
+import { mkdirSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { serve } from './serve.js';
+
+const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright'); // createRequire honours NODE_PATH; on a Mac: npm i -g playwright
+
+const names = process.argv.slice(2).length ? process.argv.slice(2)
+  : readdirSync(join(ROOT, 'tests/scenes')).filter(f => f.endsWith('.js')).map(f => f.replace(/\.js$/, ''));
+
+const PORT = 8765;
+const server = await serve(PORT);
+const browser = await chromium.launch();
+mkdirSync(join(ROOT, 'shots'), { recursive: true });
+let failed = 0;
+
+for (const name of names) {
+  const scene = await import(pathToFileURL(join(ROOT, 'tests/scenes', name + '.js')));
+  const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(String(e)));
+  const ctx = {
+    shot: async (suffix = '') => page.screenshot({ path: join(ROOT, 'shots', `${name}${suffix}.png`) }),
+    expect: (ok, msg) => { if (!ok) errors.push('check failed: ' + msg); },
+  };
+  try {
+    await page.goto(`http://127.0.0.1:${PORT}/index.html${scene.query || ''}`);
+    await page.waitForFunction(() => window.game, null, { timeout: 5000 });
+    await scene.run(page, ctx);
+  } catch (e) { errors.push(String(e)); }
+  if (errors.length) { failed++; console.log(`FAIL scene ${name}\n  ` + errors.join('\n  ')); }
+  else console.log(`ok   scene ${name}  -> shots/${name}.png`);
+  await page.close();
+}
+
+await browser.close();
+server.close();
+process.exit(failed ? 1 : 0);
