@@ -29,6 +29,13 @@ for (const name of names) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
   const ctx = {
+    /** Open another page of the site (e.g. the demo) in the same browser. */
+    open: async path => {
+      const p2 = await browser.newPage({ viewport: { width: 1280, height: 760 } });
+      p2.on('pageerror', e => errors.push(`${path}: ${e}`));
+      await p2.goto(`http://127.0.0.1:${PORT}/${path}`);
+      return p2;
+    },
     shot: async (suffix = '') => page.screenshot({ path: join(ROOT, 'shots', `${name}${suffix}.png`) }),
     expect: (ok, msg) => { if (!ok) errors.push('check failed: ' + msg); },
   };

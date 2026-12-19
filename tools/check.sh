@@ -12,6 +12,7 @@ else
   echo "FAIL sim tests"; grep -E '^not ok|^# Subtest|error:|expected|actual' "$out" | grep -B1 -A3 'not ok' | head -60; fail=1
 fi
 
+if ! node tools/bake-atlas.js --check; then fail=1; fi
 if ! node tools/stamp.js --check; then fail=1; fi
 
 # Files stay small (about 300 lines) so a step only reads what it needs.

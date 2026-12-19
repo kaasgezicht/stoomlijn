@@ -3,12 +3,12 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**A2 Renderer core and art kit.**
+**A3 Map, chunks and camera.** ⚠
 
-Handover from A1 (19 Dec 2026):
-- Done: skeleton, `sim/rng.js`, `sim/clock.js` (calendar decided: see CLAUDE.md), `core/loop.js` (budget, interpolation), HUD, version stamp via import map, `tools/check.sh`, `tools/shot.js`, 20 sim tests + boot scene.
-- Open: the GitHub Pages check from A1's "done when" waits for the repository to be pushed. `render/boot.js` is a placeholder; A2/A3 replace it.
-- Next: lift the voxel builder and renderer out of `demo/ashby.html` into `render/voxel.js` and `tools/bake-atlas.js`.
+Handover from A2 (19 Dec 2026):
+- Done: `render/voxel.js` (the demo's builder and renderer as a module), palette, recipe kit, the loco, coach and both demo stations as recipes, `tools/bake-atlas.js` → `atlas/` (colour PNG + 16-bit depth PNG + JSON), `render/atlas.js`, `render/frame.js`, gallery view, `docs/style.md`. The atlas scene matches the demo pixel for pixel and loads in well under 1 s.
+- Open: shadows are not baked yet (the demo casts them from voxel points at run time). Do it in A3 as a shadow mask per frame, when terrain exists to cast on. The repository still has to be created and pushed (A1's GitHub Pages check).
+- Next: tile arrays and a 2048² noise map, chunk drawing in a worker (`render/voxel.js` and `render/frame.js` already work in workers), camera and benchmark.
 
 ---
 
@@ -41,7 +41,7 @@ Handover from A1 (19 Dec 2026):
 - Version stamp on file names; the page that GitHub Pages serves.
 - *Done when:* `check.sh` passes; the page loads on GitHub Pages; the loop test proves 4× = 40 steps per real second.
 
-**A2 Renderer core and art kit.** Refs: §6, §7, §9.4
+**A2 Renderer core and art kit.** ✅ done 19 Dec 2026. Refs: §6, §7, §9.4
 - The demo's voxel builder, voxel-to-sprite renderer, depth compositing and pixel font as modules.
 - `tools/bake-atlas.js`: recipes → atlas PNG + JSON (32 angles, or 4 rotations for buildings).
 - A recipe kit (walls, roofs, windows, chimneys, wheels, boilers), a palette file, `docs/style.md` (light, ramps, outlines, voxel size).
