@@ -1,3 +1,4 @@
 # Log (one line per commit)
 - 2026-12-19 A1: repository skeleton, seeded RNG, 10 Hz clock and calendar, frame loop with budget and interpolation, HUD, version stamp, tests, check tools.
 - 2026-12-19 A2: voxel renderer as modules, palette and recipe kit, demo models as recipes, atlas baker (colour + depth PNG), loader, depth compositor, gallery view, style guide; atlas matches the demo pixel for pixel.
+- 2026-12-19 A3: corner-height TileMap, test map, seamless chunk rasterizer in workers, LRU chunk cache with prefetch, zoom steps and map view, camera controls, terrain scene, 2048² benchmark baseline.

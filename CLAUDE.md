@@ -14,11 +14,11 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Files ≤ ~300 lines, one job each (check fails over 350).
 - All player-facing text in `ui/strings.js`. Panels are HTML; pixel font only in the world.
 - Content is data (`data/*.json`) plus voxel recipes (`models/`).
-- Every feature gets sim tests (`tests/sim/*.test.js`) and, if visible, a scene (`tests/scenes/*.js`) that saves a check picture.
+- Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
 ## Decided (PLAN §9.1, §10)
-- Track bits per tile; the track graph is derived from them.
+- Track bits per tile; the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h. Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes/turntables lift it.
 - Passengers carry a destination village in the data; first version "any stop of this train".
@@ -29,14 +29,16 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 ## Code map
 - `main.js` start-up and frame loop · `core/loop.js` steps from real time · `core/version.js` reload notice
 - `sim/rng.js` sfc32 · `sim/clock.js` calendar · `sim/world.js` state, step, snapshot, hash
-- `render/voxel.js` primitives, build, render (Node + browser) · `render/atlas.js` loader · `render/frame.js` depth compositor · `render/font.js`
-- `render/screen.js` 640×360 canvas · `render/boot.js` placeholder (until A3) · `render/gallery.js` `?view=gallery`
-- `models/palette.js` materials · `models/kit.js` shared parts · `models/index.js` what is baked · `docs/style.md` art rules
-- `ui/hud.js` top bar, debug (F3), notices · `ui/strings.js` all text
-- `demo/ashby.html` the original demo (reference; the atlas scene compares against it)
+- `sim/map.js` TileMap (corner heights, ground, flags, events) · `sim/noise.js` · `sim/gen/testmap.js` (until B1)
+- `render/voxel.js` voxel models → sprites · `render/atlas.js` · `render/frame.js` depth compositor · `render/font.js`
+- `render/terrain.js` chunk rasterizer · `render/chunks.js` workers, LRU cache, compose · `workers/chunk.worker.js`
+- `render/worldview.js` · `render/camera.js` zoom steps · `render/mapview.js` · `render/gallery.js`
+- `models/palette.js` · `models/kit.js` shared parts · `models/index.js` baked list · `docs/style.md` art rules
+- `ui/hud.js` top bar, debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
+- `demo/ashby.html` original demo (the atlas scene compares against it)
 
 ## Commands
-- `node tools/serve.js` → http://localhost:8080/ (`?seed=`, `?speed=`, `?debug=1`, `?steps=N`)
+- `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?speed=` `?debug=1` `?view=gallery`)
 - `bash tools/check.sh [--fast]` all checks, failures only · `node tools/shot.js [scene]` → `shots/`
-- `node tools/bake-atlas.js` after any change in `models/` (check fails if the atlas is stale)
-- Console: `game.info()`, `game.world`, `game.setSpeed(4)`
+- `node tools/bake-atlas.js` after changing `models/` · `node tools/bench.js [--save]` at phase end
+- Console: `game.info()`, `game.world.map`, `game.view.cam`

@@ -1,0 +1,138 @@
+// Terrain chunk images: requested from a pool of workers, kept in an LRU cache
+// within a memory budget, and composited into the frame with depth.
+import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
+import { SKIRT } from './terrain.js';
+
+export class ChunkCache {
+  constructor(map, { workers = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)), budgetMB = 160 } = {}) {
+    this.map = map;
+    this.cache = new Map();          // key -> { img, bytes, used, stale }
+    this.queue = new Map();          // key -> { cx, cy, level, prio }
+    this.busy = new Set();           // keys being drawn
+    this.budget = budgetMB * 1024 * 1024;
+    this.bytes = 0;
+    this.stats = { drawn: 0, ms: 0 };
+    this.frameNo = 0;
+    this.onArrive = () => {};
+    this.version = new Map();        // chunk "cx,cy" -> edit count, so old results are not shown as new
+    this.pool = [];
+    const url = new URL('../workers/chunk.worker.js', import.meta.url);
+    const init = import.meta.resolve('./terrain.js');
+    for (let i = 0; i < workers; i++) {
+      const w = new Worker(url, { type: 'module' });
+      const slot = { w, ready: false, job: null };
+      w.onmessage = e => this.receive(slot, e.data);
+      w.postMessage({ init });
+      this.pool.push(slot);
+    }
+    map.onChange((x0, y0, x1, y1) => {
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+        const ck = `${cx},${cy}`;
+        this.version.set(ck, (this.version.get(ck) || 0) + 1);
+        for (let L = 0; L < 3; L++) { const e = this.cache.get(`${ck},${L}`); if (e) e.stale = true; }
+      }
+    });
+  }
+
+  receive(slot, msg) {
+    if (msg.ready) { slot.ready = true; this.pump(); return; }
+    slot.job = null;
+    this.busy.delete(msg.key);
+    this.stats.drawn++; this.stats.ms += msg.ms;
+    const [cx, cy] = msg.key.split(',').map(Number);
+    if (msg.id !== (this.version.get(`${cx},${cy}`) || 0)) { this.pump(); return; }   // edited meanwhile
+    const old = this.cache.get(msg.key);
+    if (old) this.bytes -= old.bytes;
+    const bytes = msg.img.col.byteLength + msg.img.dep.byteLength;
+    this.cache.set(msg.key, { img: msg.img, bytes, used: this.frameNo, stale: false });
+    this.bytes += bytes;
+    this.evict();
+    this.onArrive();
+    this.pump();
+  }
+
+  evict() {
+    if (this.bytes <= this.budget) return;
+    const old = [...this.cache.entries()].filter(([, e]) => e.used < this.frameNo).sort((a, b) => a[1].used - b[1].used);
+    for (const [k, e] of old) { if (this.bytes <= this.budget * 0.85) break; this.cache.delete(k); this.bytes -= e.bytes; }
+  }
+
+  pump() {
+    for (const slot of this.pool) {
+      if (!slot.ready || slot.job || !this.queue.size) continue;
+      let best = null;
+      for (const [k, q] of this.queue) if (!best || q.prio < best[1].prio) best = [k, q];
+      const [key, q] = best;
+      this.queue.delete(key);
+      this.busy.add(key);
+      slot.job = key;
+      slot.w.postMessage({ id: this.version.get(`${q.cx},${q.cy}`) || 0, key, level: q.level, data: this.map.chunkData(q.cx, q.cy) });
+    }
+  }
+
+  /** Screen bounds (world px) a chunk can cover. */
+  static chunkRect(cx, cy) {
+    const X0 = cx * CHUNK * TILE, Y0 = cy * CHUNK * TILE, S = CHUNK * TILE;
+    return [X0 - Y0 - S, (X0 + Y0) / 2 - MAX_LEVEL * LEVEL_Z, X0 - Y0 + S, (X0 + Y0) / 2 + S + SKIRT * LEVEL_Z];
+  }
+
+  /** Chunks whose bounds meet the view rectangle [x0, y0, x1, y1] (world px). */
+  visible(x0, y0, x1, y1) {
+    const pts = [];
+    for (const sx of [x0, x1]) for (const sy of [y0, y1]) for (const z of [0, MAX_LEVEL * LEVEL_Z + SKIRT * LEVEL_Z]) {
+      pts.push([(sx + 2 * (sy + z)) / 2, (2 * (sy + z) - sx) / 2]);
+    }
+    const S = CHUNK * TILE, m = this.map;
+    const cx0 = Math.max(0, Math.floor(Math.min(...pts.map(p => p[0])) / S) - 1), cx1 = Math.min(m.cw - 1, Math.floor(Math.max(...pts.map(p => p[0])) / S) + 1);
+    const cy0 = Math.max(0, Math.floor(Math.min(...pts.map(p => p[1])) / S) - 1), cy1 = Math.min(m.ch - 1, Math.floor(Math.max(...pts.map(p => p[1])) / S) + 1);
+    const out = [];
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+      const r = ChunkCache.chunkRect(cx, cy);
+      if (r[2] >= x0 && r[0] <= x1 && r[3] >= y0 && r[1] <= y1) out.push([cx, cy]);
+    }
+    return out;
+  }
+
+  /** Composite the terrain for a view into frame (in level pixels). ox, oy: frame origin in level px. */
+  compose(frame, ox, oy, level) {
+    this.frameNo++;
+    const f = 1 << level, { W, H, FB, FD } = frame;
+    const vis = this.visible(ox * f, oy * f, (ox + W) * f, (oy + H) * f);
+    const ccx = (ox + W / 2) * f, ccy = (oy + H / 2) * f;
+    const want = new Set();
+    const ask = (cx, cy, far) => {
+      const key = `${cx},${cy},${level}`;
+      want.add(key);
+      const e = this.cache.get(key);
+      if ((!e || e.stale) && !this.busy.has(key)) {
+        const r = ChunkCache.chunkRect(cx, cy);
+        this.queue.set(key, { cx, cy, level, prio: Math.hypot((r[0] + r[2]) / 2 - ccx, (r[1] + r[3]) / 2 - ccy) + (far ? 1e7 : 0) });
+      }
+      return e;
+    };
+    // fetch a ring just outside the view too, so scrolling finds chunks ready
+    const mx = W * f * 0.35, my = H * f * 0.35;
+    for (const [cx, cy] of this.visible(ox * f - mx, oy * f - my, (ox + W) * f + mx, (oy + H) * f + my)) ask(cx, cy, true);
+    let missing = 0;
+    for (const [cx, cy] of vis) {
+      const e = ask(cx, cy, false);
+      if (!e) { missing++; continue; }
+      e.used = this.frameNo;
+      const im = e.img, bx = im.x - ox, by = im.y - oy;
+      const x0 = Math.max(0, -bx), x1 = Math.min(im.w, W - bx), y0 = Math.max(0, -by), y1 = Math.min(im.h, H - by);
+      for (let y = y0; y < y1; y++) {
+        let k = y * im.w + x0, q = (by + y) * W + bx + x0;
+        for (let x = x0; x < x1; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; FB[q] = im.col[k]; } }
+      }
+    }
+    // forget queued chunks that scrolled out of reach
+    for (const k of this.queue.keys()) if (!want.has(k)) this.queue.delete(k);
+    this.pump();
+    return { visible: vis.length, missing };
+  }
+
+  info() {
+    return { cached: this.cache.size, mb: +(this.bytes / 1048576).toFixed(1), queued: this.queue.size, busy: this.busy.size,
+      drawn: this.stats.drawn, avgMs: this.stats.drawn ? +(this.stats.ms / this.stats.drawn).toFixed(1) : 0 };
+  }
+}

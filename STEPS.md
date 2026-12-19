@@ -3,12 +3,12 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**A3 Map, chunks and camera.** ⚠
+**A4 Saves and shell.**
 
-Handover from A2 (19 Dec 2026):
-- Done: `render/voxel.js` (the demo's builder and renderer as a module), palette, recipe kit, the loco, coach and both demo stations as recipes, `tools/bake-atlas.js` → `atlas/` (colour PNG + 16-bit depth PNG + JSON), `render/atlas.js`, `render/frame.js`, gallery view, `docs/style.md`. The atlas scene matches the demo pixel for pixel and loads in well under 1 s.
-- Open: shadows are not baked yet (the demo casts them from voxel points at run time). Do it in A3 as a shadow mask per frame, when terrain exists to cast on. The repository still has to be created and pushed (A1's GitHub Pages check).
-- Next: tile arrays and a 2048² noise map, chunk drawing in a worker (`render/voxel.js` and `render/frame.js` already work in workers), camera and benchmark.
+Handover from A3 (19 Dec 2026):
+- Done: `TileMap` with corner heights (decision in PLAN §9.1), a noise test map, a terrain rasterizer that joins chunks seamlessly (tested pixel for pixel), 16×16 render chunks drawn by 3 workers into an LRU cache (160 MB budget) with a ring of prefetched chunks around the view, zoom steps 2×/1×/½/¼ plus the map view, and drag/wheel/keys/pinch controls (M = map). The benchmark baseline is in `bench/baseline.json`: 60 fps at every zoom on 2048², 2–4 ms draw per frame.
+- Open: 60 fps on your Mac is still to be confirmed (play `?map=2048`). Making a 2048² map takes about 0.9 s on the main thread; B1 moves it into a worker with a progress bar. Workers load `render/terrain.js` stamped, but its own imports are not stamped (workers ignore import maps). Shadows are still to do (B2).
+- Next: saves (seed + changes, IndexedDB, export), the menu, settings (edge panning, from `ui/controls.js`), crash overlay and the bug button.
 
 ---
 
@@ -47,9 +47,9 @@ Handover from A2 (19 Dec 2026):
 - A recipe kit (walls, roofs, windows, chimneys, wheels, boilers), a palette file, `docs/style.md` (light, ramps, outlines, voxel size).
 - *Done when:* the demo's station, loco and coach come from the atlas and look the same as in the demo (picture side by side); the atlas loads in under 1 s.
 
-**A3 Map, chunks and camera.** ⚠ Refs: §6, §9.3, §9.4
+**A3 Map, chunks and camera.** ✅ done 19 Dec 2026. Refs: §6, §9.3, §9.4
 - Tile arrays (height, ground, flags) and the tile access API; a test map of 2048² from noise.
-- Chunks of 32×32 tiles drawn in a worker with depth, cached; only dirty chunks redrawn.
+- Chunks of 16×16 tiles drawn in a worker with depth, cached; only dirty chunks redrawn.
 - Camera: drag, edge panning, keys, touch; whole-number zoom steps, half- and quarter-size chunk images, the map view (1 px per tile).
 - The benchmark scene (scroll, zoom out, fly across 2048²) with numbers saved.
 - *Done when:* 60 fps while scrolling on your Mac; no gaps or seams at chunk edges (picture); benchmark baseline in `bench/`.

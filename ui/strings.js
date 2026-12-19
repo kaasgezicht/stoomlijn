@@ -10,5 +10,4 @@ export const T = {
   reload: 'Reload',
   crash: 'Something went wrong. Please press the bug button once it exists, or reload.',
   demo: 'Ashby & Mere Vale demo',
-  placeholder: 'Step A1: skeleton. The world comes in phase B.',
 };

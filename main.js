@@ -1,11 +1,12 @@
 // Start-up: wires the simulation, the frame loop, the screen and the HUD.
-// URL options: ?seed=abc  ?speed=0|1|2|4  ?debug=1  ?steps=N (run N steps at start)  ?view=gallery
+// URL options: ?seed=abc  ?map=256|512|1024|2048  ?speed=0|1|2|4  ?debug=1  ?steps=N  ?view=gallery
 import { World } from './sim/world.js';
 import { SPEEDS } from './sim/clock.js';
 import { Loop } from './core/loop.js';
 import { VERSION, watchVersion } from './core/version.js';
 import { createScreen } from './render/screen.js';
-import { drawBoot } from './render/boot.js';
+import { WorldView } from './render/worldview.js';
+import { attachControls } from './ui/controls.js';
 import { loadAtlas } from './render/atlas.js';
 import { Frame } from './render/frame.js';
 import { drawGallery } from './render/gallery.js';
@@ -13,7 +14,10 @@ import { createHud } from './ui/hud.js';
 import { T } from './ui/strings.js';
 
 const q = new URLSearchParams(location.search);
-const world = new World(q.get('seed') || 'stoomlijn');
+const SIZES = [256, 512, 1024, 2048];
+const tGen = performance.now();
+const world = new World(q.get('seed') || 'stoomlijn', { size: SIZES.includes(Number(q.get('map'))) ? Number(q.get('map')) : 512 });
+const genMs = performance.now() - tGen;
 const loop = new Loop({ step: () => world.step() });
 const screen = createScreen(document.getElementById('game'));
 const hud = createHud({ onSpeed: setSpeed });
@@ -47,7 +51,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // The sprite atlas; the gallery view shows it (and reference sprites tests pass in).
-const view = q.get('view') || 'boot';
+const view = q.get('view') || 'world';
 let atlas = null, frameBuf = null, galleryRef = null;
 const tAtlas = performance.now();
 const atlasReady = loadAtlas('atlas/main', VERSION).then(a => {
@@ -55,9 +59,14 @@ const atlasReady = loadAtlas('atlas/main', VERSION).then(a => {
   window.game.atlas = a; window.game.atlasMs = performance.now() - tAtlas;
 });
 
+// The world view with its camera controls.
+const wv = view === 'world' ? new WorldView(world.map, screen) : null;
+const controls = wv ? attachControls(screen.canvas, wv.cam, { onMapClick: (x, y) => wv.mapClick(x, y) }) : null;
+
 watchVersion(() => hud.banner(T.newVersion, T.reload, () => location.reload()));
 
 // Frame loop with simple measurements for the debug overlay.
+const frameTimes = [];
 let last = performance.now(), fps = 60, stepsPerSec = 0, secAcc = 0, secSteps = 0;
 function frame(now) {
   const realDt = (now - last) / 1000;
@@ -69,14 +78,20 @@ function frame(now) {
   fps += (1 / Math.max(realDt, 1e-3) - fps) * 0.05;
 
   if (view === 'gallery') { if (atlas) drawGallery(screen.ctx, frameBuf, atlas, galleryRef); }
-  else drawBoot(screen.ctx, screen.W, screen.H, world, loop.alpha, loop.speed ? realDt : 0);
+  else { controls.update(Math.min(realDt, 0.1)); wv.draw(); }
+  frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   hud.update(world);
   hud.tickNotice();
-  hud.debug([
-    `fps ${fps.toFixed(0)}   steps/s ${stepsPerSec.toFixed(1)}   speed ${loop.speed}x`,
-    `tick ${world.tick}   hash ${world.hash()}   seed ${world.seed}`,
-    `version ${VERSION}`,
-  ]);
+  if (debugOn) {
+    const w = wv?.info();
+    hud.debug([
+      `fps ${fps.toFixed(0)}   steps/s ${stepsPerSec.toFixed(1)}   speed ${loop.speed}x`,
+      `tick ${world.tick}   seed ${world.seed}   map ${world.map.w}² (made in ${genMs.toFixed(0)} ms)`,
+      w ? `zoom ${w.zoom}   cam ${w.cam}   chunks ${w.visible} visible, ${w.missing} missing` : '',
+      w ? `cache ${w.cached} (${w.mb} MB)   queue ${w.queued}   drawn ${w.drawn} @ ${w.avgMs} ms` : '',
+      `version ${VERSION}`,
+    ]);
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -85,5 +100,6 @@ requestAnimationFrame(frame);
 window.game = {
   world, loop, setSpeed, version: VERSION, atlasReady,
   setGalleryRef: r => { galleryRef = r; },
-  info: () => ({ tick: world.tick, speed: loop.speed, hash: world.hash(), version: VERSION }),
+  view: wv, genMs, frameTimes,
+  info: () => ({ tick: world.tick, speed: loop.speed, hash: world.hash(), version: VERSION, ...(wv ? wv.info() : {}) }),
 };

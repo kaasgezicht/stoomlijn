@@ -5,24 +5,20 @@ import { join } from 'node:path';
 import { World, kmhToTilesPerStep } from '../../sim/world.js';
 
 test('the same seed gives the same world after many steps', () => {
-  const a = new World('x'), b = new World('x');
+  const a = new World('x', { size: 32 }), b = new World('x', { size: 32 });
   for (let i = 0; i < 5000; i++) { a.step(); b.step(); }
   assert.equal(a.hash(), b.hash());
-  assert.notEqual(a.hash(), new World('y').hash());
+  assert.notEqual(a.hash(), new World('y', { size: 32 }).hash());
 });
 
 test('60 km/h is about one tile per second', () => {
   assert.ok(Math.abs(kmhToTilesPerStep(60) * 10 - 1.04) < 0.01);
 });
 
-test('the marker loops and keeps prevD just behind d', () => {
-  const w = new World('m');
-  for (let i = 0; i < 2000; i++) {
-    w.step();
-    const m = w.marker;
-    assert.ok(m.d >= 0 && m.d < m.loop);
-    assert.ok(Math.abs(m.d - m.prevD - kmhToTilesPerStep(60)) < 1e-9);
-  }
+test('the world has a map of the asked size', () => {
+  const w = new World('m', { size: 64 });
+  assert.equal(w.map.w, 64);
+  assert.equal(w.snapshot().size, 64);
 });
 
 test('sim/ never uses Math.random, Date or performance (determinism)', () => {

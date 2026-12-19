@@ -275,7 +275,7 @@ Like Trein and Factorio, signals cut the network into **blocks**. A train enters
   - fine detail per chunk;
   - village and industry sites placed on the coarse map.
   - Saves store the seed plus only what the player changed (track, terraforming, built things, village state), so saves stay small for huge maps.
-- **Drawing per chunk** (32×32 tiles):
+- **Drawing per chunk** (16×16 tiles; decided in A3, a 32×32 image would be about 6 MB with depth):
   - each chunk is drawn once into an image with its depth, made in a worker (OffscreenCanvas), and kept in a cache;
   - only chunks on or near the screen exist;
   - edits redraw only the chunks they touch.
@@ -336,6 +336,7 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 | Question | Proposal |
 |---|---|
 | **Track model** | Track bits per tile (4.1), with the graph derived from them |
+| **Terrain heights** | Decided in A3: heights at tile corners (as in OpenTTD), levels 0–31 of 8 px, so ramps and slopes are smooth; tiles whose corners differ by 2+ levels are steep (rock, cliffs in B2) |
 | **Units** | A tile is 16 m; train lengths, platforms and speeds count in tiles and km/h. A loco is about 1.5 tiles, a coach or wagon 1 tile |
 | **Reversing** | Trains may reverse at terminus stations and buffer stops: a tank engine runs bunker first, a tender loco runs tender first at a lower speed limit. Wyes, turning loops and turntables are optional and remove that limit |
 | **Passenger model** | Passengers have a destination village. They board any train whose orders reach it, and change trains at shared stations. A simple version first ("to any of this train's stops"), the destinations later, but the data has room for them from the start |
