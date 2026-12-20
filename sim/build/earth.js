@@ -1,0 +1,83 @@
+// Automatic earthworks (PLAN §4.3): the land under new track is cut or filled to the track's bed,
+// then the slopes around it are eased so no step between neighbouring corners grows beyond one
+// level (or beyond what the land already had). Corners of water tiles, buildings and tiles with
+// other track can't move: a change that needs them is refused with the reason.
+import { FLAG } from '../map.js';
+import { PIECES, piecesOf } from '../track/bits.js';
+import { NONE } from '../track/track.js';
+import { MAX_EARTH_CORNERS } from './costs.js';
+
+// a tile's corners [dx, dy] and the two sides that meet at each (N, E, S, W)
+const CORNERS = [[0, 0, 3, 2], [1, 0, 3, 0], [1, 1, 0, 1], [0, 1, 1, 2]];
+
+/**
+ * Earthworks for new pieces on track view `o` (the overlay with the pieces added).
+ * Returns { corners: [[index, old, new]], clear: [tile index], volume, depth, why: null | reason }.
+ */
+export function earthworks(o, pieces) {
+  const m = o.map, vw = m.vw, planTiles = new Set(pieces.map(q => q.y * m.w + q.x));
+  // locks: corners of water, built and other-track tiles
+  const lockOf = new Map();
+  const lockTile = (x, y, why) => { for (const [dx, dy] of CORNERS) { const i = (y + dy) * vw + x + dx; if (!lockOf.has(i)) lockOf.set(i, why); } };
+  const lockAround = (x0, y0, r) => {
+    for (let y = Math.max(0, y0 - r); y < Math.min(m.h, y0 + r + 1); y++) for (let x = Math.max(0, x0 - r); x < Math.min(m.w, x0 + r + 1); x++) {
+      const t = y * m.w + x, f = m.flags[t];
+      if (f & FLAG.water) lockTile(x, y, 'water');
+      else if (f & FLAG.built) lockTile(x, y, 'built');
+      else if (!planTiles.has(t) && o.base.bitsAt(x, y)) lockTile(x, y, 'track');
+    }
+  };
+  // the bed: each corner of a new tile goes to the floor of the track height beside it
+  const bed = new Map();
+  for (const t of planTiles) {
+    const x = t % m.w, y = (t - x) / m.w, used = new Map();
+    for (const p of piecesOf(o.bitsAt(x, y))) for (const s of PIECES[p].sides) used.set(s, o.sideZ(x, y, s));
+    const zs = [...used.values()].filter(z => z !== NONE), zmin = Math.min(...zs);
+    for (const [dx, dy, s1, s2] of CORNERS) {
+      const near = [s1, s2].filter(s => used.has(s)).map(s => used.get(s));
+      const target = Math.floor((near.length ? Math.min(...near) : zmin) / 4), i = (y + dy) * vw + x + dx;
+      bed.set(i, Math.min(bed.has(i) ? bed.get(i) : 99, target));
+    }
+    lockAround(x, y, 2);
+  }
+  const now = new Map();            // corner -> new level
+  const orig = i => m.heights[i];
+  const level = i => (now.has(i) ? now.get(i) : orig(i));
+  let why = null;
+  for (const [i, target] of bed) {
+    const lk = lockOf.get(i);
+    if (lk) { if (orig(i) > target) why = why || lk; continue; }   // locked land above the bed would bury the track
+    if (orig(i) !== target) now.set(i, target);
+  }
+  // ease the slopes outwards from every changed corner
+  const queue = [...now.keys()];
+  while (queue.length && !why) {
+    const i = queue.shift(), x = i % vw, y = (i - x) / vw, L = level(i);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx > m.w || ny > m.h) continue;
+      const n = ny * vw + nx;
+      if (bed.has(n)) continue;
+      const d = Math.max(1, Math.abs(orig(n) - orig(i))), cur = level(n);
+      const want = cur > L + d ? L + d : cur < L - d ? L - d : cur;
+      if (want === cur) continue;
+      if (!lockOf.has(n) && now.size < MAX_EARTH_CORNERS) lockAround(Math.min(nx, m.w - 1), Math.min(ny, m.h - 1), 1);
+      if (lockOf.has(n)) { why = lockOf.get(n); break; }
+      if (now.size >= MAX_EARTH_CORNERS) { why = 'earth'; break; }
+      now.set(n, want); queue.push(n);
+    }
+  }
+  const corners = [], clear = new Set();
+  let volume = 0, depth = 0;
+  for (const [i, v] of now) {
+    if (v === orig(i)) continue;
+    corners.push([i, orig(i), v]);
+    volume += Math.abs(v - orig(i)); depth = Math.max(depth, Math.abs(v - orig(i)));
+    const x = i % vw, y = (i - x) / vw;
+    for (const [tx, ty] of [[x, y], [x - 1, y], [x, y - 1], [x - 1, y - 1]]) if (m.inside(tx, ty)) clear.add(ty * m.w + tx);
+  }
+  for (const t of planTiles) clear.add(t);
+  const scenery = [...clear].filter(t => m.flags[t] & (FLAG.treeMask | FLAG.rockMask)).sort((a, b) => a - b);
+  corners.sort((a, b) => a[0] - b[0]);
+  return { corners, clear: scenery, volume, depth, why };
+}

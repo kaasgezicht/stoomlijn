@@ -34,6 +34,7 @@ export class TileMap {
     // what the player changed since generation (saves store only these)
     this.editedCorners = new Set();
     this.editedGround = new Set();
+    this.editedFlags = new Set();                      // trees and rocks cleared by building (C2)
     // what the generator placed (from the seed, like the trees): buildings and the sites they belong to
     this.objects = [];                // { id, kind, x, y, w, h (footprint in tiles), rot (quarter turns), z (level), v (variant) }
     this.sites = { villages: [], industries: [], farms: [], pastures: [], ponds: [] };
@@ -86,12 +87,14 @@ export class TileMap {
     this.editedCorners.add(i);
     this.changed(x - 1, y - 1, x, y);
   }
+  /** Change a tile's flags (scenery cleared by building); recorded for the save. */
+  setFlags(x, y, f) { const i = y * this.w + x; if (this.flags[i] === f) return; this.flags[i] = f; this.editedFlags.add(i); this.changed(x, y, x, y); }
   setGround(x, y, g) { const i = y * this.w + x; this.ground[i] = g; this.editedGround.add(i); this.changed(x, y, x, y); }
 
   /** The player's terrain edits as compact arrays: [index delta, value, ...] in index order. */
   exportEdits() {
     const pack = (set, arr) => { const out = []; let prev = 0; for (const i of [...set].sort((a, b) => a - b)) { out.push(i - prev, arr[i]); prev = i; } return out; };
-    return { corners: pack(this.editedCorners, this.heights), ground: pack(this.editedGround, this.ground) };
+    return { corners: pack(this.editedCorners, this.heights), ground: pack(this.editedGround, this.ground), flags: pack(this.editedFlags, this.flags) };
   }
 
   /** Apply edits from exportEdits() to a freshly generated map. Throws on bad data. */
@@ -108,6 +111,7 @@ export class TileMap {
     };
     unpack(e.corners, this.heights, this.editedCorners, MAX_LEVEL);
     unpack(e.ground, this.ground, this.editedGround, 255);
+    unpack(e.flags || [], this.flags, this.editedFlags, 0xffff);
   }
 
   /** Tiles x0..x1, y0..y1 changed: notify with the chunk range. */

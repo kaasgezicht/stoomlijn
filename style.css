@@ -27,6 +27,17 @@ button { font: inherit; color: inherit; background: #3a4349; border: 1px solid #
 #ver { position: fixed; left: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); font-size: 11px; opacity: .5; pointer-events: none; }
 #crash { position: fixed; inset: 20% 8% auto; padding: 14px; background: #5a1d1d; border: 1px solid #c44; white-space: pre-wrap;
   font: 12px/1.4 ui-monospace, monospace; z-index: 9; }
+#build { position: fixed; left: calc(8px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 90px); display: flex; flex-direction: column; gap: 5px; z-index: 2; }
+#build .tools, #build .palette { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+#build .group { display: flex; gap: 3px; }
+#build button { background: rgba(58, 67, 73, .9); min-height: 32px; }
+#build button.on { background: #b5852e; border-color: #d9a648; color: #1c2226; }
+#build button:disabled { opacity: .4; cursor: default; }
+#build button.go:not(:disabled) { background: #3d7a46; border-color: #6fbf7a; }
+#build .status:not(:empty) { background: rgba(28, 34, 38, .86); padding: 4px 8px; border-radius: 4px; max-width: 640px; }
+#build .status .green { color: #8be39a; } #build .status .amber { color: #f5c860; } #build .status .red { color: #ff8a7e; }
+#build .status .cost { opacity: .85; white-space: nowrap; }
 [hidden] { display: none !important; }
 
 /* phones */

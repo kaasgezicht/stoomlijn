@@ -1,0 +1,196 @@
+// The build bar and its tools (PLAN §4.2, §4.3). Pieces: pick a start (a gold ring at a track
+// end, a point on a line to branch from, or open ground), add pieces from the palette, see the
+// ghost go green, amber or red with the price, then Build. Demolish: tap or drag over track.
+// Everything goes through world.builder, the one pipeline (sim/build/).
+import { T } from './strings.js';
+import { planPieces, canPlace, tokensFor, openEnds, headLeaving, headOnGround, turnHead, tilePoints, PALETTE, GRADES } from '../sim/build/pieces.js';
+import { pick, drawPlan, drawRings, drawHead, tileOutline, toScreen, pointWorld } from '../render/ghost.js';
+
+const B = T.build, RING_PX = 18;
+
+export function createBuild({ getWorld, getCam, onNotice = () => {} }) {
+  const el = document.getElementById('build');
+  el.innerHTML = `
+    <div class="tools">${Object.keys(B.tools).map(k => `<button data-tool="${k}" title="${B.toolTips[k]}"${k === 'draw' || k === 'route' ? ' disabled' : ''}>${B.tools[k]}</button>`).join('')}
+      <button data-act="undo" title="${B.undoTip}">↶ ${B.undo}</button></div>
+    <div class="palette" hidden>
+      <span class="group">${Object.keys(PALETTE).map(k => `<button data-piece="${k}" title="${B.pieceTips[k]}">${B.pieces[k]}</button>`).join('')}</span>
+      <span class="group" title="${B.gradeTip}">${GRADES.map(g => `<button data-grade="${g}">${B.grades[g]}</button>`).join('')}</span>
+      <span class="group"><button data-act="rotL" title="${B.rotate}">⟲</button><button data-act="rotR" title="${B.rotate}">⟳</button>
+        <button data-act="back" title="${B.back}">⌫</button></span>
+      <span class="group"><button data-act="build" class="go" title="${B.buildTip}">${B.buildIt}</button><button data-act="cancel" title="${B.cancelTip}">${B.cancel}</button></span>
+    </div>
+    <div class="status"></div>`;
+  const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
+  const st = { tool: null, head: null, steps: [], grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set() };
+
+  const world = () => getWorld(), track = () => world().track;
+
+  function recompute() {
+    const w = world();
+    st.plan = st.check = null;
+    if (w && st.head) {
+      st.plan = planPieces(w.track, st.head, st.steps);
+      if (st.steps.length) st.check = w.builder.check(st.plan.pieces);
+    }
+    refresh();
+  }
+
+  function refresh() {
+    el.hidden = !world();
+    $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === st.tool));
+    $('.palette').hidden = st.tool !== 'pieces' || !st.head;
+    $$('[data-grade]').forEach(b => b.classList.toggle('on', b.dataset.grade === st.grade));
+    const w = world();
+    if (w && st.head) for (const b of $$('[data-piece]')) b.disabled = !canPlace(w.track, st.head, st.steps, b.dataset.piece, st.grade);
+    $('[data-act="build"]').disabled = !st.check || st.check.status === 'red';
+    $('[data-act="back"]').disabled = !st.steps.length;
+    $$('[data-act="rotL"],[data-act="rotR"]').forEach(b => { b.disabled = !st.head?.ground || st.steps.length > 0; });
+    $('[data-act="undo"]').disabled = !w?.builder.canUndo;
+    $('.status').innerHTML = statusHtml();
+  }
+
+  function statusHtml() {
+    if (st.msg) return st.msg;
+    if (st.tool === 'demolish') return B.hintDemolish;
+    if (st.tool !== 'pieces') return '';
+    if (!st.head) return B.hintPieces;
+    const c = st.check;
+    if (st.plan?.error) return `<b class="red">${B.reasons.turn}</b>`;
+    if (!c) return B.hintHead;
+    const cost = ['track', 'joint', 'earth', 'clear'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
+    const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
+    return `<b class="${c.status}">${B.status[c.status]}</b> ${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)}</b></span>`;
+  }
+
+  function say(m) { st.msg = m; refresh(); setTimeout(() => { if (st.msg === m) { st.msg = ''; refresh(); } }, 4000); }
+
+  function setTool(t) {
+    st.tool = st.tool === t ? null : t;
+    st.head = null; st.steps = []; st.msg = '';
+    recompute();
+  }
+
+  function addStep(entry) {
+    const w = world(); if (!w || !st.head) return;
+    if (!canPlace(w.track, st.head, st.steps, entry, st.grade)) { say(`<b class="red">${B.reasons.turn}</b>`); return; }
+    st.steps.push(tokensFor(entry, st.grade));
+    recompute(); follow();
+  }
+
+  /** Keep the end of the ghost on screen: pan when it nears the edge. */
+  function follow() {
+    const cam = getCam(), h = st.plan?.head; if (!cam || !h) return;
+    const [x, y] = toScreen(cam, ...pointWorld(h.x, h.y, h.side, h.z));
+    const mx = cam.W * 0.2, my = cam.H * 0.2;
+    const dx = x < mx ? x - mx : x > cam.W - mx ? x - (cam.W - mx) : 0, dy = y < my ? y - my : y > cam.H - my ? y - (cam.H - my) : 0;
+    if (dx || dy) cam.pan(dx, dy);
+  }
+
+  function doBuild() {
+    const w = world(); if (!w || !st.check || st.check.status === 'red') return;
+    const r = w.builder.build(st.plan.pieces);
+    if (r.status === 'red') { recompute(); return; }
+    st.head = { ...st.plan.head }; st.steps = [];
+    recompute(); say(B.built(B.money(r.cost.total)));
+  }
+
+  function undo() {
+    const w = world(); if (!w) return;
+    const k = w.builder.undo();
+    st.steps = []; if (st.head && !st.head.ground) st.head = null;
+    recompute(); say(k ? B.undone : B.nothingToUndo);
+  }
+
+  function cancel() {
+    if (st.steps.length) st.steps = []; else if (st.head) st.head = null; else if (st.tool) st.tool = null; else return false;
+    recompute(); return true;
+  }
+
+  function rotate(dir) { if (st.head?.ground && !st.steps.length) { st.head = { ...turnHead(st.head, dir), ground: true }; recompute(); } }
+
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.tool) setTool(b.dataset.tool);
+    else if (b.dataset.piece) addStep(b.dataset.piece);
+    else if (b.dataset.grade !== undefined) { st.grade = b.dataset.grade; recompute(); }
+    else ({ build: doBuild, cancel, undo, back: () => { st.steps.pop(); recompute(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
+  });
+
+  // ---- the map ----
+  function tap(px, py) {
+    const w = world(), cam = getCam(); if (!w || !cam) return;
+    if (st.tool === 'demolish') { demolishAt(px, py); return; }
+    if (st.tool !== 'pieces') return;
+    const ring = st.rings.findIndex(([x, y]) => Math.hypot(x - px, y - py) < RING_PX);
+    if (ring >= 0) { st.head = st.ringHeads[ring]; st.steps = []; recompute(); return; }
+    const hit = pick(w.map, cam, px, py); if (!hit) return;
+    if (w.track.bitsAt(hit.x, hit.y)) {             // on a line: start at its nearest point, leaving the tile
+      let best = null;
+      for (const q of tilePoints(w.track, hit.x, hit.y)) {
+        const [x, y] = toScreen(cam, ...pointWorld(hit.x, hit.y, q.s, w.track.sideZ(hit.x, hit.y, q.s)));
+        const d = Math.hypot(x - px, y - py);
+        if (!best || d < best.d) best = { d, q };
+      }
+      st.head = headLeaving(w.track, hit.x, hit.y, best.q.p, best.q.s);
+    } else st.head = { ...headOnGround(w.map, hit.x, hit.y, st.head?.h ?? 0), ground: true };
+    st.steps = []; recompute();
+  }
+
+  function demolishAt(px, py) {
+    const w = world(), hit = pick(w.map, getCam(), px, py); if (!hit) return;
+    const k = hit.y * w.map.w + hit.x;
+    if (st.dragSeen.has(k)) return;
+    st.dragSeen.add(k);
+    const r = w.builder.demolish(hit.x, hit.y);
+    if (r !== null) say(B.refunded(B.money(r)));
+  }
+
+  return {
+    el,
+    tap,
+    hover(px, py) { const w = world(), cam = getCam(); st.hover = px === null || !w || !cam ? null : pick(w.map, cam, px, py); },
+    toolDrag(px, py, phase) {
+      if (st.tool !== 'demolish') return false;
+      if (phase === 'start') st.dragSeen.clear();
+      if (phase !== 'end') demolishAt(px, py);
+      return true;
+    },
+    /** Keys while a build tool is on; true if the key was used (the camera must ignore it). */
+    key(e, dry = false) {
+      if (!world() || e.altKey) return false;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if ((k === 't' || k === 'x') && !e.ctrlKey && !e.metaKey) { if (!dry) setTool(k === 't' ? 'pieces' : 'demolish'); return true; }
+      if (!st.tool) return false;
+      const act = {
+        w: () => addStep('straight'), a: () => addStep(e.shiftKey ? 'tightLeft' : 'left'), d: () => addStep(e.shiftKey ? 'tightRight' : 'right'),
+        q: () => rotate(-1), e: () => rotate(1), g: () => { st.grade = GRADES[(GRADES.indexOf(st.grade) + 1) % GRADES.length]; recompute(); },
+        Enter: doBuild, Backspace: () => { st.steps.pop(); recompute(); },
+      }[k];
+      if (k === 'z' && (e.ctrlKey || e.metaKey)) { if (!dry) undo(); return true; }
+      if (!act || e.ctrlKey || e.metaKey || !(st.tool === 'pieces' && st.head)) return false;
+      if (!dry) act();
+      return true;
+    },
+    cancel,
+    setTool,
+    get state() { return st; },
+    /** Draw the rings, the ghost and the head over the frame; also refresh after world changes. */
+    draw(ctx) {
+      const w = world(), cam = getCam();
+      if (w !== st.world) { st.world = w; st.tool = null; st.head = null; st.steps = []; recompute(); }
+      if (!w || !cam || cam.isMap || !st.tool) { st.rings = []; return; }
+      if (st.tool === 'pieces') {
+        const ends = openEnds(w.track, w.graph);
+        st.ringHeads = ends.map(({ x, y, side, h, z }) => ({ x, y, side, h, z }));
+        st.rings = drawRings(ctx, cam, ends);
+        if (st.plan?.pieces.length) drawPlan(ctx, cam, st.plan.pieces, st.check ? st.check.status : 'red', st.check?.reasons || [], w.map);
+        drawHead(ctx, cam, st.plan ? st.plan.head : st.head);
+      } else if (st.hover && st.tool === 'demolish' && w.track.bitsAt(st.hover.x, st.hover.y)) {
+        ctx.save(); ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis);
+        tileOutline(ctx, cam, st.hover.x, st.hover.y, 'rgba(230,60,50,0.3)', w.map); ctx.restore();
+      }
+    },
+    refresh: recompute,
+  };
+}

@@ -7,6 +7,7 @@ import { normGen, defaultGen, GEN_VERSION } from './gen/params.js';
 import { FORMAT, SAVE_VERSION, readSave, SaveError } from './save.js';
 import { Track } from './track/track.js';
 import { TrackGraph } from './track/graph.js';
+import { Builder } from './build/builder.js';
 
 export const TILE_M = 16;                     // one tile is 16 m
 export const kmhToTilesPerStep = kmh => (kmh / 3.6) * DT / TILE_M;
@@ -27,6 +28,7 @@ export class World {
     this.track = new Track(this.map);
     this.map.track = this.track;          // areaData hands chunks their track
     this.graph = new TrackGraph(this.track);
+    this.builder = new Builder(this);       // build, demolish, undo (one pipeline for every tool)
     // Systems run in this order every step: { name, step(world) }.
     this.systems = [];
   }

@@ -3,13 +3,13 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**C2 Pieces tool and the build pipeline.**
+**C2b Build pipeline: tests and polish.** (C2 ran long and was split at a clean point.)
 
-Handover from C1 (20 Dec 2026):
-- Done: track store `sim/track/track.js` (six piece bits per tile: axis X, Y and four diagonal halves; heights at side midpoints in quarter levels, easy grade 1/4 level per tile, steep 1/2; halves, switches and crossings lie level; no track on map-edge, water or `built` tiles; laying clears trees and rocks). Graph `sim/track/graph.js` (pass points, nodes end/switch/junction/loop, edges with length, rise, grade and speed limit: wide bend 80, tight 40, switch branch 40, `BUFFER_KMH` 15), rebuilt incrementally on every change. Turtle `sim/track/lay.js` and console `game.track.lay(x, y, heading, '3S R 2S+ L S', z?)`. Drawing `render/track.js`: smoothed centre lines, grey ballast, timber sleepers, steel rails, buffer stops, an earth bank under track that stands above the land, `trackLook(wear)` hook; seams exact across chunks. Save v4 holds the track. Worker imports are stamped now (`workers/load.js`).
-- Tested: `track.test.js` (27 hand-worked layouts plus kink, removals, 400 random changes with incremental = full rebuild, laying rules, save round trip and v3 migration), `trackdraw.test.js` (seams, what shows, banks, wear); scene `track` (sheet of every piece on `shots/track.png`, graph counts). Fixed a flaky sites scene (the water ran on real time; `view.waterClock` now).
-- Open (each written into its step as "Carried over"): cuttings and real earthworks, bad-angle kinks → C2; through-junction speeds and the buffer approach → D2; wear from the sim → J1.
-- Next: C2 the Pieces tool and the one build pipeline on top of `Track.whyNot` / `lay` / `remove`.
+Handover from C2 (20 Dec 2026, split):
+- Done: the build pipeline `sim/build/` (`plan.js` checks a list of new pieces on an overlay of the track: map edge, water, buildings, industry yards except their track row, grades, heights, bad angles; `earth.js` cut and fill to the track bed with slopes eased outwards, refused where it would reach water, buildings or other track; `costs.js` prices; `builder.js` build, demolish one tile with half refund, undo 20 deep; `pieces.js` the Pieces tool's head and steps on an overlay, open ends as heads). `world.builder`. Flag edits (trees and rocks cleared) are saved: save v5. UI: `ui/build.js` build bar (Pieces, Demolish, Draw/Route greyed), palette (tight left, left, straight, right, tight right), grade switch, turn the start, Build/Cancel/Undo, status with price breakdown and reasons; keys T, X, W, A, D, Shift+A/D, Q/E, G, Enter, Backspace, Esc, Ctrl+Z. `render/ghost.js` ghost bands coloured green/amber/red, gold rings, the head arrow, the demolish cursor, picking a tile under the pointer. `ui/controls.js` taps, hover and mouse drags for tools.
+- Tested: scene `build` (a loop built by mouse from open ground, a branch off its straight becomes a switch, demolish and undo by mouse; `shots/build.png`). All other checks still pass. No Node tests for `sim/build/` yet: that is C2b.
+- Open: all written into C2b below, plus "Carried over (C2)" lines in C4, D2, G1, G3.
+- Next: C2b.
 ---
 
 ## How big a step is, and how a step runs
@@ -94,6 +94,16 @@ Handover from C1 (20 Dec 2026):
 - Carried over (B2, B3): building clears trees and rocks from its tiles; built tiles and other sites are obstacles in validation. Changes to tree, rock and site flags, and removed buildings, must go into the save's edits (today the save only holds height and ground edits).
 - *Done when:* a loop with a branch is built by mouse in the scene test; validation tests (steep, water, obstacles, crossing at a bad angle).
 
+**C2b Build pipeline: tests and polish.** Refs: §4.3
+- Carried over (C2): Node tests for `sim/build/` (the C2 "Done when"): validation (too steep, water, buildings, industry yard vs its track row, crossing at a bad angle, heights that don't meet, a switch on a slope), earthworks (cut, fill, slopes eased, refused next to water, buildings and other track, too much earth, amber thresholds), build then undo gives back the same world hash, demolish refunds half and undo re-lays, the undo list stops at 20, save v5 round trip with flag edits and the v4 → v5 migration.
+- Carried over (C2): the ghost is drawn as straight bands over the frame, not depth tested and not smoothed like the real track; draw it with `render/track.js` curves (tinted) and hide the parts behind hills, or at least follow the curves.
+- Carried over (C2): Demolish shows no refund while hovering (only after the click); the status line should show "lifts N pieces, X back" under the cursor. A drag that demolishes makes one undo entry per tile: group a drag into one entry.
+- Carried over (C2): check the build bar on a phone (the `mobile` scene: it must not cover the zoom buttons or the HUD, buttons ≥ 44 px) and that touch taps place the head and pieces; keys are not yet tested in a scene.
+- Carried over (C2): earthworks keep each tile's ground type; deep cuts should show rock (or earth) on their steep faces, fills earth until grass returns (ties in with L1 seasons). Undo keeps the corner and flag indices in the edited sets (values restored), so saves carry a few needless edits: drop an edit when its value is back to the generated one.
+- Carried over (C2): prices sit in `sim/build/costs.js`, but content belongs in `data/*.json` (CLAUDE.md). There is no data loader yet: add one that works in the sim, the workers and Node, and move the prices there.
+- Carried over (C2): `ui/build.js` takes an unused `onNotice`; messages show in the bar's status line only.
+- *Done when:* the build tests above pass; the ghost follows curves in the `build` scene picture; the `mobile` scene shows the build bar usable.
+
 **C3 Bridges and tunnels.** Refs: §4.1, §4.3, §9.4
 - Bridges: girder, brick viaduct with piers down to the ground, timber trestle; ramps; over rivers, canyons and other track (clearance rule).
 - Tunnels with portals; hidden track shown dotted when selected; costs per tile.
@@ -102,6 +112,7 @@ Handover from C1 (20 Dec 2026):
 **C4 Draw tool and height profile.** Refs: §4.2, §4.3
 - Stroke → valid piece sequence (curve and grade limits), extends from rings, joins on rings.
 - The height-profile panel (shared with Route).
+- Carried over (C2): the Draw and Route buttons are already in the build bar, greyed out (`ui/build.js`); a stroke should end as pieces for `checkPlan` / `world.builder.build` like the Pieces tool (`sim/build/pieces.js`), so the ghost, price and reasons come for free. The Pieces tool has no height profile yet: show it there too.
 - *Done when:* 20 recorded strokes give sensible track (pictures); a stroke that can't be built shows red with the reason.
 
 **C5 Route tool.** ⚠ Refs: §4.2, §9.3
@@ -128,6 +139,7 @@ Handover from C1 (20 Dec 2026):
 - Rolling stock as data (the small tank engine, one bigger loco, a coach); buy at a depot with the wagon editor; clone; sell.
 - Physics: pulling power, weight, gradients, curve and switch limits, braking; movement on the graph with smooth sub-pixel positions; cars placed right on curves and diagonals.
 - Smoke, steam, sparks; follow camera.
+- Carried over (C2): no building or demolishing on track a train occupies; undo only while no train has run over the built track (PLAN §4.3); `world.builder` has no such check yet.
 - Carried over (C1): edges give `vmax` (Infinity = the loco's own top speed) and `BUFFER_KMH` (15) is for the last stretch before an `end` node; trains apply both. At a 'junction' node (three-way, scissors) only branches with one partner get the 40 km/h limit: the speed for a route through a junction should depend on the turn actually taken.
 - *Done when:* physics tests (a heavy train slows on a grade, stops before a buffer stop); a train runs a loop at every zoom without jitter (picture series).
 
@@ -141,6 +153,7 @@ Handover from C1 (20 Dec 2026):
 - Villages make passengers (first simple model); waiting crowds; boarding and alighting timed at the doors (from the demo); fares by distance and time.
 - Money: cash, loans, interest, daily ledger, income pop-ups; never game over.
 - The automatic player for balance tests (builds a line between two villages, buys a train).
+- Carried over (C2): building, demolishing and undo spend and refund cash through `world.builder` (today the price is only shown; `builder.spent` counts it); a plan you can't afford is red with the reason.
 - *Done when:* the A↔B line earns money in the auto-player run; the money stays balanced (income − costs = change in cash) in a long test.
 
 ## Phase E: Junctions, signals, many trains (3 steps)
@@ -182,6 +195,7 @@ Handover from C1 (20 Dec 2026):
 **G1 Village layout and building sets.** ⚠ Refs: §1 (village growth), §9.2
 - Streets and plots from the site plan; building sets per level as modular recipes: Hamlet cottages, Village houses and inn, Town terraces, shops and church, City blocks and town hall.
 - Villages keep track, stations and their reserved space free; demolishing houses for track has a price.
+- Carried over (C2): the build check refuses `built` tiles outright (`sim/build/plan.js`); let the Pieces tool offer to demolish village houses for a price (removed buildings must go into the save's edits). Village lanes, empty plots and farms can be crossed by track today.
 - *Done when:* a picture sheet of one village at all 4 levels on the same footprint (it gets denser and taller, not wider).
 
 **G2 Growth and passenger destinations.** Refs: §1 (village growth), §9.1
@@ -193,6 +207,7 @@ Handover from C1 (20 Dec 2026):
 **G3 Money panel and balance.** Refs: §1 (money), §9.2
 - Ledger and graphs per train, per station and for the company; company value; loans panel; difficulty setting.
 - Prices tuned with the auto-player.
+- Carried over (C2): building prices are in `sim/build/costs.js` (track 100 per tile, switch work 150, earthworks 12 per level per corner, clearing 6 per tile, refund 50 %; amber over 40 levels moved or a 4-level cut); costs are shown but nothing is spent yet (`builder.spent` only counts). D4 makes building spend cash; tune here.
 - *Done when:* the auto-player's money curve (picture) rises steadily without a fast runaway on normal difficulty.
 
 ## Phase H: The wood chain (3 steps)

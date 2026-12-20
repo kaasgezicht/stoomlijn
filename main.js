@@ -19,6 +19,7 @@ import { createMenu } from './ui/menu.js';
 import { loadSettings } from './ui/settings.js';
 import { installCrashHandler } from './ui/bug.js';
 import { T } from './ui/strings.js';
+import { createBuild } from './ui/build.js';
 
 const q = new URLSearchParams(location.search);
 const settings = loadSettings();
@@ -42,9 +43,14 @@ const menu = createMenu({
   onNotice: t => hud.notice(t, 7000),
 });
 
+// ---- building (the bar at the bottom; hidden on the start screen) ----
+const build = createBuild({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, onNotice: t => hud.notice(t, 4000) });
+
 // ---- the camera follows whichever game is running ----
 const controls = attachControls(screen.canvas, () => session.wv?.cam, {
   onMapClick: (x, y) => session.wv.mapClick(x, y), settings, blocked: () => menu.isOpen,
+  onTap: (x, y) => build.tap(x, y), onHover: (x, y) => build.hover(x, y), toolDrag: (x, y, ph) => build.toolDrag(x, y, ph),
+  keyTaken: e => !menu.isOpen && build.key(e, true),
 });
 function zoomButton(z) {
   const c = session.wv?.cam; if (!c) return;
@@ -53,8 +59,9 @@ function zoomButton(z) {
 
 addEventListener('keydown', e => {
   if (e.target.closest?.('input,textarea,select')) return;
-  if (e.key === 'Escape') { menu.toggle(); e.preventDefault(); return; }
+  if (e.key === 'Escape') { if (menu.isOpen || !build.cancel()) menu.toggle(); e.preventDefault(); return; }
   if (menu.isOpen) return;
+  if (build.key(e)) { e.preventDefault(); return; }
   if (e.code === 'Space') { setSpeed(loop.speed === 0 ? lastSpeed : 0); e.preventDefault(); }
   else if (e.key === '1') setSpeed(1);
   else if (e.key === '2') setSpeed(2);
@@ -122,7 +129,7 @@ function frame(now) {
   if (view === 'gallery') { if (atlas) drawGallery(screen.ctx, frameBuf, atlas, galleryRef); }
   else if (session.wv) {
     if (session.backdrop) { const c = session.wv.cam; c.fx = 14; c.fy = 6; }   // keep drifting
-    controls.update(Math.min(realDt, 0.1)); session.wv.draw();
+    controls.update(Math.min(realDt, 0.1)); session.wv.draw(); build.draw(screen.ctx);
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world);
@@ -147,6 +154,7 @@ window.game = {
   get world() { return session.world; },
   get view() { return session.wv; },
   get genMs() { return genMs; },
+  build,
   // track for tests: game.track.lay(x, y, h, 'S S R 2S', z?) from a tile and heading; z in quarter levels
   get track() {
     const w = session.world;

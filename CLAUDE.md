@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10, §11, §12)
+## Decided (PLAN §9.1, §10–§14)
 - Track bits per tile; the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h. Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes/turntables lift it.
@@ -41,6 +41,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `render/screen.js` size follows the window · `render/worldview.js` · `render/camera.js` · `render/mapview.js` · `render/gallery.js`
 - `models/palette.js` · `models/kit.js` shared parts · `models/index.js` baked list · `models/scenery/` trees, animal pixel art · `models/sites/` houses, industries (not baked) · `docs/style.md` art rules
 - `sim/track/` track: `bits.js` pieces, sides, headings, points · `track.js` store (bits, side heights, laying rules, save) · `graph.js` nodes and edges, incremental · `lay.js` turtle (`game.track.lay`) · `render/track.js` drawing into chunks · `workers/load.js` stamped worker imports
+- `sim/build/` one build pipeline: `plan.js` check on an overlay · `earth.js` cut and fill · `costs.js` prices · `builder.js` build, demolish, undo (`world.builder`) · `pieces.js` the Pieces tool's head and steps · `ui/build.js` build bar and tools (`game.build`) · `render/ghost.js` ghost, rings, picking
 - `ui/hud.js` top bar, debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
 - `ui/menu.js` menu overlay · `ui/settings.js` · `ui/bug.js` bug report + crash notice
 - `demo/ashby.html` original demo (the atlas scene compares against it)

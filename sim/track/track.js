@@ -44,15 +44,15 @@ export class Track {
 
   /** Why piece p can't go on (x, y) with end heights za, zb; null if it can. */
   whyNot(x, y, p, za, zb) {
-    const m = this.map, t = y * this.w + x;
+    const m = this.map, t = y * this.w + x, bits = this.bitsAt(x, y);
     if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1) return 'edge';
-    if (this.bits[t] & PIECES[p].bit) return 'exists';
+    if (bits & PIECES[p].bit) return 'exists';
     if (m.flags[t] & FLAG.water) return 'water';
     if (m.flags[t] & FLAG.built) return 'built';
     if (![za, zb].every(z => Number.isInteger(z) && z >= 0 && z < NONE)) return 'height';
     if (!isAxis(p) && za !== zb) return 'grade';
     if (Math.abs(za - zb) > MAX_GRADE) return 'grade';
-    const others = piecesOf(this.bits[t]);
+    const others = piecesOf(bits);
     if (others.length && za !== zb) return 'grade';                         // switches and crossings lie level
     if (others.some(q => { const [a, b] = this.pieceZ(x, y, q); return a !== b; })) return 'grade';
     const [sa, sb] = PIECES[p].sides;
@@ -75,7 +75,7 @@ export class Track {
   }
 
   /** Track clears the trees and rocks on its tile (they come back from the seed only on a new map). */
-  clearScenery(t) { this.map.flags[t] &= ~(FLAG.treeMask | FLAG.rockMask); }
+  clearScenery(t) { const f = this.map.flags[t]; this.map.setFlags(t % this.w, (t - t % this.w) / this.w, f & ~(FLAG.treeMask | FLAG.rockMask)); }
 
   /** Take piece p off (x, y); heights of sides nothing uses any more are cleared. */
   remove(x, y, p) {

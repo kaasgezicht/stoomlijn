@@ -3,10 +3,13 @@
 // Touch: drag to pan, pinch to zoom smoothly (settles on a crisp step). A drag that is
 // released while moving keeps gliding and slows down. Edge panning is optional.
 // getCam() returns the camera of whichever game is running (games can be swapped).
-export function attachControls(canvas, getCam, { onMapClick, settings = {}, blocked = () => false } = {}) {
+// Tools (ui/build.js): onTap(px, py) for a click or tap without a drag, onHover(px, py | null)
+// for the mouse over the world, and toolDrag(px, py, phase) -> true when a left mouse drag is
+// the tool's (demolish), not a pan. Touch drags always pan.
+export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, toolDrag, keyTaken, settings = {}, blocked = () => false } = {}) {
   const keys = { left: 0, right: 0, up: 0, down: 0 };
   const ptrs = new Map();
-  let pinch0 = 0, pinchRaw = 1, dragged = 0, mouse = null, wheelAcc = 0;
+  let pinch0 = 0, pinchRaw = 1, dragged = 0, mouse = null, wheelAcc = 0, toolOwns = false;
   const hist = [];                                   // recent drag moves: [time, dx, dy]
   const toCanvas = e => { const r = canvas.getBoundingClientRect(), cam = getCam(); return [(e.clientX - r.left) * cam.W / r.width, (e.clientY - r.top) * cam.H / r.height]; };
   const two = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2 }; };
@@ -16,6 +19,7 @@ export function attachControls(canvas, getCam, { onMapClick, settings = {}, bloc
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, toCanvas(e)); dragged = 0; hist.length = 0;
     cam.stopGlide();
+    toolOwns = ptrs.size === 1 && e.pointerType === 'mouse' && e.button === 0 && !cam.isMap && !!toolDrag?.(...toCanvas(e), 'start');
     if (ptrs.size === 2) { const t = two(); pinch0 = t.d; pinchRaw = 1; cam.pinchStart(t.cx, t.cy); }
   });
   canvas.addEventListener('pointermove', e => {
@@ -23,8 +27,9 @@ export function attachControls(canvas, getCam, { onMapClick, settings = {}, bloc
     const p = toCanvas(e);
     mouse = p;
     const old = ptrs.get(e.pointerId);
-    if (!old) return;
+    if (!old) { if (e.pointerType === 'mouse' && !cam.isMap) onHover?.(...p); return; }
     ptrs.set(e.pointerId, p);
+    if (toolOwns) { dragged += Math.abs(old[0] - p[0]) + Math.abs(old[1] - p[1]); toolDrag(...p, 'move'); onHover?.(...p); return; }
     if (ptrs.size === 1 && !pinch0) {
       const dx = old[0] - p[0], dy = old[1] - p[1];
       cam.pan(dx, dy); dragged += Math.abs(dx) + Math.abs(dy);
@@ -45,7 +50,9 @@ export function attachControls(canvas, getCam, { onMapClick, settings = {}, bloc
       return;
     }
     if (!p) return;
+    if (toolOwns) { toolOwns = false; toolDrag(p[0], p[1], 'end'); return; }
     if (dragged < 4 && cam.isMap && onMapClick) { onMapClick(p[0], p[1]); return; }
+    if (dragged < 4 && !cam.isMap && onTap && e.type === 'pointerup') { onTap(p[0], p[1]); return; }
     // glide: average speed over the last 100 ms, if the finger was still moving
     const now = performance.now();
     if (hist.length && now - hist[hist.length - 1][0] < 60) {
@@ -56,7 +63,7 @@ export function attachControls(canvas, getCam, { onMapClick, settings = {}, bloc
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('pointerleave', () => { mouse = null; });
+  canvas.addEventListener('pointerleave', () => { mouse = null; onHover?.(null, null); });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
@@ -70,7 +77,7 @@ export function attachControls(canvas, getCam, { onMapClick, settings = {}, bloc
   const map = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down' };
   addEventListener('keydown', e => {
     const cam = getCam();
-    if (!cam || blocked() || e.target.closest?.('input,textarea,select')) return;
+    if (!cam || blocked() || e.target.closest?.('input,textarea,select') || keyTaken?.(e)) return;
     const k = map[e.key] || map[e.key.toLowerCase?.()];
     if (k) { keys[k] = 1; cam.stopGlide(); e.preventDefault(); }
     else if (e.key === '+' || e.key === '=') cam.step(-1);

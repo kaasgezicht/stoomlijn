@@ -30,6 +30,33 @@ export const T = {
   autosave: 'Autosave', everyMin: m => `every ${m} min`, off: 'off',
   pauseHidden: 'Pause when the game is in the background', edgePan: 'Move the view at the screen edge (mouse)',
   debugInfo: 'Show technical info (F3)',
+  // building (C2)
+  build: {
+    tools: { pieces: 'Pieces', demolish: 'Demolish', draw: 'Draw', route: 'Route' },
+    toolTips: { pieces: 'Lay track piece by piece (T)', demolish: 'Lift the track on a tile (X)', draw: 'Draw a line (coming later)', route: 'Find a route (coming later)' },
+    pieces: { tightLeft: 'Tight left', left: 'Left', straight: 'Straight', right: 'Right', tightRight: 'Tight right' },
+    pieceTips: { tightLeft: 'Tight curve left, 90° (Shift+A)', left: 'Curve left, 45° (A)', straight: 'Straight (W)', right: 'Curve right, 45° (D)', tightRight: 'Tight curve right, 90° (Shift+D)' },
+    grades: { '': 'Level', '+': 'Up', '++': 'Up steep', '-': 'Down', '--': 'Down steep' },
+    gradeTip: 'Grade of the next straights (G)',
+    rotate: 'Turn the start (Q / E)', back: 'Remove the last piece (Backspace)',
+    buildIt: 'Build', buildTip: 'Build the ghost (Enter)', cancel: 'Cancel', cancelTip: 'Throw the ghost away (Esc)',
+    undo: 'Undo', undoTip: 'Undo the last build or demolition (Ctrl+Z)',
+    hintPieces: 'Tap a gold ring to extend a line, a line to branch off it, or open ground to start a new one.',
+    hintDemolish: 'Tap or drag over track to lift it.',
+    hintHead: 'Choose pieces below; the ghost turns green when it can be built.',
+    status: { green: 'Can be built', amber: 'Can be built: heavy earthworks', red: 'Can\'t be built' },
+    cost: { track: 'Track', joint: 'Switch work', earth: 'Earthworks', clear: 'Clearing', total: 'Total' },
+    built: c => `Built for ${c}.`, refunded: r => `Lifted: ${r} back.`, undone: 'Undone.', nothingToUndo: 'Nothing to undo.',
+    money: n => Math.round(n).toLocaleString('en'),   // no currency until money arrives (D4)
+    reasons: {
+      edge: 'Too close to the map edge.', exists: 'That piece is already there.', water: 'Track can\'t go on water (bridges come later).',
+      built: 'A building stands there.', industry: 'Inside an industry\'s yard: only its track row takes track.',
+      height: 'It doesn\'t meet the track already there at the same height.', grade: 'Too steep, or a curve, switch or crossing on a slope.',
+      angle: 'Two pieces meet at a bad angle there.', earth: 'Too much earth to move.', 'earth-water': 'The earthworks would reach into water.',
+      'earth-built': 'The earthworks would reach a building.', 'earth-track': 'The earthworks would undermine other track.',
+      empty: 'Nothing to build yet.', turn: 'That turn isn\'t possible from here: lay a straight first.',
+    },
+  },
   // bugs and crashes
   reportBug: 'Report a bug', saveReport: 'Save bug report', reportSaved: 'Bug report downloaded: send that file along with your message.',
   bugText: 'This downloads one file with the game, the view, a picture of the screen and your note, so the exact moment can be loaded again.',

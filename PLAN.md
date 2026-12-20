@@ -408,3 +408,9 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 2. **Speeds (country branch line)**: straight = the loco's own top speed; wide curve 80 km/h; tight curve 40 (two bends within one tile); switch taken to the side 40; buffer-stop approach 15.
 3. **Look**: timber sleepers on grey ballast, steel rails; wear later shows as rust and weeds (the palette hook exists).
 4. **Grades** (decided in C1): heights in quarter levels at side midpoints; easy = 1 level per 4 tiles, steep = 1 level per 2 tiles; halves, switches and crossings lie level.
+
+## 14. Answered questions (20 Dec 2026, step C2)
+1. **Money while there is none**: every ghost shows its price and breakdown (track, switch work, earthworks, clearing); nothing is spent until money arrives in D4.
+2. **Earthworks**: real cut and fill: the land's corners under new track go to the track bed and the slopes around are eased (saved as height edits). Amber when a lot of earth moves, red when it would reach water, buildings or other track.
+3. **Palette**: straight, 45° curve left/right, tight 90° left/right, and a grade switch (level, easy up, steep up, easy down, steep down) for the straights. Keys W, A, D (Shift for tight), G for the grade, Backspace removes the last piece.
+4. **Demolish**: one tile's track per click (drag with the mouse for several), half the track price back; undo for builds and demolitions.
