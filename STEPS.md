@@ -5,10 +5,10 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 ## Next up
 **C4 Draw tool and height profile.** Refs: §4.2, §4.3
 
-Handover from the pinch zoom fix (20 Dec 2026, between C3b and C4, asked for by you):
-- Done: pinch is one continuous range from 2x out to the whole map and back in, fingers only. A pinch takes over from any glide (also the one into the map view), and pinching the map view open works. On release it settles on the step the fingers were heading for once past a third of the way between two steps, else back (the map view counts as the last step). Before, a pinch past 1/4 forced the map, and from the map nearly every pinch snapped back to it.
-- Tested: camera tests (heading rule, small pinch below 1/4 stays at 1/4, pinching the map open, pinch during the map glide); `mobile` scene pinches to the map and back in with touch events. All checks pass.
-- Open: nothing new (the build bar handover's open item, Draw and Route, is in C4).
+Handover from stations and trains (20 Dec 2026, asked for by you before C4: D1 and D2 in a first version, free pinch zoom, Build repeats):
+- Done: pinch zoom is free (stays where it is let go, 2x to the whole map; buttons, keys and wheel still step). Build repeats the last pieces from the new end. Stations (Station tool: straight level track, 2-8 tiles, platform, canopy, house beside it, names from `data/names.json`), depots (Depot tool: on a line's end tile, engine shed), trains (`sim/rail/`: bought in the depot panel, tank engine or 4-4-0 with tender plus coaches from `data/stock.json`; physics with effort, power, grades, track limits and braking; calls at each station 8 s, turns round at track ends, waits behind another train and turns after 15 s). Switches are set by tapping them (gold mark shows the way) and trains follow them. Train panel: Stop/Go, Turn round, Follow, Clone, Sell. Save v7. Track under trains, stations and depots is protected.
+- Tested: `tests/sim/trains.test.js` (placing, buying, running, buffer stop, station stop, switch ways, two trains apart, protection, save v7 and determinism, v6 migration); `trains` scene (tools, depot panel, station call, train panel, switch tap, zoomed-out marks, save round trip); `mobile` (pinch to the map and back, dock wraps on a narrow phone). All checks pass.
+- Open: written into D1, D2, D3 and E1 as "Carried over (first version)".
 - Next: C4.
 ---
 
@@ -138,13 +138,15 @@ Handover from the pinch zoom fix (20 Dec 2026, between C3b and C4, asked for by 
 
 ## Phase D: Trains and stations (4 steps)
 
-**D1 Stations: the core.** ⚠ Refs: §2.1, §2.2, §2.5
+**D1 Stations: the core.** ⚠ Refs: §2.1, §2.2, §2.5 · first version done 20 Dec 2026 (`sim/rail/stations.js`)
+- Carried over (first version): what is left of D1: halts vs stations (classes), modular building with ends and bays, the station joining rule and separate stations, catchment preview, a ghost while placing, renaming, stations on industry track rows, the picture sheet of lengths 2-8 in both axes.
 - Station object and station tiles; placing a halt and a station on straight track; joining tiles; naming.
 - Modular building (ends, bays, entrance), platforms and canopies that never hide trains; catchment preview; depots.
 - Carried over (B3): villages get names in the generator (none yet); a station takes the name of its village; a station on an industry's track row belongs to that industry.
 - *Done when:* stations of length 2–8 in both axes look right (picture sheet); placement tests (slope, curve, obstacles, joining).
 
-**D2 Trains run.** ⚠ Refs: §1 (carries over), §9.4
+**D2 Trains run.** ⚠ Refs: §1 (carries over), §9.4 · first version done 20 Dec 2026 (`sim/rail/trains.js`, `path.js`)
+- Carried over (first version): what is left of D2: the wagon editor (only coaches so far), sell only in a depot, tender-first speed limit, steam and sparks besides smoke, trains drawn at 1/2 and 1/4 as sprites (now flat marks), rod animation, a picture series of a train on a loop at every zoom, the undo rule for track a train has used (now: undo stops only at track a train stands on).
 - Rolling stock as data (the small tank engine, one bigger loco, a coach); buy at a depot with the wagon editor; clone; sell.
 - Physics: pulling power, weight, gradients, curve and switch limits, braking; movement on the graph with smooth sub-pixel positions; cars placed right on curves and diagonals.
 - Smoke, steam, sparks; follow camera.
@@ -153,6 +155,7 @@ Handover from the pinch zoom fix (20 Dec 2026, between C3b and C4, asked for by 
 - *Done when:* physics tests (a heavy train slows on a grade, stops before a buffer stop); a train runs a loop at every zoom without jitter (picture series).
 
 **D3 Orders and routing.** Refs: §5.2 (orders), §9.1, §9.2
+- Carried over (first version): trains now call at every station they pass, once per visit, and follow the switches as set by hand; orders and routing replace that (switches then set by the route, by hand only when no train has reserved them).
 - Train routing over the graph (A*, cached, cleared per area on edits).
 - Orders: stops, waypoints, non-stop, full load, preferred platform. Stopping position on platforms; reversing at termini and buffer stops (9.1); "lost" status.
 - Train panel with an orders editor.
@@ -168,6 +171,7 @@ Handover from the pinch zoom fix (20 Dec 2026, between C3b and C4, asked for by 
 ## Phase E: Junctions, signals, many trains (3 steps)
 
 **E1 Junctions and blocks.** Refs: §5.1
+- Carried over (first version): trains keep apart only by sight (they stop 0.3 tiles behind another train's pieces, and turn round after 15 s); two trains facing each other on one line can shuttle forever. Switch setting by tap is in (`Trains.flip`, refused under a train).
 - Switches set by reservations and by hand; diamonds and crossovers; the block system; trains wait for free blocks and never run a red (they brake as hard as needed, as in Trein).
 - *Done when:* the random test (2–10 trains, random layouts with passing loops, 1 hour of game time at high speed) never has a collision.
 

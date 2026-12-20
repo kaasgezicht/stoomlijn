@@ -5,8 +5,8 @@
 // getCam() returns the camera of whichever game is running (games can be swapped).
 // Tools (ui/build.js): onTap(px, py) for a click or tap without a drag, onHover(px, py | null)
 // for the mouse over the world, and toolDrag(px, py, phase) -> true when a left mouse drag is
-// the tool's (demolish), not a pan. Touch drags always pan.
-export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, toolDrag, keyTaken, settings = {}, blocked = () => false } = {}) {
+// the tool's (demolish), not a pan. Touch drags always pan. onPan() when a drag moves the map.
+export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, toolDrag, keyTaken, onPan, settings = {}, blocked = () => false } = {}) {
   const keys = { left: 0, right: 0, up: 0, down: 0 };
   const ptrs = new Map();
   let pinch0 = 0, pinchRaw = 1, dragged = 0, mouse = null, wheelAcc = 0, toolOwns = false;
@@ -33,6 +33,7 @@ export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, too
     if (ptrs.size === 1 && !pinch0) {
       const dx = old[0] - p[0], dy = old[1] - p[1];
       cam.pan(dx, dy); dragged += Math.abs(dx) + Math.abs(dy);
+      if (dragged >= 4) onPan?.();
       hist.push([performance.now(), dx, dy]);
       while (hist.length > 1 && performance.now() - hist[0][0] > 100) hist.shift();
     } else if (ptrs.size === 2 && pinch0) {

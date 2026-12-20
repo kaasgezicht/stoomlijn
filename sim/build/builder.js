@@ -1,8 +1,10 @@
 // Building on the world: one pipeline for every tool (PLAN §4.3). build() checks the plan again,
 // then moves the earth (the moved land turns to bare earth), clears trees and rocks, and lays the
 // pieces; demolish() lifts the track on one tile with a partial refund (the tiles of one drag
-// share an undo entry). Both can be undone, newest first. The undo list is not saved; trains
-// (D2) will close it for track they have used.
+// share an undo entry). Both can be undone, newest first. The undo list is not saved.
+// Track under a train, a station or a depot can't be changed (D1-D2): demolishing a station or
+// depot tile takes the station or depot away first (the track stays), and undo stops at track a
+// train stands on.
 import { checkPlan, piecesOn } from './plan.js';
 import { COSTS } from './costs.js';
 import { FLAG, GROUND } from '../map.js';
@@ -20,7 +22,14 @@ export class Builder {
   }
 
   get track() { return this.world.track; }
-  check(pieces, spans = []) { return checkPlan(this.track, pieces, spans); }
+  check(pieces, spans = []) {
+    const r = checkPlan(this.track, pieces, spans), st = this.world.stations, tr = this.world.trains;
+    for (const q of pieces) {
+      const why = st?.blocks(q.x, q.y) ? 'station' : tr?.occupied(q.x, q.y) ? 'train' : null;
+      if (why && !r.reasons.some(x => x.code === why && x.x === q.x && x.y === q.y)) { r.reasons.push({ code: why, x: q.x, y: q.y }); r.status = 'red'; }
+    }
+    return r;
+  }
 
   /** Build a plan (pieces and spans as planPieces gives them). Returns the check; nothing changes unless it is green or amber. */
   build(pieces, spans = []) {
@@ -51,6 +60,13 @@ export class Builder {
    * group: tiles demolished with the same group key in a row (one drag) make one undo entry.
    */
   demolish(x, y, group = null) {
+    const st = this.world.stations;
+    if (st) {                                           // a station or depot goes first, the track stays
+      const s = st.stationAt(x, y), d = st.depotAt(x, y);
+      if (s) { st.remove(s.id); return 0; }
+      if (d) { st.removeDepot(d.id); return 0; }
+    }
+    if (this.world.trains?.occupied(x, y)) return null;
     const sp = this.track.spanAt(x, y), pieces = sp ? [] : piecesOn(this.track, x, y);
     if (!sp && !pieces.length) return null;
     if (sp) this.track.removeSpan(sp.id);                 // a bridge or tunnel goes as a whole (and before the track under it)
@@ -69,6 +85,9 @@ export class Builder {
 
   /** What demolishing tile (x, y) would lift and return: { pieces, refund, span (its kind, or null) }. */
   demolishInfo(x, y) {
+    const st = this.world.stations, s = st?.stationAt(x, y), d = st?.depotAt(x, y);
+    if (s || d) return { pieces: 0, refund: 0, span: null, station: s?.name ?? null, depot: !!d };
+    if (this.world.trains?.occupied(x, y)) return { pieces: 0, refund: 0, span: null, train: true };
     const sp = this.track.spanAt(x, y), pieces = sp ? [] : piecesOn(this.track, x, y);
     return { pieces: sp ? sp.n : pieces.length, refund: this.refundOf(pieces, sp), span: sp ? sp.kind : null };
   }
@@ -78,8 +97,11 @@ export class Builder {
 
   /** Undo the newest build or demolition. Returns its kind, or null. */
   undo() {
-    const a = this.undoList.pop();
+    const a = this.undoList[this.undoList.length - 1];
     if (!a) return null;
+    const busy = q => this.world.trains?.occupied(q.x, q.y) || this.world.stations?.blocks(q.x, q.y);
+    if (a.kind === 'build' && a.pieces.some(busy)) return 'blocked';
+    this.undoList.pop();
     const m = this.world.map, vw = m.vw;
     if (a.kind === 'build') {
       for (const id of a.spans) this.track.removeSpan(id);

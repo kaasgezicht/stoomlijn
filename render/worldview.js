@@ -25,6 +25,7 @@ export class WorldView {
     // things drawn over the land each frame: { spr, X, Y, Z (world units), xray: bool }.
     // A stand-in for trains and other moving things until they arrive (C and D steps).
     this.sprites = [];
+    this.extra = [];                      // stations, depots and trains (render/trains.js), set every frame
     this.ghost = null;                // a build plan drawn as track: { spr (origin at world 0,0,0), xray (ABGR) }
     this.level = 0;                   // the zoom level of the last frame (0 = full-size pixels)
     this.animals = new Animals(map);
@@ -53,14 +54,14 @@ export class WorldView {
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
     this.level = r.level;
     const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS);
-    if (this.dirty || cam.moved || this.last.missing || this.sprites.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
+    if (this.dirty || cam.moved || this.last.missing || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
       f.frame.clear(alpha < 1 ? 0 : SKY);
       this.waterF = wf;
       this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf]);
       this.animalF = af;
       this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
       if (r.level === 0 && this.ghost) f.frame.comp(this.ghost.spr, -r.ox, -r.oy, 0, this.ghost.xray);
-      if (r.level === 0) for (const s of this.sprites) {      // sprites have full-size pixels only
+      if (r.level === 0) for (const s of this.sprites.concat(this.extra)) {      // sprites have full-size pixels only
         f.frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
       }
       this.dirty = false; cam.moved = false;

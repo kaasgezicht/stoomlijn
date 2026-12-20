@@ -3,10 +3,19 @@
 import { tankLoco } from './locos/tank.js';
 import { coach } from './wagons/coach.js';
 import { demoStation } from './stations/demo.js';
+import { mixedLoco } from './locos/mixed.js';
+import { mixedTender } from './locos/tender.js';
+import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
 
 export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },
   'wagon.coach': { recipe: coach, angles: 32 },
+  'loco.mixed': { recipe: mixedLoco, angles: 32 },
+  'tender.mixed': { recipe: mixedTender, angles: 32 },
+  'station.platform': { recipe: platform, angles: 4 },
+  'station.canopy': { recipe: canopy, angles: 4 },
+  'station.house': { recipe: stationHouse, angles: 4 },
+  'depot.shed': { recipe: depotShed, angles: 4 },
   'station.ashby': { angles: 4, recipe: () => demoStation({ len: 48, br: 'brick', br2: 'brickB', band: 'stone', clock: true, name: 'ASHBY', colM: 'col', flower: 'flowerR' }) },
   'station.merevale': { angles: 4, recipe: () => demoStation({ len: 40, br: 'buff', br2: 'buffB', band: 'brick', clock: false, name: 'MERE VALE', colM: 'colR', flower: 'flowerY' }) },
 };

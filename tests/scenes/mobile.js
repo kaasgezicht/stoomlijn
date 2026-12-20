@@ -114,6 +114,8 @@ export async function run(page, { shot, expect }) {
   });
   const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
   expect(apart(box.bar, box.zoom), `the build bar leaves the zoom buttons free (${JSON.stringify([box.bar, box.zoom])})`);
+  const under = box.btns.filter(b => !apart(b, box.zoom) || b.r > box.W);
+  expect(!under.length, `no build button runs under the zoom buttons or off the screen (${JSON.stringify(under[0])})`);
   expect(box.bar.t >= box.hud.b, `the build bar stays under the HUD (${box.bar.t} >= ${box.hud.b})`);
   expect(box.bar.l >= 0 && box.bar.b <= box.H, 'the build bar is on the screen');
   const small = box.btns.filter(b => b.w < 44 || b.h < 44);

@@ -1,0 +1,136 @@
+// Drawing stations, depots and trains (D1-D2). At full-size pixels they are atlas sprites
+// composited with depth (worldview `extra`); trains are placed between simulation steps (`alpha`)
+// and each car is turned to the line between its two bogies, so cars follow curves smoothly.
+// Over the frame (no depth): smoke, the switch settings, and zoomed out, trains and platforms as
+// flat marks so they can still be seen.
+import { TILE } from '../sim/map.js';
+import { MID, otherSide } from '../sim/track/bits.js';
+import { pointBack } from '../sim/rail/path.js';
+import { partsOf } from '../sim/rail/trains.js';
+import { STOCK } from '../sim/data.js';
+import { toScreen, landAt } from './ghost.js';
+
+const RAIL = 1.5;                                  // model origin above the track height (world units)
+const STN_ANGLE = (axis, side) => (axis ? (side > 0 ? 3 : 1) : (side > 0 ? 0 : 2)) * Math.PI / 2;
+const DEPOT_ANGLE = out => out * Math.PI / 2;
+
+/** Every car of a train as drawn now: [{ model, X, Y, Z, th, loco, len }]. back0: how far the drawing lags the head. */
+export function carsOf(world, tr, back0 = 0) {
+  const parts = partsOf(tr.loco, tr.wagons), out = [], gap = STOCK.gap;
+  let c = 0;
+  for (const p of parts) {
+    const mid = c + p.len / 2, at = tr.flip ? tr.len - mid : mid, half = p.len * 0.32;
+    const f = pointBack(world.track, tr, back0 + at - (tr.flip ? -half : half)), b = pointBack(world.track, tr, back0 + at + (tr.flip ? -half : half));
+    // f is the bogie towards the loco end of the train: the model's +x points there
+    out.push({ model: p.model, X: (f[0] + b[0]) / 2, Y: (f[1] + b[1]) / 2, Z: (f[2] + b[2]) / 2 + RAIL, th: Math.atan2(f[1] - b[1], f[0] - b[0]), loco: p.loco, len: p.len });
+    c += p.len + gap;
+  }
+  return out;
+}
+
+const onScreen = (cam, X, Y, Z, m = 80) => { const [x, y] = toScreen(cam, X, Y, Z); return x > -m && y > -m && x < cam.W + m && y < cam.H + m; };
+
+/** Sprites for the world view's depth compositor (full-size pixels only). */
+export function railSprites(world, atlas, cam, alpha) {
+  if (!atlas) return [];
+  const out = [], st = world.stations, tr = world.track;
+  const add = (name, th, X, Y, Z) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th), X, Y, Z }); };
+  for (const s of st.list.values()) {
+    const th = STN_ANGLE(s.axis, s.side), tiles = st.tiles(s), lo = Math.floor(s.len / 3), hi = s.len - lo;
+    tiles.forEach(([x, y], i) => add(i >= lo && i < hi ? 'station.canopy' : 'station.platform', th, (x + 0.5) * TILE, (y + 0.5) * TILE, tr.pieceZ(x, y, s.axis)[0] * 2));
+    const b = st.buildingTile(s);
+    if (b) { const X = (b[0] + 0.5) * TILE, Y = (b[1] + 0.5) * TILE; add('station.house', th, X, Y, landAt(world.map, X, Y)); }
+  }
+  for (const d of st.depots.values()) add('depot.shed', DEPOT_ANGLE(d.out), (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, tr.pieceZ(d.x, d.y, d.axis)[0] * 2);
+  for (const t of world.trains.list.values()) {
+    const lag = (1 - alpha) * t.lastMove;
+    for (const c of carsOf(world, t, lag)) add(c.model, c.th, c.X, c.Y, c.Z);
+  }
+  return out;
+}
+
+/** Smoke puffs and zoomed-out marks, drawn over the frame. */
+export class RailOverlay {
+  constructor() { this.puffs = []; this.last = 0; }
+
+  draw(ctx, world, cam, level, alpha, now, selected = null) {
+    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0; this.last = now;
+    ctx.save();
+    if (level > 0 || cam.isMap) this.flat(ctx, world, cam, alpha, selected);
+    else this.smoke(ctx, world, cam, alpha, dt);
+    this.switches(ctx, world, cam);
+    if (selected && level === 0 && !cam.isMap) this.mark(ctx, world, cam, alpha, selected);
+    ctx.restore();
+  }
+
+  /** Puffs from each moving loco's chimney: rise, spread and fade. */
+  smoke(ctx, world, cam, alpha, dt) {
+    for (const t of world.trains.list.values()) {
+      if (t.v < 0.3 && Math.random() > 0.05) continue;
+      const loco = carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco);
+      const fx = Math.cos(loco.th), fy = Math.sin(loco.th), k = loco.model === 'loco.tank' ? 10.8 : 12.6;
+      if (Math.random() < dt * (4 + t.v * 1.2)) this.puffs.push({ X: loco.X + fx * k, Y: loco.Y + fy * k, Z: loco.Z + 19, age: 0, life: 1.6 + Math.random(), r: 2 + Math.random() * 1.5 });
+    }
+    for (const p of this.puffs) { p.age += dt; p.Z += dt * 9; p.X += dt * 3; p.r += dt * 4; }
+    this.puffs = this.puffs.filter(p => p.age < p.life);
+    for (const p of this.puffs) {
+      const [x, y] = toScreen(cam, p.X, p.Y, p.Z), a = 0.55 * (1 - p.age / p.life);
+      ctx.fillStyle = `rgba(225, 225, 230, ${a.toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), p.r * cam.vis, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  /** Zoomed out: platforms as pale bands, trains as coloured strokes along their cars. */
+  flat(ctx, world, cam, alpha, selected) {
+    this.puffs.length = 0;
+    const st = world.stations, w = Math.max(2, 10 * cam.vis);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(240, 232, 210, 0.9)'; ctx.lineWidth = w * 1.4;
+    for (const s of st.list.values()) {
+      const t = st.tiles(s), a = t[0], b = t[t.length - 1], z = world.track.pieceZ(a[0], a[1], s.axis)[0] * 2, off = s.side * 0.35;
+      const A = toScreen(cam, (a[0] + (s.axis ? 0.5 + off : 0.1)) * TILE, (a[1] + (s.axis ? 0.1 : 0.5 + off)) * TILE, z);
+      const B = toScreen(cam, (b[0] + (s.axis ? 0.5 + off : 0.9)) * TILE, (b[1] + (s.axis ? 0.9 : 0.5 + off)) * TILE, z);
+      ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.stroke();
+    }
+    for (const t of world.trains.list.values()) {
+      const cars = carsOf(world, t, (1 - alpha) * t.lastMove);
+      for (const c of cars) {
+        const dx = Math.cos(c.th) * c.len * 7, dy = Math.sin(c.th) * c.len * 7;
+        ctx.strokeStyle = t.id === selected ? '#ffd770' : c.loco ? '#1b1b20' : '#7a4a30'; ctx.lineWidth = Math.max(3, w);
+        ctx.beginPath(); ctx.moveTo(...toScreen(cam, c.X - dx, c.Y - dy, c.Z)); ctx.lineTo(...toScreen(cam, c.X + dx, c.Y + dy, c.Z)); ctx.stroke();
+      }
+    }
+  }
+
+  /** Each switch: a short gold stroke along the way it is set (zoomed in enough to see it). */
+  switches(ctx, world, cam) {
+    if (cam.vis < 0.4) return;
+    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, 2.5 * cam.vis);
+    for (const s of world.trains.switchList()) {
+      const e = s.node.ends[s.i], to = s.to;
+      const px = (e.x + MID[e.s][0]) * TILE, py = (e.y + MID[e.s][1]) * TILE, z = world.track.sideZ(e.x, e.y, e.s, e.p >= 6 ? 1 : 0) * 2 + 3;
+      const far = (q, f) => { const m = MID[q.s], o = MID[otherSide(q.p, q.s)]; return [(q.x + m[0] + (o[0] - m[0]) * f) * TILE, (q.y + m[1] + (o[1] - m[1]) * f) * TILE]; };
+      const back = far(e, 0.45), on = far(to, 0.6);
+      const path = () => { ctx.beginPath(); ctx.moveTo(...toScreen(cam, back[0], back[1], z)); ctx.lineTo(...toScreen(cam, px, py, z)); ctx.lineTo(...toScreen(cam, on[0], on[1], z)); ctx.stroke(); };
+      ctx.strokeStyle = 'rgba(20, 20, 20, 0.7)'; ctx.lineWidth = Math.max(3, 4 * cam.vis); path();
+      ctx.strokeStyle = '#ffd770'; ctx.lineWidth = Math.max(2, 2.2 * cam.vis); path();
+    }
+  }
+
+  /** A ring under the selected train's loco. */
+  mark(ctx, world, cam, alpha, id) {
+    const t = world.trains.list.get(id); if (!t) return;
+    const loco = carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco), [x, y] = toScreen(cam, loco.X, loco.Y, loco.Z - RAIL);
+    ctx.strokeStyle = '#ffd770'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y, 22 * cam.vis, 11 * cam.vis, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+/** Screen position of a switch's point, for tapping it: [{ s (switchList entry), x, y }]. */
+export function switchSpots(world, cam) {
+  return world.trains.switchList().map(s => {
+    const e = s.node.ends[s.i], m = MID[e.s], z = world.track.sideZ(e.x, e.y, e.s, e.p >= 6 ? 1 : 0) * 2;
+    const [x, y] = toScreen(cam, (e.x + m[0]) * TILE, (e.y + m[1]) * TILE, z);
+    return { s, x, y };
+  });
+}

@@ -1,0 +1,124 @@
+// The trains panel (D2), top right: the list of trains, a depot (buy a train: engine and coaches),
+// a train (speed, what it is doing, Stop/Go, Turn round, Follow, Clone, Sell), a station.
+// Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
+import { T } from './strings.js';
+import { ICONS } from './icons.js';
+import { STOCK } from '../sim/data.js';
+import { priceOf } from '../sim/rail/trains.js';
+import { carsOf, switchSpots } from '../render/trains.js';
+import { pick, toScreen } from '../render/ghost.js';
+
+const R = T.rail, money = n => Math.round(n).toLocaleString('en');
+
+export function createTrains({ getWorld, getCam, notice }) {
+  const el = document.getElementById('trains');
+  el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small></button><div class="panel" hidden></div>`;
+  const panel = el.querySelector('.panel');
+  const st = { mode: null, id: 0, loco: 'tank', coaches: 2, follow: 0, shown: '' };
+  const world = () => getWorld();
+
+  function stateOf(tr) {
+    const w = world();
+    if (tr.hold) return R.state.held;
+    if (tr.wait > 0 && tr.turn) return R.state.turning;
+    if (tr.wait > 0 && tr.station) return R.state.station(w.stations.list.get(tr.station)?.name ?? '');
+    if (tr.blocked > 0 && tr.v < 0.1) return R.state.waiting;
+    return tr.v < 0.1 ? R.state.starting : R.state.run;
+  }
+  const consist = tr => `${R.locos[tr.loco]}${tr.wagons.length ? ` + ${tr.wagons.length} ${tr.wagons.length === 1 ? R.wagons.coach : R.wagons.coaches}` : ''}`;
+
+  function html() {
+    const w = world(); if (!w) return '';
+    if (st.mode === 'list') {
+      const list = [...w.trains.list.values()];
+      return `<h3>${R.trains}</h3>${list.length ? list.map(tr => `<button class="row" data-train="${tr.id}"><b>${R.train(tr.name)}</b> ${consist(tr)}<br><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small></button>`).join('') : `<p>${R.none}</p>`}`;
+    }
+    if (st.mode === 'depot') {
+      const wagons = Array(st.coaches).fill('coach');
+      return `<h3>${R.depot}</h3><div class="pick">${Object.keys(STOCK.locos).map(k => `<button data-loco="${k}" class="${k === st.loco ? 'on' : ''}"><b>${R.locos[k]}</b><br><small>${R.locoInfo[k]}</small></button>`).join('')}</div>
+        <div class="count">${R.coaches}: <button data-coach="-1">−</button><b>${st.coaches}</b><button data-coach="1">+</button></div>
+        <div class="acts"><span>${R.price} ${money(priceOf(st.loco, wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`;
+    }
+    if (st.mode === 'train') {
+      const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
+      return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
+        <div class="acts wrap"><button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
+        <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="clone">${R.clone}</button><button data-act="sell">${R.sell}</button></div>`;
+    }
+    if (st.mode === 'station') {
+      const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
+      return `<h3>${s.name}</h3><p>${R.stationInfo(s.name, s.len)}</p>`;
+    }
+    return '';
+  }
+
+  function show() {
+    const h = st.mode ? `${html()}<button class="close" data-act="close" title="${R.close}">×</button>` : '';
+    if (h !== st.shown) { panel.innerHTML = h; st.shown = h; }
+    panel.hidden = !st.mode;
+    el.querySelector('.toggle').classList.toggle('on', st.mode === 'list');
+    el.hidden = !world();
+  }
+  const open = (mode, id = 0) => { st.mode = mode; st.id = id; show(); };
+
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const w = world(); if (!w) return;
+    if (b.dataset.train) return open('train', Number(b.dataset.train));
+    if (b.dataset.loco) { st.loco = b.dataset.loco; return show(); }
+    if (b.dataset.coach) { st.coaches = Math.max(0, Math.min(STOCK.maxWagons, st.coaches + Number(b.dataset.coach))); return show(); }
+    const tr = w.trains.list.get(st.id);
+    switch (b.dataset.act) {
+      case 'list': return st.mode === 'list' ? open(null) : open('list');
+      case 'close': return open(null);
+      case 'buy': {
+        const r = w.trains.buy(st.id, st.loco, Array(st.coaches).fill('coach'));
+        if (r.why) return notice(R.why[r.why]);
+        notice(R.bought(r.name)); return open('train', r.id);
+      }
+      case 'hold': if (tr) tr.hold = !tr.hold; return show();
+      case 'turn': if (tr) w.trains.turnRound(tr.id); return show();
+      case 'follow': st.follow = st.follow === st.id ? 0 : st.id; return show();
+      case 'clone': { if (!tr) return; const r = w.trains.clone(tr.id); if (r.why) return notice(R.why[r.why]); notice(R.bought(r.name)); return open('train', r.id); }
+      case 'sell': if (tr && confirm(R.confirmSell)) { w.trains.sell(tr.id); if (st.follow === tr.id) st.follow = 0; notice(R.sold); open(null); } return;
+    }
+  });
+
+  /** A tap on the world with no build tool. Returns true if it was used. */
+  function tap(px, py) {
+    const w = world(), cam = getCam(); if (!w || !cam || cam.isMap) return false;
+    const near = Math.max(14, 12 * cam.vis);
+    let best = null;
+    for (const sp of switchSpots(w, cam)) { const d = Math.hypot(sp.x - px, sp.y - py); if (d < near && (!best || d < best.d)) best = { d, sp }; }
+    if (best) { notice(w.trains.flip(best.sp.s.node, best.sp.s.i) ? R.switched : R.switchBusy); return true; }
+    for (const tr of w.trains.list.values()) for (const c of carsOf(w, tr)) {
+      const [x, y] = toScreen(cam, c.X, c.Y, c.Z + 6);
+      if (Math.hypot(x - px, y - py) < Math.max(16, 14 * cam.vis)) { open('train', tr.id); return true; }
+    }
+    const hit = pick(w.map, cam, px, py); if (!hit) return false;
+    const d = w.stations.depotAt(hit.x, hit.y); if (d) { open('depot', d.id); return true; }
+    const s = w.stations.stationAt(hit.x, hit.y); if (s) { open('station', s.id); return true; }
+    return false;
+  }
+
+  let lastLive = 0;
+  return {
+    el, tap, open,
+    get state() { return st; },
+    /** Per frame: keep the panel's live text fresh (4 times a second) and the camera on a followed train. */
+    update(now, alpha) {
+      const w = world(), cam = getCam();
+      if (!w) { if (st.mode) open(null); el.hidden = true; return; }
+      if (now - lastLive > 250) { lastLive = now; show(); }
+      const tr = st.follow && w.trains.list.get(st.follow);
+      if (st.follow && !tr) st.follow = 0;
+      if (tr && cam && !cam.isMap) {
+        const loco = carsOf(w, tr, (1 - alpha) * tr.lastMove).find(c => c.loco);
+        cam.x = loco.X - loco.Y; cam.y = (loco.X + loco.Y) / 2 - loco.Z; cam.stopGlide(); cam.clamp(); cam.moved = true;
+      }
+    },
+    /** The player dragged the map: stop following. */
+    stopFollow() { if (st.follow) { st.follow = 0; show(); } },
+    get selected() { return st.mode === 'train' ? st.id : st.follow || null; },
+  };
+}

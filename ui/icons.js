@@ -8,6 +8,10 @@ export const ICONS = {
   // tools
   pieces: svg(p('M8 3L6 21M16 3l2 18M6.6 7h10.8M6.2 12h11.6M5.7 17h12.6')),
   demolish: svg(p('M14 4l6 6M12 6l6 6M15 9l-9.5 9.5a1.8 1.8 0 0 1-2.5-2.5L12.5 6.5') + p('M13 21h8')),
+  station: svg(p('M3 21h18M5 21V11h14v10M3 11l9-6 9 6M10 21v-5h4v5')),
+  depot: svg(p('M3 21V9l9-6 9 6v12') + p('M7 21v-8h10v8M7 17h10')),
+  trains: svg(p('M6 3h9a3 3 0 0 1 3 3v9H6zM6 9h12M4 21l3-4M20 21l-3-4') + '<circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/>'),
+  follow: svg(p('M12 3v4M12 17v4M3 12h4M17 12h4') + '<circle cx="12" cy="12" r="4"/>'),
   undo: svg(p('M9 14L4 9l5-5') + p('M4 9h10a6 6 0 0 1 0 12h-3')),
   // pieces
   tightLeft: svg(p('M17 21v-7c0-4.5-3-7-8-7H5') + p('M8 3L4 7l4 4')),

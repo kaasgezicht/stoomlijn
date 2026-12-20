@@ -1,6 +1,8 @@
 // The build bar and its tools (PLAN §4.2, §4.3). Pieces: pick a start (a gold ring at a track
 // end, a point on a line to branch from, or open ground), add pieces from the palette, see the
-// ghost go green, amber or red with the price, then Build. Demolish: tap or drag over track.
+// ghost go green, amber or red with the price, then Build. Station: tap straight level track
+// (length from the status line). Depot: tap the last tile of a line. Demolish: tap or drag over
+// track (a station or depot goes first).
 // Everything goes through world.builder, the one pipeline (sim/build/).
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
@@ -29,7 +31,7 @@ export function createBuild({ getWorld, getCam }) {
       ${btn('data-act="undo"', 'undo', B.undo, B.undoTip)}<span class="gap"></span>
       ${btn('data-act="cancel"', 'cancel', B.cancel, B.cancelTip)}${btn('data-act="build"', 'build', B.buildIt, B.buildTip, 'go')}</div>`;
   const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
-  const st = { tool: null, head: null, steps: [], last: null, repeat: false, grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0, type: '', menu: null };
+  const st = { len: 4, tool: null, head: null, steps: [], last: null, repeat: false, grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0, type: '', menu: null };
 
   const world = () => getWorld(), track = () => world().track;
 
@@ -85,8 +87,13 @@ export function createBuild({ getWorld, getCam }) {
 
   function statusHtml() {
     if (st.msg) return st.msg;
+    if (st.tool === 'station') return `${B.hintStation} ${[2, 3, 4, 6, 8].map(n => `<button data-len="${n}" class="len${n === st.len ? ' on' : ''}" title="${B.lenTip}">${n}</button>`).join('')}`;
+    if (st.tool === 'depot') return B.hintDepot;
     if (st.tool === 'demolish') {
       const h = st.hover, w = world(), d = h && w ? w.builder.demolishInfo(h.x, h.y) : null;
+      if (d?.station) return B.liftsStation(d.station);
+      if (d?.depot) return B.liftsDepot;
+      if (d?.train) return B.underTrain;
       return d?.pieces ? B.lifts(d.pieces, B.money(d.refund), d.span && B.spanInfo[d.span === 'tunnel' ? 'tunnel' : w.track.spanAt(h.x, h.y).type]) : B.hintDemolish;
     }
     if (st.tool !== 'pieces') return '';
@@ -138,6 +145,7 @@ export function createBuild({ getWorld, getCam }) {
   function undo() {
     const w = world(); if (!w) return;
     const k = w.builder.undo();
+    if (k === 'blocked') { say(`<b class="red">${B.reasons.train}</b>`); return; }
     st.steps = []; st.repeat = false; if (st.head && !st.head.ground) st.head = null;
     recompute(); say(k ? B.undone : B.nothingToUndo);
   }
@@ -159,6 +167,7 @@ export function createBuild({ getWorld, getCam }) {
 
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.len) { st.len = Number(b.dataset.len); refresh(); return; }
     if (b.dataset.tool) setTool(b.dataset.tool);
     else if (b.dataset.piece) addStep(b.dataset.piece);
     else if (b.dataset.menu) { st.menu = st.menu === b.dataset.menu ? null : b.dataset.menu; refresh(); }
@@ -171,6 +180,12 @@ export function createBuild({ getWorld, getCam }) {
   function tap(px, py) {
     const w = world(), cam = getCam(); if (!w || !cam) return;
     if (st.tool === 'demolish') { st.dragSeen.clear(); demolishAt(px, py, null); return; }
+    if (st.tool === 'station' || st.tool === 'depot') {
+      const hit = pick(w.map, cam, px, py); if (!hit) return;
+      const r = st.tool === 'station' ? w.stations.add(hit.x, hit.y, st.len) : w.stations.addDepot(hit.x, hit.y);
+      say(r.why ? `<b class="red">${B.placeWhy[r.why]}</b>` : st.tool === 'station' ? B.stationBuilt(r.name) : B.depotBuilt);
+      return;
+    }
     if (st.tool !== 'pieces') return;
     const ring = st.rings.findIndex(([x, y]) => Math.hypot(x - px, y - py) < RING_PX);
     if (ring >= 0) { st.head = st.ringHeads[ring]; st.steps = []; prefill(); recompute(); return; }
@@ -193,7 +208,10 @@ export function createBuild({ getWorld, getCam }) {
     const k = hit.y * w.map.w + hit.x;
     if (st.dragSeen.has(k)) return;
     st.dragSeen.add(k);
+    const info = w.builder.demolishInfo(hit.x, hit.y);
     const r = w.builder.demolish(hit.x, hit.y, group);
+    if (info.station || info.depot) { say(info.station ? B.lifted.station(info.station) : B.lifted.depot); return; }
+    if (info.train) { say(B.underTrain); return; }
     if (r !== null) { st.dragRefund = (group !== null && group === st.dragGroup ? st.dragRefund : 0) + r; st.dragGroup = group; say(B.refunded(B.money(st.dragRefund))); }
   }
 

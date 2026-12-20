@@ -9,10 +9,11 @@
 // v4 (C1):    game.track = Track.export(): [index delta, bits, zE, zS, ...] per tile with track
 // v5 (C2):    game.edits.flags = tile flags changed by building (trees and rocks cleared), like corners
 // v6 (C3):    game.spans = Track.exportSpans(): bridges and tunnels [{ id, kind, type, x, y, side, h, n, z, g }]
+// v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
 import { normGen, PRESETS } from './gen/params.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -29,6 +30,8 @@ const MIGRATIONS = {
   4: s => ({ ...s, v: 5, game: { ...s.game, edits: { ...s.game.edits, flags: [] } } }),
   // v5 -> v6: no bridges or tunnels yet
   5: s => ({ ...s, v: 6, game: { ...s.game, spans: [] } }),
+  // v6 -> v7: no stations, depots or trains yet
+  6: s => ({ ...s, v: 7, game: { ...s.game, rail: { stations: { next: 1, named: 0, stations: [], depots: [] }, trains: { next: 1, switches: [], trains: [] } } } }),
 };
 
 /** Bring any known older save up to SAVE_VERSION. */
@@ -58,6 +61,7 @@ export function readSave(s) {
   if (!g.edits || !Array.isArray(g.edits.corners) || !Array.isArray(g.edits.ground) || !Array.isArray(g.edits.flags)) throw new SaveError('its terrain edits are damaged');
   if (!Array.isArray(g.track)) throw new SaveError('its track is damaged');
   if (!Array.isArray(g.spans)) throw new SaveError('its bridges and tunnels are damaged');
+  if (!g.rail || !g.rail.stations || !g.rail.trains) throw new SaveError('its stations and trains are damaged');
   try { g.gen = normGen(g.gen); } catch (e) { throw new SaveError(e.message); }
   s.meta = s.meta || {};
   return s;
