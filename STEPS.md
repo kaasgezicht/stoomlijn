@@ -129,8 +129,6 @@ Handover from C5 Route tool (20 Dec 2026):
 **C5 Route tool.** ✅ done 20 Dec 2026. ⚠ Refs: §4.2, §9.3
 - A* in a worker over (tile, direction, height): costs for length, curves, grade, earthworks, bridges, tunnels; the four preferences; the grade ladder; limits for bridge and tunnel length; crossing other lines on/off.
 - Progress and cancel; drag a waypoint and search again.
-- Carried over (C4): the profile panel (`ui/profile.js`) is shared: show the route's heights in it. Bridge type and the length limits are only checked after Draw plans (a span too long for its type turns red); the route search should know the limits up front, and Draw can then use them too.
-- Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers (16 of 20 buildable on rough land); its picture sheet has 4 strokes (`draw` scene). Add a sheet of 20 drawn strokes next to the route pictures.
 - *Done when:* 50 random start/end pairs on 3 seeds all give a route or a clear "no route"; the average search is under 2 s; pictures of each preference over the same mountain.
 
 **C6 Double track, templates and terraforming.** Refs: §4.3, §5.1
