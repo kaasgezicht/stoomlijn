@@ -22,8 +22,8 @@ export const T = {
   preset: 'Landscape', custom: 'Custom', shape: 'Map shape', cantMake: 'The world can\'t be made',
   presets: { continent: 'Continent', archipelago: 'Archipelago', alpine: 'Alpine', lowlands: 'Lowlands', lakes: 'Lake district', canyonlands: 'Canyonlands' },
   shapes: { continent: 'Continent with islands', islands: 'Islands', inland: 'Inland (land to the edges)' },
-  sliders: { water: 'Water', mountains: 'Mountains', hills: 'Hills', rivers: 'Rivers', lakes: 'Lakes', canyons: 'Canyons' },
-  sliderEnds: { water: ['dry', 'wet'], mountains: ['few', 'many'], hills: ['flat', 'rough'], rivers: ['few', 'many'], lakes: ['few', 'many'], canyons: ['valleys', 'canyons'] },
+  sliders: { water: 'Water', mountains: 'Mountains', hills: 'Hills', rivers: 'Rivers', lakes: 'Lakes', canyons: 'Canyons', forests: 'Forests' },
+  sliderEnds: { water: ['dry', 'wet'], mountains: ['few', 'many'], hills: ['flat', 'rough'], rivers: ['few', 'many'], lakes: ['few', 'many'], canyons: ['valleys', 'canyons'], forests: ['few', 'many'] },
   stages: { shape: 'Raising the land', water: 'Finding where the water goes', rivers: 'Drawing the rivers', valleys: 'Cutting valleys and canyons', ground: 'Laying the ground', done: 'Done' },
   oldGenerator: 'This save was made with an older world generator: the land may look different.',
   // settings

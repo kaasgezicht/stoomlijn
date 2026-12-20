@@ -1,5 +1,5 @@
 // Deterministic value noise for terrain (no Math.random). Same seed, same hills.
-const hash2 = (s, x, y) => {
+export const hash2 = (s, x, y) => {
   let h = (s ^ Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   h ^= h >>> 16;

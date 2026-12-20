@@ -20,6 +20,17 @@ export const smooth = (x, y) => {                   // cheap low-frequency varia
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
 
+/** smooth(px / sx, py / sy) with the lattice values kept between calls: the same numbers,
+ *  but along a row of pixels the four hashes change only every sx pixels. */
+export function smoothAt(sx, sy) {
+  let cx = NaN, cy = NaN, a = 0, b = 0, c = 0, d = 0;
+  return (px, py) => {
+    const x = px / sx, y = py / sy, xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi;
+    if (xi !== cx || yi !== cy) { cx = xi; cy = yi; a = hash(xi, yi); b = hash(xi + 1, yi); c = hash(xi, yi + 1); d = hash(xi + 1, yi + 1); }
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+}
+
 /**
  * Shadow height per corner of the chunk (levels): the land at a corner is in shadow where it
  * lies below this. From the margin heights in the chunk data (TileMap.areaData).

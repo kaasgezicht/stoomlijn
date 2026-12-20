@@ -1,6 +1,6 @@
 // The world generator: seed + settings -> TileMap. Deterministic (same input, same map,
 // in Node, the page or a worker). Stages: height field, drainage, rivers, valleys,
-// then levels, lakes and ground types.
+// then levels, lakes, ground types and forests.
 import { TileMap, MAX_LEVEL, GROUND, FLAG } from '../map.js';
 import { seedInt, valueNoise } from '../noise.js';
 import { normGen, defaultGen } from './params.js';
@@ -8,6 +8,7 @@ import { heightField } from './shape.js';
 import { drainage } from './water.js';
 import { drawRivers, carveValleys } from './carve.js';
 import { fillLakes } from './lakes.js';
+import { placeForests } from './forest.js';
 
 /** Float height (levels, 0 = coast) -> stored level: sea is 0, land starts at 1. */
 const toLevel = h => (h <= 0 ? 0 : Math.min(MAX_LEVEL, Math.floor(h) + 1));
@@ -58,7 +59,8 @@ export function generate(size, seed, gen = defaultGen(), progress = () => {}) {
     }
     if ((ty & 127) === 0) progress(0.85 + 0.15 * ty / size, 'ground');
   }
-  m.genInfo = { riverTiles, lakes: lakeCount, lakeTiles: lakeTileCount };
+  const fo = placeForests(m, s, g);
+  m.genInfo = { riverTiles, lakes: lakeCount, lakeTiles: lakeTileCount, treeTiles: fo.tiles, trees: fo.trees };
   progress(1, 'done');
   return m;
 }

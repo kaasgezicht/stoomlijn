@@ -9,7 +9,9 @@
 // code per pixel (img.wat) that the compositor animates.
 import { C, hash, bay, LG } from './voxel.js';
 import { TILE, LEVEL_Z, GROUND, FLAG } from '../sim/map.js';
-import { smooth, shadowField, SHADOW_EPS, strata, waterKind } from './terrainfx.js';
+import { smoothAt, shadowField, SHADOW_EPS, strata, waterKind } from './terrainfx.js';
+import { treesIn, treeLook } from './trees.js';
+export { warmTrees } from './trees.js';
 
 const ramp = a => a.map(C);
 const RAMPS = {
@@ -24,7 +26,7 @@ const TEX = { [GROUND.grass]: 0.1, [GROUND.rock]: 0.16, [GROUND.sand]: 0.08, [GR
 const SHIFT = 1.2;                          // flat ground sits mid-ramp, so slopes have room both ways
 export const SKIRT = 2;                     // map edge: earth sides go this many levels below 0
 
-export const ABOVE = 40, SIDE = 8;          // px a chunk image reaches above its land and to the sides (trees)
+export const ABOVE = 40, SIDE = 12;         // px a chunk image reaches above its land and to the sides (trees)
 const SHADE = 0.4;                          // how much direct light is left in shadow
 
 /** Screen bounds of a chunk, aligned to 4 px so the half/quarter images line up. */
@@ -49,6 +51,17 @@ export function renderChunk(d) {
   const { x0, y0, n, heights, ground } = d, vn = n + 1;
   const SF = d.mh ? shadowField(d) : null;        // shadow height per corner
   let water = false;
+  const patch = smoothAt(29, 15), clump = smoothAt(7, 4), ripple = smoothAt(40, 3);   // texture noise
+  // tree shadows on a 1-unit ground grid over this chunk (trees up to 2 tiles outside cast in)
+  const trees = treesIn(d, 2), gw = n * TILE, GX = x0 * TILE, GY = y0 * TILE;
+  const tsh = trees.length ? new Uint8Array(gw * gw) : null, tshTile = new Uint8Array(n * n);
+  for (const t of trees) {
+    const foot = treeLook(t.kind, t.v, t.r).foot, bx = Math.floor(t.X) - GX, by = Math.floor(t.Y) - GY;
+    for (let q = 0; q < foot.length; q += 2) {
+      const x = bx + foot[q], y = by + foot[q + 1];
+      if (x >= 0 && y >= 0 && x < gw && y < gw) { tsh[y * gw + x] = 1; tshTile[(y >> 4) * n + (x >> 4)] = 1; }
+    }
+  }
   // corner point: screen x, y, depth, world X, Y, Z, and how deep it lies in shadow (levels)
   const pt = (i, j, lvl) => {
     const X = (x0 + i) * TILE, Y = (y0 + j) * TILE, Z = lvl * LEVEL_Z;
@@ -84,7 +97,7 @@ export function renderChunk(d) {
     const dC = (c0 * ad + c1 * bd + c2 * cd) / area;
     // shadow depth (levels below the shadow height) is linear across the triangle too
     const qA = (a0 * qa + a1 * qb + a2 * qc) / area, qB = (b0 * qa + b1 * qb + b2 * qc) / area, qC = (c0 * qa + c1 * qb + c2 * qc) / area;
-    const shadeAll = tile && tile.sh === 1, shadePix = tile && tile.sh === 2;
+    const shadeAll = tile && tile.sh === 1, shadePix = tile && tile.sh === 2, treeSh = tile && tile.ts;
     const rock = (g === GROUND.rock || g === GROUND.earth) && steepFace, grass = g === GROUND.grass;
     const base = flat !== undefined ? flat : li0, rl = r.length;
     for (let py = minY; py <= maxY; py++) {
@@ -107,17 +120,43 @@ export function renderChunk(d) {
         // the world point under this pixel
         const Z = (D - 2 * Py) / 3, X = (D - Z + Px) / 2, Y = (D - Z - Px) / 2;
         let li = base;
-        if (shadeAll || (shadePix && qA * Px + qB * Py + qC > SHADOW_EPS)) li = 0.3 + (li - 0.3) * SHADE;
+        if (shadeAll || (shadePix && qA * Px + qB * Py + qC > SHADOW_EPS) || (treeSh && underTree(X, Y))) li = 0.3 + (li - 0.3) * SHADE;
         // texture: clumps of 2x1 px plus soft patches, all in global pixels
         li += (hash(px >> 1, py) - 0.5) * tex;
-        if (grass) li += (smooth(px / 29, py / 15) - 0.5) * 0.22 + (smooth(px / 7, py / 4) - 0.5) * 0.08;
-        else if (isWater) li += (smooth(px / 40, py / 3) - 0.5) * 0.16;
+        if (grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
+        else if (isWater) li += (ripple(px, py) - 0.5) * 0.16;
         else if (rock) li += strata(X, Y, Z);
         let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (bay(px, py) - 0.5) * 0.6);
         shade = shade < 0 ? 0 : shade >= rl ? rl - 1 : shade;
         col[k] = r[shade];
         if (isWater) { wat[k] = waterKind(tile, X / TILE - tile.tx, Y / TILE - tile.ty, X, Y, Z, px, py) | ((shade < 5 ? shade : 5) << 3); water = true; }
         else wat[k] = 0;
+      }
+    }
+  }
+
+  const underTree = (X, Y) => {
+    let x = Math.floor(X) - GX, y = Math.floor(Y) - GY;
+    x = x < 0 ? 0 : x >= gw ? gw - 1 : x; y = y < 0 ? 0 : y >= gw ? gw - 1 : y;
+    return tsh[y * gw + x] === 1;
+  };
+
+  // the trees standing on this chunk's own tiles (darker where the land shades them); drawn first,
+  // so the ground they hide fails the depth test before it is shaded
+  for (const t of trees) {
+    if (t.i < 0 || t.j < 0 || t.i >= n || t.j >= n) continue;
+    const look = treeLook(t.kind, t.v, t.r);
+    const inShade = SF && shadowAt(SF, n, t.X / TILE - x0, t.Y / TILE - y0) - t.Z / LEVEL_Z > SHADOW_EPS;
+    const s = inShade ? look.dark : look.spr;
+    const sx = Math.round(t.X - t.Y) + s.ox - b.x, sy = Math.round((t.X + t.Y) / 2 - t.Z) + s.oy - b.y, D0 = t.X + t.Y + t.Z;
+    for (let y = 0; y < s.h; y++) {
+      const py = sy + y;
+      if (py < 0 || py >= h) continue;
+      for (let x = s.rows[2 * y], xe = s.rows[2 * y + 1]; x < xe; x++) {
+        const px = sx + x, sd = s.dep[y * s.w + x];
+        if (px < 0 || px >= w || sd === -Infinity) continue;
+        const k = py * w + px, D = D0 + sd;
+        if (D > dep[k]) { dep[k] = D; col[k] = s.col[y * s.w + x]; wat[k] = 0; }
       }
     }
   }
@@ -141,7 +180,7 @@ export function renderChunk(d) {
     }
     let shore = null;
     if (g === GROUND.water) { shore = [!wet(i, j - 1), !wet(i + 1, j), !wet(i, j + 1), !wet(i - 1, j)]; shore.any = shore.includes(true); }
-    const tile = { f: flagsAt(i, j), steep: hi - lo, tx: x0 + i, ty: y0 + j, sh, shore };
+    const tile = { f: flagsAt(i, j), steep: hi - lo, tx: x0 + i, ty: y0 + j, sh, shore, ts: tshTile[j * n + i] };
     // split along N-S when that diagonal is level and E-W is not; otherwise along E-W
     if (hN === hS && hE !== hW) { tri(N, E, S, g, undefined, tile); tri(N, S, Wc, g, undefined, tile); }
     else { tri(N, E, Wc, g, undefined, tile); tri(E, S, Wc, g, undefined, tile); }
@@ -158,8 +197,35 @@ export function renderChunk(d) {
   return crop({ x: b.x, y: b.y, w, h, col, dep, wat, water });
 }
 
-/** Cut away empty rows and columns (most of a chunk's box is empty), keeping 4 px alignment. */
+/** Shadow height (levels) at a point (u, v in tiles from the chunk corner) from the corner field. */
+function shadowAt(SF, n, u, v) {
+  u = u < 0 ? 0 : u > n ? n : u; v = v < 0 ? 0 : v > n ? n : v;
+  const i = Math.min(n - 1, Math.floor(u)), j = Math.min(n - 1, Math.floor(v)), a = u - i, c = v - j, w = n + 1, k = j * w + i;
+  return (SF[k] * (1 - a) + SF[k + 1] * a) * (1 - c) + (SF[k + w] * (1 - a) + SF[k + w + 1] * a) * c;
+}
+
+/** Where each row's pixels are: rows[2y] = first x, rows[2y + 1] = last x + 1 (0, 0 if none). */
+function spans(w, h, dep) {
+  const rows = new Int16Array(2 * h);
+  for (let y = 0; y < h; y++) {
+    const r = y * w;
+    let a = 0, b = w;
+    while (a < w && dep[r + a] === -Infinity) a++;
+    while (b > a && dep[r + b - 1] === -Infinity) b--;
+    if (a < b) { rows[2 * y] = a; rows[2 * y + 1] = b; }
+  }
+  return rows;
+}
+
+/** Cut away empty rows and columns (most of a chunk's box is empty), keeping 4 px alignment,
+ *  and note each row's span so the compositor can skip the empty corners of the diamond. */
 function crop(im) {
+  const out = cropBox(im);
+  out.rows = spans(out.w, out.h, out.dep);
+  return out;
+}
+
+function cropBox(im) {
   const { w, h, dep } = im;
   let x0 = w, x1 = -1, y0 = h, y1 = -1;
   for (let y = 0; y < h; y++) {
@@ -190,5 +256,5 @@ export function downsample(img, level) {
     if (bk >= 0) { col[y * w + x] = img.col[bk]; wat[y * w + x] = img.wat ? img.wat[bk] : 0; }
     dep[y * w + x] = bd;
   }
-  return { x: img.x / f, y: img.y / f, w, h, col, dep, wat, water: !!img.water };
+  return { x: img.x / f, y: img.y / f, w, h, col, dep, wat, water: !!img.water, rows: spans(w, h, dep) };
 }

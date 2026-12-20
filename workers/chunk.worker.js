@@ -4,9 +4,9 @@ let terrain = null;
 
 onmessage = async e => {
   const m = e.data;
-  if (m.init) { terrain = await import(m.init); postMessage({ ready: true }); return; }
+  if (m.init) { terrain = await import(m.init); terrain.warmTrees(); postMessage({ ready: true }); return; }
   const t0 = performance.now();
   let img = terrain.renderChunk(m.data);
   if (m.level > 0) img = terrain.downsample(img, m.level);
-  postMessage({ id: m.id, key: m.key, img, ms: performance.now() - t0 }, [img.col.buffer, img.dep.buffer, img.wat.buffer]);
+  postMessage({ id: m.id, key: m.key, img, ms: performance.now() - t0 }, [img.col.buffer, img.dep.buffer, img.wat.buffer, img.rows.buffer]);
 };

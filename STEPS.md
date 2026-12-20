@@ -3,15 +3,14 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**B2 Terrain drawing.**
+**B3 Sites and scenery.**
 
-Handover from B1 (20 Dec 2026):
-- Done: the world generator (`sim/gen/`): map shape (Continent with islands = default, Islands, Inland), six sliders (water, mountains, hills, rivers, lakes, canyons) and six presets, all in the New game panel (default 2048²). Mountain ranges from warped ridged noise; drainage by priority flood on a 4-tile grid; rivers 1–3 tiles wide that cut down into the land (deeper with the Canyons slider, always downhill); valleys or canyon walls around them; dug lake basins plus natural hollows; mesa terraces at high Canyons. Runs in a worker with a progress bar: 2048² in about 1.5 s. Tiles carry `FLAG.river` / `FLAG.lake`.
-- Saves are v3 with the generator settings. Older saves (generator v1, the A3 test map) load on today's land with a notice, as you chose.
-- Tested: `tests/sim/gen.test.js` (determinism, settings, each slider's effect, water rules, 2048² time, saves), `tests/sim/gen50.test.js` (50 seeds: land share, buildable land, connected lowlands, relief, rivers; shapes; presets), `tests/scenes/worlds.js` (worker = page, panel, progress, old save, check picture `shots/worlds.png`).
-- Open: river and lake water is drawn as plain water-coloured ground (sloped where rivers descend), and cliffs are flat-shaded; that is B2. A few dug basins stay dry inside a low ring. Changing the generator later changes the land under existing saves (they still load, with the notice). Everything from A3 (60 fps on your Mac, worker imports unstamped).
-- Next: B2 draws slopes, cliff faces with rock layers, animated water, river tiles and a waterfall piece, and forests.
-
+Handover from B2 (20 Dec 2026):
+- Done: terrain drawing. Land casts shadows (low sun, across chunk edges via a margin of tiles in the chunk data); steep rock and earth show rock layers; water pixels carry a code the compositor animates (still water shimmers, rivers flow downstream, foam on shores, rapids and waterfalls); sprites behind land show a light outline (`view.sprites`, the xray test). Forests: a seventh slider (Forests, also in every preset; older settings get 5), patches plus scattered trees and bushes, pines high up, broadleaf low, tree shadows; the map view tints forests. Trees are drawn inside the chunks from the demo's recipes (`models/scenery/trees.js`), built once per worker.
+- Speed: rasterizer walks row spans, shadows are linear per triangle, trees are drawn before the ground (hidden ground is never shaded), grass noise caches its lattice, chunk images keep row spans so compositing skips empty corners. Bench on the same map as the B1 commit: draw p95 3.6 / 3.0 / 4.9 ms (B1: 3.8 / 3.7 / 5.3), chunks 12 / 9 / 9 ms (B1: 9 / 9 / 9; 1x is the workers' cold start). `bench/baseline.json` is still A3's (test map): save a new one at the phase end.
+- Tested: `tests/sim/forest.test.js`, `frame.test.js` (xray), terrain seams with margins and trees, row spans; scene `landscape` (canyon, mountain, lake, waterfall at 1x, 1/2, 1/4 on `shots/landscape.png`; water animates and nothing else; xray outline).
+- Open: trees are flags on tiles; building on a tile must clear them (C steps). Seasons later, as chosen. Tree flags are not in the save's edits yet (they come from the seed). A few dug basins stay dry inside a low ring (B1). Everything from A3 (60 fps on your Mac, worker imports unstamped).
+- Next: B3 places village and industry sites (forest + sawmill uses the forests) and scenery.
 ---
 
 ## How big a step is, and how a step runs
@@ -69,7 +68,7 @@ Handover from B1 (20 Dec 2026):
 - A 50-seed check: every world has enough flat land, varied relief, and connected lowlands.
 - *Done when:* a sheet of 6 seeds in map view looks varied and believable; 2048² generates in under ~20 s.
 
-**B2 Terrain drawing.** Refs: §1 (changed to fit), §9.4
+**B2 Terrain drawing.** ✅ done 20 Dec 2026. Refs: §1 (changed to fit), §9.4
 - Slope tiles, cliff faces with rock layers, animated water, river tiles, one waterfall piece; ground types (grass, rock, sand, snow on peaks); forests with tree variety from the demo.
 - Things behind terrain drawn as outlines through it (tested with a dummy sprite).
 - *Done when:* pictures of a canyon, a mountain, a lake and a river at all zoom levels; benchmark not slower than A3 by more than 15 %.

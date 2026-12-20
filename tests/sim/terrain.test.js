@@ -94,3 +94,19 @@ test('map changes report the chunks to redraw', () => {
   assert.equal(m.corner(16, 16), 5);
   assert.deepEqual(m.tileCorners(15, 15), [0, 0, 5, 0]);
 });
+
+test('row spans cover every drawn pixel, at every image size', () => {
+  const m = generate(128, 'rows', { v: GEN_VERSION, ...PRESETS.alpine });
+  for (const [cx, cy] of [[0, 0], [3, 2], [7, 7], [5, 1]]) {
+    const full = renderChunk(m.chunkData(cx, cy));
+    for (const img of [full, downsample(full, 1), downsample(full, 2)]) {
+      let inside = 0;
+      for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) {
+        if (img.dep[y * img.w + x] === -Infinity) continue;
+        assert.ok(x >= img.rows[2 * y] && x < img.rows[2 * y + 1], `pixel ${x},${y} of chunk ${cx},${cy} outside its row span`);
+        inside++;
+      }
+      assert.ok(inside > 0);
+    }
+  }
+});

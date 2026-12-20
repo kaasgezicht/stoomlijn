@@ -49,7 +49,7 @@ export class ChunkCache {
     if (msg.id !== (this.version.get(`${cx},${cy}`) || 0)) { this.pump(); return; }   // edited meanwhile
     const old = this.cache.get(msg.key);
     if (old) this.bytes -= old.bytes;
-    const bytes = msg.img.col.byteLength + msg.img.dep.byteLength + msg.img.wat.byteLength;
+    const bytes = msg.img.col.byteLength + msg.img.dep.byteLength + msg.img.wat.byteLength + msg.img.rows.byteLength;
     this.cache.set(msg.key, { img: msg.img, bytes, used: this.frameNo, stale: false });
     this.bytes += bytes;
     this.evict();
@@ -131,10 +131,12 @@ export class ChunkCache {
       const x0 = Math.max(0, -bx), x1 = Math.min(im.w, W - bx), y0 = Math.max(0, -by), y1 = Math.min(im.h, H - by);
       const wat = im.water && lut ? im.wat : null;
       if (wat) water = true;
+      const rows = im.rows;
       for (let y = y0; y < y1; y++) {
-        let k = y * im.w + x0, q = (by + y) * W + bx + x0;
-        if (wat) for (let x = x0; x < x1; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; const c = wat[k]; FB[q] = c ? lut[c] : im.col[k]; } }
-        else for (let x = x0; x < x1; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; FB[q] = im.col[k]; } }
+        const a = Math.max(x0, rows[2 * y]), e = Math.min(x1, rows[2 * y + 1]);   // this row's pixels
+        let k = y * im.w + a, q = (by + y) * W + bx + a;
+        if (wat) for (let x = a; x < e; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; const c = wat[k]; FB[q] = c ? lut[c] : im.col[k]; } }
+        else for (let x = a; x < e; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; FB[q] = im.col[k]; } }
       }
     }
     // forget queued chunks that scrolled out of reach

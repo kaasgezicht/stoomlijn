@@ -1,11 +1,12 @@
 // The map view: one pixel per tile, shaded by slope and tinted by height, drawn as
 // a diamond in the same orientation as the world. Built once, then patched on edits.
-import { TILE, GROUND } from '../sim/map.js';
+import { TILE, GROUND, FLAG } from '../sim/map.js';
 
 const COL = {
   [GROUND.grass]: [106, 168, 70], [GROUND.rock]: [138, 129, 118], [GROUND.sand]: [196, 176, 131],
   [GROUND.snow]: [238, 242, 247], [GROUND.water]: [59, 120, 166], [GROUND.earth]: [128, 85, 58],
 };
+const FOREST = [[44, 98, 44], [30, 72, 46], [92, 120, 52], [56, 104, 46]];   // per tree kind, at 3 trees
 
 export class MapView {
   constructor(map, W, H) {
@@ -26,7 +27,10 @@ export class MapView {
       const [n, e, s, w] = m.tileCorners(x, y), g = m.groundAt(x, y);
       const shade = 1 + ((n + e) - (s + w)) * 0.06 + ((n + w) - (e + s)) * 0.03;   // lit from the north-west
       const tint = g === GROUND.water ? 1 : 0.85 + Math.min(n, 24) * 0.012;
-      const c = COL[g], i = (y * m.w + x) * 4;
+      const f = m.flagsAt(x, y), trees = (f & FLAG.treeMask) >> FLAG.treeShift;
+      let c = COL[g];
+      if (trees) { const t = FOREST[(f & FLAG.kindMask) >> FLAG.kindShift], a = trees / 3; c = c.map((v, k) => v + (t[k] - v) * a); }
+      const i = (y * m.w + x) * 4;
       d[i] = Math.min(255, c[0] * shade * tint); d[i + 1] = Math.min(255, c[1] * shade * tint); d[i + 2] = Math.min(255, c[2] * shade * tint); d[i + 3] = 255;
     }
     this.canvas = new OffscreenCanvas(m.w, m.h);

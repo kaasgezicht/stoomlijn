@@ -12,7 +12,7 @@ export const MARGIN = 17;             // tiles around a chunk its drawing looks 
 
 export const GROUND = { grass: 0, rock: 1, sand: 2, snow: 3, water: 4, earth: 5 };
 // Tile flags. Rivers keep their flow direction (0..7, k * 45 degrees from +x towards +y);
-// trees: count 0..3 and kind (0 broadleaf, 1 pine, 2 bush, 3 mixed). More arrive with their steps.
+// trees: count 0..3 and kind (0 broadleaf, 1 pine, 2 bush, 3 yellow broadleaf). More arrive with their steps.
 export const FLAG = { water: 1, river: 2, lake: 4, flowShift: 4, flowMask: 0x70, treeShift: 8, treeMask: 0x300, kindShift: 10, kindMask: 0xc00 };
 
 export class TileMap {
@@ -93,7 +93,7 @@ export class TileMap {
   /**
    * The data to draw the n x n tiles from (x0, y0): corner heights incl. the far edge, ground
    * per tile, and a margin of MARGIN tiles around them (heights, ground, flags; clamped at the
-   * map edge) for shadows cast from outside and for neighbours.
+   * map edge; flags are 0 off the map) for shadows cast from outside and for neighbours.
    */
   areaData(x0, y0, n) {
     const heights = new Uint8Array((n + 1) * (n + 1)), ground = new Uint8Array(n * n);
@@ -103,8 +103,9 @@ export class TileMap {
     const mh = new Uint8Array((an + 1) * (an + 1)), mg = new Uint8Array(an * an), mf = new Uint16Array(an * an);
     for (let j = 0; j <= an; j++) for (let i = 0; i <= an; i++) mh[j * (an + 1) + i] = this.heights[cl(y0 - M + j, this.h) * this.vw + cl(x0 - M + i, this.w)];
     for (let j = 0; j < an; j++) for (let i = 0; i < an; i++) {
-      const t = cl(y0 - M + j, this.h - 1) * this.w + cl(x0 - M + i, this.w - 1);
-      mg[j * an + i] = this.ground[t]; mf[j * an + i] = this.flags[t];
+      const y = y0 - M + j, x = x0 - M + i, t = cl(y, this.h - 1) * this.w + cl(x, this.w - 1);
+      mg[j * an + i] = this.ground[t];
+      mf[j * an + i] = x === cl(x, this.w - 1) && y === cl(y, this.h - 1) ? this.flags[t] : 0;   // nothing stands off the map
     }
     return { x0, y0, n, heights, ground, edgeE: x0 + n === this.w, edgeS: y0 + n === this.h, M, mh, mg, mf };
   }
