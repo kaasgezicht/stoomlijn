@@ -23,11 +23,15 @@ export function statusHtml(st, w, route, planning) {
   if (st.tool === 'route' && route.busy) return B.searching(route.progress);
   if (st.drawErr) return `<b class="red">${B.reasons[st.drawErr] || st.drawErr}</b>`;
   if (!st.head) return st.tool === 'draw' ? B.hintDraw : st.tool === 'route' ? (route.start ? B.hintRouteEnd : B.hintRoute) : B.hintPieces;
-  const c = st.check;
   if (st.plan?.error) return `<b class="red">${B.reasons[st.plan.error] || B.reasons.turn}</b>`;
-  if (!c) return B.hintHead;
+  if (!st.check) return B.hintHead;
+  return checkHtml(st, st.check, st.plan);
+}
+
+/** A track plan's check: green, amber or red with the reasons, its last bridge or tunnel, the price. */
+export function checkHtml(st, c, plan) {
   const cost = costList(c);
-  const last = st.plan.spans[st.plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
+  const last = plan.spans[plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
   const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
   const hint = st.tool === 'route' ? ` <span class="cost">${B.hintRouteDrag}</span>` : '';
   return `${st.repeat ? `<b>${B.repeat}</b> ` : ''}<b class="${c.status}">${B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)}</b></span>${hint}`;

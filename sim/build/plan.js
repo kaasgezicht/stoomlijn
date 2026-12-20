@@ -16,7 +16,7 @@ export function overlay(track) {
   const o = Object.create(track), bits = new Map(), zs = new Map(), spanTiles = new Map();
   o.base = track;
   o.bitsAt = (x, y) => track.bitsAt(x, y) | (bits.get(y * track.w + x) || 0);
-  o.sideZ = (x, y, s, l = 0) => { const sl = track.slot(x, y, s, l); return !sl ? NONE : zs.has(sl[2]) ? zs.get(sl[2]) : sl[0][sl[1]]; };
+  o.sideZ = (x, y, s, l = 0) => { const sl = track.slot(x, y, s, l); return !sl ? NONE : zs.has(sl[2]) ? zs.get(sl[2]) : track.sideZ(x, y, s, l); };   // an overlay of an overlay sees both
   o.zAt = o.sideZ;
   o.spanAt = (x, y) => spanTiles.get(y * track.w + x) || track.spanAt(x, y);
   o.add = (x, y, p, za, zb) => {

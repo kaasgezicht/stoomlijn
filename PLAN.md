@@ -222,7 +222,7 @@ Trein had all three tools (`js/build.js`, `js/route.js`, `game/src/rail/Planner.
   - a height profile of the line (Trein's Profile button).
 - **Automatic earthworks**: the ground along the track is cut or filled with slope tiles, so a line doesn't need hand terraforming.
 - **Branching from mid-line**: start on an existing line and a switch is put in automatically, as in Trein.
-- **Double track**: a "parallel" option builds a second line alongside, at the right distance, with the same bridges and tunnels. Crossovers can be added.
+- **Double track**: a second line is built beside the first with the ordinary tools (decided in C6, §18: no separate "parallel" option). Crossovers and other layouts come as junction templates.
 - **Demolish** with a partial refund; **undo** of the last builds, only while no train has used them.
 - **Rules that protect the game**:
   - no building or demolishing on track a train occupies;
@@ -436,4 +436,9 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 3. **Crossing other lines**: on a bridge, in a tunnel, or flat on a diamond (90 degrees).
 4. **Reach**: about 400 tiles from one point to the next; further needs a waypoint or part of the line built first.
 5. **How it searches** (decided in C5): first the way over the tiles (A* over tile, side, heading, last turn, with the climb the land asks for as a cost), then the heights over that way (bridges, tunnels, cut and fill), the same planner as Draw's, with a weight profile per preference. Cheaper than an A* with height in the state, and the two tools behave alike.
+
+## 18. Answered questions (20 Dec 2026, step C6)
+1. **Double track**: no Parallel option; the Pieces, Draw and Route tools already build a second line on the tile beside the first, also on slopes, in cuttings, on banks, over a bridge and through a tunnel (tested). Crossovers are templates.
+2. **Templates** (the Junctions tool, key J): crossover, scissors, passing loop, double-track junction, station throat, flying junction, wye. Pick one, tap plain straight track along the grid, Turn (Q / E) points it the other way or mirrors it; a double-line layout lies on the side of the other track by itself. The ghost, price, checks and undo are the other tools' own.
+3. **Terraform** (the Land tool, key L): Raise, Lower, Level (to the height where you start), Smooth; brushes 1, 3, 5 tiles or a dragged area (up to 32 by 32); raising water fills it, lowering land beside water digs it out; costs shown first. Land with track, buildings, stations, industries or village and farm plots on it keeps its height.
 

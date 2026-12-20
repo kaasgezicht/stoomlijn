@@ -10,6 +10,7 @@ import { COSTS } from './costs.js';
 import { FLAG, GROUND } from '../map.js';
 import { PIECES } from '../track/bits.js';
 import { spanCost } from './bridges.js';
+import { planTerraform } from './terraform.js';
 
 export const UNDO_DEPTH = 20;
 
@@ -52,6 +53,19 @@ export class Builder {
     const ids = spans.map(s => this.track.addSpan(s.span).id);
     this.spent += r.cost.total;
     this.push({ kind: 'build', pieces: pieces.filter(q => q.span === undefined).map(q => ({ ...q })), spans: ids, corners: r.earth.corners, flags, ground, cost: r.cost.total });
+    return r;
+  }
+
+  /** Terraform (terraform.js spec). Returns the plan; nothing changes unless it is green. Undone like a build. */
+  terraform(spec) {
+    const r = planTerraform(this.world, spec);
+    if (r.status === 'red') return r;
+    const m = this.world.map, vw = m.vw, xy = t => [t % m.w, (t - t % m.w) / m.w];
+    for (const [i, , v] of r.corners) m.setCorner(i % vw, (i - i % vw) / vw, v);
+    for (const [t, , g] of r.ground) m.setGround(...xy(t), g);
+    for (const [t, , f] of r.flags) m.setFlags(...xy(t), f);
+    this.spent += r.cost.total;
+    this.push({ kind: 'build', pieces: [], spans: [], corners: r.corners, flags: r.flags.map(([t, f]) => [t, f]), ground: r.ground.map(([t, g]) => [t, g]), cost: r.cost.total });
     return r;
   }
 

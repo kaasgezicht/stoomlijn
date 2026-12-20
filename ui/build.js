@@ -4,18 +4,21 @@
 // becomes the same kind of plan, level or following the land. Route: tap a start and an end, the line
 // is searched (ui/route.js). Profile: the plan's heights. Station: tap straight level track
 // (length from the status line). Depot: tap the last tile of a line. Demolish: tap or drag over
-// track (a station or depot goes first).
+// track (a station or depot goes first). Junctions (ui/templates.js) and Land (ui/terraform.js)
+// bring their own bar in .toolbar.
 // Everything goes through world.builder, the one pipeline (sim/build/).
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
-import { planPieces, canPlace, tokensFor, openEnds, headLeaving, headOnGround, turnHead, tilePoints, PALETTE, GRADES } from '../sim/build/pieces.js';
+import { planPieces, canPlace, tokensFor, openEnds, headOnGround, turnHead, PALETTE, GRADES } from '../sim/build/pieces.js';
 import { BRIDGE_TYPES } from '../sim/build/bridges.js';
-import { pick, drawPlan, drawRings, drawHead, tileOutline, toScreen, pointWorld, drawTunnels, STATUS_LINE } from '../render/ghost.js';
+import { pick, drawPlan, drawRings, drawHead, tileOutline, toScreen, pointWorld, drawTunnels, lineHead, STATUS_LINE } from '../render/ghost.js';
 import { ghostSprite, GHOST_XRAY } from '../render/ghosttrack.js';
 import { DrawTool } from './draw.js';
 import { profileOf, drawProfile } from './profile.js';
 import { RouteTool } from './route.js';
-import { statusHtml, costList } from './buildstatus.js';
+import { statusHtml, costList, checkHtml } from './buildstatus.js';
+import { TemplateTool } from './templates.js';
+import { TerraTool } from './terraform.js';
 import { ROUTE_PREFS } from '../sim/build/prefs.js';
 
 const B = T.build, RING_PX = 18;
@@ -28,6 +31,7 @@ export function createBuild({ getWorld, getCam }) {
     <div class="profile" hidden><canvas></canvas></div>
     <div class="status"></div>
     <div class="drawbar" hidden>${['follow', 'level'].map(m => btn(`data-mode="${m}"`, m, B.modes[m], B.modeTips[m])).join('')}${ROUTE_PREFS.map(q => btn(`data-pref="${q}"`, q, B.prefs[q], B.prefTips[q])).join('')}</div>
+    <div class="toolbar" hidden></div>
     <div class="palette" hidden>
       <div class="row">${pieceKeys.map(k => btn(`data-piece="${k}"`, k, B.pieces[k], B.pieceTips[k], 'icon')).join('')}</div>
       <div class="row">${['bridge', 'tunnel'].map(k => btn(`data-piece="${k}"`, k, S[k], B.pieceTips[k])).join('')}
@@ -49,7 +53,9 @@ export function createBuild({ getWorld, getCam }) {
   const onPlan = r => { st.msg = ''; st.head = r && !r.error ? r.head : null; st.steps = r && !r.error ? r.steps : []; st.drawErr = r?.error || null; recompute(); };
   const draw = new DrawTool({ world, cam: getCam, startAt, onPlan });
   const route = new RouteTool({ world, cam: getCam, startAt, plan: () => st.plan, onPlan, onChange: () => refresh() });
-  const clearPlan = () => { st.head = null; st.steps = []; st.drawErr = null; draw.forget(); route.forget(); };
+  const tpl = new TemplateTool({ world, cam: getCam }), terra = new TerraTool({ world, cam: getCam });
+  const extra = () => (st.tool === 'template' ? tpl : st.tool === 'terraform' ? terra : null);
+  const clearPlan = () => { st.head = null; st.steps = []; st.drawErr = null; draw.forget(); route.forget(); tpl.forget(); terra.forget(); };
   const ringAt = (px, py) => { const i = st.rings.findIndex(([x, y]) => Math.hypot(x - px, y - py) < RING_PX); return i >= 0 ? st.ringHeads[i] : null; };
 
   /** With nothing planned, the last built pieces are planned again: Build repeats them. */
@@ -67,6 +73,8 @@ export function createBuild({ getWorld, getCam }) {
       st.plan = planPieces(w.track, st.head, st.steps);
       if (st.steps.length) st.check = w.builder.check(st.plan.pieces, st.plan.spans);
     }
+    if (w && st.tool === 'template') { tpl.replan(); st.plan = tpl.plan; st.check = st.plan && w.builder.check(st.plan.pieces, st.plan.spans); }
+    if (st.tool === 'terraform') terra.replan();
     refresh();
   }
 
@@ -99,14 +107,15 @@ export function createBuild({ getWorld, getCam }) {
     prof.hidden = pts.length < 2;
     if (!prof.hidden) drawProfile(prof.firstChild, pts, c?.status || 'red');
     show('[data-act="cancel"], .gap', !!st.tool);
-    const go = $('[data-act="build"]');
-    go.hidden = !on && !((st.tool === 'draw' || st.tool === 'route') && st.head);
-    go.disabled = !c || c.status === 'red';
-    go.querySelector('small').textContent = c ? B.money(c.cost.total) : B.buildIt;
+    const x = extra(), tr = st.tool === 'terraform' ? terra.result : null, go = $('[data-act="build"]');
+    $('.toolbar').hidden = !x; x?.sync($('.toolbar'));
+    go.hidden = !on && !((st.tool === 'draw' || st.tool === 'route') && st.head) && !(st.tool === 'template' && c) && !tr;
+    go.disabled = tr ? tr.status === 'red' : !c || c.status === 'red';
+    go.querySelector('small').textContent = tr ? B.money(tr.cost.total) : c ? B.money(c.cost.total) : B.buildIt;
     go.title = c ? `${st.repeat ? B.repeatTip : B.buildTip}: ${costList(c)}` : B.buildTip;
     go.classList.toggle('again', st.repeat);
     $('[data-act="undo"]').disabled = !w?.builder.canUndo;
-    $('.status').innerHTML = statusHtml(st, w, route, planning());
+    $('.status').innerHTML = st.msg || (st.tool === 'template' ? tpl.status(c, (k, p) => checkHtml(st, k, p)) : x ? terra.status() : statusHtml(st, w, route, planning()));
   }
 
   function say(m) { st.msg = m; refresh(); setTimeout(() => { if (st.msg === m) { st.msg = ''; refresh(); } }, 4000); }
@@ -114,6 +123,7 @@ export function createBuild({ getWorld, getCam }) {
   function setTool(t) {
     st.tool = st.tool === t ? null : t;
     clearPlan(); st.repeat = false; st.msg = '';
+    $('.toolbar').innerHTML = extra()?.bar(btn) || '';
     recompute();
   }
 
@@ -136,10 +146,12 @@ export function createBuild({ getWorld, getCam }) {
   }
 
   function doBuild() {
-    const w = world(); if (!w || !st.check || st.check.status === 'red') return;
+    const w = world(); if (!w) return;
+    if (st.tool === 'terraform') { if (terra.result?.status !== 'green') return; const r = terra.build(); recompute(); if (r.status !== 'red') say(B.built(B.money(r.cost.total))); return; }
+    if (!st.check || st.check.status === 'red') return;
     const r = w.builder.build(st.plan.pieces, st.plan.spans);
     if (r.status === 'red') { recompute(); return; }
-    if (st.tool === 'draw' || st.tool === 'route') { clearPlan(); recompute(); say(B.built(B.money(r.cost.total))); return; }
+    if (st.tool === 'draw' || st.tool === 'route' || st.tool === 'template') { clearPlan(); recompute(); say(B.built(B.money(r.cost.total))); return; }
     st.last = st.steps.map(x => (Array.isArray(x) ? [...x] : { ...x }));
     st.head = { ...st.plan.head }; st.steps = [];
     prefill(); recompute(); follow(); say(B.built(B.money(r.cost.total)));
@@ -156,6 +168,7 @@ export function createBuild({ getWorld, getCam }) {
   function cancel() {
     if (st.menu) { st.menu = null; refresh(); return true; }
     if (st.tool === 'route' && route.stop()) { refresh(); return true; }
+    if ((st.tool === 'template' && tpl.at) || (st.tool === 'terraform' && terra.tiles)) { clearPlan(); recompute(); return true; }
     if ((st.tool === 'draw' || st.tool === 'route') && (st.head || st.drawErr || route.start)) { clearPlan(); recompute(); return true; }
     if (st.steps.length) { st.steps = []; st.repeat = false; } else if (st.head) st.head = null; else if (st.tool) st.tool = null; else return false;
     recompute(); return true;
@@ -172,6 +185,7 @@ export function createBuild({ getWorld, getCam }) {
 
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.closest('.toolbar')) { if (extra()?.click(b)) recompute(); return; }
     if (b.dataset.len) { st.len = Number(b.dataset.len); refresh(); return; }
     if (b.dataset.mode) { st.mode = b.dataset.mode; if (draw.last) draw.plan(st.mode); else refresh(); return; }
     if (b.dataset.pref) { st.pref = b.dataset.pref; route.pref = st.pref; if (route.goal) route.search(st.pref); else refresh(); return; }
@@ -194,6 +208,7 @@ export function createBuild({ getWorld, getCam }) {
       return;
     }
     if (st.tool === 'route') { route.pref = st.pref; if (route.tap(px, py)) refresh(); return; }
+    if (extra()) { st.msg = ''; extra().tap(px, py); recompute(); return; }
     if (st.tool !== 'pieces') return;
     const ring = ringAt(px, py);
     if (ring) { st.head = ring; st.steps = []; prefill(); recompute(); return; }
@@ -201,17 +216,6 @@ export function createBuild({ getWorld, getCam }) {
     if (w.track.bitsAt(hit.x, hit.y)) st.head = lineHead(w, cam, hit, px, py);
     else st.head = { ...headOnGround(w.map, hit.x, hit.y, st.head?.h ?? 0), ground: true };
     st.steps = []; prefill(); recompute();
-  }
-
-  /** On a line: a head at the tile's point nearest (px, py), leaving the tile (a branch). */
-  function lineHead(w, cam, hit, px, py) {
-    let best = null;
-    for (const q of tilePoints(w.track, hit.x, hit.y)) {
-      const [x, y] = toScreen(cam, ...pointWorld(hit.x, hit.y, q.s, w.track.sideZ(hit.x, hit.y, q.s)));
-      const d = Math.hypot(x - px, y - py);
-      if (!best || d < best.d) best = { d, q };
-    }
-    return headLeaving(w.track, hit.x, hit.y, best.q.p, best.q.s);
   }
 
   /** Demolish the tile under (px, py); group: the drag's key (one undo entry per drag), null for a tap. */
@@ -244,6 +248,7 @@ export function createBuild({ getWorld, getCam }) {
         return true;
       }
       if (st.tool === 'route') return route.dragAt(px, py, phase);
+      if (st.tool === 'terraform') { st.msg = ''; const r = terra.drag(px, py, phase); refresh(); return r; }
       if (st.tool !== 'demolish' || type !== 'mouse') return false;
       if (phase === 'cancel') { st.dragging = false; return true; }
       if (phase === 'start') { st.dragSeen.clear(); st.drag++; }
@@ -255,7 +260,7 @@ export function createBuild({ getWorld, getCam }) {
     key(e, dry = false) {
       if (!world() || e.altKey) return false;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if ('txro'.includes(k) && k.length === 1 && !e.ctrlKey && !e.metaKey) { if (!dry) setTool({ t: 'pieces', x: 'demolish', r: 'draw', o: 'route' }[k]); return true; }
+      if ('txrojl'.includes(k) && k.length === 1 && !e.ctrlKey && !e.metaKey) { if (!dry) setTool({ t: 'pieces', x: 'demolish', r: 'draw', o: 'route', j: 'template', l: 'terraform' }[k]); return true; }
       if (!st.tool) return false;
       const act = {
         w: () => addStep('straight'), a: () => addStep(e.shiftKey ? 'tightLeft' : 'left'), d: () => addStep(e.shiftKey ? 'tightRight' : 'right'),
@@ -265,6 +270,8 @@ export function createBuild({ getWorld, getCam }) {
         Enter: doBuild, Backspace: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); },
       }[k];
       if (k === 'z' && (e.ctrlKey || e.metaKey)) { if (!dry) undo(); return true; }
+      const xa = extra() && !e.ctrlKey && !e.metaKey && { Enter: doBuild, ...(st.tool === 'template' && { q: () => tpl.turn(-1), e: () => tpl.turn(1) }) }[k];
+      if (xa) { if (!dry) { xa(); recompute(); } return true; }
       if (!act || e.ctrlKey || e.metaKey || !(st.tool === 'pieces' && st.head)) return false;
       if (!dry) act();
       return true;
@@ -273,10 +280,11 @@ export function createBuild({ getWorld, getCam }) {
     setTool,
     get state() { return st; },
     get route() { return route; },
+    terraResult: () => terra.result && { status: terra.result.status, why: terra.result.why, at: terra.result.at, tiles: terra.tiles?.length },
     /** Before the world view draws: hand it the ghost as track (full-size pixels only). */
     prepare(wv) {
       if (!wv) return;
-      const p = planning() && st.plan?.pieces.length ? st.plan : null, status = st.check ? st.check.status : 'red';
+      const p = (planning() || st.tool === 'template') && st.plan?.pieces.length ? st.plan : null, status = st.check ? st.check.status : 'red';
       if (!p) { st.ghost = null; wv.setGhost(null); return; }
       if (st.ghost?.plan !== p || st.ghost.status !== status) {
         const spr = ghostSprite(world().track, p.pieces, status, p.spans.map(s => s.span));
@@ -300,7 +308,10 @@ export function createBuild({ getWorld, getCam }) {
         if (st.tool === 'pieces') drawHead(ctx, cam, st.plan ? st.plan.head : st.head);
         else if (st.tool === 'draw') draw.drawLive(ctx);
         else route.drawMarks(ctx);
-      } else if (st.hover && st.tool === 'demolish' && w.track.bitsAt(st.hover.x, st.hover.y)) {
+      } else if (st.tool === 'template') {
+        if (st.plan?.pieces.length) drawPlan(ctx, cam, [], st.check ? st.check.status : 'red', st.check?.reasons || [], w.map);
+      } else if (st.tool === 'terraform') terra.draw(ctx);
+      else if (st.hover && st.tool === 'demolish' && w.track.bitsAt(st.hover.x, st.hover.y)) {
         ctx.save(); ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis);
         tileOutline(ctx, cam, st.hover.x, st.hover.y, 'rgba(230,60,50,0.3)', w.map); ctx.restore();
       }

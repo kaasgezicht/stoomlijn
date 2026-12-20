@@ -4,6 +4,7 @@
 import { TILE, LEVEL_Z } from '../sim/map.js';
 import { PIECES, MID, HEAD } from '../sim/track/bits.js';
 import { spanPieces } from '../sim/track/spans.js';
+import { tilePoints, headLeaving } from '../sim/build/pieces.js';
 
 const Q = 2;                                        // world units per quarter level
 export const STATUS_FILL = { green: 'rgba(70, 215, 95, 0.45)', amber: 'rgba(240, 175, 40, 0.5)', red: 'rgba(230, 60, 50, 0.5)' };
@@ -127,4 +128,15 @@ export function drawTunnels(ctx, cam, spans, colour) {
     }
   }
   ctx.restore();
+}
+
+/** On a line: a head at the tile's point nearest screen (px, py), leaving the tile (a branch). */
+export function lineHead(w, cam, hit, px, py) {
+  let best = null;
+  for (const q of tilePoints(w.track, hit.x, hit.y)) {
+    const [x, y] = toScreen(cam, ...pointWorld(hit.x, hit.y, q.s, w.track.sideZ(hit.x, hit.y, q.s)));
+    const d = Math.hypot(x - px, y - py);
+    if (!best || d < best.d) best = { d, q };
+  }
+  return headLeaving(w.track, hit.x, hit.y, best.q.p, best.q.s);
 }

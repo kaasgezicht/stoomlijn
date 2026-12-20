@@ -34,8 +34,8 @@ export const T = {
   soundCredits: 'Sounds: real steam railway recordings from freesound.org, public domain (CC0), by craigsmith, Bidone, gadzooks, mike_stranks, Garuda1982 and jonsept. Thank you!',
   // building (C2)
   build: {
-    tools: { pieces: 'Track', draw: 'Draw', route: 'Route', station: 'Station', depot: 'Depot', demolish: 'Demolish' },
-    toolTips: { pieces: 'Lay track piece by piece (T)', draw: 'Draw a line with your finger or the mouse: it becomes track (R)', route: 'Tap a start and an end: the line is found for you (O)', station: 'Put a station on straight, level track', depot: 'Put a depot at the end of a line: trains are bought there', demolish: 'Lift the track on a tile, or take a station or depot away (X)' },
+    tools: { pieces: 'Track', draw: 'Draw', route: 'Route', template: 'Junctions', station: 'Station', depot: 'Depot', terraform: 'Land', demolish: 'Demolish' },
+    toolTips: { pieces: 'Lay track piece by piece (T)', draw: 'Draw a line with your finger or the mouse: it becomes track (R)', route: 'Tap a start and an end: the line is found for you (O)', template: 'Ready-made junctions: crossovers, a passing loop, a junction, a station throat, a flying junction, a wye (J)', terraform: 'Raise, lower, level or smooth the land; fill or dig water (L)', station: 'Put a station on straight, level track', depot: 'Put a depot at the end of a line: trains are bought there', demolish: 'Lift the track on a tile, or take a station or depot away (X)' },
     short: { bridge: 'Bridge', tunnel: 'Tunnel', back: 'Back', turn: 'Turn', grade: 'Grade', type: 'Type' },
     pieces: { tightLeft: 'Tight left', left: 'Left', straight: 'Straight', right: 'Right', tightRight: 'Tight right', bridge: 'Bridge', tunnel: 'Tunnel' },
     pieceTips: { tightLeft: 'Tight curve left, 90° (Shift+A)', left: 'Curve left, 45° (A)', straight: 'Straight (W)', right: 'Curve right, 45° (D)', tightRight: 'Tight curve right, 90° (Shift+D)',
@@ -73,7 +73,26 @@ export const T = {
     spanLen: (what, n) => `A ${what}, ${n} long.`,
     lifts: (n, r, span) => (span ? `Lifts the whole ${span}, ${r} back.` : `Lifts ${n} piece${n === 1 ? '' : 's'}, ${r} back.`), built: c => `Built for ${c}.`, refunded: r => `Lifted: ${r} back.`, undone: 'Undone.', nothingToUndo: 'Nothing to undo.',
     money: n => Math.round(n).toLocaleString('en'),   // no currency until money arrives (D4)
+    // junction templates (C6)
+    templates: { crossover: 'Crossover', scissors: 'Scissors', loop: 'Passing loop', junction: 'Junction', throat: 'Station throat', flying: 'Flying junction', wye: 'Wye' },
+    templateTips: { crossover: 'A crossover between the two tracks of a double line', scissors: 'Two crossovers in one: from either track to the other, both ways',
+      loop: 'A passing loop beside a single line, 8 tiles long', junction: 'A double line branching off to the side; one track crosses the other on a diamond',
+      throat: 'A double line opening into four tracks, ready for platforms', flying: 'A double line branching off; one track climbs and crosses both on a bridge (big: about 20 by 15 tiles)',
+      wye: 'A triangle with a short tail, to turn trains round' },
+    flip: 'Turn', flipTip: 'Turn the layout round or mirror it (Q / E)',
+    hintTemplate: 'Pick a layout, then tap plain straight track to put it there. Turn flips it; for a double line it lies on the side of the other track.',
+    noAnchor: 'Junctions go on plain, level, straight track along the grid.',
+    // terraform (C6)
+    terra: { raise: 'Raise', lower: 'Lower', level: 'Level', smooth: 'Smooth' },
+    terraTips: { raise: 'Raise the land one level; fills water', lower: 'Lower the land one level; beside water it is dug out', level: 'Level the land to the height where you start', smooth: 'Round off steps and steep bits' },
+    sizes: { 1: '1', 3: '3', 5: '5', area: 'Area' }, sizeTips: { 1: 'Brush 1 by 1', 3: 'Brush 3 by 3', 5: 'Brush 5 by 5', area: 'Drag a rectangle (up to 32 by 32)' },
+    hintTerra: 'Tap or drag over the land to choose it, then Build. Track, buildings, stations, industries and village plots keep their land.',
+    terraWhat: { raise: 'Raises the land', lower: 'Lowers the land', level: l => `Levels the land to ${l}`, smooth: 'Smooths the land' },
+    terraWater: (f, d) => [f ? `fills ${f} tile${f === 1 ? '' : 's'} of water` : '', d ? `digs ${d} tile${d === 1 ? '' : 's'} of water` : ''].filter(Boolean).join(', '),
+    terraCost: { earth: 'Earthworks', clear: 'Clearing', water: 'Water' },
     reasons: {
+      'terra-nothing': 'Nothing to change here.', 'earth-station': 'The land would have to move under a station.', 'earth-industry': 'The land would have to move in an industry\'s yard.',
+      'earth-site': 'The land would have to move on a village or farm plot.', 'template-none': 'Pick a layout first.',
       edge: 'Too close to the map edge.', exists: 'That piece is already there.', water: 'Track can\'t go on water (bridges come later).',
       built: 'A building stands there.', industry: 'Inside an industry\'s yard: only its track row takes track.',
       height: 'It doesn\'t meet the track already there at the same height.', grade: 'Too steep, or a curve, switch or crossing on a slope.',

@@ -1,4 +1,5 @@
-// Benchmark: a scripted flight over a 2048x2048 map at every zoom level.
+// Benchmark: a scripted flight over a 2048x2048 map at every zoom level, over 5 000 tiles
+// of track built along the way with its earthworks (phase C on).
 // Measures map generation, frame times, main-thread draw time per frame, chunk
 // drawing in the workers, how often chunks were still missing, and cache memory.
 //   node tools/bench.js          run and compare with bench/baseline.json
@@ -32,6 +33,15 @@ const result = await page.evaluate(async legs => {
   wv.draw = () => { const t = performance.now(); draw(); drawMs.push(performance.now() - t); };
   const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(2); };
   const out = { genMs: +g.genMs.toFixed(0), legs: {} };
+  // track under the flight, built as players build it (level stretches of 20 tiles with their
+  // earthworks; a stretch that can't be built is left out): rows 296..416, x 300 to 1400
+  const { planPieces, headOnGround } = await import('./sim/build/pieces.js');
+  const w = g.world, t0 = performance.now();
+  for (let y = 296; y <= 416 && w.track.count < 5000; y += 10) for (let x = 300; x < 1400 && w.track.count < 5000; x += 20) {
+    const p = planPieces(w.track, { ...headOnGround(w.map, x, y, 0) }, [['20S']]);
+    if (!p.error) w.builder.build(p.pieces, p.spans);
+  }
+  out.track = { tiles: w.track.count, edges: w.graph.edges.size, layMs: +(performance.now() - t0).toFixed(0) };
   cam.lookAtTile(300, 300, 1);
   for (const leg of legs) {
     cam.step(leg.zoom - cam.zoom);
@@ -63,7 +73,7 @@ result.date = new Date().toISOString().slice(0, 10);
 result.machine = 'headless Chromium (software rendering); compare like with like';
 
 const file = join(ROOT, 'bench/baseline.json');
-console.log(`map 2048² generated in ${result.genMs} ms · ${result.workers} workers · heap ${result.heapMB} MB`);
+console.log(`map 2048² generated in ${result.genMs} ms · ${result.workers} workers · heap ${result.heapMB} MB · track ${result.track.tiles} tiles, ${result.track.edges} edges, laid in ${result.track.layMs} ms`);
 const base = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 for (const [name, r] of Object.entries(result.legs)) {
   const b = base?.legs?.[name];

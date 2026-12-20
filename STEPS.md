@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (20 Dec 2026):** 13 of 43 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5); D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: C6, the rest of D1-D2, D3, D4, then phases E-M (30 steps plus the D1/D2 remainders).
+**Progress (20 Dec 2026):** 14 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6); D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: C6b (track drawing speed, ends phase C), the rest of D1-D2, D3, D4, D5, then phases E-M (30 steps plus the D1/D2 remainders).
 
 ## Next up
-**C6 Double track, templates and terraforming.** Refs: §4.3, §5.1
+**C6b Track drawing speed (the phase-C benchmark).** Refs: §6, §9.4
 
-Handover from C5 Route tool (20 Dec 2026):
-- Done: the Route tool (key O) in the dock. Tap a start (a gold ring, a line to branch off, or open ground), then an end (track to join, or ground). The search runs in a worker (`workers/route.worker.js`) on a cut-out of the map (`sim/build/routemap.js`), with a progress line; Cancel stops it. Four preferences on the bar: Cheapest (default), Direct, Tunnels, Follow ground (`sim/build/prefs.js`). Drag the ghost to put a waypoint there and search again. How it works: an A* over (tile, side, heading, last turn) prices length, curves and the climb the land asks for (easy, steep, too steep); water only straight across on a bridge no longer than the longest; houses and industry yards never. Other track is crossed flat on a 90-degree diamond or on a bridge. Then the heights planner (`heights.js`, now with a profile per preference and the real bridge and tunnel limits) picks heights, bridges and tunnels. Where the real earthworks would still reach water, buildings or other track, `settle.js` holds the land there and plans again, and the route searches round the spot (also used by Draw). The earthworks report the corner that started a failing chain, so the red mark sits where the trouble starts. Fixed on the way: the build bar's empty corners no longer swallow taps and drags on the map.
-- Tested: `route.test.js` (straight on flat, from a ring with a join and a switch, a diamond over a line, a bridge over a river, the four preferences over one mountain, a waypoint, too far, an island, the cut-out map, worker-style search in parts, 50 random routes on 3 generated worlds: 47 buildable, the rest red with a reason or "no route", about 0.2 s each in Node). New `route` scene (the four preferences over a mountain with profiles, a waypoint drag, progress and Cancel, built). All checks pass.
-- Open: written into C6 as "Carried over (C4)" and "Carried over (C5)".
-- Next: C6.
+Handover from C6 Double track, templates and terraforming (20 Dec 2026):
+- Done: double track needs no tool of its own (your answer): a second line beside the first builds with Pieces, Draw or Route, also on slopes, cuttings, banks, bridges and tunnels (tested). The Junctions tool (key J): crossover, scissors, passing loop, double-track junction, station throat, flying junction, wye; tap plain straight track, Turn (Q / E) flips or mirrors, a double layout goes to the side of the other track by itself; ghost, price, checks and undo as for the other tools (`sim/build/templates.js`, strokes of turtle tokens in the line's frame). The Land tool (key L): Raise, Lower, Level, Smooth with brush 1, 3, 5 or an area; raising water fills it, lowering beside water digs it; protected land keeps its height and the plan turns red where the slopes would have to move it (`sim/build/terraform.js`, `builder.terraform`, undo as a build). The benchmark builds 5 000 tiles of track along its flight. Fixed on the way: an overlay of an overlay saw only the real track's heights; the status line message from a build is cleared by the next tap.
+- Tested: `templates.test.js` (second line beside the first in 7 cases, anchors and the stroke frame, all 7 templates × 4 ways on flat land with the incremental graph equal to a rebuilt one, all 7 on a slope, the ways a train can go through each layout followed through the graph), `terraform.test.js` (brushes, the four modes, slopes eased, protected land, fill and dig, prices, clearing, undo, save edits). New scenes `templates` (each layout on flat and sloping ground, built and undone) and `terraform` (raise ×3, smooth, level, dig a bay, fill, red next to track). All checks pass.
+- Open: the benchmark shows track drawing is slow (chunks with track 21 ms against 8.6, at 1/4 the workers fall behind): written into C6b. C4/C5/C6 tool details: written into D5; 45-degree crossings and the throat's double switch point: E1.
+- Next: C6b.
 ---
 
 ## How big a step is, and how a step runs
@@ -79,7 +79,7 @@ Handover from C5 Route tool (20 Dec 2026):
 - Scenery: rocks, animals from the demo, farms as scenery.
 - *Done when:* the 50-seed check finds every industry type and at least N villages reachable over land on every seed; picture of a village site and each industry site.
 
-## Phase C: Track (6 steps)
+## Phase C: Track (6 steps, plus C2b, C3b, C6b)
 
 **C1 Track data and pieces.** ✅ done 20 Dec 2026. Refs: §4.1, §9.1
 - Track bits per tile, the track graph derived from them with incremental updates.
@@ -131,16 +131,19 @@ Handover from C5 Route tool (20 Dec 2026):
 - Progress and cancel; drag a waypoint and search again.
 - *Done when:* 50 random start/end pairs on 3 seeds all give a route or a clear "no route"; the average search is under 2 s; pictures of each preference over the same mountain.
 
-**C6 Double track, templates and terraforming.** Refs: §4.3, §5.1
-- Parallel double track (with the same bridges and tunnels), crossovers.
-- Junction templates: passing loop, double-track junction, station throat, flying junction, wye.
-- Terraform tool: raise, lower, level an area, with costs.
-- Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers; its picture sheet has 4 strokes (`draw` scene): add a sheet of 20 drawn strokes.
-- Carried over (C5): flat crossings are 90-degree diamonds only (a 45-degree crossing comes out as switches in the track model). PLAN's "may cross other lines" switch is not on the bar yet: crossing is always allowed (your answer), add the switch if wanted. A waypoint can't be taken out except by starting a new route (tap elsewhere). A route that ends in the middle of a station's platform turns red (stations are protected); joining at its end ring works. Search times were measured in Node (about 0.2 s average, the longest about 1.5 s); measure on a phone at the phase-C benchmark.
+**C6 Double track, templates and terraforming.** ✅ done 20 Dec 2026. Refs: §4.3, §5.1
+- Double track with the ordinary tools (tested beside a line on flat land, slopes, cuttings, banks, a bridge, a tunnel); crossovers as templates (PLAN §18).
+- Junction templates: crossover, scissors, passing loop, double-track junction, station throat, flying junction, wye (`sim/build/templates.js`, the Junctions tool `ui/templates.js`).
+- Terraform tool: raise, lower, level, smooth with a brush or an area, water filled and dug, with costs (`sim/build/terraform.js`, the Land tool `ui/terraform.js`).
 - *Done when:* each template placed on flat and sloped ground (picture sheet); the graph tests pass for each.
-- **End of phase C**: the benchmark with 5 000 tiles of track.
 
-## Phase D: Trains and stations (4 steps)
+**C6b Track drawing speed (the phase-C benchmark).** Refs: §6, §9.4
+- Carried over (C6): the phase-C benchmark (`node tools/bench.js`, now with 5 000 tiles of track built along the flight) holds 60 fps, but a chunk with track takes about 21 ms to draw against 8.6 ms without (Node: 4.7 ms for a bare chunk, 21.7 ms with 64 track tiles; `render/track.js` samples about 2 500 points a tile, ballast, sleepers, rails and banks). Flying at 1/4 the workers fall behind: 99% of frames miss chunks (7% without track); at 1x 17% (10%). Make track drawing several times faster: e.g. stamp pre-drawn pieces (per piece, grade and wear, with depth) instead of sampling, fewer samples for the 1/2 and 1/4 images, skip banks where the earthworks already meet the track. Removing the colour closures alone gave only 10%. The baseline was not saved with these numbers: save it (`--save`) when they are fixed.
+- Carried over (C5): measure the Route tool's search times on a phone (Node: about 0.2 s average, the longest about 1.5 s).
+- *Done when:* the benchmark with 5 000 tiles of track misses chunks in no more frames than without track (within a few per cent) at every zoom; the track pictures (`track`, `bridges`, `templates` scenes) look the same as before.
+- **End of phase C.**
+
+## Phase D: Trains and stations (5 steps)
 
 **D1 Stations: the core.** ⚠ Refs: §2.1, §2.2, §2.5 · first version done 20 Dec 2026 (`sim/rail/stations.js`)
 - Carried over (first version): what is left of D1: halts vs stations (classes), modular building with ends and bays, the station joining rule and separate stations, catchment preview, a ghost while placing, renaming, stations on industry track rows, the picture sheet of lengths 2-8 in both axes.
@@ -174,10 +177,17 @@ Handover from C5 Route tool (20 Dec 2026):
 - Carried over (C2): building, demolishing and undo spend and refund cash through `world.builder` (today the price is only shown; `builder.spent` counts it); a plan you can't afford is red with the reason.
 - *Done when:* the A↔B line earns money in the auto-player run; the money stays balanced (income − costs = change in cash) in a long test.
 
+**D5 Build tools: the rest.** Refs: §4.2, §4.3, §5.1
+- Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers; its picture sheet has 4 strokes (`draw` scene): add a sheet of 20 drawn strokes.
+- Carried over (C5): PLAN's "may cross other lines" switch is not on the Route bar: crossing is always allowed (your answer); add the switch if wanted. A waypoint can't be taken out except by starting a new route (tap elsewhere). A route that ends in the middle of a station's platform turns red (stations are protected); joining at its end ring works.
+- Carried over (C6): templates snap only onto straight lines along the grid (not diagonal lines), and only by a tap (no ghost following the mouse before the tap). The double-track junction's branches end after a few diagonal tiles; the flying junction is big (about 26 by 15 tiles) and needs flat-ish land round it. A double-line layout put on a single line lays the second track along its length too.
+- *Done when:* the items above are done or dropped with your answer; pictures for each.
+
 ## Phase E: Junctions, signals, many trains (3 steps)
 
 **E1 Junctions and blocks.** Refs: §5.1
 - Carried over (first version): trains keep apart only by sight (they stop 0.3 tiles behind another train's pieces, and turn round after 15 s); two trains facing each other on one line can shuttle forever. Switch setting by tap is in (`Trains.flip`, refused under a train).
+- Carried over (C5): flat crossings are 90-degree diamonds only: a 45-degree crossing comes out as switches in the track model (a point with four ends whose straight pairs both exist counts as a diamond; otherwise it is a 'junction'). The station throat's two crossovers meet at one such 'junction' point (two switches back to back): its speed and reservations must follow the way actually taken (see D2).
 - Switches set by reservations and by hand; diamonds and crossovers; the block system; trains wait for free blocks and never run a red (they brake as hard as needed, as in Trein).
 - *Done when:* the random test (2–10 trains, random layouts with passing loops, 1 hour of game time at high speed) never has a collision.
 
@@ -319,4 +329,4 @@ Handover from C5 Route tool (20 Dec 2026):
 
 ---
 
-**Total:** 43 steps in 13 phases (C2b and C3b were split off), so about 43 sessions; 11 done, D1 and D2 half done. The steps marked ⚠ may become two.
+**Total:** 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 14 done, D1 and D2 half done. The steps marked ⚠ may become two.

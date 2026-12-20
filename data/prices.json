@@ -3,6 +3,7 @@
   "joint": 150,
   "earth": 12,
   "clear": 6,
+  "water": 150,
   "refund": 0.5,
   "heavy": { "volume": 40, "depth": 4 },
   "maxEarthCorners": 3000,
