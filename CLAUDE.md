@@ -8,6 +8,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 3. Ask clarifying questions before long code.
 4. End: `bash tools/check.sh` green → `node tools/stamp.js` → update STEPS.md handover + one line in LOG.md → commit → push.
 5. Nothing open may live only in the handover (the next one replaces it): write each open item into the future step it belongs to as "Carried over: …", and say in the handover where it went.
+6. Last message of a step: "Pushed (commit). Safe to clear. Next: <step>. For you to check: <list>."
 
 ## Rules
 - `sim/` is deterministic: no canvas, no DOM, no `Math.random()`, no `Date`/`performance`. Randomness via `world.rng` / `rng.fork(label)` only. A test enforces this.
