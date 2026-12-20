@@ -1,7 +1,8 @@
 // Build scene (C2): a loop with a branch, built by mouse with the Pieces tool. Start on open
 // ground, click palette buttons for a ring of track, Build; click a straight of the ring to start
-// a branch off it, curve outwards, Build; demolish a tile and undo it. Pictures: the green ghost,
-// the loop, the branch ghost and the result.
+// a branch off it, curve outwards, Build; demolish a tile and undo it; a demolish drag is one
+// undo. Then a ghost laid by keys behind a hill (hidden parts outlined). Pictures: the green
+// ghost, the loop, the branch ghost, the result, the ghost behind a hill and the hover refund.
 export const query = '?seed=7&map=512&speed=0';
 export const device = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 };
 
@@ -46,14 +47,14 @@ export async function run(page, { expect }) {
   });
 
   await page.evaluate(([CW, CH]) => {
-    const c = document.createElement('canvas'); c.id = 'sheet'; c.width = CW * 2; c.height = CH * 2;
+    const c = document.createElement('canvas'); c.id = 'sheet'; c.width = CW * 2; c.height = CH * 3;
     c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;display:none;background:#000';
     document.body.append(c);
   }, [CW, CH]);
   const cell = (i, label) => page.evaluate(([i, CW, CH, label]) => {
     const src = document.getElementById('game'), g = document.getElementById('sheet').getContext('2d'), col = i % 2, row = Math.floor(i / 2);
     g.drawImage(src, (src.width - CW) / 2, (src.height - CH) / 2, CW, CH, col * CW, row * CH, CW, CH);
-    g.fillStyle = '#000a'; g.fillRect(col * CW, row * CH, 200, 18);
+    g.fillStyle = '#000a'; g.fillRect(col * CW, row * CH, 260, 18);
     g.fillStyle = '#fff'; g.font = '12px sans-serif'; g.fillText(label, col * CW + 5, row * CH + 13);
     g.strokeStyle = '#000'; g.strokeRect(col * CW + 0.5, row * CH + 0.5, CW - 1, CH - 1);
   }, [i, CW, CH, label]);
@@ -106,9 +107,76 @@ export async function run(page, { expect }) {
   await click('[data-act="undo"]');
   s = await state();
   expect(s.count === before, `undo puts it back (${s.count})`);
+  // a drag over three tiles of the loop is one undo entry; hovering shows what comes back
+  const undoDepth = () => page.evaluate(() => game.world.builder.undoList.length);
+  const d0 = await undoDepth();
+  await page.mouse.move(...await at(spot.x + 3, spot.y + 2));
+  await frames(page);
+  const hoverText = await page.evaluate(() => document.querySelector('#build .status').textContent);
+  expect(/Lifts 1 piece, .*50 back/.test(hoverText), `hover shows the refund (${hoverText})`);
+  await settle(page); await cell(5, `demolish hover · ${hoverText}`);
+  await page.mouse.down();
+  for (const x of [spot.x + 4, spot.x + 5]) await page.mouse.move(...await at(x, spot.y + 2), { steps: 4 });
+  await page.mouse.up(); await frames(page);
+  s = await state();
+  expect(s.count <= before - 3 && await undoDepth() === d0 + 1, `a drag lifts three tiles (their pieces) in one undo entry (${before} -> ${s.count}, undo ${d0} -> ${await undoDepth()})`);
+  await click('[data-act="undo"]');
+  s = await state();
+  expect(s.count === before, `one undo puts the drag back (${s.count})`);
   await click('[data-tool="demolish"]');                     // tool off: the plain view
   await settle(page); await cell(3, 'loop with a branch');
 
+  // 4. a ghost laid by keys behind a hill: a low tile with high land just in front (towards the viewer)
+  const low = await page.evaluate(() => {
+    const m = game.world.map, wet = 1 | 0x8000;
+    let best = null;
+    for (let y = 30; y < m.h - 40; y += 2) for (let x = 30; x < m.w - 40; x += 2) {
+      if ([0, 1, 2, 3, 4].some(i => m.flagsAt(x + i, y) & wet)) continue;
+      const lo = Math.max(...m.tileCorners(x + 2, y)), hill = Math.max(m.corner(x + 3, y + 4), m.corner(x + 4, y + 4), m.corner(x + 5, y + 5));
+      if (hill - lo >= 5 && (!best || hill - lo > best.r)) best = { x, y, r: hill - lo };
+    }
+    if (!best) return null;
+    const c = game.view.cam; c.lookAtTile(best.x + 3, best.y + 3, 1); c.y -= m.corner(best.x + 3, best.y + 3) * 8; c.clamp(); c.moved = true;
+    return best;
+  });
+  expect(low, 'a hollow behind a hill');
+  if (low) {
+    await settle(page);
+    await page.keyboard.press('t');
+    await page.mouse.click(...await at(low.x, low.y)); await frames(page);
+    for (const k of ['w', 'w', 'w', 'w', 'w']) await page.keyboard.press(k);
+    await page.keyboard.press('Shift+D');
+    s = await state();
+    expect(s.pieces >= 6, `keys W and Shift+D lay pieces (${s.pieces})`);
+    await settle(page); await cell(4, `ghost behind a hill · ${s.status}`);
+    // the ghost drawn as track has hidden parts: some of its pixels lose the depth test
+    const hidden = await page.evaluate(() => {
+      const g = game.view.ghost, f = [...game.view.frames.values()][0].frame, r = game.view.cam.frameRect();
+      let lost = 0, shown = 0;
+      for (let y = 0; y < g.spr.h; y++) for (let x = 0; x < g.spr.w; x++) {
+        const d = g.spr.dep[y * g.spr.w + x]; if (d === -Infinity) continue;
+        const X = x + g.spr.ox - r.ox, Y = y + g.spr.oy - r.oy; if (X < 0 || Y < 0 || X >= f.W || Y >= f.H) continue;
+        if (f.FD[Y * f.W + X] > d + 0.01) lost++; else shown++;
+      }
+      return { lost, shown };
+    });
+    expect(hidden.lost > 50 && hidden.shown > 50, `the hill hides part of the ghost (${JSON.stringify(hidden)})`);
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+  }
+
+  // the prices (data/prices.json) load in a worker too, stamped, through workers/load.js
+  const inWorker = await page.evaluate(async () => {
+    const { stampedInit } = await import('./workers/load.js');
+    const init = stampedInit('./sim/build/costs.js');
+    const src = `import { load } from ${JSON.stringify(init.loader)};
+      onmessage = async e => { try { const m = await load(e.data.entry, e.data.map, e.data.base); postMessage(m.COSTS.track); } catch (err) { postMessage(String(err)); } };`;
+    const wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { type: 'module' });
+    const r = await new Promise(res => { wk.onmessage = e => res(e.data); wk.onerror = e => res('error ' + e.message); wk.postMessage(init); });
+    wk.terminate();
+    return { r, stamped: !!init.map['./data/prices.json'] };
+  });
+  expect(inWorker.r === 100 && inWorker.stamped, `a worker loads the stamped prices (${JSON.stringify(inWorker)})`);
+
   await page.evaluate(() => { document.getElementById('sheet').style.display = 'block'; });
-  await page.screenshot({ path: 'shots/build.png', clip: { x: 0, y: 0, width: CW * 2, height: CH * 2 } });
+  await page.screenshot({ path: 'shots/build.png', clip: { x: 0, y: 0, width: CW * 2, height: CH * 3 } });
 }

@@ -3,13 +3,13 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**C2b Build pipeline: tests and polish.** (C2 ran long and was split at a clean point.)
+**C3 Bridges and tunnels.** Refs: §4.1, §4.3, §9.4
 
-Handover from C2 (20 Dec 2026, split):
-- Done: the build pipeline `sim/build/` (`plan.js` checks a list of new pieces on an overlay of the track: map edge, water, buildings, industry yards except their track row, grades, heights, bad angles; `earth.js` cut and fill to the track bed with slopes eased outwards, refused where it would reach water, buildings or other track; `costs.js` prices; `builder.js` build, demolish one tile with half refund, undo 20 deep; `pieces.js` the Pieces tool's head and steps on an overlay, open ends as heads). `world.builder`. Flag edits (trees and rocks cleared) are saved: save v5. UI: `ui/build.js` build bar (Pieces, Demolish, Draw/Route greyed), palette (tight left, left, straight, right, tight right), grade switch, turn the start, Build/Cancel/Undo, status with price breakdown and reasons; keys T, X, W, A, D, Shift+A/D, Q/E, G, Enter, Backspace, Esc, Ctrl+Z. `render/ghost.js` ghost bands coloured green/amber/red, gold rings, the head arrow, the demolish cursor, picking a tile under the pointer. `ui/controls.js` taps, hover and mouse drags for tools.
-- Tested: scene `build` (a loop built by mouse from open ground, a branch off its straight becomes a switch, demolish and undo by mouse; `shots/build.png`). All other checks still pass. No Node tests for `sim/build/` yet: that is C2b.
-- Open: all written into C2b below, plus "Carried over (C2)" lines in C4, D2, G1, G3.
-- Next: C2b.
+Handover from C2b (20 Dec 2026):
+- Done: Node tests for `sim/build/` (`tests/sim/build.test.js`: every red reason, industry rows, cut and fill with eased slopes, refusals near water/buildings/track and when too big, amber thresholds, build+undo = same world with no edits left, half refund, drag = one undo, undo depth 20, save v5 round trip and v4 → v5). Prices in `data/prices.json`, read by `sim/data.js` with a JSON import (page, Node, workers: `workers/load.js` turns stamped .json into a module; `tools/stamp.js` stamps `data/*.json`). The ghost is real track (`render/ghosttrack.js` → `drawTrack(..., only)`), tinted, depth tested in the world view (`wv.setGhost`), hidden parts outlined; flat bands only when zoomed out. Map edits back at the generated value are dropped. Moved land turns to bare earth (undo restores it). Demolish hover shows "Lifts N pieces, X back"; a drag is one undo entry. Build buttons ≥ 44 px on touch; `onNotice` removed.
+- Tested: `build` scene (6 pictures: ghost behind a hill by keys W/Shift+D, demolish hover, drag + undo, prices in a stamped worker), `mobile` scene (`shots/mobile-build.png`: taps place head and pieces, bar clear of zoom buttons and HUD). All checks pass.
+- Open: written into L1 (grass returns on bare earth) and C4 (ghost when zoomed out).
+- Next: C3.
 ---
 
 ## How big a step is, and how a step runs
@@ -79,7 +79,7 @@ Handover from C2 (20 Dec 2026, split):
 
 ## Phase C: Track (6 steps)
 
-**C1 Track data and pieces.** Refs: §4.1, §9.1
+**C1 Track data and pieces.** ✅ done 20 Dec 2026. Refs: §4.1, §9.1
 - Track bits per tile, the track graph derived from them with incremental updates.
 - Sprites for every piece (straight, diagonal, wide and tight curves, gradients, switches, diamonds, buffer stops), drawn into chunks; the wear palette hook.
 - A console API to lay track for tests.
@@ -87,14 +87,14 @@ Handover from C2 (20 Dec 2026, split):
 - Carried over (A3): workers load `render/terrain.js` stamped, but its own imports are not, so after an update a worker can run old code. Stamp the worker's imports too.
 - *Done when:* 30 test layouts give the right graph (nodes, edges, lengths, grades); picture sheet of every piece in both axes.
 
-**C2 Pieces tool and the build pipeline.** ⚠ Refs: §4.2, §4.3
+**C2 Pieces tool and the build pipeline.** ⚠ ✅ done 20 Dec 2026. Refs: §4.2, §4.3
 - Build bar; the Pieces tool (gold rings, piece palette, build head, camera follows, ends snap).
 - One pipeline for all tools: ghost (green/amber/red with reasons) → cost breakdown → validate → automatic earthworks → build; demolish with refund; undo; branching from mid-line puts in a switch.
 - Carried over (C1): the renderer only draws an earth bank under track above the land; track below the land is hidden by it. Automatic earthworks must cut or fill the land (height edits in the save) so track is never buried. `Track.whyNot` still allows a 90-degree kink (two halves meeting at a point at 90 degrees, which become two dead ends): the build validation should refuse it ("crossing at a bad angle").
 - Carried over (B2, B3): building clears trees and rocks from its tiles; built tiles and other sites are obstacles in validation. Changes to tree, rock and site flags, and removed buildings, must go into the save's edits (today the save only holds height and ground edits).
 - *Done when:* a loop with a branch is built by mouse in the scene test; validation tests (steep, water, obstacles, crossing at a bad angle).
 
-**C2b Build pipeline: tests and polish.** Refs: §4.3
+**C2b Build pipeline: tests and polish.** ✅ done 20 Dec 2026. Refs: §4.3
 - Carried over (C2): Node tests for `sim/build/` (the C2 "Done when"): validation (too steep, water, buildings, industry yard vs its track row, crossing at a bad angle, heights that don't meet, a switch on a slope), earthworks (cut, fill, slopes eased, refused next to water, buildings and other track, too much earth, amber thresholds), build then undo gives back the same world hash, demolish refunds half and undo re-lays, the undo list stops at 20, save v5 round trip with flag edits and the v4 → v5 migration.
 - Carried over (C2): the ghost is drawn as straight bands over the frame, not depth tested and not smoothed like the real track; draw it with `render/track.js` curves (tinted) and hide the parts behind hills, or at least follow the curves.
 - Carried over (C2): Demolish shows no refund while hovering (only after the click); the status line should show "lifts N pieces, X back" under the cursor. A drag that demolishes makes one undo entry per tile: group a drag into one entry.
@@ -112,6 +112,7 @@ Handover from C2 (20 Dec 2026, split):
 **C4 Draw tool and height profile.** Refs: §4.2, §4.3
 - Stroke → valid piece sequence (curve and grade limits), extends from rings, joins on rings.
 - The height-profile panel (shared with Route).
+- Carried over (C2b): zoomed out (1/2, 1/4) the world view draws no sprites, so the ghost falls back to flat bands over the frame (`drawPlan` in `render/ghost.js`); draw the track ghost at those levels too (downscaled like the chunks).
 - Carried over (C2): the Draw and Route buttons are already in the build bar, greyed out (`ui/build.js`); a stroke should end as pieces for `checkPlan` / `world.builder.build` like the Pieces tool (`sim/build/pieces.js`), so the ghost, price and reasons come for free. The Pieces tool has no height profile yet: show it there too.
 - *Done when:* 20 recorded strokes give sensible track (pictures); a stroke that can't be built shows red with the reason.
 
@@ -272,6 +273,7 @@ Handover from C2 (20 Dec 2026, split):
 **L1 Day, night and seasons.** Refs: §1 (seasons)
 - Light palettes through the day; lit windows, lamps, signal lamps, furnace glow; season palettes, snow, autumn trees, lake ice.
 - Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter).
+- Carried over (C2b): land moved by earthworks turns to bare earth (`GROUND.earth`, saved as ground edits); grass should grow back over it in a season or two (except on the track bed).
 - *Done when:* one view at 4 times of day × 4 seasons (picture sheet); the benchmark doesn't drop by more than 10 %.
 
 **L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5

@@ -1,0 +1,9 @@
+{
+  "track": 100,
+  "joint": 150,
+  "earth": 12,
+  "clear": 6,
+  "refund": 0.5,
+  "heavy": { "volume": 40, "depth": 4 },
+  "maxEarthCorners": 3000
+}

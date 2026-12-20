@@ -35,6 +35,7 @@ export class TileMap {
     this.editedCorners = new Set();
     this.editedGround = new Set();
     this.editedFlags = new Set();                      // trees and rocks cleared by building (C2)
+    this.generated = new Map();                        // set -> Map(index -> the generated value), to drop edits undone
     // what the generator placed (from the seed, like the trees): buildings and the sites they belong to
     this.objects = [];                // { id, kind, x, y, w, h (footprint in tiles), rot (quarter turns), z (level), v (variant) }
     this.sites = { villages: [], industries: [], farms: [], pastures: [], ponds: [] };
@@ -82,14 +83,21 @@ export class TileMap {
 
   /** Change one corner; tells listeners which chunks need redrawing. */
   setCorner(x, y, level) {
-    const i = y * this.vw + x;
-    this.heights[i] = Math.max(0, Math.min(MAX_LEVEL, level));
-    this.editedCorners.add(i);
+    this.edit(this.editedCorners, this.heights, y * this.vw + x, Math.max(0, Math.min(MAX_LEVEL, level)));
     this.changed(x - 1, y - 1, x, y);
   }
   /** Change a tile's flags (scenery cleared by building); recorded for the save. */
-  setFlags(x, y, f) { const i = y * this.w + x; if (this.flags[i] === f) return; this.flags[i] = f; this.editedFlags.add(i); this.changed(x, y, x, y); }
-  setGround(x, y, g) { const i = y * this.w + x; this.ground[i] = g; this.editedGround.add(i); this.changed(x, y, x, y); }
+  setFlags(x, y, f) { const i = y * this.w + x; if (this.flags[i] === f) return; this.edit(this.editedFlags, this.flags, i, f); this.changed(x, y, x, y); }
+  setGround(x, y, g) { const i = y * this.w + x; if (this.ground[i] === g) return; this.edit(this.editedGround, this.ground, i, g); this.changed(x, y, x, y); }
+
+  /** Set arr[i] = v and note it in `set`, unless v is the generated value again (then the edit is dropped). */
+  edit(set, arr, i, v) {
+    let gen = this.generated.get(set);
+    if (!gen) this.generated.set(set, (gen = new Map()));
+    if (!set.has(i)) gen.set(i, arr[i]);
+    arr[i] = v;
+    if (gen.get(i) === v) { set.delete(i); gen.delete(i); } else set.add(i);
+  }
 
   /** The player's terrain edits as compact arrays: [index delta, value, ...] in index order. */
   exportEdits() {
@@ -106,7 +114,7 @@ export class TileMap {
         i += list[k];
         const v = list[k + 1];
         if (!Number.isInteger(i) || i < 0 || i >= arr.length || !Number.isInteger(v) || v < 0 || v > max) throw new Error('terrain edits are damaged');
-        arr[i] = v; set.add(i);
+        this.edit(set, arr, i, v);
       }
     };
     unpack(e.corners, this.heights, this.editedCorners, MAX_LEVEL);

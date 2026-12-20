@@ -6,6 +6,8 @@
 // This file itself has no imports, so the page can hand the worker its stamped URL.
 
 const SPEC = /((?:import|export)\s[^'"`;]*?from\s*|import\s*\(\s*|import\s*)(['"])(\.{1,2}\/[^'"]+)\2/g;
+// a JSON import's attribute: dropped once the .json has become a JS module (see below)
+const JSON_ATTR = /(['"]blob:[^'"]+['"])\s*with\s*\{\s*type\s*:\s*['"]json['"]\s*\}/g;
 
 /**
  * @param {string} entry  module path from the site root, e.g. './render/terrain.js'
@@ -21,12 +23,13 @@ export async function load(entry, map, base) {
       const res = await fetch(new URL(map[rel] || rel, base));
       if (!res.ok) throw new Error(`could not load ${rel} (${res.status})`);
       let src = await res.text();
+      if (rel.endsWith('.json')) src = `export default ${JSON.stringify(JSON.parse(src))};`;
       const deps = new Map();
       for (const m of src.matchAll(SPEC)) {
         const dep = './' + new URL(m[3], new URL(rel, 'http://x/')).pathname.slice(1);
         if (!deps.has(m[3])) deps.set(m[3], await get(dep));
       }
-      src = src.replace(SPEC, (all, head, q, spec) => `${head}${q}${deps.get(spec)}${q}`);
+      src = src.replace(SPEC, (all, head, q, spec) => `${head}${q}${deps.get(spec)}${q}`).replace(JSON_ATTR, '$1');
       return URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
     })());
     return urls.get(rel);

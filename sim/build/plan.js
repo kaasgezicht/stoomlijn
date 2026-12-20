@@ -58,7 +58,7 @@ export function checkPlan(track, pieces) {
     const ends = endsAt(o.bitsAt, x, y, s);
     if (ends.length >= 2 && partnersAt(ends).some(ps => ps.length === 0)) red('angle', x, y);
   }
-  let earth = { corners: [], clear: [], volume: 0, depth: 0, why: null };
+  let earth = { corners: [], clear: [], bare: [], volume: 0, depth: 0, why: null };
   if (!reasons.length) {
     earth = earthworks(o, pieces.filter(q => o.bitsAt(q.x, q.y) & PIECES[q.p].bit));
     if (earth.why) { const q = pieces[0]; red(earth.why === 'earth' ? 'earth' : `earth-${earth.why}`, q.x, q.y); }

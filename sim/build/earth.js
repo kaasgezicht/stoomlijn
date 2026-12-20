@@ -2,7 +2,7 @@
 // then the slopes around it are eased so no step between neighbouring corners grows beyond one
 // level (or beyond what the land already had). Corners of water tiles, buildings and tiles with
 // other track can't move: a change that needs them is refused with the reason.
-import { FLAG } from '../map.js';
+import { FLAG, GROUND } from '../map.js';
 import { PIECES, piecesOf } from '../track/bits.js';
 import { NONE } from '../track/track.js';
 import { MAX_EARTH_CORNERS } from './costs.js';
@@ -12,7 +12,8 @@ const CORNERS = [[0, 0, 3, 2], [1, 0, 3, 0], [1, 1, 0, 1], [0, 1, 1, 2]];
 
 /**
  * Earthworks for new pieces on track view `o` (the overlay with the pieces added).
- * Returns { corners: [[index, old, new]], clear: [tile index], volume, depth, why: null | reason }.
+ * Returns { corners: [[index, old, new]], clear: [tile index], bare: [tile index], volume, depth, why: null | reason }.
+ * clear: tiles that lose trees or rocks; bare: tiles whose land moved, which turn to bare earth.
  */
 export function earthworks(o, pieces) {
   const m = o.map, vw = m.vw, planTiles = new Set(pieces.map(q => q.y * m.w + q.x));
@@ -67,17 +68,18 @@ export function earthworks(o, pieces) {
       now.set(n, want); queue.push(n);
     }
   }
-  const corners = [], clear = new Set();
+  const corners = [], clear = new Set(), moved = new Set();
   let volume = 0, depth = 0;
   for (const [i, v] of now) {
     if (v === orig(i)) continue;
     corners.push([i, orig(i), v]);
     volume += Math.abs(v - orig(i)); depth = Math.max(depth, Math.abs(v - orig(i)));
     const x = i % vw, y = (i - x) / vw;
-    for (const [tx, ty] of [[x, y], [x - 1, y], [x, y - 1], [x - 1, y - 1]]) if (m.inside(tx, ty)) clear.add(ty * m.w + tx);
+    for (const [tx, ty] of [[x, y], [x - 1, y], [x, y - 1], [x - 1, y - 1]]) if (m.inside(tx, ty)) { clear.add(ty * m.w + tx); moved.add(ty * m.w + tx); }
   }
+  const bare = [...moved].filter(t => !(m.flags[t] & FLAG.water) && m.ground[t] !== GROUND.earth).sort((a, b) => a - b);
   for (const t of planTiles) clear.add(t);
   const scenery = [...clear].filter(t => m.flags[t] & (FLAG.treeMask | FLAG.rockMask)).sort((a, b) => a - b);
   corners.sort((a, b) => a[0] - b[0]);
-  return { corners, clear: scenery, volume, depth, why };
+  return { corners, clear: scenery, bare, volume, depth, why };
 }

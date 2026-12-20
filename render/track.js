@@ -68,8 +68,11 @@ function endTangent(v, x, y, p, s, u, arriving) {
   return l < 1e-6 ? u : [tx / l, ty / l];
 }
 
-/** Draw the track of chunk data d into the image (b: bounds). inShade(X, Y, Z) -> bool. */
-export function drawTrack(d, b, col, dep, wat, inShade, wear = 0) {
+/**
+ * Draw the track of chunk data d into the image (b: bounds). inShade(X, Y, Z) -> bool.
+ * only(x, y, p) -> bool, optional: draw just those pieces (the others still shape the curves).
+ */
+export function drawTrack(d, b, col, dep, wat, inShade, wear = 0, only = null) {
   if (!d.track) return;
   const v = view(d), L = trackLook(wear), { x0, y0, n } = d, w = b.w, h = b.h;
   const X0 = x0 * TILE, Y0 = y0 * TILE, X1 = X0 + n * TILE, Y1 = Y0 + n * TILE;
@@ -106,7 +109,7 @@ export function drawTrack(d, b, col, dep, wat, inShade, wear = 0) {
   for (let y = y0 - pad; y < y0 + n + pad; y++) for (let x = x0 - pad; x < x0 + n + pad; x++) {
     const bits = v.bitsAt(x, y);
     if (!bits) continue;
-    for (const p of piecesOf(bits)) drawPiece(x, y, p);
+    for (const p of piecesOf(bits)) if (!only || only(x, y, p)) drawPiece(x, y, p);
   }
 
   function drawPiece(x, y, p) {

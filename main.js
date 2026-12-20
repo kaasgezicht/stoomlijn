@@ -44,7 +44,7 @@ const menu = createMenu({
 });
 
 // ---- building (the bar at the bottom; hidden on the start screen) ----
-const build = createBuild({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, onNotice: t => hud.notice(t, 4000) });
+const build = createBuild({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam });
 
 // ---- the camera follows whichever game is running ----
 const controls = attachControls(screen.canvas, () => session.wv?.cam, {
@@ -129,7 +129,7 @@ function frame(now) {
   if (view === 'gallery') { if (atlas) drawGallery(screen.ctx, frameBuf, atlas, galleryRef); }
   else if (session.wv) {
     if (session.backdrop) { const c = session.wv.cam; c.fx = 14; c.fy = 6; }   // keep drifting
-    controls.update(Math.min(realDt, 0.1)); session.wv.draw(); build.draw(screen.ctx);
+    controls.update(Math.min(realDt, 0.1)); build.prepare(session.wv); session.wv.draw(); build.draw(screen.ctx, session.wv.level);
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world);

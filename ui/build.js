@@ -5,10 +5,11 @@
 import { T } from './strings.js';
 import { planPieces, canPlace, tokensFor, openEnds, headLeaving, headOnGround, turnHead, tilePoints, PALETTE, GRADES } from '../sim/build/pieces.js';
 import { pick, drawPlan, drawRings, drawHead, tileOutline, toScreen, pointWorld } from '../render/ghost.js';
+import { ghostSprite, GHOST_XRAY } from '../render/ghosttrack.js';
 
 const B = T.build, RING_PX = 18;
 
-export function createBuild({ getWorld, getCam, onNotice = () => {} }) {
+export function createBuild({ getWorld, getCam }) {
   const el = document.getElementById('build');
   el.innerHTML = `
     <div class="tools">${Object.keys(B.tools).map(k => `<button data-tool="${k}" title="${B.toolTips[k]}"${k === 'draw' || k === 'route' ? ' disabled' : ''}>${B.tools[k]}</button>`).join('')}
@@ -22,7 +23,7 @@ export function createBuild({ getWorld, getCam, onNotice = () => {} }) {
     </div>
     <div class="status"></div>`;
   const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
-  const st = { tool: null, head: null, steps: [], grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set() };
+  const st = { tool: null, head: null, steps: [], grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0 };
 
   const world = () => getWorld(), track = () => world().track;
 
@@ -52,7 +53,10 @@ export function createBuild({ getWorld, getCam, onNotice = () => {} }) {
 
   function statusHtml() {
     if (st.msg) return st.msg;
-    if (st.tool === 'demolish') return B.hintDemolish;
+    if (st.tool === 'demolish') {
+      const h = st.hover, w = world(), d = h && w ? w.builder.demolishInfo(h.x, h.y) : null;
+      return d?.pieces ? B.lifts(d.pieces, B.money(d.refund)) : B.hintDemolish;
+    }
     if (st.tool !== 'pieces') return '';
     if (!st.head) return B.hintPieces;
     const c = st.check;
@@ -120,7 +124,7 @@ export function createBuild({ getWorld, getCam, onNotice = () => {} }) {
   // ---- the map ----
   function tap(px, py) {
     const w = world(), cam = getCam(); if (!w || !cam) return;
-    if (st.tool === 'demolish') { demolishAt(px, py); return; }
+    if (st.tool === 'demolish') { st.dragSeen.clear(); demolishAt(px, py, null); return; }
     if (st.tool !== 'pieces') return;
     const ring = st.rings.findIndex(([x, y]) => Math.hypot(x - px, y - py) < RING_PX);
     if (ring >= 0) { st.head = st.ringHeads[ring]; st.steps = []; recompute(); return; }
@@ -137,23 +141,29 @@ export function createBuild({ getWorld, getCam, onNotice = () => {} }) {
     st.steps = []; recompute();
   }
 
-  function demolishAt(px, py) {
+  /** Demolish the tile under (px, py); group: the drag's key (one undo entry per drag), null for a tap. */
+  function demolishAt(px, py, group) {
     const w = world(), hit = pick(w.map, getCam(), px, py); if (!hit) return;
     const k = hit.y * w.map.w + hit.x;
     if (st.dragSeen.has(k)) return;
     st.dragSeen.add(k);
-    const r = w.builder.demolish(hit.x, hit.y);
-    if (r !== null) say(B.refunded(B.money(r)));
+    const r = w.builder.demolish(hit.x, hit.y, group);
+    if (r !== null) { st.dragRefund = (group !== null && group === st.dragGroup ? st.dragRefund : 0) + r; st.dragGroup = group; say(B.refunded(B.money(st.dragRefund))); }
   }
 
   return {
     el,
     tap,
-    hover(px, py) { const w = world(), cam = getCam(); st.hover = px === null || !w || !cam ? null : pick(w.map, cam, px, py); },
+    hover(px, py) {
+      const w = world(), cam = getCam(), old = st.hover;
+      st.hover = px === null || !w || !cam ? null : pick(w.map, cam, px, py);
+      if (st.tool === 'demolish' && (old?.x !== st.hover?.x || old?.y !== st.hover?.y) && !st.dragging) { st.msg = ''; refresh(); }
+    },
     toolDrag(px, py, phase) {
       if (st.tool !== 'demolish') return false;
-      if (phase === 'start') st.dragSeen.clear();
-      if (phase !== 'end') demolishAt(px, py);
+      if (phase === 'start') { st.dragSeen.clear(); st.drag++; }
+      st.dragging = phase !== 'end';
+      if (phase !== 'end') demolishAt(px, py, st.drag);
       return true;
     },
     /** Keys while a build tool is on; true if the key was used (the camera must ignore it). */
@@ -175,8 +185,19 @@ export function createBuild({ getWorld, getCam, onNotice = () => {} }) {
     cancel,
     setTool,
     get state() { return st; },
+    /** Before the world view draws: hand it the ghost as track (full-size pixels only). */
+    prepare(wv) {
+      if (!wv) return;
+      const p = st.tool === 'pieces' && st.plan?.pieces.length ? st.plan : null, status = st.check ? st.check.status : 'red';
+      if (!p) { st.ghost = null; wv.setGhost(null); return; }
+      if (st.ghost?.plan !== p || st.ghost.status !== status) {
+        const spr = ghostSprite(world().track, p.pieces, status);
+        st.ghost = { plan: p, status, view: spr && { spr, xray: GHOST_XRAY[status] } };
+      }
+      wv.setGhost(st.ghost.view);
+    },
     /** Draw the rings, the ghost and the head over the frame; also refresh after world changes. */
-    draw(ctx) {
+    draw(ctx, level = 0) {
       const w = world(), cam = getCam();
       if (w !== st.world) { st.world = w; st.tool = null; st.head = null; st.steps = []; recompute(); }
       if (!w || !cam || cam.isMap || !st.tool) { st.rings = []; return; }
@@ -184,7 +205,8 @@ export function createBuild({ getWorld, getCam, onNotice = () => {} }) {
         const ends = openEnds(w.track, w.graph);
         st.ringHeads = ends.map(({ x, y, side, h, z }) => ({ x, y, side, h, z }));
         st.rings = drawRings(ctx, cam, ends);
-        if (st.plan?.pieces.length) drawPlan(ctx, cam, st.plan.pieces, st.check ? st.check.status : 'red', st.check?.reasons || [], w.map);
+        // zoomed out the world view draws no sprites: flat bands instead of the track ghost
+        if (st.plan?.pieces.length) drawPlan(ctx, cam, level > 0 ? st.plan.pieces : [], st.check ? st.check.status : 'red', st.check?.reasons || [], w.map);
         drawHead(ctx, cam, st.plan ? st.plan.head : st.head);
       } else if (st.hover && st.tool === 'demolish' && w.track.bitsAt(st.hover.x, st.hover.y)) {
         ctx.save(); ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis);

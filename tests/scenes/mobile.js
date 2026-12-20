@@ -1,5 +1,7 @@
 // Phone scene (Pixel 9a: 1080x2424 px at 2.625 dpr): the game fills the screen in portrait
-// and landscape, and touch drag, pinch, the zoom buttons and the map view all work.
+// and landscape, and touch drag, pinch, the zoom buttons and the map view all work. The build
+// bar fits beside the zoom buttons and under the HUD, its buttons are big enough for a finger,
+// and taps place the build head and pieces.
 export const query = '?seed=hills&map=512&speed=0';
 export const device = { viewport: { width: 412, height: 839 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true };
 
@@ -67,6 +69,41 @@ export async function run(page, { shot, expect }) {
   // a tap on the map jumps there at 1x
   await touch(cdp, 'touchStart', [[206, 400]]); await touch(cdp, 'touchEnd', []);
   expect((await cam(page)).zoom === 1, 'tapping the map returns to 1x');
+
+  // the build bar: taps on Pieces, on open ground and on the palette; nothing overlaps
+  await page.tap('#build [data-tool="pieces"]');
+  await settle(page);
+  const mid = await page.evaluate(() => {
+    // open ground near the middle of the screen (page px)
+    const m = game.world.map, cam = game.view.cam, r = document.getElementById('game').getBoundingClientRect();
+    for (let k = 0; k < 400; k++) {
+      const px = cam.W / 2 + ((k % 20) - 10) * 8, py = cam.H * 0.45 + (Math.floor(k / 20) - 10) * 8;
+      const [wx, wy] = cam.toWorld(px, py), Z = 4 * 8, X = (wx + 2 * (wy + Z)) / 2, Y = (2 * (wy + Z) - wx) / 2;
+      const x = Math.floor(X / 16), y = Math.floor(Y / 16);
+      if (m.inside(x, y) && !(m.flagsAt(x, y) & (1 | 0x8000 | 0x4000))) return [r.left + px * r.width / cam.W, r.top + py * r.height / cam.H];
+    }
+    return [206, 380];
+  });
+  await touch(cdp, 'touchStart', [mid]); await touch(cdp, 'touchEnd', []); await frames(page);
+  let head = await page.evaluate(() => game.build.state.head);
+  expect(head && head.ground, `a tap on open ground puts the build head there (${JSON.stringify(head)})`);
+  for (const k of ['straight', 'straight', 'left']) await page.tap(`#build [data-piece="${k}"]`);
+  const planned = await page.evaluate(() => game.build.state.plan?.pieces.length || 0);
+  expect(planned >= 3, `palette taps add pieces (${planned})`);
+  const box = await page.evaluate(() => {
+    const rect = el => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+    const btns = [...document.querySelectorAll('#build button')].filter(b => b.offsetParent).map(rect);
+    return { bar: rect(document.getElementById('build')), zoom: rect(document.getElementById('zoom')), hud: rect(document.getElementById('hud')), btns, W: innerWidth, H: innerHeight };
+  });
+  const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+  expect(apart(box.bar, box.zoom), `the build bar leaves the zoom buttons free (${JSON.stringify([box.bar, box.zoom])})`);
+  expect(box.bar.t >= box.hud.b, `the build bar stays under the HUD (${box.bar.t} >= ${box.hud.b})`);
+  expect(box.bar.l >= 0 && box.bar.b <= box.H, 'the build bar is on the screen');
+  const small = box.btns.filter(b => b.w < 44 || b.h < 44);
+  expect(!small.length, `build buttons are at least 44 px (${small.length} smaller: ${JSON.stringify(small[0])})`);
+  await settle(page);
+  await shot('-build');
+  await page.tap('#build [data-act="cancel"]'); await page.tap('#build [data-act="cancel"]'); await page.tap('#build [data-tool="pieces"]');
 
   // rotate to landscape: resolution follows, still 3 device px per game px
   await page.setViewportSize({ width: 892, height: 380 });

@@ -1,7 +1,7 @@
 // Version stamp for GitHub Pages, which lets browsers keep old files.
 // Writes into index.html (between the stamp markers):
 //   <meta name="version">  and an import map giving every game module a
-//   ?v=<content hash>, so a changed file gets a new URL and nothing stale loads.
+//   ?v=<content hash>, so a changed file gets a new URL and nothing stale loads (data/*.json too).
 // The version also covers atlas/* (loaded with ?v=<version>). Also stamps style.css and writes version.json (checked by core/version.js).
 //   node tools/stamp.js          update
 //   node tools/stamp.js --check  exit 1 if index.html is out of date
@@ -18,7 +18,7 @@ function modules(dir = ROOT, out = []) {
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) { if (!SKIP.has(name)) modules(p, out); }
-    else if (name.endsWith('.js')) out.push(p);
+    else if (name.endsWith('.js') || (name.endsWith('.json') && relative(ROOT, dir) === 'data')) out.push(p);
   }
   return out;
 }

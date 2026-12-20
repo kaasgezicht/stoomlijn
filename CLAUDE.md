@@ -32,7 +32,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 ## Code map
 - `main.js` start-up, frame loop · `core/loop.js` steps from real time · `core/version.js` reload notice
 - `core/session.js` the running game: save/load/autosave/export · `core/storage.js` IndexedDB · `core/compress.js` gzip
-- `sim/rng.js` sfc32 · `sim/clock.js` calendar · `sim/world.js` state, step, hash, toSave/fromSave · `sim/save.js` save format + migrations
+- `sim/rng.js` sfc32 · `sim/data.js` content from `data/*.json` (JSON import, frozen) · `sim/clock.js` calendar · `sim/world.js` state, step, hash, toSave/fromSave · `sim/save.js` save format + migrations
 - `sim/map.js` TileMap (corner heights, ground, flags, events, `objects` + `sites` from the seed) · `sim/noise.js` · `sim/gen/testmap.js` (A3 map, tests only)
 - `sim/gen/` world generator: `index.js` stages · `params.js` shapes, sliders, presets · `shape.js` heights, lake basins · `water.js` drainage, lakes · `carve.js` rivers, valleys · `lakes.js` · `forest.js` trees · sites: `siteutil.js` survey/claim, `village.js`, `industry.js`, `scenery.js` farms, ponds, rocks
 - `core/worldgen.js` + `workers/gen.worker.js` generator in a worker · `ui/newgame.js` New game panel
@@ -41,7 +41,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `render/screen.js` size follows the window · `render/worldview.js` · `render/camera.js` · `render/mapview.js` · `render/gallery.js`
 - `models/palette.js` · `models/kit.js` shared parts · `models/index.js` baked list · `models/scenery/` trees, animal pixel art · `models/sites/` houses, industries (not baked) · `docs/style.md` art rules
 - `sim/track/` track: `bits.js` pieces, sides, headings, points · `track.js` store (bits, side heights, laying rules, save) · `graph.js` nodes and edges, incremental · `lay.js` turtle (`game.track.lay`) · `render/track.js` drawing into chunks · `workers/load.js` stamped worker imports
-- `sim/build/` one build pipeline: `plan.js` check on an overlay · `earth.js` cut and fill · `costs.js` prices · `builder.js` build, demolish, undo (`world.builder`) · `pieces.js` the Pieces tool's head and steps · `ui/build.js` build bar and tools (`game.build`) · `render/ghost.js` ghost, rings, picking
+- `sim/build/` one build pipeline: `plan.js` check on an overlay · `earth.js` cut and fill · `costs.js` prices (from `data/prices.json`) · `builder.js` build, demolish, undo (`world.builder`) · `pieces.js` the Pieces tool's head and steps · `ui/build.js` build bar and tools (`game.build`) · `render/ghost.js` rings, picking, flat ghost (zoomed out) · `render/ghosttrack.js` the ghost as tinted track
 - `ui/hud.js` top bar, debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
 - `ui/menu.js` menu overlay · `ui/settings.js` · `ui/bug.js` bug report + crash notice
 - `demo/ashby.html` original demo (the atlas scene compares against it)

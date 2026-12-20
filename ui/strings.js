@@ -46,7 +46,7 @@ export const T = {
     hintHead: 'Choose pieces below; the ghost turns green when it can be built.',
     status: { green: 'Can be built', amber: 'Can be built: heavy earthworks', red: 'Can\'t be built' },
     cost: { track: 'Track', joint: 'Switch work', earth: 'Earthworks', clear: 'Clearing', total: 'Total' },
-    built: c => `Built for ${c}.`, refunded: r => `Lifted: ${r} back.`, undone: 'Undone.', nothingToUndo: 'Nothing to undo.',
+    lifts: (n, r) => `Lifts ${n} piece${n === 1 ? '' : 's'}, ${r} back.`, built: c => `Built for ${c}.`, refunded: r => `Lifted: ${r} back.`, undone: 'Undone.', nothingToUndo: 'Nothing to undo.',
     money: n => Math.round(n).toLocaleString('en'),   // no currency until money arrives (D4)
     reasons: {
       edge: 'Too close to the map edge.', exists: 'That piece is already there.', water: 'Track can\'t go on water (bridges come later).',
