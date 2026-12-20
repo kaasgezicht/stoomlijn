@@ -9,6 +9,7 @@ Handover from A3 (19 Dec 2026):
 - Done: `TileMap` with corner heights (decision in PLAN §9.1), a noise test map, a terrain rasterizer that joins chunks seamlessly (tested pixel for pixel), 16×16 render chunks drawn by 3 workers into an LRU cache (160 MB budget) with a ring of prefetched chunks around the view, zoom steps 2×/1×/½/¼ plus the map view, and drag/wheel/keys/pinch controls (M = map). The benchmark baseline is in `bench/baseline.json`: 60 fps at every zoom on 2048², 2–4 ms draw per frame.
 - Open: 60 fps on your Mac is still to be confirmed (play `?map=2048`). Making a 2048² map takes about 0.9 s on the main thread; B1 moves it into a worker with a progress bar. Workers load `render/terrain.js` stamped, but its own imports are not stamped (workers ignore import maps). Shadows are still to do (B2).
 - Phones (20 Dec): the canvas now fills any window at whole-pixel scale (Pixel 9a: 3×, portrait and landscape), touch reaches the game (`touch-action: none`), and there are +/−/Map buttons. `tests/scenes/mobile.js` emulates a Pixel 9a with real touch events.
+- Smooth camera (20 Dec): zoom steps animate (220 ms, around the cursor), pinch follows the fingers and settles on the nearest crisp step, and a released drag glides to a stop. At rest every pixel is exact.
 - Next: saves (seed + changes, IndexedDB, export), the menu, settings (edge panning, from `ui/controls.js`), crash overlay and the bug button.
 
 ---

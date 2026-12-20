@@ -1,16 +1,20 @@
-// Camera controls: drag to pan (any mouse button for now; left becomes the build
-// tool later), wheel to zoom at the cursor, arrows/WASD to pan, + and - to zoom,
-// M for the map view, touch drag and pinch. Edge panning is optional (off by default).
+// Camera controls. Mouse: drag to pan (any button for now; left becomes the build tool
+// later), wheel to zoom at the cursor. Keys: arrows/WASD pan, + and - zoom, M map view.
+// Touch: drag to pan, pinch to zoom smoothly (settles on a crisp step). A drag that is
+// released while moving keeps gliding and slows down. Edge panning is optional.
 export function attachControls(canvas, cam, { onMapClick, edgePan = false } = {}) {
   const keys = { left: 0, right: 0, up: 0, down: 0 };
   const ptrs = new Map();
-  let pinch0 = 0, dragged = 0, mouse = null;
+  let pinch0 = 0, pinchRaw = 1, dragged = 0, mouse = null, wheelAcc = 0;
+  const hist = [];                                   // recent drag moves: [time, dx, dy]
   const toCanvas = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * cam.W / r.width, (e.clientY - r.top) * cam.H / r.height]; };
+  const two = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2 }; };
 
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
-    ptrs.set(e.pointerId, toCanvas(e)); dragged = 0;
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    ptrs.set(e.pointerId, toCanvas(e)); dragged = 0; hist.length = 0;
+    cam.stopGlide();
+    if (ptrs.size === 2) { const t = two(); pinch0 = t.d; pinchRaw = 1; cam.pinchStart(t.cx, t.cy); }
   });
   canvas.addEventListener('pointermove', e => {
     const p = toCanvas(e);
@@ -18,18 +22,33 @@ export function attachControls(canvas, cam, { onMapClick, edgePan = false } = {}
     const old = ptrs.get(e.pointerId);
     if (!old) return;
     ptrs.set(e.pointerId, p);
-    if (ptrs.size === 1) { cam.pan(old[0] - p[0], old[1] - p[1]); dragged += Math.abs(old[0] - p[0]) + Math.abs(old[1] - p[1]); }
-    else if (ptrs.size === 2 && pinch0) {
-      const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (d > pinch0 * 1.5) { cam.step(-1, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch0 = d; }
-      else if (d < pinch0 / 1.5) { cam.step(1, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch0 = d; }
+    if (ptrs.size === 1 && !pinch0) {
+      const dx = old[0] - p[0], dy = old[1] - p[1];
+      cam.pan(dx, dy); dragged += Math.abs(dx) + Math.abs(dy);
+      hist.push([performance.now(), dx, dy]);
+      while (hist.length > 1 && performance.now() - hist[0][0] > 100) hist.shift();
+    } else if (ptrs.size === 2 && pinch0) {
+      const t = two();
+      pinchRaw = t.d / pinch0;
+      cam.pinchMove(pinchRaw, t.cx, t.cy);
     }
   });
   const up = e => {
     const p = ptrs.get(e.pointerId);
     ptrs.delete(e.pointerId);
-    if (ptrs.size < 2) pinch0 = 0;
-    if (p && dragged < 4 && cam.isMap && onMapClick) onMapClick(p[0], p[1]);
+    if (pinch0) {                                    // pinch over: settle, ignore the remaining finger
+      if (ptrs.size < 2) { cam.pinchEnd(pinchRaw); if (!ptrs.size) pinch0 = 0; }
+      return;
+    }
+    if (!p) return;
+    if (dragged < 4 && cam.isMap && onMapClick) { onMapClick(p[0], p[1]); return; }
+    // glide: average speed over the last 100 ms, if the finger was still moving
+    const now = performance.now();
+    if (hist.length && now - hist[hist.length - 1][0] < 60) {
+      const span = Math.max(16, now - hist[0][0]) / 1000;
+      cam.fling(hist.reduce((s, h) => s + h[1], 0) / span, hist.reduce((s, h) => s + h[2], 0) / span);
+    }
+    hist.length = 0;
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
@@ -38,17 +57,19 @@ export function attachControls(canvas, cam, { onMapClick, edgePan = false } = {}
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     const [px, py] = toCanvas(e);
-    cam.step(e.deltaY > 0 ? 1 : -1, px, py);
+    // mouse wheels send ~100 per notch, touchpads many small steps: collect them
+    wheelAcc += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    if (Math.abs(wheelAcc) >= 60) { cam.step(wheelAcc > 0 ? 1 : -1, px, py); wheelAcc = 0; }
   }, { passive: false });
 
   const map = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down' };
   addEventListener('keydown', e => {
     if (e.target.closest?.('input,textarea')) return;
     const k = map[e.key] || map[e.key.toLowerCase?.()];
-    if (k) { keys[k] = 1; e.preventDefault(); }
+    if (k) { keys[k] = 1; cam.stopGlide(); e.preventDefault(); }
     else if (e.key === '+' || e.key === '=') cam.step(-1);
     else if (e.key === '-') cam.step(1);
-    else if (e.key === 'm' || e.key === 'M') cam.step(cam.isMap ? -3 : 99);
+    else if (e.key === 'm' || e.key === 'M') cam.step(cam.isMap ? 1 - cam.zoom : 99);
   });
   addEventListener('keyup', e => { const k = map[e.key] || map[e.key.toLowerCase?.()]; if (k) keys[k] = 0; });
   addEventListener('blur', () => { keys.left = keys.right = keys.up = keys.down = 0; });

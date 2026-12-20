@@ -43,7 +43,8 @@ export class WorldView {
       f.canvas.getContext('2d').putImageData(f.frame.img, 0, 0);
     }
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(f.canvas, 0, 0, r.fw, r.fh, 0, 0, W, H);
+    const [sx, sy, sw, sh] = r.src;                       // exact at rest, scaled while zooming
+    ctx.drawImage(f.canvas, sx, sy, sw, sh, 0, 0, W, H);
   }
 
   /** Map view click: jump there at 1x. */

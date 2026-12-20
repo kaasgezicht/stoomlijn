@@ -37,6 +37,18 @@ export async function run(page, { shot, expect }) {
   const b = await cam(page);
   expect(Math.abs(b.x - a.x) > 50 && Math.abs(b.y - a.y) > 50, `touch drag pans (moved ${(b.x - a.x).toFixed(0)}, ${(b.y - a.y).toFixed(0)})`);
 
+  // a quick flick keeps gliding after the finger lifts, then stops
+  const g0 = await cam(page);
+  await drag(cdp, [300, 600], [150, 600], 4);
+  const g1 = await cam(page);
+  await page.waitForTimeout(250);
+  const g2 = await cam(page);
+  expect(Math.abs(g2.x - g1.x) > 5, `a flick glides on after release (${(g2.x - g1.x).toFixed(1)} px)`);
+  await page.waitForTimeout(1800);
+  const g3 = await cam(page); await page.waitForTimeout(200); const g4 = await cam(page);
+  expect(g4.x === g3.x, 'the glide comes to a stop');
+  void g0;
+
   // pinch out zooms in, pinch in zooms out
   await pinch(cdp, [206, 420], 100, 170);
   expect((await cam(page)).zoom === 0, 'pinch out zooms in to 2x');
