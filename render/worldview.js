@@ -19,7 +19,7 @@ export class WorldView {
     this.last = { visible: 0, missing: 0 };
     this.chunks.onArrive = () => { this.dirty = true; };
     map.onChange(() => { this.dirty = true; this.mapView.canvas = null; });
-    screen.onResize((W, H) => { this.cam.resize(W, H); this.mapView.resize(W, H); this.frames.clear(); this.dirty = true; });
+    this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.mapView.resize(W, H); this.frames.clear(); this.dirty = true; });
   }
 
   frameFor(w, h) {
@@ -46,6 +46,8 @@ export class WorldView {
     const [sx, sy, sw, sh] = r.src;                       // exact at rest, scaled while zooming
     ctx.drawImage(f.canvas, sx, sy, sw, sh, 0, 0, W, H);
   }
+
+  dispose() { this.chunks.dispose(); this.offResize?.(); this.frames.clear(); }
 
   /** Map view click: jump there at 1x. */
   mapClick(px, py) {

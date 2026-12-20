@@ -4,3 +4,4 @@
 - 2026-12-19 A3: corner-height TileMap, test map, seamless chunk rasterizer in workers, LRU chunk cache with prefetch, zoom steps and map view, camera controls, terrain scene, 2048² benchmark baseline.
 - 2026-12-20 Phones: resolution follows the window (whole-pixel scale, portrait and landscape), touch input reaches the game, zoom and map buttons, Pixel 9a scene.
 - 2026-12-20 Smooth camera: animated zoom steps, continuous pinch that settles on a crisp step, gliding pan after a drag, softer key stop.
+- 2026-12-20 A4: saves (seed + edits, versioned, gzip, IndexedDB, autosave, export/import), start and pause menu, settings, bug report file, crash notice, menu scene with round-trip and damaged-save checks.

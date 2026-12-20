@@ -15,7 +15,9 @@ export function pickSize(cssW, cssH, dpr) {
 
 export function createScreen(canvas) {
   const ctx = canvas.getContext('2d');
-  const s = { canvas, ctx, W: 0, H: 0, k: 1, listeners: [], onResize(f) { s.listeners.push(f); } };
+  const s = { canvas, ctx, W: 0, H: 0, k: 1, listeners: [],
+    /** Call f(W, H) on every size change; returns a function that stops it. */
+    onResize(f) { s.listeners.push(f); return () => { s.listeners = s.listeners.filter(g => g !== f); }; } };
 
   function fit() {
     const vv = window.visualViewport, dpr = window.devicePixelRatio || 1;

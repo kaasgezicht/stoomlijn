@@ -1,0 +1,46 @@
+// The save format: seed + what changed, versioned, with a migration chain so old
+// saves keep loading after updates. Pure data in and out (JSON-safe objects);
+// compression and storage live in core/.
+//
+// v1 (A1-A3): World.snapshot() = { v: 1, seed, tick, rng, size }   (never stored by the game, used in tests)
+// v2 (A4):    { format, v: 2, game: { seed, size, tick, rng, edits }, meta: { name, camera, savedAt, version } }
+export const FORMAT = 'stoomlijn-save';
+export const SAVE_VERSION = 2;
+export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
+
+/** A save that can't be used, with a message for the player. */
+export class SaveError extends Error {}
+
+const MIGRATIONS = {
+  // v1 -> v2: wrap the snapshot, no terrain edits yet
+  1: s => ({ format: FORMAT, v: 2, game: { seed: s.seed, size: s.size ?? 256, tick: s.tick, rng: s.rng, edits: { corners: [], ground: [] } }, meta: {} }),
+};
+
+/** Bring any known older save up to SAVE_VERSION. */
+export function migrate(s) {
+  let v = s.v;
+  while (v < SAVE_VERSION) {
+    const m = MIGRATIONS[v];
+    if (!m) throw new SaveError(`it is from version ${v}, which can no longer be converted`);
+    s = m(s); v = s.v;
+  }
+  return s;
+}
+
+/** Check a parsed save, convert it if old, and return it. Throws SaveError with a clear reason. */
+export function readSave(s) {
+  if (!s || typeof s !== 'object') throw new SaveError('the file is not a Stoomlijn save');
+  if (s.v === 1 && s.seed !== undefined && !s.format) s = { ...s, format: FORMAT };   // bare v1 snapshot
+  if (s.format !== FORMAT) throw new SaveError('the file is not a Stoomlijn save');
+  if (!Number.isInteger(s.v) || s.v < 1) throw new SaveError('its version number is missing');
+  if (s.v > SAVE_VERSION) throw new SaveError(`it was made by a newer version of the game (save v${s.v}, this game reads up to v${SAVE_VERSION}); reload to update`);
+  s = migrate(s);
+  const g = s.game;
+  if (!g || typeof g.seed !== 'string' || !g.seed) throw new SaveError('its world seed is missing');
+  if (!Number.isInteger(g.size) || g.size % 16 || g.size < 16 || g.size > 2048) throw new SaveError(`its map size (${g.size}) is not one the game knows`);
+  if (!Number.isInteger(g.tick) || g.tick < 0) throw new SaveError('its game time is damaged');
+  if (!g.rng || !Array.isArray(g.rng.s) || g.rng.s.length !== 4) throw new SaveError('its random state is damaged');
+  if (!g.edits || !Array.isArray(g.edits.corners) || !Array.isArray(g.edits.ground)) throw new SaveError('its terrain edits are damaged');
+  s.meta = s.meta || {};
+  return s;
+}

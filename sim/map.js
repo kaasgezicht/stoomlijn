@@ -22,6 +22,9 @@ export class TileMap {
     this.flags = new Uint16Array(w * h);
     this.cw = w / CHUNK; this.ch = h / CHUNK;
     this.listeners = [];
+    // what the player changed since generation (saves store only these)
+    this.editedCorners = new Set();
+    this.editedGround = new Set();
   }
 
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
@@ -36,10 +39,34 @@ export class TileMap {
 
   /** Change one corner; tells listeners which chunks need redrawing. */
   setCorner(x, y, level) {
-    this.heights[y * this.vw + x] = Math.max(0, Math.min(MAX_LEVEL, level));
+    const i = y * this.vw + x;
+    this.heights[i] = Math.max(0, Math.min(MAX_LEVEL, level));
+    this.editedCorners.add(i);
     this.changed(x - 1, y - 1, x, y);
   }
-  setGround(x, y, g) { this.ground[y * this.w + x] = g; this.changed(x, y, x, y); }
+  setGround(x, y, g) { const i = y * this.w + x; this.ground[i] = g; this.editedGround.add(i); this.changed(x, y, x, y); }
+
+  /** The player's terrain edits as compact arrays: [index delta, value, ...] in index order. */
+  exportEdits() {
+    const pack = (set, arr) => { const out = []; let prev = 0; for (const i of [...set].sort((a, b) => a - b)) { out.push(i - prev, arr[i]); prev = i; } return out; };
+    return { corners: pack(this.editedCorners, this.heights), ground: pack(this.editedGround, this.ground) };
+  }
+
+  /** Apply edits from exportEdits() to a freshly generated map. Throws on bad data. */
+  applyEdits(e) {
+    const unpack = (list, arr, set, max) => {
+      if (!Array.isArray(list) || list.length % 2) throw new Error('terrain edits are damaged');
+      let i = 0;
+      for (let k = 0; k < list.length; k += 2) {
+        i += list[k];
+        const v = list[k + 1];
+        if (!Number.isInteger(i) || i < 0 || i >= arr.length || !Number.isInteger(v) || v < 0 || v > max) throw new Error('terrain edits are damaged');
+        arr[i] = v; set.add(i);
+      }
+    };
+    unpack(e.corners, this.heights, this.editedCorners, MAX_LEVEL);
+    unpack(e.ground, this.ground, this.editedGround, 255);
+  }
 
   /** Tiles x0..x1, y0..y1 changed: notify with the chunk range. */
   changed(x0, y0, x1, y1) {

@@ -27,14 +27,16 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Never game over. Factory and wood workshop are end points. No roads, no underground mine game.
 
 ## Code map
-- `main.js` start-up and frame loop · `core/loop.js` steps from real time · `core/version.js` reload notice
-- `sim/rng.js` sfc32 · `sim/clock.js` calendar · `sim/world.js` state, step, snapshot, hash
+- `main.js` start-up, frame loop · `core/loop.js` steps from real time · `core/version.js` reload notice
+- `core/session.js` the running game: save/load/autosave/export · `core/storage.js` IndexedDB · `core/compress.js` gzip
+- `sim/rng.js` sfc32 · `sim/clock.js` calendar · `sim/world.js` state, step, hash, toSave/fromSave · `sim/save.js` save format + migrations
 - `sim/map.js` TileMap (corner heights, ground, flags, events) · `sim/noise.js` · `sim/gen/testmap.js` (until B1)
 - `render/voxel.js` voxel models → sprites · `render/atlas.js` · `render/frame.js` depth compositor · `render/font.js`
 - `render/terrain.js` chunk rasterizer · `render/chunks.js` workers, LRU cache, compose · `workers/chunk.worker.js`
 - `render/screen.js` size follows the window · `render/worldview.js` · `render/camera.js` · `render/mapview.js` · `render/gallery.js`
 - `models/palette.js` · `models/kit.js` shared parts · `models/index.js` baked list · `docs/style.md` art rules
 - `ui/hud.js` top bar, debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
+- `ui/menu.js` menu overlay · `ui/settings.js` · `ui/bug.js` bug report + crash notice
 - `demo/ashby.html` original demo (the atlas scene compares against it)
 
 ## Commands

@@ -8,7 +8,23 @@ export const T = {
   slowed: 'Too much to simulate: the game has slowed down',
   newVersion: 'A new version is available.',
   reload: 'Reload',
-  crash: 'Something went wrong. Please press the bug button once it exists, or reload.',
   demo: 'Ashby & Mere Vale demo',
   zoomIn: 'Zoom in (+)', zoomOut: 'Zoom out (−)', mapView: 'Map view (M)', map: 'Map',
+  menu: 'Menu (Esc)',
+  // menu
+  resume: 'Resume', save: 'Save', saved: 'Saved.', continueGame: 'Continue', newGame: 'New game', loadGame: 'Load game',
+  exportFile: 'Export save file', exported: 'Save file downloaded.', importFile: 'Import file',
+  settings: 'Settings', back: 'Back', start: 'Start', making: 'Making the world…',
+  mapSize: 'Map size', huge: '(huge)', seed: 'Seed', randomSeed: 'Random seed',
+  delete: 'Delete', confirmDelete: 'Delete this save?', noSaves: 'No saves yet.',
+  cantLoad: 'This save can\'t be loaded', cantList: 'The saves can\'t be read', somethingFailed: 'That didn\'t work',
+  // settings
+  autosave: 'Autosave', everyMin: m => `every ${m} min`, off: 'off',
+  pauseHidden: 'Pause when the game is in the background', edgePan: 'Move the view at the screen edge (mouse)',
+  debugInfo: 'Show technical info (F3)',
+  // bugs and crashes
+  reportBug: 'Report a bug', saveReport: 'Save bug report', reportSaved: 'Bug report downloaded: send that file along with your message.',
+  bugText: 'This downloads one file with the game, the view, a picture of the screen and your note, so the exact moment can be loaded again.',
+  bugPlaceholder: 'What happened? What did you expect?',
+  crashTitle: 'Something went wrong.', crashText: 'You can save a bug report, reload, or try to keep playing.', keepGoing: 'Keep playing',
 };

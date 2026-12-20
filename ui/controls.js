@@ -2,21 +2,24 @@
 // later), wheel to zoom at the cursor. Keys: arrows/WASD pan, + and - zoom, M map view.
 // Touch: drag to pan, pinch to zoom smoothly (settles on a crisp step). A drag that is
 // released while moving keeps gliding and slows down. Edge panning is optional.
-export function attachControls(canvas, cam, { onMapClick, edgePan = false } = {}) {
+// getCam() returns the camera of whichever game is running (games can be swapped).
+export function attachControls(canvas, getCam, { onMapClick, settings = {}, blocked = () => false } = {}) {
   const keys = { left: 0, right: 0, up: 0, down: 0 };
   const ptrs = new Map();
   let pinch0 = 0, pinchRaw = 1, dragged = 0, mouse = null, wheelAcc = 0;
   const hist = [];                                   // recent drag moves: [time, dx, dy]
-  const toCanvas = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * cam.W / r.width, (e.clientY - r.top) * cam.H / r.height]; };
+  const toCanvas = e => { const r = canvas.getBoundingClientRect(), cam = getCam(); return [(e.clientX - r.left) * cam.W / r.width, (e.clientY - r.top) * cam.H / r.height]; };
   const two = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2 }; };
 
   canvas.addEventListener('pointerdown', e => {
+    const cam = getCam(); if (!cam) return;
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, toCanvas(e)); dragged = 0; hist.length = 0;
     cam.stopGlide();
     if (ptrs.size === 2) { const t = two(); pinch0 = t.d; pinchRaw = 1; cam.pinchStart(t.cx, t.cy); }
   });
   canvas.addEventListener('pointermove', e => {
+    const cam = getCam(); if (!cam) return;
     const p = toCanvas(e);
     mouse = p;
     const old = ptrs.get(e.pointerId);
@@ -34,6 +37,7 @@ export function attachControls(canvas, cam, { onMapClick, edgePan = false } = {}
     }
   });
   const up = e => {
+    const cam = getCam(); if (!cam) return;
     const p = ptrs.get(e.pointerId);
     ptrs.delete(e.pointerId);
     if (pinch0) {                                    // pinch over: settle, ignore the remaining finger
@@ -56,6 +60,7 @@ export function attachControls(canvas, cam, { onMapClick, edgePan = false } = {}
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
+    const cam = getCam(); if (!cam) return;
     const [px, py] = toCanvas(e);
     // mouse wheels send ~100 per notch, touchpads many small steps: collect them
     wheelAcc += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
@@ -64,7 +69,8 @@ export function attachControls(canvas, cam, { onMapClick, edgePan = false } = {}
 
   const map = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down' };
   addEventListener('keydown', e => {
-    if (e.target.closest?.('input,textarea')) return;
+    const cam = getCam();
+    if (!cam || blocked() || e.target.closest?.('input,textarea,select')) return;
     const k = map[e.key] || map[e.key.toLowerCase?.()];
     if (k) { keys[k] = 1; cam.stopGlide(); e.preventDefault(); }
     else if (e.key === '+' || e.key === '=') cam.step(-1);
@@ -78,8 +84,9 @@ export function attachControls(canvas, cam, { onMapClick, edgePan = false } = {}
     keys,
     /** Call once per frame. */
     update(dt) {
+      const cam = getCam(); if (!cam) return;
       cam.update(dt, keys);
-      if (edgePan && mouse && !ptrs.size) {
+      if (settings.edgePan && mouse && !ptrs.size && !blocked()) {
         const m = 6, sp = 500 * dt;
         const ex = (mouse[0] > cam.W - m) - (mouse[0] < m), ey = (mouse[1] > cam.H - m) - (mouse[1] < m);
         if (ex || ey) cam.pan(ex * sp, ey * sp);

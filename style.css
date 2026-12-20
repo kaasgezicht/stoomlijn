@@ -40,3 +40,37 @@ button { font: inherit; color: inherit; background: #3a4349; border: 1px solid #
 @media (max-width: 430px) {
   #hud .season { display: none; }
 }
+
+/* menu overlay */
+#menu { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+  background: rgba(16, 20, 23, .45); padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
+#menu .panel { width: min(380px, 100%); max-height: calc(100% - 24px); overflow-y: auto; touch-action: pan-y;
+  background: rgba(28, 34, 38, .96); border: 1px solid #56616a; border-radius: 10px; padding: 18px 18px 14px;
+  display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+#menu h1 { margin: 0 0 6px; font: 600 28px/1.1 Georgia, serif; letter-spacing: .04em; color: #e8c779; text-align: center; }
+#menu h2 { margin: 0 0 4px; font-size: 18px; }
+#menu button, #menu .btn { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 42px;
+  font-size: 15px; padding: 6px 12px; border-radius: 6px; background: #3a4349; border: 1px solid #56616a; cursor: pointer; text-align: center; }
+#menu button.big { background: #b5852e; border-color: #d9a648; color: #1c2226; font-weight: 600; }
+#menu button:disabled { opacity: .45; cursor: default; }
+#menu button small { font-weight: 400; font-size: 12px; opacity: .8; }
+#menu .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+#menu label.row:has(input[type=checkbox]) { justify-content: flex-start; }
+#menu input, #menu select, #menu textarea { font: inherit; color: inherit; background: #222a2f; border: 1px solid #56616a; border-radius: 5px; padding: 7px 8px; }
+#menu input[data-f=seed] { flex: 1; min-width: 0; }
+#menu .row button { min-height: 36px; flex: none; }
+#menu input[type=checkbox] { width: 20px; height: 20px; }
+#menu textarea { resize: vertical; user-select: text; -webkit-user-select: text; }
+#menu .msg { margin: 0; padding: 8px 10px; border-radius: 6px; background: #2f4a33; }
+#menu .msg.err { background: #5a1d1d; }
+#menu .saves { display: flex; flex-direction: column; gap: 6px; }
+#menu .save { display: flex; gap: 6px; }
+#menu .save > button:first-child { flex: 1; flex-direction: row; justify-content: flex-start; gap: 10px; text-align: left; }
+#menu .save img { width: 64px; height: 36px; object-fit: cover; border-radius: 3px; image-rendering: pixelated; }
+#menu .save span { display: flex; flex-direction: column; }
+#menu .small { font-size: 12px; color: #d9c9a0; text-align: center; margin-top: 4px; }
+#hud .menu { font-size: 16px; }
+#crash .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+#crash pre { white-space: pre-wrap; max-height: 30vh; overflow: auto; }
+#crash { font-family: system-ui, sans-serif; }
+body:has(#menu:not([hidden])) #zoom { display: none; }

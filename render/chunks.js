@@ -34,6 +34,12 @@ export class ChunkCache {
     });
   }
 
+  /** Stop the workers and free the cache (when the game is replaced). */
+  dispose() {
+    for (const s of this.pool) s.w.terminate();
+    this.pool = []; this.cache.clear(); this.queue.clear(); this.busy.clear(); this.bytes = 0;
+  }
+
   receive(slot, msg) {
     if (msg.ready) { slot.ready = true; this.pump(); return; }
     slot.job = null;

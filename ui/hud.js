@@ -4,13 +4,14 @@ import { dateOf, SPEEDS } from '../sim/clock.js';
 
 const $ = (sel) => document.querySelector(sel);
 
-export function createHud({ onSpeed, onZoom }) {
+export function createHud({ onSpeed, onZoom, onMenu }) {
   const bar = $('#hud');
   bar.innerHTML = `
+    <button class="menu" data-menu title="${T.menu}">☰</button>
     <span class="date" id="date"></span>
     <span class="speeds">${SPEEDS.map(s =>
       `<button data-speed="${s}" title="${T.speedTip(s)}">${s === 0 ? '❚❚' : s + '×'}</button>`).join('')}</span>
-    <a class="demo" href="demo/ashby.html">${T.demo}</a>`;
+`;
   // zoom buttons for touch screens (and mice): bottom right
   const zb = $('#zoom');
   zb.innerHTML = `<button data-zoom="-1" title="${T.zoomIn}">+</button><button data-zoom="1" title="${T.zoomOut}">−</button>` +
@@ -19,6 +20,7 @@ export function createHud({ onSpeed, onZoom }) {
   bar.addEventListener('click', e => {
     const b = e.target.closest('button[data-speed]');
     if (b) onSpeed(Number(b.dataset.speed));
+    if (e.target.closest('[data-menu]') && onMenu) onMenu();
   });
   const dbg = $('#debug'), note = $('#note');
   let noteUntil = 0;
@@ -45,6 +47,7 @@ export function createHud({ onSpeed, onZoom }) {
     },
     tickNotice() { if (!note.hidden && performance.now() > noteUntil) note.hidden = true; },
     showDebug(on) { dbg.hidden = !on; },
+    get debugOn() { return !dbg.hidden; },
     debug(lines) { if (!dbg.hidden) dbg.textContent = lines.join('\n'); },
     banner(text, button, onClick) {
       const b = $('#banner');

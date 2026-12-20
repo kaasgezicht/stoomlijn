@@ -3,14 +3,13 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**A4 Saves and shell.**
+**B1 World generator.** ⚠
 
-Handover from A3 (19 Dec 2026):
-- Done: `TileMap` with corner heights (decision in PLAN §9.1), a noise test map, a terrain rasterizer that joins chunks seamlessly (tested pixel for pixel), 16×16 render chunks drawn by 3 workers into an LRU cache (160 MB budget) with a ring of prefetched chunks around the view, zoom steps 2×/1×/½/¼ plus the map view, and drag/wheel/keys/pinch controls (M = map). The benchmark baseline is in `bench/baseline.json`: 60 fps at every zoom on 2048², 2–4 ms draw per frame.
-- Open: 60 fps on your Mac is still to be confirmed (play `?map=2048`). Making a 2048² map takes about 0.9 s on the main thread; B1 moves it into a worker with a progress bar. Workers load `render/terrain.js` stamped, but its own imports are not stamped (workers ignore import maps). Shadows are still to do (B2).
-- Phones (20 Dec): the canvas now fills any window at whole-pixel scale (Pixel 9a: 3×, portrait and landscape), touch reaches the game (`touch-action: none`), and there are +/−/Map buttons. `tests/scenes/mobile.js` emulates a Pixel 9a with real touch events.
-- Smooth camera (20 Dec): zoom steps animate (220 ms, around the cursor), pinch follows the fingers and settles on the nearest crisp step, and a released drag glides to a stop. At rest every pixel is exact.
-- Next: saves (seed + changes, IndexedDB, export), the menu, settings (edge panning, from `ui/controls.js`), crash overlay and the bug button.
+Handover from A4 (20 Dec 2026):
+- Done: saves are seed + terrain edits (`stoomlijn-save` v2, migration from v1), gzipped, kept in IndexedDB; autosave every 3 min (setting) and when the tab is hidden; export/import as `.stoom` files. Start menu over a drifting world (Continue, New game with size and seed, Load list with pictures, Import, Settings); pause menu with Esc or ☰ (Save, Export, Report a bug). Settings: autosave interval, pause when hidden, edge panning, debug info. The bug button downloads a `.stoombug` file (save + camera + picture + note + errors) that imports like a save. Errors after start-up show a crash notice with report / reload / keep playing.
+- Tested: `tests/sim/save.test.js` and `tests/scenes/menu.js` (save → reload page → Continue gives the same hash, tick and camera; export/import and bug report give the same; three kinds of damaged save each show a clear message and the game keeps running).
+- Open: everything from A3 (60 fps on your Mac, 2048² made on the main thread, worker imports unstamped). Saves only hold terrain edits so far; every later step that adds state must add it to `World.toSave`/`fromSave` and bump `SAVE_VERSION` with a migration.
+- Next: B1 replaces `sim/gen/testmap.js` with the real generator in a worker (progress bar in the "making the world" message of the menu).
 
 ---
 
@@ -56,7 +55,7 @@ Handover from A3 (19 Dec 2026):
 - The benchmark scene (scroll, zoom out, fly across 2048²) with numbers saved.
 - *Done when:* 60 fps while scrolling on your Mac; no gaps or seams at chunk edges (picture); benchmark baseline in `bench/`.
 
-**A4 Saves and shell.** Refs: §6, §9.3, §9.5
+**A4 Saves and shell.** ✅ done 20 Dec 2026. Refs: §6, §9.3, §9.5
 - Save = seed + changes, versioned, with a migration chain; IndexedDB; autosave; compressed export and import.
 - Main menu (new game with size and seed, load), settings, debug overlay, crash overlay, the bug button (save + camera + picture + note).
 - *Done when:* round-trip test (save → load → identical state); a broken save shows a clear message instead of a blank page.
