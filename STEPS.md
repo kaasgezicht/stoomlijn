@@ -5,10 +5,10 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 ## Next up
 **C4 Draw tool and height profile.** Refs: §4.2, §4.3
 
-Handover from the build bar and zoom redesign (20 Dec 2026, between C3b and C4, asked for by you):
-- Done: the build bar is an icon dock (`ui/icons.js`: inline SVG): Track, Demolish, Undo, then Cancel and Build (green, showing the price; the price breakdown is its tooltip). With a start chosen, the palette shows the five pieces as arrows (sharp left to sharp right) and a second row: Bridge, Tunnel, Grade and bridge Type (each opens a small menu; Type only shows once a bridge is planned and changes the planned bridges too), Turn (before the first piece) or Back. The status is one short line above. Zoom: one glide from 2x to the whole map. Below 1/4 the map image shows under the 1/4 frame, which fades out (frame twice the screen size, cleared transparent). The map view is the same camera (centre and `mapScale`), out to the map centre and back to where you were (`cam.back`); a map tap glides in to 1x. Pinching goes below 1/4 and settles on the map.
-- Tested: camera tests (the glide into and out of the map, pinch below 1/4); `terrain` scene (halfway picture `terrain-glide.png`, no dark edges); `mobile` (bar beside the zoom buttons, buttons ≥ 44 px, grade menu). All checks pass.
-- Open: the Draw and Route buttons are gone from the bar until they work (written into C4).
+Handover from the pinch zoom fix (20 Dec 2026, between C3b and C4, asked for by you):
+- Done: pinch is one continuous range from 2x out to the whole map and back in, fingers only. A pinch takes over from any glide (also the one into the map view), and pinching the map view open works. On release it settles on the step the fingers were heading for once past a third of the way between two steps, else back (the map view counts as the last step). Before, a pinch past 1/4 forced the map, and from the map nearly every pinch snapped back to it.
+- Tested: camera tests (heading rule, small pinch below 1/4 stays at 1/4, pinching the map open, pinch during the map glide); `mobile` scene pinches to the map and back in with touch events. All checks pass.
+- Open: nothing new (the build bar handover's open item, Draw and Route, is in C4).
 - Next: C4.
 ---
 

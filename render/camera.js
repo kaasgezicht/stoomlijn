@@ -122,14 +122,14 @@ export class Camera {
     return { from: this.vis, to, t: 0, anchor, ms: ZOOM_MS * Math.max(1, 0.6 + 0.4 * far), start: centre ? [anchor[0], anchor[1]] : null };
   }
 
-  /** Pinch: begin at screen point (px, py). */
+  /** Pinch: begin at screen point (px, py). Takes over from any glide, also one to or from the map view. */
   pinchStart(px, py) {
-    if (this.isMap && this.anim) return;
     if (this.isMap) this.zoom = MAP - 1;          // pinching the map view: it becomes the glide below 1/4
     this.anim = null; this.stopGlide();
     this.pinch = { start: this.vis, anchor: [px, py, ...this.toWorld(px, py)] };
   }
-  /** Pinch: fingers are `ratio` times as far apart as at the start, their middle at (px, py). */
+  /** Pinch: fingers are `ratio` times as far apart as at the start, their middle at (px, py).
+   *  One continuous range, from 2x all the way out to the whole map. */
   pinchMove(ratio, px, py) {
     const p = this.pinch; if (!p) return;
     this.vis = Math.max(Math.min(this.mapScale, 0.25), Math.min(2, p.start * ratio));
@@ -137,14 +137,24 @@ export class Camera {
     this.hold(p.anchor);
     this.zoom = this.renderStep();
   }
-  /** Pinch released: settle on the nearest whole step (pinching well past 1/4 opens the map). */
-  pinchEnd(rawRatio) {
+  /** Pinch released: settle on a step (the map view is the last one). Between two steps it goes
+   *  to the one the fingers were heading for once past a third of the way, else back. */
+  pinchEnd() {
     const p = this.pinch; if (!p) return;
     this.pinch = null;
-    if (p.start * rawRatio < 0.19) { this.zoom = MAP - 1; return this.toMap(); }
-    let best = 0;
-    for (let i = 0; i < crisp.length; i++) if (Math.abs(Math.log2(crisp[i].scale / this.vis)) < Math.abs(Math.log2(crisp[best].scale / this.vis))) best = i;
-    this.zoomTo(ZOOMS.indexOf(crisp[best]), p.anchor[0], p.anchor[1]);
+    const steps = [...crisp.map(z => ZOOMS.indexOf(z)), MAP].sort((a, b) => this.scaleOf(b) - this.scaleOf(a));
+    const L = i => Math.log(this.scaleOf(i)), v = Math.log(this.vis), dir = Math.sign(v - Math.log(p.start));
+    let pick = steps[0];
+    if (v <= L(steps[steps.length - 1])) pick = steps[steps.length - 1];
+    else for (let k = 0; k + 1 < steps.length; k++) {
+      const hi = steps[k], lo = steps[k + 1];
+      if (v > L(hi) || v < L(lo)) continue;
+      const t = (L(hi) - v) / (L(hi) - L(lo) || 1);          // 0 at the bigger step, 1 at the smaller
+      const cut = dir < 0 ? 1 / 3 : dir > 0 ? 2 / 3 : 1 / 2;
+      pick = t > cut ? lo : hi; break;
+    }
+    if (pick === MAP) return this.toMap();
+    this.zoomTo(pick, p.anchor[0], p.anchor[1]);
   }
 
   /** The step whose chunk images are drawn: the closest one that is not more zoomed in than `vis`

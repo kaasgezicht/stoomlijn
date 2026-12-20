@@ -57,6 +57,17 @@ export async function run(page, { shot, expect }) {
   await pinch(cdp, [206, 420], 240, 140);
   expect((await cam(page)).zoom === 1, 'pinch in zooms back to 1x');
 
+  // pinch all the way out to the map view and back in, fingers only
+  for (let i = 0; i < 4 && (await cam(page)).zoom !== 4; i++) { await pinch(cdp, [206, 420], 300, 80); await page.waitForTimeout(500); }
+  expect((await cam(page)).zoom === 4, 'pinching in all the way opens the map view');
+  await pinch(cdp, [206, 420], 80, 300); await page.waitForTimeout(500);
+  const pz = (await cam(page)).zoom;
+  expect(pz < 4, `a pinch out on the map view zooms back in (zoom ${pz})`);
+  await pinch(cdp, [206, 420], 100, 220); await page.waitForTimeout(500);
+  const pz2 = (await cam(page)).zoom;
+  expect(pz2 < pz, `and keeps zooming in by pinching (zoom ${pz2})`);
+  while ((await cam(page)).zoom > 1) { await page.tap('#zoom [data-zoom="-1"]'); await page.waitForTimeout(400); }
+
   // zoom buttons
   await page.tap('#zoom [data-zoom="1"]');
   expect((await cam(page)).zoom === 2, 'the − button zooms out');

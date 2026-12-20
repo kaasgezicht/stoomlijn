@@ -40,23 +40,26 @@ test('the drawn step is never more zoomed in than the shown scale (no gaps at th
   }
 });
 
-test('pinch follows the fingers, then settles on the nearest step', () => {
+test('pinch follows the fingers, then settles on the step it was heading for once past a third', () => {
   const c = cam();
   c.pinchStart(320, 180);
-  c.pinchMove(1.3, 320, 180);
-  assert.equal(c.vis, 1.3);
-  c.pinchEnd(1.3);                       // 1.3 is nearer 1x than 2x (in log scale)
+  c.pinchMove(1.2, 320, 180);
+  assert.equal(c.vis, 1.2);
+  c.pinchEnd();                          // 1.2 is not yet a third of the way to 2x (in log scale)
   run(c, 400);
   assert.equal(c.vis, 1);
-  c.pinchStart(320, 180); c.pinchMove(1.7, 320, 180); c.pinchEnd(1.7);
+  c.pinchStart(320, 180); c.pinchMove(1.3, 320, 180); c.pinchEnd();
   run(c, 400);
   assert.equal(c.vis, 2);
+  c.pinchStart(320, 180); c.pinchMove(0.3, 320, 180); c.pinchEnd();    // from 2x out to 0.6: past 1x, heading for 1/2
+  run(c, 400);
+  assert.equal(c.vis, 0.5);
 });
 
 test('pinching far past 1/4 opens the map view', () => {
   const c = cam();
   c.lookAtTile(128, 128, 3);
-  c.pinchStart(320, 180); c.pinchMove(0.5, 320, 180); c.pinchEnd(0.5);
+  c.pinchStart(320, 180); c.pinchMove(0.5, 320, 180); c.pinchEnd();
   assert.equal(c.isMap, true);
 });
 
@@ -115,14 +118,52 @@ test('zooming in from the map view glides back to where the camera was', () => {
 test('a pinch from 1/4 goes smoothly below it; released far out it settles on the map view', () => {
   const c = cam();
   c.lookAtTile(128, 128, 3);
-  c.pinchStart(320, 180); c.pinchMove(0.7, 320, 180);
-  assert.ok(Math.abs(c.vis - 0.175) < 1e-9, `follows the fingers below 1/4 (${c.vis})`);
-  c.pinchEnd(0.7);
+  c.pinchStart(320, 180); c.pinchMove(0.55, 320, 180);
+  assert.ok(Math.abs(c.vis - 0.1375) < 1e-9, `follows the fingers below 1/4 (${c.vis})`);
+  c.pinchEnd();
   run(c, 1000);
   assert.equal(c.isMap, true);
   assert.equal(c.vis, c.mapScale);
-  c.pinchStart(320, 180); c.pinchMove(4, 320, 180); c.pinchEnd(4);   // pinch the map open again
+  c.pinchStart(320, 180); c.pinchMove(4, 320, 180); c.pinchEnd();   // pinch the map open again
   run(c, 1000);
   assert.equal(c.isMap, false);
   assert.ok([0.25, 0.5].includes(c.vis), `settles on a crisp step (${c.vis})`);
+});
+
+test('a small pinch below 1/4 goes back to 1/4, not into the map view', () => {
+  const c = cam();
+  c.lookAtTile(128, 128, 3);
+  c.pinchStart(320, 180); c.pinchMove(0.8, 320, 180); c.pinchEnd();
+  run(c, 1000);
+  assert.equal(c.isMap, false);
+  assert.equal(c.vis, 0.25);
+});
+
+test('the map view opens with a small pinch: a third of the way to 1/4 is enough', () => {
+  const c = cam();
+  c.lookAtTile(128, 128, 3);
+  c.step(1); run(c, 1000);
+  const m = c.mapScale;
+  c.pinchStart(320, 180); c.pinchMove(1.2, 320, 180); c.pinchEnd();
+  run(c, 1000);
+  assert.equal(c.isMap, true, 'a little pinch settles back on the map');
+  const r = (0.25 / m) ** 0.4;            // 40% of the way (in log scale)
+  c.pinchStart(320, 180); c.pinchMove(r, 320, 180); c.pinchEnd();
+  run(c, 1000);
+  assert.equal(c.isMap, false);
+  assert.equal(c.vis, 0.25);
+});
+
+test('a pinch takes over from the glide into the map view, and can zoom back in', () => {
+  const c = cam();
+  c.lookAtTile(128, 128, 3);
+  c.step(1); run(c, 64);
+  assert.ok(c.zooming && c.isMap);
+  c.pinchStart(320, 180);
+  assert.equal(c.anim, null, 'the glide stops under the fingers');
+  const v = c.vis;
+  c.pinchMove(3, 320, 180);
+  assert.ok(Math.abs(c.vis - Math.min(2, v * 3)) < 1e-9, 'follows the fingers');
+  c.pinchEnd(); run(c, 1000);
+  assert.equal(c.isMap, false);
 });

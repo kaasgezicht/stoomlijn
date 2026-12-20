@@ -34,8 +34,8 @@ export async function run(page, { shot, expect }) {
   });
   expect(edge < 0.1, `the map fills the screen edges while fading (${(edge * 100).toFixed(0)}% dark)`);
   await shot('-glide');
-  await page.evaluate(() => { const c = window.game.view.cam; c.pinchEnd(0.7); c.update(2, { left: 0, right: 0, up: 0, down: 0 }); });
-  expect(await page.evaluate(() => window.game.view.cam.isMap), 'released there, it settles on the map view');
+  await page.evaluate(() => { const c = window.game.view.cam; c.pinchMove(0.45, c.W / 2, c.H / 2); c.pinchEnd(); c.update(2, { left: 0, right: 0, up: 0, down: 0 }); });
+  expect(await page.evaluate(() => window.game.view.cam.isMap), 'pinched further out and released, it settles on the map view');
 
   // clicking the map view jumps back to 1x near the clicked place
   await page.evaluate(() => window.game.view.mapClick(320, 180));
