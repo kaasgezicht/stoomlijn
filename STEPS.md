@@ -3,13 +3,14 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**B1 World generator.** ⚠
+**B2 Terrain drawing.**
 
-Handover from A4 (20 Dec 2026):
-- Done: saves are seed + terrain edits (`stoomlijn-save` v2, migration from v1), gzipped, kept in IndexedDB; autosave every 3 min (setting) and when the tab is hidden; export/import as `.stoom` files. Start menu over a drifting world (Continue, New game with size and seed, Load list with pictures, Import, Settings); pause menu with Esc or ☰ (Save, Export, Report a bug). Settings: autosave interval, pause when hidden, edge panning, debug info. The bug button downloads a `.stoombug` file (save + camera + picture + note + errors) that imports like a save. Errors after start-up show a crash notice with report / reload / keep playing.
-- Tested: `tests/sim/save.test.js` and `tests/scenes/menu.js` (save → reload page → Continue gives the same hash, tick and camera; export/import and bug report give the same; three kinds of damaged save each show a clear message and the game keeps running).
-- Open: everything from A3 (60 fps on your Mac, 2048² made on the main thread, worker imports unstamped). Saves only hold terrain edits so far; every later step that adds state must add it to `World.toSave`/`fromSave` and bump `SAVE_VERSION` with a migration.
-- Next: B1 replaces `sim/gen/testmap.js` with the real generator in a worker (progress bar in the "making the world" message of the menu).
+Handover from B1 (20 Dec 2026):
+- Done: the world generator (`sim/gen/`): map shape (Continent with islands = default, Islands, Inland), six sliders (water, mountains, hills, rivers, lakes, canyons) and six presets, all in the New game panel (default 2048²). Mountain ranges from warped ridged noise; drainage by priority flood on a 4-tile grid; rivers 1–3 tiles wide that cut down into the land (deeper with the Canyons slider, always downhill); valleys or canyon walls around them; dug lake basins plus natural hollows; mesa terraces at high Canyons. Runs in a worker with a progress bar: 2048² in about 1.5 s. Tiles carry `FLAG.river` / `FLAG.lake`.
+- Saves are v3 with the generator settings. Older saves (generator v1, the A3 test map) load on today's land with a notice, as you chose.
+- Tested: `tests/sim/gen.test.js` (determinism, settings, each slider's effect, water rules, 2048² time, saves), `tests/sim/gen50.test.js` (50 seeds: land share, buildable land, connected lowlands, relief, rivers; shapes; presets), `tests/scenes/worlds.js` (worker = page, panel, progress, old save, check picture `shots/worlds.png`).
+- Open: river and lake water is drawn as plain water-coloured ground (sloped where rivers descend), and cliffs are flat-shaded; that is B2. A few dug basins stay dry inside a low ring. Changing the generator later changes the land under existing saves (they still load, with the notice). Everything from A3 (60 fps on your Mac, worker imports unstamped).
+- Next: B2 draws slopes, cliff faces with rock layers, animated water, river tiles and a waterfall piece, and forests.
 
 ---
 
@@ -62,7 +63,7 @@ Handover from A4 (20 Dec 2026):
 
 ## Phase B: The world (3 steps)
 
-**B1 World generator.** ⚠ Refs: §6, §9.3
+**B1 World generator.** ✅ done 20 Dec 2026. Refs: §6, §9.3
 - Coarse height map with mountain ranges (up to 32 levels), valleys, rivers carving canyons, lakes; fine detail per chunk.
 - Runs in a worker with a progress bar; same seed = same world.
 - A 50-seed check: every world has enough flat land, varied relief, and connected lowlands.

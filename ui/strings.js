@@ -18,6 +18,14 @@ export const T = {
   mapSize: 'Map size', huge: '(huge)', seed: 'Seed', randomSeed: 'Random seed',
   delete: 'Delete', confirmDelete: 'Delete this save?', noSaves: 'No saves yet.',
   cantLoad: 'This save can\'t be loaded', cantList: 'The saves can\'t be read', somethingFailed: 'That didn\'t work',
+  // world settings (new game)
+  preset: 'Landscape', custom: 'Custom', shape: 'Map shape', cantMake: 'The world can\'t be made',
+  presets: { continent: 'Continent', archipelago: 'Archipelago', alpine: 'Alpine', lowlands: 'Lowlands', lakes: 'Lake district', canyonlands: 'Canyonlands' },
+  shapes: { continent: 'Continent with islands', islands: 'Islands', inland: 'Inland (land to the edges)' },
+  sliders: { water: 'Water', mountains: 'Mountains', hills: 'Hills', rivers: 'Rivers', lakes: 'Lakes', canyons: 'Canyons' },
+  sliderEnds: { water: ['dry', 'wet'], mountains: ['few', 'many'], hills: ['flat', 'rough'], rivers: ['few', 'many'], lakes: ['few', 'many'], canyons: ['valleys', 'canyons'] },
+  stages: { shape: 'Raising the land', water: 'Finding where the water goes', rivers: 'Drawing the rivers', valleys: 'Cutting valleys and canyons', ground: 'Laying the ground', done: 'Done' },
+  oldGenerator: 'This save was made with an older world generator: the land may look different.',
   // settings
   autosave: 'Autosave', everyMin: m => `every ${m} min`, off: 'off',
   pauseHidden: 'Pause when the game is in the background', edgePan: 'Move the view at the screen edge (mouse)',

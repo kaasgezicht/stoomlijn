@@ -1,16 +1,14 @@
 // The menu overlay: start screen, pause menu, new game, load list, settings, bug report.
 // Opening it pauses the game; every action reports problems in plain words.
 import { T } from './strings.js';
-import { SIZES } from '../sim/save.js';
-import { World } from '../sim/world.js';
+import { newGameHTML, readGen, syncNewGame, makingHTML, showProgress, randomSeed } from './newgame.js';
 import { settingsHTML, applySetting } from './settings.js';
 import { bugReport } from './bug.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const randomSeed = () => Math.random().toString(36).slice(2, 8);
 const when = t => (t ? new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
-export function createMenu({ session, settings, onOpen, onClose, onSettings }) {
+export function createMenu({ session, settings, onOpen, onClose, onSettings, onNotice = () => {} }) {
   const el = document.getElementById('menu');
   let view = null, inGame = false, msg = null;
 
@@ -32,10 +30,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings }) {
         ${view === 'pause' ? `<button data-act="bug">${T.reportBug}</button>` : ''}
         <a class="small" href="demo/ashby.html">${T.demo}</a>`);
     } else if (view === 'new') {
-      panel(`<h2>${T.newGame}</h2>
-        <label class="row">${T.mapSize}<select data-f="size">${SIZES.map(s => `<option value="${s}" ${s === 512 ? 'selected' : ''}>${s} × ${s}${s >= 2048 ? ' ' + T.huge : ''}</option>`).join('')}</select></label>
-        <label class="row">${T.seed}<input data-f="seed" value="${randomSeed()}" maxlength="24" autocomplete="off"><button data-act="dice" title="${T.randomSeed}">🎲</button></label>
-        <button data-act="start" class="big">${T.start}</button><button data-act="back">${T.back}</button>`);
+      panel(newGameHTML());
     } else if (view === 'loadlist') {
       const saves = await session.list().catch(e => { fail(T.cantList, e); return []; });
       panel(`<h2>${T.loadGame}</h2><div class="saves">${saves.map(s => `
@@ -58,9 +53,21 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings }) {
   function close() { view = null; msg = null; el.hidden = true; el.innerHTML = ''; onClose(); }
   const home = () => (inGame ? 'pause' : 'main');
 
+  // making or loading a world takes a moment: show a progress bar meanwhile
+  let busy = false;
+  async function withProgress(job) {
+    busy = true; panel(makingHTML());
+    session.onProgress = (f, stage) => showProgress(el, f, stage);
+    try {
+      const world = await job();
+      inGame = true; busy = false; close();
+      if (world?.oldGenerator) onNotice(T.oldGenerator);
+    } finally { busy = false; session.onProgress = () => {}; }
+  }
+
   el.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]');
-    if (!b || b.tagName === 'INPUT') return;
+    if (!b || b.tagName === 'INPUT' || busy) return;
     const act = b.dataset.act;
     msg = null;
     try {
@@ -70,12 +77,11 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings }) {
       else if (act === 'dice') el.querySelector('[data-f=seed]').value = randomSeed();
       else if (act === 'start') {
         const size = Number(el.querySelector('[data-f=size]').value), seed = el.querySelector('[data-f=seed]').value.trim() || randomSeed();
-        panel(`<p>${T.making}</p>`);
-        await new Promise(r => setTimeout(r, 30));              // let the message show
-        session.start(new World(seed, { size }));
-        inGame = true; close();
+        const gen = readGen(el), back = view;
+        try { await withProgress(() => session.create(seed, size, gen)); } catch (err) { view = back; fail(T.cantMake, err); }
       } else if (act === 'load') {
-        try { await session.load(b.dataset.id); inGame = true; close(); } catch (err) { fail(T.cantLoad, err); }
+        const back = view;
+        try { await withProgress(() => session.load(b.dataset.id)); } catch (err) { view = back; fail(T.cantLoad, err); }
       } else if (act === 'delete') {
         if (confirm(T.confirmDelete)) { await session.remove(b.dataset.id); render(); }
       } else if (act === 'save') {
@@ -90,15 +96,19 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings }) {
   el.addEventListener('change', async e => {
     const t = e.target;
     if (t.dataset.set) { onSettings(applySetting(settings, t)); return; }
-    if (t.dataset.act === 'import' && t.files[0]) {
-      try { await session.importFile(t.files[0]); inGame = true; close(); } catch (err) { fail(T.cantLoad, err); }
+    if (t.dataset.g) { syncNewGame(el, t); return; }
+    if (t.dataset.act === 'import' && t.files[0] && !busy) {
+      const back = view, file = t.files[0];
+      try { await withProgress(() => session.importFile(file)); } catch (err) { view = back; fail(T.cantLoad, err); }
     }
   });
+  el.addEventListener('input', e => { if (e.target.dataset.g) syncNewGame(el, e.target); });
 
   return {
     open, close, render,
     get isOpen() { return !!view; },
     set inGame(v) { inGame = v; },
-    toggle() { if (view) { if (inGame) close(); } else open(home()); },
+    toggle() { if (busy) return; if (view) { if (inGame) close(); } else open(home()); },
+    get busy() { return busy; },
   };
 }

@@ -10,7 +10,7 @@ export const TILE = 16;
 export const CHUNK = 16;              // render chunk size in tiles
 
 export const GROUND = { grass: 0, rock: 1, sand: 2, snow: 3, water: 4, earth: 5 };
-export const FLAG = { water: 1 };     // more flags (track, building, ...) arrive with their steps
+export const FLAG = { water: 1, river: 2, lake: 4 };   // more flags (track, building, ...) arrive with their steps
 
 export class TileMap {
   constructor(w, h) {
@@ -25,6 +25,14 @@ export class TileMap {
     // what the player changed since generation (saves store only these)
     this.editedCorners = new Set();
     this.editedGround = new Set();
+  }
+
+  /** A map around existing arrays (e.g. made by the generator in a worker). */
+  static fromArrays(w, h, heights, ground, flags) {
+    const m = new TileMap(w, h);
+    if (heights.length !== m.heights.length || ground.length !== m.ground.length || flags.length !== m.flags.length) throw new Error('map arrays have the wrong size');
+    m.heights = heights; m.ground = ground; m.flags = flags;
+    return m;
   }
 
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }

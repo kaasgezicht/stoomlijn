@@ -2,19 +2,26 @@
 // Math.random(): the same seed and the same commands give the same world.
 import { Rng } from './rng.js';
 import { DT } from './clock.js';
-import { testMap } from './gen/testmap.js';
+import { generate } from './gen/index.js';
+import { normGen, defaultGen, GEN_VERSION } from './gen/params.js';
 import { FORMAT, SAVE_VERSION, readSave, SaveError } from './save.js';
 
 export const TILE_M = 16;                     // one tile is 16 m
 export const kmhToTilesPerStep = kmh => (kmh / 3.6) * DT / TILE_M;
 
 export class World {
-  /** @param {string} seed  @param {{ size?: number }} [o] map size in tiles (multiple of 16) */
-  constructor(seed = 'stoomlijn', { size = 256 } = {}) {
+  /**
+   * @param {string} seed
+   * @param {{ size?: number, gen?: object, map?: import('./map.js').TileMap }} [o]
+   *   size: tiles per side (multiple of 16); gen: generator settings (params.js);
+   *   map: an already generated map for this seed, size and gen (from the worker)
+   */
+  constructor(seed = 'stoomlijn', { size = 256, gen = defaultGen(), map = null } = {}) {
     this.seed = String(seed);
     this.tick = 0;
     this.rng = new Rng(this.seed);
-    this.map = testMap(size, this.seed);      // B1 replaces this with the real generator
+    this.gen = normGen(gen);
+    this.map = map || generate(size, this.seed, this.gen);
     // Systems run in this order every step: { name, step(world) }.
     this.systems = [];
   }
@@ -32,18 +39,29 @@ export class World {
   /** A save: seed + changes. meta is the shell's (name, camera, ...). */
   toSave(meta = {}) {
     return { format: FORMAT, v: SAVE_VERSION,
-      game: { seed: this.seed, size: this.map.w, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits() }, meta };
+      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits() }, meta };
   }
 
-  /** Rebuild a world from a save (any supported version). Throws SaveError with a clear reason. */
-  static fromSave(data) {
+  /**
+   * Rebuild a world from a save (any supported version). Throws SaveError with a clear reason.
+   * map: optional, the map already generated for the save's seed, size and gen (see mapNeeds).
+   * A save from an older world generator loads on today's land: w.oldGenerator says so.
+   */
+  static fromSave(data, map = null) {
     const s = readSave(data), g = s.game;
-    const w = new World(g.seed, { size: g.size });
+    const w = new World(g.seed, { size: g.size, gen: g.gen, map });
+    w.oldGenerator = g.gen.v !== GEN_VERSION;
     w.tick = g.tick;
     w.rng = Rng.from(g.rng);
     try { w.map.applyEdits(g.edits); } catch (e) { throw new SaveError(e.message); }
     w.meta = s.meta;
     return w;
+  }
+
+  /** What to generate for a save: { seed, size, gen }. Throws SaveError like fromSave. */
+  static mapNeeds(data) {
+    const g = readSave(data).game;
+    return { seed: g.seed, size: g.size, gen: g.gen };
   }
 
   /** Short hash of the snapshot, for tests and the debug overlay. */

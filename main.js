@@ -1,9 +1,10 @@
 // Start-up: the screen, the frame loop, the HUD, the menu, and the game session.
-// URL options: ?seed=abc&map=512 start that world at once (skips the menu)  ?speed=0|1|2|4
+// URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine)  ?speed=0|1|2|4
 //              ?debug=1  ?steps=N  ?view=gallery  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
 import { SPEEDS } from './sim/clock.js';
 import { SIZES } from './sim/save.js';
+import { PRESETS, GEN_VERSION } from './sim/gen/params.js';
 import { Loop } from './core/loop.js';
 import { VERSION, watchVersion } from './core/version.js';
 import { Session } from './core/session.js';
@@ -37,6 +38,7 @@ const menu = createMenu({
   onOpen: () => pauseFor('menu'),
   onClose: () => { resumeFrom('menu'); if (session.backdrop) menu.open('main'); },
   onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); },
+  onNotice: t => hud.notice(t, 7000),
 });
 
 // ---- the camera follows whichever game is running ----
@@ -70,22 +72,26 @@ setInterval(() => session.tickAutosave(settings.autosaveMin).catch(() => {}), 50
 setSpeed(q.has('speed') && SPEEDS.includes(Number(q.get('speed'))) ? Number(q.get('speed')) : 1);
 const view = q.get('view') || 'world';
 const sizeOf = v => (SIZES.includes(Number(v)) ? Number(v) : 512);
-let genMs = 0;
+let genMs = 0, ready = Promise.resolve();
 if (view === 'world') {
   const t0 = performance.now();
   if (q.has('seed') || q.has('map')) {
-    session.start(new World(q.get('seed') || 'stoomlijn', { size: sizeOf(q.get('map')) }));
+    // straight into a world (tests, links): made in the worker like a new game
+    const gen = { v: GEN_VERSION, ...(PRESETS[q.get('preset')] || PRESETS.continent) };
     menu.inGame = true;
-    if (q.get('menu') === '1') menu.open('pause');
+    ready = session.create(q.get('seed') || 'stoomlijn', sizeOf(q.get('map')), gen).then(() => {
+      genMs = performance.now() - t0;
+      for (let i = Number(q.get('steps')) || 0; i > 0; i--) session.world.step();
+      if (q.get('menu') === '1') menu.open('pause');
+    });
   } else {
     // the start screen floats over a small world that drifts by
     session.start(new World('stoomlijn', { size: 256 }), { backdrop: true });
     session.wv.cam.fx = 14; session.wv.cam.fy = 6;
     menu.open('main');
+    genMs = performance.now() - t0;
   }
-  genMs = performance.now() - t0;
 }
-for (let i = Number(q.get('steps')) || 0; i > 0; i--) session.world?.step();
 hud.showDebug(settings.debug || q.get('debug') === '1');
 document.getElementById('ver').textContent = VERSION;
 
@@ -136,7 +142,7 @@ requestAnimationFrame(frame);
 
 // Hook for tests and debugging in the console.
 window.game = {
-  loop, setSpeed, version: VERSION, atlasReady, session, menu, settings, frameTimes,
+  loop, setSpeed, version: VERSION, atlasReady, ready, session, menu, settings, frameTimes,
   get world() { return session.world; },
   get view() { return session.wv; },
   get genMs() { return genMs; },

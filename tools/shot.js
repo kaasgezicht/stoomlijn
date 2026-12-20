@@ -43,6 +43,7 @@ for (const name of names) {
   try {
     await page.goto(`http://127.0.0.1:${PORT}/index.html${scene.query || ''}`);
     await page.waitForFunction(() => window.game, null, { timeout: 5000 });
+    await page.evaluate(() => window.game.ready);                  // a world from the URL is made in a worker
     await scene.run(page, ctx);
   } catch (e) { errors.push(String(e)); }
   if (errors.length) { failed++; console.log(`FAIL scene ${name}\n  ` + errors.join('\n  ')); }

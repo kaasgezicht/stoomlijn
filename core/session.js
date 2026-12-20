@@ -3,6 +3,7 @@
 import { World } from '../sim/world.js';
 import { SaveError } from '../sim/save.js';
 import { WorldView } from '../render/worldview.js';
+import { makeMap } from './worldgen.js';
 import { pack, unpack } from './compress.js';
 import { putSave, getSave, listSaves, deleteSave } from './storage.js';
 import { VERSION } from './version.js';
@@ -13,6 +14,13 @@ export class Session {
     this.world = null; this.wv = null;
     this.id = null; this.name = ''; this.backdrop = false;
     this.lastAutosave = 0;
+    this.onProgress = () => {};      // (fraction, stage) while a world is being made
+  }
+
+  /** Make a new world in the worker and show it. */
+  async create(seed, size, gen) {
+    const map = await makeMap(size, seed, gen, this.onProgress);
+    return this.start(new World(seed, { size, gen, map })).world;
   }
 
   /** Show a world. camera: { x, y, zoom } to restore, or null for the map centre. */
@@ -28,7 +36,7 @@ export class Session {
       c.clamp(); c.moved = true;
     }
     this.lastAutosave = performance.now();
-    return this.wv;
+    return this;
   }
 
   camera() { const c = this.wv.cam; return { x: Math.round(c.x), y: Math.round(c.y), zoom: c.zoom }; }
@@ -72,8 +80,13 @@ export class Session {
     return this.startFromData(await unpack(rec.data), id === 'auto' ? null : id);
   }
 
-  startFromData(data, id = null) {
-    const world = World.fromSave(data);
+  /** Start a game from save data: its map is made in the worker first. */
+  async startFromData(data, id = null) {
+    const need = World.mapNeeds(data);               // checks the save before the slow part
+    let map;
+    try { map = await makeMap(need.size, need.seed, need.gen, this.onProgress); }
+    catch (e) { throw new SaveError(`its world could not be made (${e.message})`); }
+    const world = World.fromSave(data, map);
     const m = world.meta || {};
     this.start(world, { id: id || m.gameId || undefined, name: m.name, camera: m.camera });
     return world;
@@ -91,7 +104,10 @@ export class Session {
   /** Load a .stoom save or a .stoombug report from a File. */
   async importFile(file) {
     const obj = await unpack(new Uint8Array(await file.arrayBuffer()));
-    if (obj && obj.format === 'stoomlijn-bug') return this.startFromData(obj.save);
+    if (obj && obj.format === 'stoomlijn-bug') {
+      if (!obj.save) throw new SaveError('this bug report has no game in it');
+      return this.startFromData(obj.save);
+    }
     return this.startFromData(obj);
   }
 }

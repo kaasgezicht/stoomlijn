@@ -1,0 +1,28 @@
+// Runs the world generator in a worker, so the page stays responsive and can show
+// progress. The result is the same map the generator gives on the main thread.
+import { TileMap } from '../sim/map.js';
+
+/**
+ * @param {number} size  @param {string} seed  @param {object} gen generator settings
+ * @param {(f: number, stage: string) => void} [onProgress]  0..1 and the stage name
+ * @returns {Promise<TileMap>}
+ */
+export function makeMap(size, seed, gen, onProgress = () => {}) {
+  return new Promise((resolve, reject) => {
+    const w = new Worker(new URL('../workers/gen.worker.js', import.meta.url), { type: 'module' });
+    const end = () => w.terminate();
+    w.onmessage = e => {
+      const d = e.data;
+      if (d.progress !== undefined) onProgress(d.progress, d.stage);
+      else if (d.error) { end(); reject(new Error(d.error)); }
+      else if (d.done) {
+        end();
+        const m = TileMap.fromArrays(size, size, d.heights, d.ground, d.flags);
+        m.genInfo = d.info;
+        resolve(m);
+      }
+    };
+    w.onerror = e => { end(); reject(new Error(e.message || 'the world generator stopped')); };
+    w.postMessage({ init: import.meta.resolve('../sim/gen/index.js'), size, seed, gen });
+  });
+}

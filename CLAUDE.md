@@ -30,7 +30,9 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `main.js` start-up, frame loop · `core/loop.js` steps from real time · `core/version.js` reload notice
 - `core/session.js` the running game: save/load/autosave/export · `core/storage.js` IndexedDB · `core/compress.js` gzip
 - `sim/rng.js` sfc32 · `sim/clock.js` calendar · `sim/world.js` state, step, hash, toSave/fromSave · `sim/save.js` save format + migrations
-- `sim/map.js` TileMap (corner heights, ground, flags, events) · `sim/noise.js` · `sim/gen/testmap.js` (until B1)
+- `sim/map.js` TileMap (corner heights, ground, flags, events) · `sim/noise.js` · `sim/gen/testmap.js` (A3 map, tests only)
+- `sim/gen/` world generator: `index.js` stages · `params.js` shapes, sliders, presets · `shape.js` heights, lake basins · `water.js` drainage, lakes · `carve.js` rivers, valleys · `lakes.js`
+- `core/worldgen.js` + `workers/gen.worker.js` generator in a worker · `ui/newgame.js` New game panel
 - `render/voxel.js` voxel models → sprites · `render/atlas.js` · `render/frame.js` depth compositor · `render/font.js`
 - `render/terrain.js` chunk rasterizer · `render/chunks.js` workers, LRU cache, compose · `workers/chunk.worker.js`
 - `render/screen.js` size follows the window · `render/worldview.js` · `render/camera.js` · `render/mapview.js` · `render/gallery.js`
@@ -40,7 +42,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `demo/ashby.html` original demo (the atlas scene compares against it)
 
 ## Commands
-- `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?speed=` `?debug=1` `?view=gallery`)
+- `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?preset=` `?speed=` `?debug=1` `?view=gallery`)
 - `bash tools/check.sh [--fast]` all checks, failures only · `node tools/shot.js [scene]` → `shots/`
 - `node tools/bake-atlas.js` after changing `models/` · `node tools/bench.js [--save]` at phase end
 - Console: `game.info()`, `game.world.map`, `game.view.cam`
