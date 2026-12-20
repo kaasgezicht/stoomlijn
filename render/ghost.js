@@ -3,10 +3,11 @@
 // and the tile under the demolish cursor. Also picking: screen point -> tile on the land.
 import { TILE, LEVEL_Z } from '../sim/map.js';
 import { PIECES, MID, HEAD } from '../sim/track/bits.js';
+import { spanPieces } from '../sim/track/spans.js';
 
 const Q = 2;                                        // world units per quarter level
 export const STATUS_FILL = { green: 'rgba(70, 215, 95, 0.45)', amber: 'rgba(240, 175, 40, 0.5)', red: 'rgba(230, 60, 50, 0.5)' };
-const STATUS_LINE = { green: '#bff5c5', amber: '#ffe1a0', red: '#ffc0b8' };
+export const STATUS_LINE = { green: '#bff5c5', amber: '#ffe1a0', red: '#ffc0b8' };
 const GOLD = '#f2c14e';
 
 /** World point (units) -> screen px for camera cam. */
@@ -109,4 +110,21 @@ export function tileOutline(ctx, cam, x, y, fill, map = null) {
   ctx.beginPath(); ctx.moveTo(...p[0]); for (const q of p.slice(1)) ctx.lineTo(...q); ctx.closePath();
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   ctx.stroke();
+}
+
+/** Tunnels as dotted centre lines from portal to portal (they are hidden in the hill). */
+export function drawTunnels(ctx, cam, spans, colour) {
+  ctx.save();
+  ctx.lineWidth = Math.max(2, 2 * cam.vis); ctx.setLineDash([3 * Math.max(1, cam.vis), 4 * Math.max(1, cam.vis)]);
+  for (const sp of spans) {
+    if (sp.kind !== 'tunnel') continue;
+    const lay = spanPieces(sp); if (!lay) continue;
+    const f = lay.pieces[0], l = lay.pieces[lay.pieces.length - 1];
+    const a = toScreen(cam, ...pointWorld(f.x, f.y, f.sIn, sp.z + 2)), b = toScreen(cam, ...pointWorld(l.x, l.y, l.sOut, sp.z + sp.g * sp.n + 2));
+    for (const [c, wd] of [['rgba(0,0,0,0.55)', 2], [colour, 0]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = Math.max(1.5, 1.5 * cam.vis) + wd;
+      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+    }
+  }
+  ctx.restore();
 }

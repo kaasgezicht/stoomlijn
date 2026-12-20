@@ -45,7 +45,7 @@ export function ghostSprite(track, pieces, status, spans = []) {
   }
   const d = { x0, y0, n, M, mh, track: { bits, zE, zS, zE1, zS1, an, pad, spans } };
   // screen bounds of the area (world units = level-0 pixels): sx = X - Y, sy = (X + Y) / 2 - Z
-  const X0 = x0 * TILE, Y0 = y0 * TILE, X1 = X0 + n * TILE, Y1 = Y0 + n * TILE, ZT = zmax * 2 + 12;
+  const X0 = x0 * TILE, Y0 = y0 * TILE, X1 = X0 + n * TILE, Y1 = Y0 + n * TILE, ZT = zmax * 2 + 32;
   const b = { x: Math.floor(X0 - Y1) - 1, y: Math.floor((X0 + Y0) / 2 - ZT) - 1 };
   b.w = Math.ceil(X1 - Y0) - b.x + 2; b.h = Math.ceil((X1 + Y1) / 2 + 2) - b.y + 2;
   const col = new Uint32Array(b.w * b.h), dep = new Float32Array(b.w * b.h).fill(-Infinity), wat = new Uint8Array(b.w * b.h);

@@ -3,13 +3,13 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**C3b Drawing bridges and tunnels.** (C3 was split at a clean point: the model, planning and tools are done.)
+**C4 Draw tool and height profile.** Refs: §4.2, §4.3
 
-Handover from C3 (20 Dec 2026, split):
-- Done: track layer 1 (`sim/track/bits.js` pieces 6..11, ends carry their height and meet only at the same height; `track.js` `bits1`/`zE1`/`zS1`, `spans`, `addSpan`/`removeSpan`, clearance 2 levels both ways, one span per tile; `graph.js` one point per height: ground ids as before, layer-1-only points at id + `sky`). Spans (`sim/track/spans.js`) saved as a list: save v6. Planner `sim/build/bridges.js`: auto length (bridge until land at deck height, tunnel until out of the hill), auto type (girder over track/water, trestle low and short, else viaduct) or the player's, limits and prices in `data/prices.json`, amber when long. `checkPlan`/`builder` take spans (price lines Bridges/Tunnels, demolish lifts a whole span, undo), earthworks leave the land over tunnels. Build bar: Bridge (B), Tunnel (U), type switch Auto/Trestle/Girder/Viaduct (V), reasons. Drawing: a bridge shows as its deck track only (no supports), a tunnel not at all.
-- Tested: `tests/sim/spans.test.js` (layer, graph through and under a bridge, diagonal shared points, clearance, save v6 + v5 migration), `tests/sim/bridges.test.js` (viaduct over a canyon, girder over track, tunnel through a hill, every red reason, diagonal and climbing bridges). All checks pass; a bridge and a tunnel load in the page without errors.
-- Open: everything visible, written into C3b below.
-- Next: C3b.
+Handover from C3b (20 Dec 2026):
+- Done: `render/bridges.js` draws span structures into chunks from `drawTrack` (depth tested, per tile): timber trestle (deck on stringers, braced bents every tile, outer posts leaning out), through truss on stone piers every third tile (painted grey-green, 8-unit panels), brick viaduct (an arch per tile, lighter arch rings, piers to the ground, parapets), stone abutments, grey stone tunnel portals (arch, ring, keystone, coping, dark mouth). Tunnel track isn't drawn; while a build tool is on, tunnels show as dotted lines (white; planned ones in the status colour, `drawTunnels` in `render/ghost.js`). The ghost of a bridge shows its structure, tinted.
+- Tested: `tests/sim/bridgedraw.test.js` (each type draws, no seams across chunks, nothing through the hill over a tunnel); `bridges` scene (viaduct over a canyon, girder over a line, tunnel, trestle, all built by keys; the tunnel ghost with its dotted line; a dummy train on the girder bridge is in front, one under it about half hidden by the deck). `mobile` still leaves the zoom buttons free. All checks pass.
+- Open: written into L1 (bridge shadows), M1 (the phone build bar is getting tall), M2 (portals at sheer cliffs).
+- Next: C4.
 ---
 
 ## How big a step is, and how a step runs
@@ -109,7 +109,7 @@ Handover from C3 (20 Dec 2026, split):
 - Tunnels with portals; hidden track shown dotted when selected; costs per tile.
 - *Done when:* pictures of a viaduct over a canyon, a girder bridge over track, a tunnel through a mountain; depth is right with a dummy train on and under a bridge.
 
-**C3b Drawing bridges and tunnels.** Refs: §9.4, §15
+**C3b Drawing bridges and tunnels.** ✅ done 20 Dec 2026. Refs: §9.4, §15
 - Carried over (C3): draw the structures under a bridge deck (`render/track.js` draws the deck track of layer-1 pieces without banks; `v.spanAt(x, y)` gives the span): timber trestle bents every tile down to the ground with bracing; girder bridge with side girders (truss) and abutments; brick viaduct with arches and piers down to the ground; abutments where a bridge meets the land. All per tile into the chunk that owns the tile (piers reach down: check the chunk image bounds hold them).
 - Carried over (C3): tunnel portals (stone arch faces set into the hill, facing out) at both ends; tunnel track is not drawn. While a build tool is on, show tunnels dotted (their centre line from end to end) over the frame; also the ghost of a planned tunnel (dotted, in the status colour).
 - Carried over (C3): the ghost of a bridge should show its structure too, tinted (`render/ghosttrack.js` passes the plan's spans to `drawTrack`).
@@ -279,6 +279,7 @@ Handover from C3 (20 Dec 2026, split):
 ## Phase L: Living world (2 steps)
 
 **L1 Day, night and seasons.** Refs: §1 (seasons)
+- Carried over (C3b): bridges cast no shadow on the land or water under them (`render/bridges.js` draws into chunks; the shadow pass in `render/terrainfx.js` knows only the land). Add their shadows, also at night lighting.
 - Light palettes through the day; lit windows, lamps, signal lamps, furnace glow; season palettes, snow, autumn trees, lake ice.
 - Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter).
 - Carried over (C2b): land moved by earthworks turns to bare earth (`GROUND.earth`, saved as ground edits); grass should grow back over it in a season or two (except on the track bed).
@@ -292,10 +293,12 @@ Handover from C3 (20 Dec 2026, split):
 ## Phase M: Finishing (2 steps)
 
 **M1 Usability.** Refs: §9.3, §9.5
+- Carried over (C3b): on a phone in portrait the Pieces palette now has five rows (pieces, Bridge/Tunnel, grades, bridge types, actions) and covers the lower half of the screen (`shots/mobile-build.png`); fold grades and bridge types into one row of switches, or a collapsible drawer.
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
 - *Done when:* you play a 30-minute session without needing to ask how something works.
 
 **M2 Big-map and quality pass.** Refs: §6, §9.3–9.5
+- Carried over (C3b): a tunnel portal at the foot of a sheer cliff can show its dark mouth above thin land, and has no wing walls; add wing walls and a retaining face where the land beside the portal is far above or below the track.
 - The benchmark on 2048² with a large network; atlas and memory audit; save migration tests over every version; 50-seed run; a long auto-player run (several game years) with nothing stuck.
 - Carried over: 60 fps on your Mac at 2048² still to be confirmed by you (A3). A few dug lake basins stay dry inside a low ring (B1). A chunk worker builds each building model the first time it meets one (~70 ms for an industry): build them ahead if it shows as a hitch (B3).
 - *Done when:* all checks green; a list of remaining issues, each fixed or planned.

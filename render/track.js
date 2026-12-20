@@ -9,6 +9,7 @@ import { TILE, LEVEL_Z } from '../sim/map.js';
 import { PIECES, MID, HEAD, piecesOf, endsAt, partnersAt } from '../sim/track/bits.js';
 import { NONE } from '../sim/track/track.js';
 import { spanPieces } from '../sim/track/spans.js';
+import { drawSpans } from './bridges.js';
 
 const STEP = 0.35;                          // world units between samples (< 0.5 px: no holes)
 const Q = 2;                                // world units per quarter level
@@ -116,6 +117,9 @@ export function drawTrack(d, b, col, dep, wat, inShade, wear = 0, only = null) {
     if (!bits) continue;
     for (const p of piecesOf(bits)) if (!only || only(x, y, p)) drawPiece(x, y, p);
   }
+  // bridges and tunnels under and around their pieces (only those being drawn, for the ghost)
+  const spans = only ? v.spans.filter(sp => spanPieces(sp)?.pieces.some(q => only(q.x, q.y, q.p))) : v.spans;
+  drawSpans({ spans }, put, lit, pick, landZ);
 
   function drawPiece(x, y, p) {
     const [sa, sb] = PIECES[p].sides;

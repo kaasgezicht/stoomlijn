@@ -5,7 +5,7 @@
 import { T } from './strings.js';
 import { planPieces, canPlace, tokensFor, openEnds, headLeaving, headOnGround, turnHead, tilePoints, PALETTE, GRADES } from '../sim/build/pieces.js';
 import { BRIDGE_TYPES } from '../sim/build/bridges.js';
-import { pick, drawPlan, drawRings, drawHead, tileOutline, toScreen, pointWorld } from '../render/ghost.js';
+import { pick, drawPlan, drawRings, drawHead, tileOutline, toScreen, pointWorld, drawTunnels, STATUS_LINE } from '../render/ghost.js';
 import { ghostSprite, GHOST_XRAY } from '../render/ghosttrack.js';
 
 const B = T.build, RING_PX = 18;
@@ -211,6 +211,8 @@ export function createBuild({ getWorld, getCam }) {
       const w = world(), cam = getCam();
       if (w !== st.world) { st.world = w; st.tool = null; st.head = null; st.steps = []; recompute(); }
       if (!w || !cam || cam.isMap || !st.tool) { st.rings = []; return; }
+      drawTunnels(ctx, cam, [...w.track.spans.values()], '#ffffff');            // hidden track shows while building
+      if (st.tool === 'pieces' && st.plan?.spans.length) drawTunnels(ctx, cam, st.plan.spans.map(q => q.span), STATUS_LINE[st.check ? st.check.status : 'red']);
       if (st.tool === 'pieces') {
         const ends = openEnds(w.track, w.graph);
         st.ringHeads = ends.map(({ x, y, side, h, z }) => ({ x, y, side, h, z }));
