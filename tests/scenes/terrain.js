@@ -17,6 +17,23 @@ export async function run(page, { shot, expect }) {
   const info = await page.evaluate(() => window.game.view.info());
   expect(info.zoom === 'map', 'M zoom step ends in the map view');
 
+  // the map view lines up with the world at 1/4: water in the map image falls on water in the frame
+  const align = await page.evaluate(async () => {
+    const c = window.game.view.cam; c.lookAtTile(256, 256, 3); c.y -= window.game.world.map.corner(256, 256) * 8; c.clamp(); c.moved = true;
+    for (let i = 0; i < 300; i++) { await new Promise(r => requestAnimationFrame(r)); const n = window.game.view.info(); if (i > 5 && !n.missing && !n.queued) break; }
+    const cv = document.getElementById('game'), W = cv.width, H = cv.height, A = cv.getContext('2d').getImageData(0, 0, W, H).data;
+    const oc = new OffscreenCanvas(W, H), g = oc.getContext('2d'); window.game.view.mapView.draw(g, c);
+    const B = g.getImageData(0, 0, W, H).data, blue = (d, i) => d[i + 2] > d[i] + 40 && d[i + 2] > d[i + 1] + 5;
+    let best = null;
+    for (let dy = -16; dy <= 16; dy += 2) for (let dx = -16; dx <= 16; dx += 2) {
+      let s = 0, n = 0;
+      for (let y = 20; y < H - 20; y += 3) for (let x = 20; x < W - 20; x += 3) { const a = blue(A, (y * W + x) * 4), b = blue(B, ((y + dy) * W + x + dx) * 4); if (a || b) { n++; if (a && b) s++; } }
+      if (n && (!best || s / n > best.v)) best = { dx, dy, v: s / n };
+    }
+    return best;
+  });
+  expect(align && Math.abs(align.dx) <= 3 && Math.abs(align.dy) <= 3 && align.v > 0.6, `the map view lines up with the world at 1/4 (${JSON.stringify(align)})`);
+
   // halfway between 1/4 and the map view (held as a pinch): the 1/4 frame fades over the map,
   // which fills the whole screen (no dark edges where the frame ends)
   const mid = await page.evaluate(() => {

@@ -37,11 +37,22 @@ test('every model builds with the shared palette', () => {
   }
 });
 
-test('the baked atlas lists every model with all its angles', () => {
+test('the baked atlas lists every model with all its angles and phases', () => {
   const meta = JSON.parse(readFileSync(new URL('../../atlas/main.json', import.meta.url)));
   for (const [name, def] of Object.entries(MODELS)) {
     assert.ok(meta.models[name], `${name} missing: run node tools/bake-atlas.js`);
-    assert.equal(meta.models[name].frames.filter(Boolean).length, def.angles);
+    assert.equal(meta.models[name].frames.filter(Boolean).length, def.angles * (def.phases || 1));
+    assert.equal(meta.models[name].phases, def.phases || 1);
+  }
+});
+
+test('animated locos move their rods and wheels between phases, and loop after one turn', () => {
+  for (const name of ['loco.tankengine', 'loco.mixed', 'tender.mixed']) {
+    const r = MODELS[name].recipe, th = 0;
+    const pic = ph => { const s = render(build(r(ph), PALETTE), th, PALETTE); return [s.w, s.h, ...s.col].join(','); };
+    const a = pic(0), b = pic(0.25), c = pic(1);
+    assert.notEqual(a, b, `${name}: phase 0 and 0.25 look the same`);
+    assert.equal(a, c, `${name}: phase 1 is not back at phase 0`);
   }
 });
 

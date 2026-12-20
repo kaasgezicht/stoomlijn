@@ -1,17 +1,20 @@
 // Every model that goes into the atlas. angles: 32 for rolling stock (any heading),
-// 4 for buildings (quarter turns). Add a model here and run node tools/bake-atlas.js.
+// 4 for buildings (quarter turns); phases: animation frames, recipe(phase 0..1) per frame.
+// Add a model here and run node tools/bake-atlas.js. loco.tank is the demo's engine (atlas scene).
 import { tankLoco } from './locos/tank.js';
 import { coach } from './wagons/coach.js';
 import { demoStation } from './stations/demo.js';
 import { mixedLoco } from './locos/mixed.js';
+import { tankEngine } from './locos/tankengine.js';
 import { mixedTender } from './locos/tender.js';
 import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
 
 export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },
   'wagon.coach': { recipe: coach, angles: 32 },
-  'loco.mixed': { recipe: mixedLoco, angles: 32 },
-  'tender.mixed': { recipe: mixedTender, angles: 32 },
+  'loco.tankengine': { recipe: tankEngine, angles: 32, phases: 8 },
+  'loco.mixed': { recipe: mixedLoco, angles: 32, phases: 8 },
+  'tender.mixed': { recipe: mixedTender, angles: 32, phases: 8 },
   'station.platform': { recipe: platform, angles: 4 },
   'station.canopy': { recipe: canopy, angles: 4 },
   'station.house': { recipe: stationHouse, angles: 4 },

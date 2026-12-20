@@ -1,5 +1,5 @@
 // The trains panel (D2), top right: the list of trains, a depot (buy a train: engine and coaches),
-// a train (speed, what it is doing, Stop/Go, Turn round, Follow, Clone, Sell), a station.
+// a train (speed, what it is doing, Stop/Go, Turn round, Follow, Whistle, Clone, Sell), a station.
 // Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
@@ -10,7 +10,7 @@ import { pick, toScreen } from '../render/ghost.js';
 
 const R = T.rail, money = n => Math.round(n).toLocaleString('en');
 
-export function createTrains({ getWorld, getCam, notice }) {
+export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} }) {
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
@@ -43,7 +43,7 @@ export function createTrains({ getWorld, getCam, notice }) {
       const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
       return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
         <div class="acts wrap"><button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
-        <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="clone">${R.clone}</button><button data-act="sell">${R.sell}</button></div>`;
+        <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button><button data-act="sell">${R.sell}</button></div>`;
     }
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
@@ -79,6 +79,7 @@ export function createTrains({ getWorld, getCam, notice }) {
       case 'hold': if (tr) tr.hold = !tr.hold; return show();
       case 'turn': if (tr) w.trains.turnRound(tr.id); return show();
       case 'follow': st.follow = st.follow === st.id ? 0 : st.id; return show();
+      case 'whistle': if (tr) onWhistle(tr.id); return;
       case 'clone': { if (!tr) return; const r = w.trains.clone(tr.id); if (r.why) return notice(R.why[r.why]); notice(R.bought(r.name)); return open('train', r.id); }
       case 'sell': if (tr && confirm(R.confirmSell)) { w.trains.sell(tr.id); if (st.follow === tr.id) st.follow = 0; notice(R.sold); open(null); } return;
     }

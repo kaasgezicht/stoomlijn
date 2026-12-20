@@ -13,8 +13,9 @@ export async function loadAtlas(base = 'atlas/main', stamp = '') {
   const [meta, col8, dep8] = await Promise.all([
     fetch(`${base}.json${v}`).then(r => r.json()), pixels(`${base}.png${v}`), pixels(`${base}-depth.png${v}`)]);
   const col32 = new Uint32Array(col8.buffer, col8.byteOffset, col8.length / 4), W = meta.w, q = meta.depthQ;
-  const models = {};
+  const models = {}, phases = {};
   for (const [name, md] of Object.entries(meta.models)) {
+    phases[name] = md.phases || 1;
     models[name] = md.frames.map(([x, y, w, h, ox, oy, dmin]) => {
       const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity);
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -28,12 +29,14 @@ export async function loadAtlas(base = 'atlas/main', stamp = '') {
   }
   return {
     models,
-    /** Sprite of a model at a heading in radians (nearest baked angle). */
-    sprite(name, th = 0) {
+    phases,
+    /** Sprite of a model at a heading in radians (nearest baked angle); phase 0..1 picks the animation frame. */
+    sprite(name, th = 0, phase = 0) {
       const fr = models[name];
       if (!fr) throw new Error(`no model "${name}" in the atlas`);
-      const n = fr.length, k = ((Math.round(th / (2 * Math.PI) * n) % n) + n) % n;
-      return fr[k];
+      const p = phases[name], n = fr.length / p, k = ((Math.round(th / (2 * Math.PI) * n) % n) + n) % n;
+      const f = p > 1 ? ((Math.floor(phase * p) % p) + p) % p : 0;
+      return fr[k * p + f];
     },
   };
 }

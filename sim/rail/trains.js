@@ -5,6 +5,7 @@
 // At a track end a train waits and reverses. Switches are set by hand (`flip`); a train facing a
 // switch takes the way it is set, one running through it from a branch passes. Orders, routing and
 // signals come later (D3, E1-E2).
+// odo (tiles rolled, chimney first = +) only turns the wheels and times the chuffs: not saved.
 import { STOCK } from '../data.js';
 import { DT } from '../clock.js';
 import { otherSide } from '../track/bits.js';
@@ -77,7 +78,7 @@ export class Trains {
     if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
     const parts = partsOf(loco, wagons), len = lengthOf(parts);
     const tr = { id: this.next, name: '', loco, wagons: [...wagons], depot: depotId, len, path: [{ x: d.x, y: d.y, p: d.axis, s: otherSide(d.axis, d.out) }],
-      d: 0, v: 0, flip: false, hold: false, wait: 0, turn: false, blocked: 0, station: 0, lastMove: 0 };
+      d: 0, v: 0, flip: false, hold: false, wait: 0, turn: false, blocked: 0, station: 0, lastMove: 0, odo: 0 };
     this.refreshOcc();
     if (this.occ.has(this.key(d.x, d.y, d.axis))) return { why: 'depotBusy' };
     const r = advance(this.world, tr, len);
@@ -166,6 +167,7 @@ export class Trains {
     if (stop && dist >= stop.at) { dist = Math.max(0, stop.at); tr.v = 0; }
     const r = dist > 0 ? advance(w, tr, dist) : { moved: 0, end: false };
     tr.lastMove = r.moved;
+    tr.odo += tr.flip ? -r.moved : r.moved;                  // tiles the loco has rolled, + = chimney first (wheels, chuffs)
     if (r.end) tr.v = 0;
     if (tr.v === 0 && !tr.hold) this.arrive(tr, stop, r.end);
   }
@@ -190,7 +192,7 @@ export class Trains {
     this.switches = new Map(o.switches);
     for (const t of o.trains) {
       const len = lengthOf(partsOf(t.loco, t.wagons));
-      this.list.set(t.id, { ...t, len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0 });
+      this.list.set(t.id, { ...t, len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0, odo: 0 });
     }
     this.refreshOcc();
   }

@@ -1,8 +1,8 @@
 // Drawing stations, depots and trains (D1-D2). At full-size pixels they are atlas sprites
 // composited with depth (worldview `extra`); trains are placed between simulation steps (`alpha`)
 // and each car is turned to the line between its two bogies, so cars follow curves smoothly.
-// Over the frame (no depth): smoke, the switch settings, and zoomed out, trains and platforms as
-// flat marks so they can still be seen.
+// Zoomed out to 1/2 and 1/4 the same sprites are shrunk into the frame (worldview). Over the frame
+// (no depth): smoke, the switch settings, and on the map, trains and platforms as flat marks.
 import { TILE } from '../sim/map.js';
 import { MID, otherSide } from '../sim/track/bits.js';
 import { pointBack } from '../sim/rail/path.js';
@@ -28,13 +28,20 @@ export function carsOf(world, tr, back0 = 0) {
   return out;
 }
 
+/** Driving-wheel turns of a train's loco as drawn now (0..1 of a turn); the tender's wheels follow it. */
+export function wheelPhase(tr, lag = 0) {
+  const r = STOCK.locos[tr.loco].wheel || 4, odo = tr.odo - (tr.flip ? -lag : lag);
+  const t = odo * TILE / (2 * Math.PI * r);
+  return t - Math.floor(t);
+}
+
 const onScreen = (cam, X, Y, Z, m = 80) => { const [x, y] = toScreen(cam, X, Y, Z); return x > -m && y > -m && x < cam.W + m && y < cam.H + m; };
 
 /** Sprites for the world view's depth compositor (full-size pixels only). */
 export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
   const out = [], st = world.stations, tr = world.track;
-  const add = (name, th, X, Y, Z) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th), X, Y, Z }); };
+  const add = (name, th, X, Y, Z, ph = 0) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th, ph), X, Y, Z }); };
   for (const s of st.list.values()) {
     const th = STN_ANGLE(s.axis, s.side), tiles = st.tiles(s), lo = Math.floor(s.len / 3), hi = s.len - lo;
     tiles.forEach(([x, y], i) => add(i >= lo && i < hi ? 'station.canopy' : 'station.platform', th, (x + 0.5) * TILE, (y + 0.5) * TILE, tr.pieceZ(x, y, s.axis)[0] * 2));
@@ -43,8 +50,8 @@ export function railSprites(world, atlas, cam, alpha) {
   }
   for (const d of st.depots.values()) add('depot.shed', DEPOT_ANGLE(d.out), (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, tr.pieceZ(d.x, d.y, d.axis)[0] * 2);
   for (const t of world.trains.list.values()) {
-    const lag = (1 - alpha) * t.lastMove;
-    for (const c of carsOf(world, t, lag)) add(c.model, c.th, c.X, c.Y, c.Z);
+    const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
+    for (const c of carsOf(world, t, lag)) add(c.model, c.th, c.X, c.Y, c.Z, ph);
   }
   return out;
 }
@@ -56,10 +63,13 @@ export class RailOverlay {
   draw(ctx, world, cam, level, alpha, now, selected = null) {
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0; this.last = now;
     ctx.save();
-    if (level > 0 || cam.isMap) this.flat(ctx, world, cam, alpha, selected);
-    else this.smoke(ctx, world, cam, alpha, dt);
+    // sprites down to 1/4; on the map (and while the frame fades into it) trains are marks
+    const fade = cam.isMap ? 1 : 1 - cam.frameAlpha;
+    if (fade > 0) { ctx.globalAlpha = fade; this.flat(ctx, world, cam, alpha, selected); ctx.globalAlpha = 1; }
+    if (!cam.isMap) this.smoke(ctx, world, cam, alpha, dt);
+    else this.puffs.length = 0;
     this.switches(ctx, world, cam);
-    if (selected && level === 0 && !cam.isMap) this.mark(ctx, world, cam, alpha, selected);
+    if (selected && !cam.isMap) this.mark(ctx, world, cam, alpha, selected);
     ctx.restore();
   }
 
@@ -68,7 +78,7 @@ export class RailOverlay {
     for (const t of world.trains.list.values()) {
       if (t.v < 0.3 && Math.random() > 0.05) continue;
       const loco = carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco);
-      const fx = Math.cos(loco.th), fy = Math.sin(loco.th), k = loco.model === 'loco.tank' ? 10.8 : 12.6;
+      const fx = Math.cos(loco.th), fy = Math.sin(loco.th), k = STOCK.locos[t.loco].chimney || 12;
       if (Math.random() < dt * (4 + t.v * 1.2)) this.puffs.push({ X: loco.X + fx * k, Y: loco.Y + fy * k, Z: loco.Z + 19, age: 0, life: 1.6 + Math.random(), r: 2 + Math.random() * 1.5 });
     }
     for (const p of this.puffs) { p.age += dt; p.Z += dt * 9; p.X += dt * 3; p.r += dt * 4; }

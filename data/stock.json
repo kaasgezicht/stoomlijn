@@ -1,7 +1,7 @@
 {
   "locos": {
-    "tank": { "parts": [{ "model": "loco.tank", "len": 1.85 }], "mass": 38, "te": 75, "power": 260, "vmax": 60, "brake": 0.7, "price": 3500 },
-    "mixed": { "parts": [{ "model": "loco.mixed", "len": 2.1 }, { "model": "tender.mixed", "len": 1.4 }], "mass": 72, "te": 105, "power": 620, "vmax": 100, "brake": 0.7, "price": 9000 }
+    "tank": { "parts": [{ "model": "loco.tankengine", "len": 1.85 }], "wheel": 3.6, "chimney": 12, "mass": 38, "te": 75, "power": 260, "vmax": 60, "brake": 0.7, "price": 3500 },
+    "mixed": { "parts": [{ "model": "loco.mixed", "len": 2.1 }, { "model": "tender.mixed", "len": 1.4 }], "wheel": 4.2, "chimney": 12.8, "mass": 72, "te": 105, "power": 620, "vmax": 100, "brake": 0.7, "price": 9000 }
   },
   "wagons": {
     "coach": { "parts": [{ "model": "wagon.coach", "len": 1.85 }], "mass": 18, "seats": 32, "price": 1200 }

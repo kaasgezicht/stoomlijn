@@ -2,7 +2,7 @@
 import { T } from './strings.js';
 
 const KEY = 'stoomlijn.settings';
-export const DEFAULTS = { autosaveMin: 3, pauseHidden: true, edgePan: false, debug: false };
+export const DEFAULTS = { autosaveMin: 3, pauseHidden: true, edgePan: false, debug: false, sound: true, volume: 70 };
 
 export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; }
@@ -15,7 +15,10 @@ export function settingsHTML(s) {
   return `<h2>${T.settings}</h2>
     <label class="row">${T.autosave}
       <select data-set="autosaveMin">${[0, 1, 3, 10].map(m => `<option value="${m}" ${s.autosaveMin === m ? 'selected' : ''}>${m ? T.everyMin(m) : T.off}</option>`).join('')}</select></label>
+    ${chk('sound', T.sound)}
+    <label class="row">${T.volume} <input type="range" min="0" max="100" step="5" data-set="volume" value="${s.volume}"></label>
     ${chk('pauseHidden', T.pauseHidden)}${chk('edgePan', T.edgePan)}${chk('debug', T.debugInfo)}
+    <p class="credits">${T.soundCredits}</p>
     <button data-act="back">${T.back}</button>`;
 }
 

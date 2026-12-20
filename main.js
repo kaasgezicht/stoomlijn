@@ -22,6 +22,7 @@ import { T } from './ui/strings.js';
 import { createBuild } from './ui/build.js';
 import { createTrains } from './ui/trains.js';
 import { railSprites, RailOverlay } from './render/trains.js';
+import { TrainAudio } from './core/audio.js';
 
 const q = new URLSearchParams(location.search);
 const settings = loadSettings();
@@ -41,14 +42,18 @@ const menu = createMenu({
   session, settings,
   onOpen: () => pauseFor('menu'),
   onClose: () => { resumeFrom('menu'); if (session.backdrop) menu.open('main'); },
-  onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); },
+  onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); if (k === 'sound' || k === 'volume') audio.setVolume(); },
   onNotice: t => hud.notice(t, 7000),
 });
 
 // ---- building (the bar at the bottom; hidden on the start screen) ----
 const build = createBuild({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam });
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
-const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: t => hud.notice(t, 3500) });
+const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: t => hud.notice(t, 3500),
+  onWhistle: id => audio.whistle(session.world, id) });
+// ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
+const audio = new TrainAudio(settings, VERSION);
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
 const railOverlay = new RailOverlay();
 
 // ---- the camera follows whichever game is running ----
@@ -140,6 +145,7 @@ function frame(now) {
     wv.draw();
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected);
     build.draw(screen.ctx, wv.level);
+    audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world);
@@ -164,7 +170,7 @@ window.game = {
   get world() { return session.world; },
   get view() { return session.wv; },
   get genMs() { return genMs; },
-  build, trains,
+  build, trains, audio,
   // track for tests: game.track.lay(x, y, h, 'S S R 2S', z?) from a tile and heading; z in quarter levels
   get track() {
     const w = session.world;

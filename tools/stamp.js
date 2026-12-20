@@ -2,7 +2,7 @@
 // Writes into index.html (between the stamp markers):
 //   <meta name="version">  and an import map giving every game module a
 //   ?v=<content hash>, so a changed file gets a new URL and nothing stale loads (data/*.json too).
-// The version also covers atlas/* (loaded with ?v=<version>). Also stamps style.css and writes version.json (checked by core/version.js).
+// The version also covers atlas/* and sounds/* (loaded with ?v=<version>). Also stamps style.css and writes version.json (checked by core/version.js).
 //   node tools/stamp.js          update
 //   node tools/stamp.js --check  exit 1 if index.html is out of date
 import { createHash } from 'node:crypto';
@@ -32,8 +32,10 @@ export function stamp() {
     imports[rel] = `${rel}?v=${h}`;
     all.update(rel + h);
   }
-  const atlasDir = join(ROOT, 'atlas');
-  if (existsSync(atlasDir)) for (const f of readdirSync(atlasDir).sort()) all.update(f + hash(readFileSync(join(atlasDir, f))));
+  for (const d of ['atlas', 'sounds']) {                // loaded with ?v=<version>
+    const dir = join(ROOT, d);
+    if (existsSync(dir)) for (const f of readdirSync(dir).sort()) all.update(f + hash(readFileSync(join(dir, f))));
+  }
   const css = readFileSync(join(ROOT, 'style.css'));
   const cssV = hash(css);
   all.update('style.css' + cssV);

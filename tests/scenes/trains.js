@@ -1,7 +1,7 @@
 // Trains scene (D1-D2): a line with a branch, a station and a depot put down with the tools, a train
 // bought in the depot panel; it leaves the depot, calls at the station, and the switch sends it the
 // way it is set (tapping the switch flips it). Pictures: the station with the train, the depot,
-// zoomed out marks, the train panel. Also: a save round trip keeps the train.
+// zoomed out sprites (1/2, 1/4), the train panel. Also: a save round trip keeps the train.
 export const query = '?seed=7&map=512&speed=0';
 export const device = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 };
 
@@ -89,8 +89,30 @@ export async function run(page, { shot, expect }) {
   const took = await page.evaluate(([y]) => [...game.world.trains.list.values()][0].path.some(q => q.y > y), [P.y]);
   expect(took === branchSet, `the train goes the way the switch is set (branch set ${branchSet}, took it ${took})`);
 
-  // zoomed out: flat marks for the platform and the train
+  // sound: a key unlocks it, all recordings load, the train nearby gets a voice and chuffs as it runs
+  await page.keyboard.press('Shift');
+  await page.waitForFunction(() => { const a = game.audio.info(); return a.loaded === a.of; }, null, { timeout: 20000 });
+  await page.evaluate(() => { const t = [...game.world.trains.list.values()][0]; t.hold = false; t.wait = 0; game.setSpeed(1); });
+  const trainTile = await page.evaluate(() => { const t = [...game.world.trains.list.values()][0], q = t.path[t.path.length - 1]; return [q.x, q.y]; });
+  await look(trainTile[0], trainTile[1], 1);
+  const heard = await page.waitForFunction(() => { const a = game.audio.info(); return a.voices >= 1 && a.played.some(n => n.startsWith('chuff')) && a; }, null, { timeout: 20000 }).then(h => h.jsonValue()).catch(() => page.evaluate(() => game.audio.info()));
+  await page.evaluate(() => game.setSpeed(0));
+  expect(heard.voices >= 1 && heard.played.some(n => n.startsWith('chuff')) && heard.state === 'running', `the running train is heard: ${JSON.stringify(heard)}`);
+
+  // zoomed out to 1/2 and 1/4 the train is still its sprite (shrunk), not a line: red loco pixels by it
+  const redNear = () => page.evaluate(async () => {
+    const { carsOf } = await import('./render/trains.js'), { toScreen } = await import('./render/ghost.js');
+    const t = [...game.world.trains.list.values()][0], c = carsOf(game.world, t).find(c => c.loco), cam = game.view.cam;
+    const [x, y] = toScreen(cam, c.X, c.Y, c.Z), cv = document.getElementById('game');
+    const px = cv.getContext('2d').getImageData(Math.round(x) - 16, Math.round(y) - 16, 32, 32).data;
+    let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i] > px[i + 1] + 50 && px[i] > px[i + 2] + 40) n++;
+    return n;
+  });
   await look(P.x + 12, P.y + 2, 2); await shot('-zoomed');
+  const half = await redNear();
+  await look(P.x + 12, P.y + 2, 3); await shot('-quarter');
+  const quarter = await redNear();
+  expect(half >= 12 && quarter >= 4, `the loco is drawn at 1/2 (${half} red px) and 1/4 (${quarter} red px)`);
 
   // a save round trip keeps the station, depot and train
   const rt = await page.evaluate(async () => {

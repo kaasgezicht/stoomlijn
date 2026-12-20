@@ -5,10 +5,10 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 ## Next up
 **C4 Draw tool and height profile.** Refs: §4.2, §4.3
 
-Handover from stations and trains (20 Dec 2026, asked for by you before C4: D1 and D2 in a first version, free pinch zoom, Build repeats):
-- Done: pinch zoom is free (stays where it is let go, 2x to the whole map; buttons, keys and wheel still step). Build repeats the last pieces from the new end. Stations (Station tool: straight level track, 2-8 tiles, platform, canopy, house beside it, names from `data/names.json`), depots (Depot tool: on a line's end tile, engine shed), trains (`sim/rail/`: bought in the depot panel, tank engine or 4-4-0 with tender plus coaches from `data/stock.json`; physics with effort, power, grades, track limits and braking; calls at each station 8 s, turns round at track ends, waits behind another train and turns after 15 s). Switches are set by tapping them (gold mark shows the way) and trains follow them. Train panel: Stop/Go, Turn round, Follow, Clone, Sell. Save v7. Track under trains, stations and depots is protected.
-- Tested: `tests/sim/trains.test.js` (placing, buying, running, buffer stop, station stop, switch ways, two trains apart, protection, save v7 and determinism, v6 migration); `trains` scene (tools, depot panel, station call, train panel, switch tap, zoomed-out marks, save round trip); `mobile` (pinch to the map and back, dock wraps on a narrow phone). All checks pass.
-- Open: written into D1, D2, D3 and E1 as "Carried over (first version)".
+Handover from locos, zoom and sound (20 Dec 2026, asked for by you before C4):
+- Done: the zoomed-out view (1/2, 1/4) now lines up with the map picture, which is drawn as the same iso projection (`render/mapview.js`), so nothing shifts while gliding into the map. Locos in detail and animated (8 frames a wheel turn, 32 headings): a green 2-4-2 tank engine (`models/locos/tankengine.js`) and the red 4-4-0 with outside cylinders (`mixed.js`) share `models/locos/motion.js` (spoked wheels with counterweights, coupling and connecting rods, crosshead, piston rod, Walschaerts valve gear); the tender's wheels turn too. The atlas bakes `phases` (`tr.odo` turns the wheels; not saved). Trains, stations and depots stay sprites at 1/2 and 1/4; only the map shows lines. Sound: real CC0 recordings from freesound.org (`sounds/`, sources and cuts in `sounds/README.md`) played by `core/audio.js` with the mix from `core/soundmix.js`: chuffs on the wheel beat, idle, rolling, brakes, a hiss when starting, a whistle when leaving a station or when bought, toots when turning round, and a Whistle button. Loudness follows distance and zoom. Settings has Sound, Volume and the credits.
+- Tested: `voxel.test.js` (phases baked; rods move, and are back in place after a turn), `trains.test.js` (odometer), `sound.test.js` (hearing, chuff beat, loops, events); `terrain` scene (map lines up within 2 px at 1/4), `trains` scene (loco drawn at 1/2 and 1/4; sounds load and chuff). All checks pass.
+- Open: written into D2 and L2 as "Carried over (locos and sound)".
 - Next: C4.
 ---
 
@@ -146,10 +146,11 @@ Handover from stations and trains (20 Dec 2026, asked for by you before C4: D1 a
 - *Done when:* stations of length 2–8 in both axes look right (picture sheet); placement tests (slope, curve, obstacles, joining).
 
 **D2 Trains run.** ⚠ Refs: §1 (carries over), §9.4 · first version done 20 Dec 2026 (`sim/rail/trains.js`, `path.js`)
-- Carried over (first version): what is left of D2: the wagon editor (only coaches so far), sell only in a depot, tender-first speed limit, steam and sparks besides smoke, trains drawn at 1/2 and 1/4 as sprites (now flat marks), rod animation, a picture series of a train on a loop at every zoom, the undo rule for track a train has used (now: undo stops only at track a train stands on).
+- Carried over (first version): what is left of D2: the wagon editor (only coaches so far), sell only in a depot, tender-first speed limit, steam and sparks besides smoke, a picture series of a train on a loop at every zoom, the undo rule for track a train has used (now: undo stops only at track a train stands on).
 - Rolling stock as data (the small tank engine, one bigger loco, a coach); buy at a depot with the wagon editor; clone; sell.
 - Physics: pulling power, weight, gradients, curve and switch limits, braking; movement on the graph with smooth sub-pixel positions; cars placed right on curves and diagonals.
 - Smoke, steam, sparks; follow camera.
+- Carried over (locos and sound): coach wheels do not turn yet (the coach model has no phases); the tank engine and the 4-4-0 were checked in previews at 5x, a picture sheet of every loco at 8 headings would be good.
 - Carried over (C2): no building or demolishing on track a train occupies; undo only while no train has run over the built track (PLAN §4.3); `world.builder` has no such check yet.
 - Carried over (C1): edges give `vmax` (Infinity = the loco's own top speed) and `BUFFER_KMH` (15) is for the last stretch before an `end` node; trains apply both. At a 'junction' node (three-way, scissors) only branches with one partner get the 40 km/h limit: the speed for a route through a junction should depend on the turn actually taken.
 - *Done when:* physics tests (a heavy train slows on a grade, stops before a buffer stop); a train runs a loop at every zoom without jitter (picture series).
@@ -290,6 +291,7 @@ Handover from stations and trains (20 Dec 2026, asked for by you before C4: D1 a
 - *Done when:* one view at 4 times of day × 4 seasons (picture sheet); the benchmark doesn't drop by more than 10 %.
 
 **L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5
+- Carried over (locos and sound): train sounds are in (`core/audio.js`, at most 6 trains heard, silent in a hidden tab); the rest of the sound engine is open: ambience (birds, water, villages), music, a volume per kind. The chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
 - Rain, snow, fog, cloud shadows; more animals and village life; sound engine with distance and a limit; music and ambience.
 - Carried over (B3): animals are drawn at 1x only; show them at 1/2 (and maybe 1/4).
 - *Done when:* a picture of each weather; at most N sounds at once, silence in a hidden tab.

@@ -1,7 +1,7 @@
 // Bakes every model in models/index.js into the sprite atlas:
 //   atlas/main.png        colours (alpha 0 = empty)
 //   atlas/main-depth.png  depth per pixel, 16 bit in R,G: d = dmin + (R*256+G)/DEPTH_Q
-//   atlas/main.json       frames per model: [x, y, w, h, ox, oy, dmin]
+//   atlas/main.json       frames per model: [x, y, w, h, ox, oy, dmin], index angle * phases + phase
 // node tools/bake-atlas.js [--check]   (--check: exit 1 if the atlas is out of date)
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -19,8 +19,11 @@ const ATLAS_W = 1024, PAD = 1;
 export function bake() {
   const t0 = Date.now(), sprites = [];
   for (const [name, def] of Object.entries(MODELS)) {
-    const m = build(def.recipe(), PALETTE);
-    for (let k = 0; k < def.angles; k++) sprites.push({ name, k, s: render(m, angleOf(k, def.angles), PALETTE) });
+    const n = def.phases || 1;                                   // animated models: one build per phase
+    for (let f = 0; f < n; f++) {
+      const m = build(def.recipe(f / n), PALETTE);
+      for (let k = 0; k < def.angles; k++) sprites.push({ name, k: k * n + f, s: render(m, angleOf(k, def.angles), PALETTE) });
+    }
   }
   // shelf packing, tallest first
   const order = [...sprites].sort((a, b) => b.s.h - a.s.h || b.s.w - a.s.w);
@@ -44,7 +47,7 @@ export function bake() {
       const q = Math.min(65535, Math.round((d - dmin) * DEPTH_Q));
       dep[a * 4] = q >> 8; dep[a * 4 + 1] = q & 255;
     }
-    const md = meta.models[sp.name] ||= { angles: MODELS[sp.name].angles, frames: [] };
+    const md = meta.models[sp.name] ||= { angles: MODELS[sp.name].angles, phases: MODELS[sp.name].phases || 1, frames: [] };
     md.frames[sp.k] = [sp.x, sp.y, w, h, ox, oy, dmin];
   }
   for (let a = 3; a < dep.length; a += 4) dep[a] = 255;  // opaque, so browsers keep exact values

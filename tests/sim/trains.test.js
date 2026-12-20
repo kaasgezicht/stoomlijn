@@ -56,6 +56,7 @@ test('a bought train starts at the depot and runs along the line', () => {
   assert.ok(tr.v > 3, `picks up speed (${tr.v.toFixed(2)} m/s)`);
   assert.ok(headX(w, tr) > x0 + 1, 'moves forward');
   assert.ok(w.trains.speedKmh(tr) <= 60 + 1e-6, 'never faster than the loco');
+  assert.ok(Math.abs(tr.odo - (headX(w, tr) - x0)) < 1e-6, `the wheels roll as far as it went (${tr.odo.toFixed(3)})`);
 });
 
 test('a train stops before the buffer stop, waits and comes back', () => {
@@ -69,8 +70,10 @@ test('a train stops before the buffer stop, waits and comes back', () => {
   assert.ok(turned, 'it turned round');
   assert.ok(maxX <= 25 + 1e-6, `never past the end (${maxX.toFixed(3)})`);
   assert.ok(maxX > 24.8, `stops close to it (${maxX.toFixed(3)})`);
+  const odo = tr.odo;
   run(w, 300);
   assert.ok(headX(w, tr) < 24, 'runs back the other way');
+  assert.ok(tr.odo < odo - 0.5, 'bunker first, its wheels turn backwards');
 });
 
 test('a train calls at a station: stops with its head at the platform end, then goes on', () => {

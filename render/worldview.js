@@ -5,6 +5,7 @@ import { Frame } from './frame.js';
 import { Camera } from './camera.js';
 import { ChunkCache } from './chunks.js';
 import { MapView } from './mapview.js';
+import { pick } from './ghost.js';
 import { WATER_LUTS, waterFrame } from './water.js';
 import { Animals } from './animals.js';
 
@@ -61,8 +62,10 @@ export class WorldView {
       this.animalF = af;
       this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
       if (r.level === 0 && this.ghost) f.frame.comp(this.ghost.spr, -r.ox, -r.oy, 0, this.ghost.xray);
-      if (r.level === 0) for (const s of this.sprites.concat(this.extra)) {      // sprites have full-size pixels only
+      if (r.level === 0) for (const s of this.sprites.concat(this.extra)) {
         f.frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
+      } else for (const s of this.extra) {                // zoomed out: shrunk into level pixels (trains down to 1/4)
+        f.frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, 1 << r.level, r.ox, r.oy);
       }
       this.dirty = false; cam.moved = false;
       f.canvas.getContext('2d').putImageData(f.frame.img, 0, 0);
@@ -81,7 +84,7 @@ export class WorldView {
 
   /** Map view click: glide in to 1x, the clicked place ending in the middle. */
   mapClick(px, py) {
-    const [tx, ty] = this.mapView.toTile(this.cam, px, py), X = tx * 16, Y = ty * 16;
+    const hit = pick(this.map, this.cam, px, py), [tx, ty] = hit ? [hit.X / 16, hit.Y / 16] : this.mapView.toTile(this.cam, px, py), X = tx * 16, Y = ty * 16;
     this.cam.fly(1, X - Y, (X + Y) / 2);
   }
 

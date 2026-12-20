@@ -1,6 +1,10 @@
-// The map view: one pixel per tile, shaded by slope and tinted by height, drawn as
-// a diamond in the same orientation as the world. Built once, then patched on edits.
-import { TILE, GROUND, FLAG } from '../sim/map.js';
+// The map view: one colour per tile, shaded by slope and tinted by height (`canvas`, north up),
+// and from it the picture the view draws (`iso`): every tile as a small diamond at its place on
+// the screen, raised by its height like the world itself, so the map lines up with the world while
+// the zoomed-out frame fades over it (nothing shifts). Built once, rebuilt on edits.
+import { TILE, GROUND, FLAG, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
+
+const TOP = (MAX_LEVEL + 1) * LEVEL_Z;              // room above level 0 for the highest land (world px)
 
 const COL = {
   [GROUND.grass]: [106, 168, 70], [GROUND.rock]: [138, 129, 118], [GROUND.sand]: [196, 176, 131],
@@ -31,6 +35,33 @@ export class MapView {
     }
     this.canvas = new OffscreenCanvas(m.w, m.h);
     this.canvas.getContext('2d').putImageData(img, 0, 0);
+    this.buildIso(d);
+  }
+
+  /** The tiles projected like the world (world screen px times q), back to front; cliffs below
+   *  a tile get its colour, darker. q: 1/16 (2 px per tile across), 1/32 on the biggest maps. */
+  buildIso(col) {
+    const m = this.map, q = this.q = m.w + m.h > 2048 ? 1 / 32 : 1 / 16;
+    this.ox = m.h * TILE; this.oy = TOP;
+    const W = Math.ceil((m.w + m.h) * TILE * q) + 2, H = Math.ceil(((m.w + m.h) * TILE / 2 + TOP) * q) + 2;
+    const img = new ImageData(W, H), d = new Uint32Array(img.data.buffer), z = (x, y) => m.corner(x, y) * LEVEL_Z;
+    const c32 = i => (255 << 24 | col[i * 4 + 2] << 16 | col[i * 4 + 1] << 8 | col[i * 4]) >>> 0;
+    const dark = c => (255 << 24 | ((c >> 16 & 255) * 0.7) << 16 | ((c >> 8 & 255) * 0.7) << 8 | (c & 255) * 0.7) >>> 0;
+    for (let s = 0; s <= m.w + m.h - 2; s++) {
+      for (let x = Math.max(0, s - m.h + 1); x <= Math.min(m.w - 1, s); x++) {
+        const y = s - x, c = c32(y * m.w + x), cz = (z(x, y) + z(x + 1, y) + z(x + 1, y + 1) + z(x, y + 1)) / 4;
+        const sx = (x - y) * TILE + this.ox, sy = (x + y + 1) * TILE / 2 - cz + this.oy;
+        const low = Math.min(z(x + 1, y + 1), z(x, y + 1), z(x + 1, y)), drop = Math.max(0, cz - low);
+        const x0 = Math.floor((sx - TILE) * q), x1 = Math.max(x0 + 1, Math.round((sx + TILE) * q));
+        const y0 = Math.floor((sy - TILE / 2) * q), y1 = Math.max(y0 + 1, Math.round((sy + TILE / 2) * q)), y2 = Math.round((sy + TILE / 2 + drop) * q);
+        for (let py = Math.max(0, y0); py < Math.min(H, Math.max(y1, y2)); py++) {
+          const v = py < y1 ? c : dark(c);
+          for (let px = Math.max(0, x0); px < Math.min(W, x1); px++) d[py * W + px] = v;
+        }
+      }
+    }
+    this.iso = new OffscreenCanvas(W, H);
+    this.iso.getContext('2d').putImageData(img, 0, 0);
   }
 
   /** Screen px -> tile (fractional), at ground level. */
@@ -43,12 +74,12 @@ export class MapView {
    *  of the 1x view the camera came from, at rest in the map view. */
   draw(ctx, cam, bg = '#1c2226') {
     if (!this.canvas) this.build();
-    const k = cam.vis * TILE, [ox, oy] = cam.toScreen(0, 0);
+    const k = cam.vis / this.q, [ox, oy] = cam.toScreen(-this.ox, -this.oy);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, cam.W, cam.H);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.setTransform(k, k / 2, -k, k / 2, ox, oy);
-    ctx.drawImage(this.canvas, 0, 0);
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    ctx.drawImage(this.iso, 0, 0);
     ctx.restore();
     if (!cam.isMap || cam.anim || !cam.back) return;
     const [bx, by] = cam.back, hw = cam.W / 2, hh = cam.H / 2;

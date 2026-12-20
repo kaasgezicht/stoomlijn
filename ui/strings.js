@@ -30,6 +30,8 @@ export const T = {
   autosave: 'Autosave', everyMin: m => `every ${m} min`, off: 'off',
   pauseHidden: 'Pause when the game is in the background', edgePan: 'Move the view at the screen edge (mouse)',
   debugInfo: 'Show technical info (F3)',
+  sound: 'Sound', volume: 'Volume',
+  soundCredits: 'Sounds: real steam railway recordings from freesound.org, public domain (CC0), by craigsmith, Bidone, gadzooks, mike_stranks, Garuda1982 and jonsept. Thank you!',
   // building (C2)
   build: {
     tools: { pieces: 'Track', station: 'Station', depot: 'Depot', demolish: 'Demolish' },
@@ -88,7 +90,7 @@ export const T = {
     bought: n => `Train ${n} bought.`, train: n => `Train ${n}`,
     why: { noDepot: 'That depot is gone.', depotBusy: 'A train is in the way at the depot.', noRoom: 'Not enough track in front of the depot for this train.',
       tooLong: 'Too many coaches.', unknown: 'Unknown engine or coach.', noTrain: 'That train is gone.' },
-    stop: 'Stop', go: 'Go', turn: 'Turn round', turnTip: 'Turn round (when it stands still)', follow: 'Follow', unfollow: 'Stop following', clone: 'Clone', sell: 'Sell',
+    stop: 'Stop', go: 'Go', turn: 'Turn round', turnTip: 'Turn round (when it stands still)', follow: 'Follow', unfollow: 'Stop following', whistle: 'Whistle', clone: 'Clone', sell: 'Sell',
     confirmSell: 'Sell this train?', sold: 'Sold.',
     state: { run: 'Running', station: n => `At ${n}`, turning: 'Turning round', waiting: 'Waiting for the train ahead', held: 'Stopped', starting: 'Starting' },
     switched: 'Switch set.', switchBusy: 'A train is on the switch.',
