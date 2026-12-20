@@ -20,3 +20,4 @@
 - 2026-12-20 Detailed animated locos (tank engine, 4-4-0, tender: rods, valve gear, turning wheels, 8 frames a turn), trains as sprites down to 1/4, the map picture lined up with the world, train sounds from real CC0 recordings (chuffs on the wheel beat, idle, rolling, brakes, whistle, hiss) with volume and credits in Settings.
 - 2026-12-20 Plan updated: progress line in STEPS.md, PLAN §16 (answers for stations, trains, locos, zoom and sound), loco animation decision changed from 2 frames to 8.
 - 2026-12-20 C4 Draw tool: draw a line with the mouse or one finger and it becomes track (wide curves, joins and branches, Level or Follow land, automatic bridges and tunnels), red with its reason when it can't be built; height profile panel for Pieces and Draw; the build ghost shows at 1/2 and 1/4.
+- 2026-12-20 Draw fix: Level through a mountain range is one tunnel, not tunnels between deep cuts.

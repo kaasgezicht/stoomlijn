@@ -104,6 +104,20 @@ test('water and a deep valley get a bridge, a high hill a tunnel', () => {
   }
 });
 
+test('level through a range is one tunnel, not tunnels between deep cuts, even under a dip', () => {
+  // flat at 4; two peaks of 12 with a saddle of 6 between them (1.5 levels over a level line at 4)
+  const peak = x => Math.max(0, 8 - 1.6 * Math.abs(x));
+  const w = world((x, y) => Math.round(Math.max(4, 4 + peak(x - 20), 4 + peak(x - 30), x > 20 && x < 30 ? 6 : 0)));
+  const r = drawSteps(w.track, [[8.5, 20.5], [42.5, 20.5]], null, 'level');
+  assert.equal(r.error, null);
+  const t = toks(r), tunnels = t.filter(x => x.startsWith('tunnel'));
+  assert.equal(tunnels.length, 1, t.join(' '));
+  const deep = r.profile.pieces.filter(p => p.kind === 'ground' && p.land - p.z > 8);
+  assert.equal(deep.length, 0, `no cut deeper than 2 levels (${deep.map(p => p.land - p.z)})`);
+  const { check: c } = plan(w, r);
+  assert.notEqual(c.status, 'red', JSON.stringify(c.reasons));
+});
+
 test('a stroke too short, or off the map, says why', () => {
   const w = world();
   assert.equal(drawSteps(w.track, [[10.5, 10.5], [10.7, 10.6]]).error, 'draw-short');

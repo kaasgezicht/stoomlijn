@@ -19,6 +19,10 @@ export function landAtPoint(map, x, y, s) {
   return Math.max(...SIDE_CORNERS[s].map(([dx, dy]) => map.corner(x + dx, y + dy)));
 }
 
+/** Least land over a drawn tunnel's inner points (quarters, 1 level): it stays under in a dip of the
+ *  hill. Its ends, and a tunnel the Pieces tool sizes itself, keep the full CLEARANCE. */
+export const COVER = 4;
+
 /** The longest span of a kind (pieces). */
 const longest = kind => (kind === 'tunnel' ? PRICES.tunnel.maxLen : Math.max(...BRIDGE_TYPES.map(t => PRICES.bridges[t].maxLen)));
 
@@ -42,7 +46,7 @@ export function planSpan(o, head, kind, type = null, grade = '', fixedN = 0) {
     if (!map.inside(q.x, q.y) || q.x < 1 || q.y < 1 || q.x >= map.w - 1 || q.y >= map.h - 1) return { ...out, why: 'edge' };
     const land = landAtPoint(map, q.x, q.y, q.sOut) * 4;
     if (fixedN) {                                   // a given length (the Draw tool): the inner points must be clear
-      const clear = kind === 'bridge' ? land <= z - 4 : land >= z + CLEARANCE;
+      const clear = kind === 'bridge' ? land <= z - 4 : land >= z + COVER;
       if (k < fixedN && !clear) return { ...out, why: kind === 'bridge' ? 'span-hill' : 'tunnel-air' };
       if (k < fixedN) lowest = Math.min(lowest, kind === 'bridge' ? z - land : land - z);
       else n = fixedN;

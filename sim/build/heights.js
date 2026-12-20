@@ -8,16 +8,23 @@
 // Grades only go on straight axis pieces; a span is straight, at one grade (level on a diagonal).
 import { FLAG } from '../map.js';
 import { PIECES, DX, DY, opposite, isAxis, piecesOf } from '../track/bits.js';
-import { NONE, CLEARANCE } from '../track/track.js';
-import { landAtPoint } from './bridges.js';
+import { NONE } from '../track/track.js';
+import { landAtPoint, COVER } from './bridges.js';
 import { PRICES } from '../data.js';
 
 const G = 0, B = 1, BL = 2, T = 3, TL = 4;          // on ground, bridge (in the air), bridge landing, tunnel, tunnel exit
 const GRADES = [-2, -1, 0, 1, 2], GS = { '-2': '--', '-1': '-', 0: '', 1: '+', 2: '++' };
 const ZMAX = 127;
 
-/** Money for cutting or filling d quarter levels under a piece (the slopes around it grow too). */
-const earth = d => 6 * d + 1.5 * d * d;
+/** Money for cutting or filling d quarter levels under a piece (the slopes around it grow too). Past
+ *  2 levels a cut or bank counts as far dearer than it is, so a hill gets one tunnel, not a tunnel
+ *  between deep cuts, and a valley one bridge. */
+const DEEP = 8;
+const earth = d => 6 * d + 1.5 * d * d + (d > DEEP ? 30 * (d - DEEP) ** 2 : 0);
+/** An open cut where the land would cover a tunnel (a saddle between two peaks) counts extra, so
+ *  the tunnel goes on under it rather than coming out for a few tiles. */
+const OPEN_CUT = 500;
+const ground = (land, z) => earth(Math.abs(z - land)) + (land >= z + COVER ? OPEN_CUT : 0);
 const BRIDGE = PRICES.bridges.girder.perTile, TUNNEL = PRICES.tunnel.perTile, PORTALS = 2 * PRICES.tunnel.portal;
 
 function gradeCost(mode, g, gp) {
@@ -66,9 +73,9 @@ export function heights(track, moves, head, mode = 'follow', joined = false) {
           if (m !== G && (!q.straight || q.fixed)) continue;           // spans run straight on, over no other track
           if (span && g !== gp) continue;                               // one grade along a span
           let c = c0 + gradeCost(mode, g, gp);
-          if (m === G) { if (q.water || q.built) continue; c += earth(Math.abs(z - q.land)); }
+          if (m === G) { if (q.water || q.built) continue; c += ground(q.land, z); }
           else if (m === B) { if (q.land > z - 4) continue; c += BRIDGE * q.len; }
-          else if (m === T) { if (q.land < z + CLEARANCE) continue; c += TUNNEL * q.len + (mp === T ? 0 : PORTALS); }
+          else if (m === T) { if (q.land < z + COVER) continue; c += TUNNEL * q.len + (mp === T ? 0 : PORTALS); }
           else c += (m === BL ? BRIDGE : TUNNEL) * q.len + earth(Math.abs(z - q.land));
           const j = idx(z, m, gi);
           if (c < cur[j]) { cur[j] = c; bk[j] = k; }
