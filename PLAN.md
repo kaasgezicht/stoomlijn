@@ -387,3 +387,12 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 2. **Repository**: `stoomlijn`, public.
 3. **Factory and workshop**: end points only for now (they pay on delivery and give village growth points).
 4. **Underground mine game**: dropped.
+
+## 11. Answered questions (20 Dec 2026, steps B1-B2)
+1. **World generator**: map shape is a New game choice (Continent with ocean, islands and canyons = default; Islands; Inland); default size 2048². Seven sliders (water, mountains, hills, rivers, lakes, canyons, forests) plus presets (Continent, Archipelago, Alpine, Lowlands, Lake district, Canyonlands).
+2. **Rivers**: narrow, widening downstream.
+3. **Saves from an older generator**: warn and load on today's land.
+4. **Forests**: a Forests slider; real forest patches plus scattered trees and bushes; pines high, broadleaf low. Trees are tile flags (count + kind), drawn inside the chunks.
+5. **Shadows**: mountains and trees cast shadows (land from a low 25° sun, so ridges show).
+6. **Water**: shimmer on still water, flow on rivers, foam on shores, rapids and waterfalls (colour tables in the compositor).
+7. **Seasons** in the terrain: later.
