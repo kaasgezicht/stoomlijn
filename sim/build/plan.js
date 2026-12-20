@@ -29,7 +29,7 @@ export function overlay(track) {
 }
 
 /** Tiles of industry yards (no track) and their track rows (track allowed), for a map. */
-function industryTiles(map) {
+export function industryTiles(map) {
   if (map._industryTiles) return map._industryTiles;
   const out = new Map();
   for (const s of map.sites.industries || []) {
@@ -79,7 +79,7 @@ export function checkPlan(track, pieces, spans = []) {
   if (!reasons.length) {
     const tunnels = pieces.filter(q => q.span !== undefined && spans[q.span].span.kind === 'tunnel').map(q => q.y * map.w + q.x);
     earth = earthworks(o, pieces.filter(q => q.span === undefined && o.bitsAt(q.x, q.y) & PIECES[q.p].bit), tunnels);
-    if (earth.why) { const q = pieces[0]; red(earth.why === 'earth' ? 'earth' : `earth-${earth.why}`, q.x, q.y); }
+    if (earth.why) { const [x, y] = earth.at || [pieces[0].x, pieces[0].y]; red(earth.why === 'earth' ? 'earth' : `earth-${earth.why}`, x, y); }
   }
   cost.earth = earth.volume * COSTS.earth;
   cost.clear = earth.clear.length * COSTS.clear;

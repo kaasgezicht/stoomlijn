@@ -1,0 +1,149 @@
+// The Route tool (PLAN §4.2): tap a start (a gold ring, a point on a line to branch from, or open
+// ground) and an end (track to join, or ground); the line is searched in a worker with a progress
+// line and can be cancelled. The result is steps for the build pipeline, shown as the ghost with
+// its price, like the other tools. Drag the ghost to put a waypoint there and search again.
+// Changing the preference (Cheapest, Direct, Tunnels, Follow ground) searches again.
+import { pick, toScreen, landAt, pointWorld } from '../render/ghost.js';
+import { stampedInit } from '../workers/load.js';
+import { routeStarts, routeArea, routeTooFar, routeLegs, finishRoute, shunAround, RETRIES } from '../sim/build/routesteps.js';
+import { cutRoute, RouteMap } from '../sim/build/routemap.js';
+import { PIECES } from '../sim/track/bits.js';
+
+const GRAB_PX = 22;          // how near the ghost a drag must start to move it
+
+export class RouteTool {
+  /**
+   * world(), cam(): the running game; startAt(px, py): a head there (a ring or a line's point) or
+   * null; plan(): the planned pieces shown now; onPlan(result | null); onChange(): redraw the bar.
+   */
+  constructor({ world, cam, startAt, plan, onPlan, onChange }) {
+    Object.assign(this, { world, cam, startAt, getPlan: plan, onPlan, onChange });
+    this.worker = null; this.ready = null; this.id = 0;
+    this.forget();
+  }
+
+  /** Back to nothing tapped; a running search stops. */
+  forget() { this.stop(); this.start = null; this.goal = null; this.via = []; this.drag = null; }
+
+  /** Stop a running search (Cancel). True if one was running. */
+  stop() {
+    const was = !!this.busy;
+    this.busy = null; this.progress = 0;
+    if (was && this.worker) { this.worker.terminate(); this.worker = null; this.ready = null; }
+    return was;
+  }
+
+  /** A tap on the map: the start, then the end (which searches). True if used. */
+  tap(px, py) {
+    const w = this.world(), cam = this.cam(), hit = w && cam && pick(w.map, cam, px, py);
+    if (!hit && !this.start) return false;
+    if (!this.start || this.goal) {                                  // a new route
+      this.forget();
+      const head = this.startAt(px, py);
+      if (!head && !hit) return false;
+      this.start = head || { x: hit.x, y: hit.y, ground: true };
+      this.onPlan(null);
+      return true;
+    }
+    if (!hit) return false;
+    this.goal = { x: hit.x, y: hit.y, track: !!(w.track.bitsAt(hit.x, hit.y) & 63) };
+    this.search();
+    return true;
+  }
+
+  /** Search again with preference pref (after a change of preference or a new waypoint). */
+  search(pref = this.pref) {
+    this.pref = pref || 'cheapest';
+    if (!this.start || !this.goal) return;
+    const w = this.world(), points = [...this.via, this.goal], far = routeTooFar(this.start, points);
+    this.stop();
+    if (far) { this.onPlan({ error: far }); return; }
+    const job = { id: ++this.id, track: w.track, starts: routeStarts(w.track, this.start), points, pref: this.pref, box: routeArea(this.start, points), shun: new Set(), tries: 0 };
+    this.busy = job; this.progress = 0;
+    this.onChange();
+    this.run(job);
+  }
+
+  /** One search of job: in the worker, or here if there is none. */
+  run(job) {
+    const cut = cutRoute(job.track, ...job.box);
+    const done = legs => {
+      if (this.busy !== job) return;
+      const r = finishRoute(job.track, legs, job.pref);
+      if (r.bad && ++job.tries < RETRIES) { shunAround(job.shun, r.bad, job.track.map.w); this.run(job); return; }
+      this.busy = null;
+      this.onPlan(r);
+    };
+    if (typeof Worker === 'undefined') { done(routeLegs(new RouteMap(cut), job.starts, job.points, job.pref, null, job.shun)); return; }
+    this.spawn().then(wk => {
+      if (this.busy !== job) return;
+      wk.onmessage = e => {
+        const d = e.data;
+        if (d.id !== job.id || this.busy !== job) return;
+        if (d.progress !== undefined) { this.progress = (job.tries + d.progress) / (job.tries + 1); this.onChange(); }
+        else if (d.error) { this.busy = null; this.onPlan({ error: 'route-none' }); }
+        else done(d.legs);
+      };
+      wk.postMessage({ id: job.id, cut, starts: job.starts, points: job.points, pref: job.pref, shun: [...job.shun] }, [cut.heights.buffer, cut.flags.buffer, cut.bits.buffer, cut.block.buffer]);
+    });
+  }
+
+  /** The worker, started and loaded once (again after a cancel). */
+  spawn() {
+    if (!this.ready) {
+      const init = stampedInit('./sim/build/routesteps.js');
+      this.worker = new Worker(new URL(init.map['./workers/route.worker.js'] || './workers/route.worker.js', init.base), { type: 'module' });
+      const wk = this.worker;
+      this.ready = new Promise(res => { wk.onmessage = e => { if (e.data.ready) res(wk); }; wk.postMessage({ init }); });
+    }
+    return this.ready;
+  }
+
+  /** Screen positions of the planned pieces' middles. */
+  piecePoints() {
+    const cam = this.cam(), p = this.getPlan();
+    return p ? p.pieces.map(q => toScreen(cam, ...pointWorld(q.x, q.y, PIECES[q.p].sides[1], q.zb))) : [];
+  }
+
+  /** A drag on the map: on the ghost it moves a waypoint (phase: start, move, end, cancel). */
+  dragAt(px, py, phase) {
+    if (phase === 'start') {
+      if (!this.goal || this.busy) return false;
+      const pts = this.piecePoints();
+      let best = -1, bd = GRAB_PX;
+      pts.forEach(([x, y], i) => { const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = i; } });
+      if (best < 0) return false;
+      this.drag = { i: best, px, py, pts };
+      return true;
+    }
+    if (!this.drag) return false;
+    if (phase === 'move') { this.drag.px = px; this.drag.py = py; return true; }
+    const d = this.drag; this.drag = null;
+    if (phase !== 'end') return true;
+    const w = this.world(), hit = pick(w.map, this.cam(), px, py);
+    if (!hit) return true;
+    // in order along the line: after the waypoints that lie before the grabbed piece
+    const at = v => { let b = 0, bd2 = Infinity; this.getPlan().pieces.forEach((q, i) => { const e = (q.x - v.x) ** 2 + (q.y - v.y) ** 2; if (e < bd2) { bd2 = e; b = i; } }); return b; };
+    const k = this.via.filter(v => at(v) < d.i).length;
+    this.via.splice(k, 0, { x: hit.x, y: hit.y });
+    this.search();
+    return true;
+  }
+
+  /** The start, the end, the waypoints and a waypoint being dragged, over the frame. */
+  drawMarks(ctx) {
+    const w = this.world(), cam = this.cam(); if (!w || !cam) return;
+    const at = ({ x, y }) => toScreen(cam, (x + 0.5) * 16, (y + 0.5) * 16, landAt(w.map, (x + 0.5) * 16, (y + 0.5) * 16));
+    const dot = ([x, y], r, fill) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
+    ctx.save(); ctx.strokeStyle = '#1c2226'; ctx.lineWidth = 2;
+    if (this.start?.ground) dot(at(this.start), 7, '#ffd770');
+    if (this.goal) { const [x, y] = at(this.goal); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 22); ctx.stroke(); dot([x + 6, y - 19], 6, '#ffd770'); }
+    for (const v of this.via) dot(at(v), 6, '#ffffff');
+    if (this.drag) {
+      const [x0, y0] = this.drag.pts[this.drag.i];
+      ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(this.drag.px, this.drag.py); ctx.stroke(); ctx.setLineDash([]);
+      dot([this.drag.px, this.drag.py], 7, '#ffffff');
+    }
+    ctx.restore();
+  }
+}

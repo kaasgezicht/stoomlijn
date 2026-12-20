@@ -28,7 +28,8 @@ button { font: inherit; color: inherit; background: #3a4349; border: 1px solid #
 #crash { position: fixed; inset: 20% 8% auto; padding: 14px; background: #5a1d1d; border: 1px solid #c44; white-space: pre-wrap;
   font: 12px/1.4 ui-monospace, monospace; z-index: 9; }
 #build { position: fixed; left: calc(8px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom));
-  max-width: calc(100vw - 86px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 2; }
+  max-width: calc(100vw - 86px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 2; pointer-events: none; }
+#build > * { pointer-events: auto; }            /* the bar's empty corners leave the map tappable */
 #build .dock, #build .palette .row, #build .pop { display: flex; gap: 4px; align-items: stretch;
   background: rgba(28, 34, 38, .86); border: 1px solid #3f4a52; border-radius: 10px; padding: 4px; }
 #build .palette { position: relative; display: flex; flex-flow: row wrap; gap: 6px; align-items: flex-end; }

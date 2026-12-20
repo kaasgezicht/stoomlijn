@@ -8,7 +8,7 @@
 import { PIECES, DX, DY, MID, opposite, otherSide } from '../track/bits.js';
 import { pieceFor } from '../track/lay.js';
 import { SIDE_FOR, headOnGround } from './pieces.js';
-import { heights } from './heights.js';
+import { settleHeights } from './settle.js';
 
 const STEP = 0.25;            // stroke resample spacing (tiles)
 const CORRIDOR = 2.5;         // the track stays within this many tiles of the stroke
@@ -121,7 +121,7 @@ export function drawSteps(track, stroke, start = null, mode = 'follow') {
   const r = strokePath(track, stroke, start);
   if (r.error) return { head: r.head, steps: [], joined: false, error: r.error, profile: null };
   if (!start) r.head.ground = true;
-  const hz = heights(track, r.moves, r.head, mode, r.joined);
+  const hz = settleHeights(track, r.moves, r.head, mode, r.joined);
   if (hz.error) return { head: r.head, steps: [], joined: r.joined, error: hz.error, profile: null };
   return { head: r.head, steps: hz.steps, joined: r.joined, error: null, profile: hz.profile };
 }

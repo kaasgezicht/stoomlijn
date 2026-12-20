@@ -2,17 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (20 Dec 2026):** 12 of 43 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4); D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: C5, C6, the rest of D1-D2, D3, D4, then phases E-M (30 steps plus the D1/D2 remainders).
+**Progress (20 Dec 2026):** 13 of 43 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5); D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: C6, the rest of D1-D2, D3, D4, then phases E-M (30 steps plus the D1/D2 remainders).
 
 ## Next up
-**C5 Route tool.** ⚠ Refs: §4.2, §9.3
+**C6 Double track, templates and terraforming.** Refs: §4.3, §5.1
 
-Handover from C4 Draw tool and height profile (20 Dec 2026):
-- Done: the Draw tool (key R) in the dock. A mouse drag or one finger draws a line; two fingers drop it and move the map. `sim/build/draw.js` turns the stroke into pieces with an A* search in a band around it (wide curves first, tight only where needed, no wiggles). It extends from a gold ring, branches off a line where it starts, and joins track where it ends. `sim/build/heights.js` picks the heights with a DP over the pieces, in two modes the player picks: Level, or Follow land (easy grades). Bridges and tunnels go in where they're cheaper than earthworks. The result is ordinary steps for `planPieces`, so the ghost, price, reasons and Build come from the Pieces pipeline. A line that can't be built stays on the land in red, with its reason. Profile button: a panel with the land and the plan's heights (bridges, tunnels), for Pieces and Draw. The ghost is now drawn at 1/2 and 1/4 too (shrunk like the trains; hidden parts dotted).
-- Tested: `draw.test.js` (straight, diagonal, bends, a join making a switch, level vs follow, bridges over water and valleys, tunnels through hills, too short, 20 random strokes on rough land: errors are reasons, drift < 3 tiles, 16 of 20 buildable). New `draw` scene (S built, ridge in both modes, a red line with its reason, ghost at 1/2). The `mobile` scene checks one-finger drawing and the two-finger cancel. All checks pass.
-- Fix after your phone test: Level through a mountain gave tunnel, deep cut, tunnel. Now cuts deeper than 2 levels, and open cuts where the land would cover a tunnel, count extra; a drawn tunnel needs 1 level of land over it inside (2 at the ends), so it stays under a saddle. One tunnel through the range (`draw.test.js`).
-- Open: written into C5 as "Carried over (C4)".
-- Next: C5.
+Handover from C5 Route tool (20 Dec 2026):
+- Done: the Route tool (key O) in the dock. Tap a start (a gold ring, a line to branch off, or open ground), then an end (track to join, or ground). The search runs in a worker (`workers/route.worker.js`) on a cut-out of the map (`sim/build/routemap.js`), with a progress line; Cancel stops it. Four preferences on the bar: Cheapest (default), Direct, Tunnels, Follow ground (`sim/build/prefs.js`). Drag the ghost to put a waypoint there and search again. How it works: an A* over (tile, side, heading, last turn) prices length, curves and the climb the land asks for (easy, steep, too steep); water only straight across on a bridge no longer than the longest; houses and industry yards never. Other track is crossed flat on a 90-degree diamond or on a bridge. Then the heights planner (`heights.js`, now with a profile per preference and the real bridge and tunnel limits) picks heights, bridges and tunnels. Where the real earthworks would still reach water, buildings or other track, `settle.js` holds the land there and plans again, and the route searches round the spot (also used by Draw). The earthworks report the corner that started a failing chain, so the red mark sits where the trouble starts. Fixed on the way: the build bar's empty corners no longer swallow taps and drags on the map.
+- Tested: `route.test.js` (straight on flat, from a ring with a join and a switch, a diamond over a line, a bridge over a river, the four preferences over one mountain, a waypoint, too far, an island, the cut-out map, worker-style search in parts, 50 random routes on 3 generated worlds: 47 buildable, the rest red with a reason or "no route", about 0.2 s each in Node). New `route` scene (the four preferences over a mountain with profiles, a waypoint drag, progress and Cancel, built). All checks pass.
+- Open: written into C6 as "Carried over (C4)" and "Carried over (C5)".
+- Next: C6.
 ---
 
 ## How big a step is, and how a step runs
@@ -127,7 +126,7 @@ Handover from C4 Draw tool and height profile (20 Dec 2026):
 - Carried over (C2): add Draw and Route to the build bar's dock (`ui/build.js`, icons in `ui/icons.js`; they were taken out while they don't work); a stroke should end as pieces for `checkPlan` / `world.builder.build` like the Pieces tool (`sim/build/pieces.js`), so the ghost, price and reasons come for free. The Pieces tool has no height profile yet: show it there too.
 - *Done when:* 20 recorded strokes give sensible track (pictures); a stroke that can't be built shows red with the reason.
 
-**C5 Route tool.** ⚠ Refs: §4.2, §9.3
+**C5 Route tool.** ✅ done 20 Dec 2026. ⚠ Refs: §4.2, §9.3
 - A* in a worker over (tile, direction, height): costs for length, curves, grade, earthworks, bridges, tunnels; the four preferences; the grade ladder; limits for bridge and tunnel length; crossing other lines on/off.
 - Progress and cancel; drag a waypoint and search again.
 - Carried over (C4): the profile panel (`ui/profile.js`) is shared: show the route's heights in it. Bridge type and the length limits are only checked after Draw plans (a span too long for its type turns red); the route search should know the limits up front, and Draw can then use them too.
@@ -138,6 +137,8 @@ Handover from C4 Draw tool and height profile (20 Dec 2026):
 - Parallel double track (with the same bridges and tunnels), crossovers.
 - Junction templates: passing loop, double-track junction, station throat, flying junction, wye.
 - Terraform tool: raise, lower, level an area, with costs.
+- Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers; its picture sheet has 4 strokes (`draw` scene): add a sheet of 20 drawn strokes.
+- Carried over (C5): flat crossings are 90-degree diamonds only (a 45-degree crossing comes out as switches in the track model). PLAN's "may cross other lines" switch is not on the bar yet: crossing is always allowed (your answer), add the switch if wanted. A waypoint can't be taken out except by starting a new route (tap elsewhere). A route that ends in the middle of a station's platform turns red (stations are protected); joining at its end ring works. Search times were measured in Node (about 0.2 s average, the longest about 1.5 s); measure on a phone at the phase-C benchmark.
 - *Done when:* each template placed on flat and sloped ground (picture sheet); the graph tests pass for each.
 - **End of phase C**: the benchmark with 5 000 tiles of track.
 

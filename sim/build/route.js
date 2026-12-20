@@ -1,0 +1,137 @@
+// The Route tool's search (PLAN §4.2, §9.3): an A* over (tile, entry side, heading, last turn, must go
+// straight) on a cut-out of the world (routemap.js), from a start to a tile or onto track there.
+// The cost of each piece is its length, its turn (wide curves cheap, a tight curve or a wiggle
+// dearer), and the climb the land asks of it: easy grades cheap, steep dearer, more than the track
+// can climb (earthworks, a bridge or a tunnel) dearest; water only straight across on a bridge no
+// longer than the longest, other track only straight across (a 90-degree diamond, or a bridge over
+// it); never through houses or industry yards. Weights
+// per preference (prefs.js). The heights come after (heights.js) on the found run of pieces.
+import { PIECES, DX, DY, MID, opposite, otherSide, isAxis, headingOut } from '../track/bits.js';
+import { FLAG } from '../map.js';
+import { landAtPoint } from './bridges.js';
+import { PROFILES } from './prefs.js';
+
+export const MAX_REACH = 400;         // tiles from start to goal for one search (a waypoint helps)
+const MAX_NODES = 1200000, WEIGHT = 2.5, PROGRESS_EVERY = 20000;
+
+// piece entering through side s at heading h (layer 0), -1 if none
+const PF = [0, 1, 2, 3].map(s => Array.from({ length: 8 }, (_, h) => { for (let p = 0; p < 6; p++) if (PIECES[p].sides.includes(s) && headingOut(p, otherSide(p, s)) === h) return p; return -1; }));
+const PERP = [2, 1];
+const SHUN = 3000;                    // per piece on a tile to keep away from                  // the bit of the other axis piece (X crosses Y)
+
+class Heap {
+  constructor() { this.k = []; this.v = []; }
+  get size() { return this.k.length; }
+  push(f, v) {
+    const k = this.k, a = this.v; k.push(f); a.push(v); let i = k.length - 1;
+    while (i) { const p = (i - 1) >> 1; if (k[p] <= f) break; k[i] = k[p]; a[i] = a[p]; i = p; }
+    k[i] = f; a[i] = v;
+  }
+  pop() {
+    const k = this.k, a = this.v, top = a[0], lf = k.pop(), lv = a.pop(), n = k.length;
+    if (n) {
+      let i = 0;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = l; if (l >= n) break; if (r < n && k[r] < k[l]) m = r; if (k[m] >= lf) break; k[i] = k[m]; a[i] = a[m]; i = m; }
+      k[i] = lf; a[i] = lv;
+    }
+    return top;
+  }
+}
+
+/** Is there track at the point (side s of tile x, y) that a piece arriving at heading h runs on into? */
+function joinsAt(rm, x, y, s, h) {
+  const nx = x + DX[s], ny = y + DY[s], o = opposite(s), bits = rm.bitsAt(nx, ny) & 63;
+  return bits && [h, (h + 1) % 8, (h + 7) % 8].some(h2 => { const p = PF[o][h2]; return p >= 0 && bits & PIECES[p].bit; });
+}
+
+/**
+ * rm: a RouteMap; starts: heads { x, y, side, h } (one for a ring or a branch, eight on open ground);
+ * goal: { x, y, track } (track: join the track at or next to that tile); pref: a profile name.
+ * opts: { avoid: Set of tile ids (y * W + x) it may not use, shun: Set of tile ids it should keep
+ * away from (where an earlier plan could not be built), onProgress(fraction), maxNodes }.
+ * Returns { moves: [{ tok, x, y, p, sIn, sOut, h }], start (the head used), end (the head after the
+ * last piece), joined, error: null | 'route-none' | 'route-long', nodes }.
+ */
+export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
+  const P = PROFILES[pref] || PROFILES.cheapest, W = rm.W, avoid = opts.avoid, maxNodes = opts.maxNodes || MAX_NODES;
+  const gx = goal.x + 0.5, gy = goal.y + 0.5;
+  const dist = (x, y) => { const dx = Math.abs(x - gx), dy = Math.abs(y - gy); return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy); };
+  const hOf = (x, y) => WEIGHT * P.len * Math.max(0, dist(x, y) - 1);
+  // nodes in flat arrays: tile x, y, side, heading, last turn, lock, cost, parent, piece, tok
+  const X = [], Y = [], SD = [], HD = [], LT = [], LK = [], Gc = [], PR = [], PC = [], TK = [], RN = [], AX = [];   // pieces in the air so far, straight axis pieces in a row (they can climb)
+  const maxRun = Math.min(P.maxBridge, 24);
+  const closed = new Uint8Array(Math.ceil(rm.w * rm.h * 192 / 8));
+  const open = new Heap();
+  // next to water or buildings (within 2 tiles) the land can't be reshaped: a slope there is dear
+  const near = new Int8Array(rm.w * rm.h);
+  const nearLock = (x, y) => {
+    const t = (y - rm.y0) * rm.w + x - rm.x0;
+    if (!near[t]) {
+      near[t] = 1;
+      for (let dy = -2; dy <= 2 && near[t] === 1; dy++) for (let dx = -2; dx <= 2; dx++) if (rm.inside(x + dx, y + dy) && rm.flagsAt(x + dx, y + dy) & (FLAG.water | FLAG.built)) { near[t] = 2; break; }
+    }
+    return near[t] === 2;
+  };
+  const add = (x, y, s, h, l, k, g, parent, p, tok, run = 0) => {
+    const i = X.length; RN.push(run); AX.push(parent >= 0 && isAxis(p) && !tok ? Math.min(3, AX[parent] + 1) : 0); X.push(x); Y.push(y); SD.push(s); HD.push(h); LT.push(l); LK.push(k); Gc.push(g); PR.push(parent); PC.push(p); TK.push(tok);
+    const m = MID[s]; open.push(g + hOf(x + m[0], y + m[1]), i);
+  };
+  for (const hd of starts) add(hd.x, hd.y, hd.side, hd.h, 0, 0, 0, -1, -1, 0);
+  const d0 = Math.max(1, dist(starts[0].x + 0.5, starts[0].y + 0.5));
+  let goalNode = -1, joined = false, nodes = 0, bestD = d0;
+  while (open.size) {
+    const i = open.pop(), x = X[i], y = Y[i], s = SD[i], h = HD[i], last = LT[i], lock = LK[i];
+    if (PC[i] === -2) { goalNode = PR[i]; joined = TK[i] === 1; break; }   // a goal marker
+    const key = (((((y - rm.y0) * rm.w + x - rm.x0) * 4 + s) * 8 + h) * 3 + last + 1) * 2 + lock;
+    if (closed[key >> 3] & (1 << (key & 7))) continue;
+    closed[key >> 3] |= 1 << (key & 7);
+    if (++nodes > maxNodes) break;
+    if (opts.onProgress && nodes % PROGRESS_EVERY === 0) opts.onProgress(Math.min(0.99, 1 - bestD / d0));
+    if (!rm.inside(x, y) || rm.blocked(x, y) || avoid?.has(y * W + x)) continue;
+    const shun = opts.shun?.has(y * W + x) ? SHUN : 0;
+    const f = rm.flagsAt(x, y), bits = rm.bitsAt(x, y), b0 = bits & 63;
+    if (bits >> 6) continue;                                            // a bridge or tunnel is here already
+    const wet = (f & FLAG.water) !== 0;
+    for (let tok = -1; tok <= 1; tok++) {
+      if ((lock || wet) && tok) continue;
+      const h2 = (h + tok + 8) & 7, p = PF[s][h2];
+      if (p < 0) continue;
+      const out = otherSide(p, s), len = PIECES[p].len, nx = x + DX[out], ny = y + DY[out];
+      let g = Gc[i] + P.len * len + shun, k = 0, run = 0;
+      if (tok) g += P.turn + (tok === last ? P.tight : tok === -last ? P.wiggle : 0);
+      if (b0) {                                                         // other track: a diamond or over it
+        if (b0 & PIECES[p].bit || tok) continue;
+        if (isAxis(p) && b0 === PERP[p]) g += P.diamond; else { g += P.water * 1.5 * len; k = 1; run = RN[i] + 1; }
+      }
+      if (wet) {
+        // onto a bridge: the deck must clear the water by a level, so the land here is that high or
+        // the line came in on straight axis pieces (only those can climb)
+        if (!RN[i] && AX[i] < 2 && landAtPoint(rm, x, y, s) < Math.min(rm.corner(x, y), rm.corner(x + 1, y), rm.corner(x, y + 1), rm.corner(x + 1, y + 1)) + 1) continue;
+        g += P.water * len; k = 1; run = RN[i] + 1;
+      }
+      if (run >= maxRun) continue;                                      // longer than the longest bridge
+      else if (!b0) {                                                   // the climb the land asks for
+        if (nearLock(x, y)) { const c = [rm.corner(x, y), rm.corner(x + 1, y), rm.corner(x, y + 1), rm.corner(x + 1, y + 1)]; g += (Math.max(...c) - Math.min(...c)) * 4 * P.excess; }
+        const dz = Math.abs(landAtPoint(rm, x, y, out) - landAtPoint(rm, x, y, s)) * 4 / len, can = isAxis(p) && !tok ? 1 : 0;
+        const easy = Math.min(dz, can), steep = Math.min(Math.max(dz - 1, 0), can);
+        g += easy * P.slope[0] + steep * P.slope[1] + (dz - easy - steep) * P.excess;
+      }
+      const ex = x + MID[out][0], ey = y + MID[out][1], d = dist(ex, ey);
+      if (d < bestD) bestD = d;
+      const atGoal = goal.track ? Math.max(Math.abs(nx - goal.x), Math.abs(ny - goal.y)) <= 2 && !wet && joinsAt(rm, x, y, out, h2) && !(b0 & PIECES[p].bit)
+        : x === goal.x && y === goal.y && !wet && !b0;
+      add(nx, ny, opposite(out), h2, tok, k, g, i, p, tok, run);
+      if (atGoal) { const c = X.length - 1; X.push(0); Y.push(0); SD.push(0); HD.push(0); LT.push(0); LK.push(0); RN.push(0); AX.push(0); Gc.push(g); PR.push(c); PC.push(-2); TK.push(goal.track ? 1 : 0); open.push(g, X.length - 1); }
+    }
+  }
+  if (goalNode < 0) return { moves: [], start: null, end: null, joined: false, error: nodes > maxNodes ? 'route-long' : 'route-none', nodes };
+  const moves = [];
+  let i = goalNode;
+  for (; PR[i] >= 0; i = PR[i]) {
+    const q = PR[i], p = PC[i];
+    moves.push({ tok: TK[i], x: X[q], y: Y[q], p, sIn: SD[q], sOut: otherSide(p, SD[q]), h: HD[i] });
+  }
+  moves.reverse();
+  const start = starts.find(hd => hd.x === X[i] && hd.y === Y[i] && hd.side === SD[i] && hd.h === HD[i]);
+  return { moves, start, end: { x: X[goalNode], y: Y[goalNode], side: SD[goalNode], h: HD[goalNode] }, joined, error: null, nodes };
+}

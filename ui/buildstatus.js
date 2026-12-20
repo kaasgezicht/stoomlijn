@@ -1,0 +1,34 @@
+// The build bar's status line (PLAN §4.3): the tool's hint, what a tap would lift, or the plan's
+// state (green, amber, red with the reasons) and its price with the breakdown.
+import { T } from './strings.js';
+
+const B = T.build;
+
+/** "Track 1,200 · Earthworks 300 · …" for a check result. */
+export const costList = c => ['track', 'joint', 'earth', 'clear', 'bridge', 'tunnel'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
+
+/** The status line's HTML. st: the build bar's state; w: the world; route: the Route tool. */
+export function statusHtml(st, w, route, planning) {
+  if (st.msg) return st.msg;
+  if (st.tool === 'station') return `${B.hintStation} ${[2, 3, 4, 6, 8].map(n => `<button data-len="${n}" class="len${n === st.len ? ' on' : ''}" title="${B.lenTip}">${n}</button>`).join('')}`;
+  if (st.tool === 'depot') return B.hintDepot;
+  if (st.tool === 'demolish') {
+    const h = st.hover, d = h && w ? w.builder.demolishInfo(h.x, h.y) : null;
+    if (d?.station) return B.liftsStation(d.station);
+    if (d?.depot) return B.liftsDepot;
+    if (d?.train) return B.underTrain;
+    return d?.pieces ? B.lifts(d.pieces, B.money(d.refund), d.span && B.spanInfo[d.span === 'tunnel' ? 'tunnel' : w.track.spanAt(h.x, h.y).type]) : B.hintDemolish;
+  }
+  if (!planning) return '';
+  if (st.tool === 'route' && route.busy) return B.searching(route.progress);
+  if (st.drawErr) return `<b class="red">${B.reasons[st.drawErr] || st.drawErr}</b>`;
+  if (!st.head) return st.tool === 'draw' ? B.hintDraw : st.tool === 'route' ? (route.start ? B.hintRouteEnd : B.hintRoute) : B.hintPieces;
+  const c = st.check;
+  if (st.plan?.error) return `<b class="red">${B.reasons[st.plan.error] || B.reasons.turn}</b>`;
+  if (!c) return B.hintHead;
+  const cost = costList(c);
+  const last = st.plan.spans[st.plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
+  const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
+  const hint = st.tool === 'route' ? ` <span class="cost">${B.hintRouteDrag}</span>` : '';
+  return `${st.repeat ? `<b>${B.repeat}</b> ` : ''}<b class="${c.status}">${B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)}</b></span>${hint}`;
+}

@@ -14,7 +14,8 @@ const CORNERS = [[0, 0, 3, 2], [1, 0, 3, 0], [1, 1, 0, 1], [0, 1, 1, 2]];
 /**
  * Earthworks for new ground pieces on track view `o` (the overlay with the pieces added);
  * tunnelTiles: tiles of new tunnels (their corners stay, except where the track bed meets them).
- * Returns { corners: [[index, old, new]], clear: [tile index], bare: [tile index], volume, depth, why: null | reason }.
+ * Returns { corners: [[index, old, new]], clear: [tile index], bare: [tile index], volume, depth, why: null | reason, at: [x, y] where it failed,
+ * from: [x, y] the track bed corner that pushed the land there }.
  * clear: tiles that lose trees or rocks; bare: tiles whose land moved, which turn to bare earth.
  */
 export function earthworks(o, pieces, tunnelTiles = []) {
@@ -49,10 +50,11 @@ export function earthworks(o, pieces, tunnelTiles = []) {
   const now = new Map();            // corner -> new level
   const orig = i => m.heights[i];
   const level = i => (now.has(i) ? now.get(i) : orig(i));
-  let why = null;
+  let why = null, at = -1, from = -1;
+  const origin = new Map();          // a moved corner -> the bed corner whose change pushed it
   for (const [i, target] of bed) {
     const lk = lockOf.get(i);
-    if (lk) { if (orig(i) > target) why = why || lk; continue; }   // locked land above the bed would bury the track
+    if (lk) { if (orig(i) > target && !why) { why = lk; at = from = i; } continue; }   // locked land above the bed would bury the track
     if (orig(i) !== target) now.set(i, target);
   }
   // ease the slopes outwards from every changed corner
@@ -68,11 +70,12 @@ export function earthworks(o, pieces, tunnelTiles = []) {
       const want = cur > L + d ? L + d : cur < L - d ? L - d : cur;
       if (want === cur) continue;
       if (!lockOf.has(n) && now.size < MAX_EARTH_CORNERS) lockAround(Math.min(nx, m.w - 1), Math.min(ny, m.h - 1), 1);
-      if (lockOf.has(n)) { why = lockOf.get(n); break; }
-      if (now.size >= MAX_EARTH_CORNERS) { why = 'earth'; break; }
-      now.set(n, want); queue.push(n);
+      if (lockOf.has(n)) { why = lockOf.get(n); at = n; from = origin.get(i) ?? i; break; }
+      if (now.size >= MAX_EARTH_CORNERS) { why = 'earth'; at = n; from = origin.get(i) ?? i; break; }
+      now.set(n, want); queue.push(n); origin.set(n, origin.get(i) ?? i);
     }
   }
+  const tileOf = i => (i < 0 ? null : [Math.min(i % vw, m.w - 1), Math.min(Math.floor(i / vw), m.h - 1)]);
   const corners = [], clear = new Set(), moved = new Set();
   let volume = 0, depth = 0;
   for (const [i, v] of now) {
@@ -86,5 +89,5 @@ export function earthworks(o, pieces, tunnelTiles = []) {
   for (const t of planTiles) clear.add(t);
   const scenery = [...clear].filter(t => m.flags[t] & (FLAG.treeMask | FLAG.rockMask)).sort((a, b) => a - b);
   corners.sort((a, b) => a[0] - b[0]);
-  return { corners, clear: scenery, bare, volume, depth, why };
+  return { corners, clear: scenery, bare, volume, depth, why, at: tileOf(at), from: tileOf(from) };
 }

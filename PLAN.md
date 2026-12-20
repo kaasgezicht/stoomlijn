@@ -429,3 +429,11 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 5. **Locos**: detailed and animated, 8 frames a driving-wheel turn × 32 headings (wheels, rods, crosshead, Walschaerts gear); the wheels turn with the distance run. Every new loco (K1) is made the same way with `models/locos/motion.js`.
 6. **Zoomed out**: trains, stations and depots stay sprites down to 1/4; lines only on the map.
 7. **Sound**: real recordings only, CC0 or CC-BY (CC-BY credited in Settings); loudness by distance from the middle of the screen and by zoom; Sound on/off and Volume in Settings. Chuffs keep time with the drawn wheels.
+
+## 17. Answered questions (20 Dec 2026, step C5)
+1. **Route ends**: tap a start (a gold ring, a line to branch off, or open ground), then an end; drag the ghost to add a waypoint and search again.
+2. **Preferences**: all four (Cheapest by default, Direct, Tunnels, Follow ground), as buttons on the bar like Draw's Level / Follow land.
+3. **Crossing other lines**: on a bridge, in a tunnel, or flat on a diamond (90 degrees).
+4. **Reach**: about 400 tiles from one point to the next; further needs a waypoint or part of the line built first.
+5. **How it searches** (decided in C5): first the way over the tiles (A* over tile, side, heading, last turn, with the climb the land asks for as a cost), then the heights over that way (bridges, tunnels, cut and fill), the same planner as Draw's, with a weight profile per preference. Cheaper than an A* with height in the state, and the two tools behave alike.
+

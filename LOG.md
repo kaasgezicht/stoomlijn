@@ -21,3 +21,4 @@
 - 2026-12-20 Plan updated: progress line in STEPS.md, PLAN §16 (answers for stations, trains, locos, zoom and sound), loco animation decision changed from 2 frames to 8.
 - 2026-12-20 C4 Draw tool: draw a line with the mouse or one finger and it becomes track (wide curves, joins and branches, Level or Follow land, automatic bridges and tunnels), red with its reason when it can't be built; height profile panel for Pieces and Draw; the build ghost shows at 1/2 and 1/4.
 - 2026-12-20 Draw fix: Level through a mountain range is one tunnel, not tunnels between deep cuts.
+- 2026-12-20 C5 Route tool: tap a start and an end, the line is searched in a worker (progress, Cancel) with four preferences (Cheapest, Direct, Tunnels, Follow ground), crossing water on bridges and other lines on diamonds or bridges; drag the ghost for a waypoint; heights shared with Draw, repaired where earthworks would reach water; the build bar no longer blocks map taps beside it.

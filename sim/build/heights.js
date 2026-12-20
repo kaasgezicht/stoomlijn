@@ -1,18 +1,24 @@
-// Heights for a drawn run of pieces (the Draw tool, PLAN §4.2): a cheapest-path search over the
+// Heights for a run of pieces (the Draw and Route tools, PLAN §4.2): a cheapest-path search over the
 // pieces in order, for each piece its end height (quarter levels), its grade and what it is on:
-// ground (with cut or fill), a bridge (deck at least a level above the land) or a tunnel (two levels
-// of land above it). Costs follow the build prices: earthworks grow with the depth, a bridge or a
+// ground (with cut or fill), a bridge (deck at least a level above the land) or a tunnel (a level
+// of land above it inside). Costs follow the build prices, weighted by a profile (prefs.js): Draw's
+// Level and Follow land, Route's four preferences. Earthworks grow with the depth, a bridge or a
 // tunnel costs per tile, so a deep valley or water gets a bridge and a high hill a tunnel.
-// Two modes: 'level' keeps the line at its starting height (it only climbs to meet track it joins);
-// 'follow' climbs and falls with the land, easy grades first, steep where it must.
-// Grades only go on straight axis pieces; a span is straight, at one grade (level on a diagonal).
+// Grades only go on straight axis pieces; a span is straight, at one grade (level on a diagonal),
+// no longer than the profile allows. Existing track on a tile: meet it at its height (a switch or
+// a diamond), or pass over it on a bridge or under it in a tunnel with the clearance.
 import { FLAG } from '../map.js';
 import { PIECES, DX, DY, opposite, isAxis, piecesOf } from '../track/bits.js';
-import { NONE } from '../track/track.js';
+import { NONE, CLEARANCE } from '../track/track.js';
 import { landAtPoint, COVER } from './bridges.js';
-import { PRICES } from '../data.js';
+import { PROFILES, gradeCost } from './prefs.js';
+import { industryTiles } from './plan.js';
 
-const G = 0, B = 1, BL = 2, T = 3, TL = 4;          // on ground, bridge (in the air), bridge landing, tunnel, tunnel exit
+import { PRICES } from '../data.js';
+// on the ground, the landings, then bridges and tunnels counted 1..KB / 1..KT pieces (the longest)
+const KB = Math.max(...Object.values(PRICES.bridges).map(b => b.maxLen)), KT = PRICES.tunnel.maxLen;
+const G = 0, BL = 1, TL = 2, B0 = 3, T0 = 3 + KB, M = 3 + KB + KT;
+const isB = m => m >= B0 && m < T0, isT = m => m >= T0;
 const GRADES = [-2, -1, 0, 1, 2], GS = { '-2': '--', '-1': '-', 0: '', 1: '+', 2: '++' };
 const ZMAX = 127;
 
@@ -24,37 +30,48 @@ const earth = d => 6 * d + 1.5 * d * d + (d > DEEP ? 30 * (d - DEEP) ** 2 : 0);
 /** An open cut where the land would cover a tunnel (a saddle between two peaks) counts extra, so
  *  the tunnel goes on under it rather than coming out for a few tiles. */
 const OPEN_CUT = 500;
+/** Each level a corner of the tile moves, beside land that can't move (water, buildings, other
+ *  track: the slopes around would push into it), or where a first try failed (fix). */
+const NEAR = 300, FIX = 5000;
+/** Levels the tile's corners move to a track bed at z (quarters). */
+const moved = (cs, z) => { const b = Math.floor(z / 4); return Math.abs(cs[0] - b) + Math.abs(cs[1] - b) + Math.abs(cs[2] - b) + Math.abs(cs[3] - b); };
 const ground = (land, z) => earth(Math.abs(z - land)) + (land >= z + COVER ? OPEN_CUT : 0);
-const BRIDGE = PRICES.bridges.girder.perTile, TUNNEL = PRICES.tunnel.perTile, PORTALS = 2 * PRICES.tunnel.portal;
-
-function gradeCost(mode, g, gp) {
-  if (mode === 'level') return Math.abs(g) * 1e5;                   // only to meet track it joins
-  return (Math.abs(g) === 2 ? 15 : Math.abs(g)) * 2 + (g !== gp ? 3 : 0);
-}
 
 /**
- * moves: from strokePath; head: its start (z: quarters); joined: the run ends on track (heights must meet).
+ * moves: [{ tok, x, y, p, sIn, sOut }]; head: its start (z: quarters); mode: a profile name
+ * (prefs.js); joined: the run ends on track (heights must meet); fix: tile ids (y * w + x) whose
+ * land should not move (where the earthworks of an earlier try ran into water or buildings).
  * Returns { steps, profile: { start: { land, z }, pieces: [{ s, land, z, kind: 'ground' | 'bridge' | 'tunnel' }] }, error }.
  */
-export function heights(track, moves, head, mode = 'follow', joined = false) {
-  const map = track.map, n = moves.length;
+export function heights(track, moves, head, mode = 'follow', joined = false, fix = null) {
+  const map = track.map, n = moves.length, P = PROFILES[mode] || PROFILES.follow;
   if (!n) return { steps: [], profile: null, error: 'draw-short' };
   const used = new Set();                                             // crossing its own new track: draw it in two strokes
   for (const m of moves) { const t = m.y * map.w + m.x; if (used.has(t) && !(track.bitsAt(m.x, m.y) & 63)) return { steps: [], profile: null, error: 'draw-self' }; used.add(t); }
+  const ind = map.sites ? industryTiles(map) : new Map();
   const info = moves.map(m => {
-    const t = m.y * map.w + m.x, f = map.flags[t], bits = track.bitsAt(m.x, m.y) & 63;
-    let fixed = null;
-    if (bits & PIECES[m.p].bit) fixed = [track.sideZ(m.x, m.y, m.sIn, 0), track.sideZ(m.x, m.y, m.sOut, 0)];
-    else if (bits) { const z = track.pieceZ(m.x, m.y, piecesOf(bits)[0])[0]; fixed = [z, z]; }
-    return { land: landAtPoint(map, m.x, m.y, m.sOut) * 4, water: !!(f & FLAG.water), built: !!(f & FLAG.built), axis: isAxis(m.p), straight: m.tok === 0, len: PIECES[m.p].len, fixed };
+    const t = m.y * map.w + m.x, f = map.flags[t], bits = track.bitsAt(m.x, m.y);
+    let fixed = null, under = null;
+    if (bits & 63 & PIECES[m.p].bit) fixed = [track.sideZ(m.x, m.y, m.sIn, 0), track.sideZ(m.x, m.y, m.sOut, 0)];
+    else if (bits & 63) { const z = track.pieceZ(m.x, m.y, piecesOf(bits & 63)[0])[0]; fixed = [z, z]; under = track.zRange(m.x, m.y, 0); }
+    let near = false;                                                 // land by water, buildings or other track can't move
+    for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (!dx && !dy || !map.inside(m.x + dx, m.y + dy)) continue;
+      if (map.flags[(m.y + dy) * map.w + m.x + dx] & (FLAG.water | FLAG.built) || (track.bitsAt(m.x + dx, m.y + dy) & 63 && !used.has((m.y + dy) * map.w + m.x + dx))) { near = true; break; }
+    }
+    const keep = fix?.has(t) ? FIX : near ? NEAR : 0;
+    return { keep, corners: keep ? map.tileCorners(m.x, m.y) : null, land: landAtPoint(map, m.x, m.y, m.sOut) * 4, water: !!(f & FLAG.water), built: !!(f & FLAG.built), axis: isAxis(m.p), straight: m.tok === 0,
+      len: PIECES[m.p].len, fixed, under, span1: !!(bits >> 6) || ind.has(t) };   // no span over an industry either
   });
   let endZ = NONE;
   if (joined) { const m = moves[n - 1]; endZ = track.sideZ(m.x + DX[m.sOut], m.y + DY[m.sOut], opposite(m.sOut), 0); }
   let lo = head.z, hi = head.z;
   for (const q of info) { lo = Math.min(lo, q.land); hi = Math.max(hi, q.land); }
   lo = Math.max(0, lo - 24); hi = Math.min(ZMAX, hi + 24);
-  const Z = hi - lo + 1, S = Z * 25, idx = (z, m, gi) => ((z - lo) * 5 + m) * 5 + gi;
-  const cost = [], back = [];
+  const Z = hi - lo + 1, S = Z * M * 5, idx = (z, m, gi) => ((z - lo) * M + m) * 5 + gi;
+  // a span's count of pieces before its landing: its length less one
+  const capB = Math.min(P.maxBridge, KB) - 1, capT = Math.min(P.maxTunnel, KT) - 1;
+  const back = [];
   let prev = new Float64Array(S).fill(Infinity);
   if (head.z < lo || head.z > hi) return { steps: [], profile: null, error: 'height' };
   prev[idx(head.z, G, 2)] = 0;
@@ -62,52 +79,63 @@ export function heights(track, moves, head, mode = 'follow', joined = false) {
     const q = info[i], cur = new Float64Array(S).fill(Infinity), bk = new Int32Array(S).fill(-1);
     for (let k = 0; k < S; k++) {
       const c0 = prev[k]; if (c0 === Infinity) continue;
-      const gpi = k % 5, mp = ((k - gpi) / 5) % 5, zp = lo + Math.floor(k / 25), gp = GRADES[gpi];
+      const gpi = k % 5, mp = ((k - gpi) / 5) % M, zp = lo + Math.floor(k / (5 * M)), gp = GRADES[gpi];
+      const inB = isB(mp), inT = isT(mp), cnt = inB ? mp - B0 + 1 : inT ? mp - T0 + 1 : 0;
       for (let gi = 0; gi < 5; gi++) {
         const g = GRADES[gi], z = zp + g;
         if (z < lo || z > hi || (g && !q.axis)) continue;
-        if (q.fixed && (zp !== q.fixed[0] || z !== q.fixed[1])) continue;
-        const span = mp === B || mp === T;
-        const next = span ? (mp === B ? [B, BL] : [T, TL]) : [G, B, T];
+        if ((inB || inT) && g !== gp) continue;                         // one grade along a span
+        const next = inB ? [cnt < capB ? B0 + cnt : -1, BL] : inT ? [cnt < capT ? T0 + cnt : -1, TL] : [G, B0, T0];
         for (const m of next) {
-          if (m !== G && (!q.straight || q.fixed)) continue;           // spans run straight on, over no other track
-          if (span && g !== gp) continue;                               // one grade along a span
-          let c = c0 + gradeCost(mode, g, gp);
-          if (m === G) { if (q.water || q.built) continue; c += ground(q.land, z); }
-          else if (m === B) { if (q.land > z - 4) continue; c += BRIDGE * q.len; }
-          else if (m === T) { if (q.land < z + COVER) continue; c += TUNNEL * q.len + (mp === T ? 0 : PORTALS); }
-          else c += (m === BL ? BRIDGE : TUNNEL) * q.len + earth(Math.abs(z - q.land));
+          if (m < 0) continue;
+          if (m !== G && !q.straight) continue;                         // spans run straight on
+          if (m === G ? q.fixed && (zp !== q.fixed[0] || z !== q.fixed[1]) : q.span1) continue;
+          let c = c0 + gradeCost(P, g, gp);
+          if (m === G) { if (q.water || q.built) continue; c += P.earth * ground(q.land, z) + (q.keep ? q.keep * moved(q.corners, z) : 0); }
+          else if (isB(m)) {
+            if (q.land > z - 4 || (q.under && Math.min(zp, z) < q.under[1] + CLEARANCE)) continue;
+            c += P.bridge * q.len;
+          } else if (isT(m)) {
+            if (q.land < z + COVER || (q.under && Math.max(zp, z) + CLEARANCE > q.under[0])) continue;
+            c += P.tunnel * q.len + (inT ? 0 : P.portals);
+          } else {                                                        // the landing: on the ground at its far end
+            if (q.under || q.water || q.built) continue;
+            c += (m === BL ? P.bridge : P.tunnel) * q.len + P.earth * earth(Math.abs(z - q.land)) + (q.keep ? q.keep * moved(q.corners, z) : 0);
+          }
           const j = idx(z, m, gi);
           if (c < cur[j]) { cur[j] = c; bk[j] = k; }
         }
       }
     }
-    cost.push(cur); back.push(bk); prev = cur;
+    back.push(bk); prev = cur;
+    if (!cur.some(c => c < Infinity)) { const m = moves[i]; return { steps: [], profile: null, error: 'draw-height', at: { x: m.x, y: m.y, i } }; }
   }
   // the best end: on the ground (or just off a span), at the joined track's height if it joins
   let best = -1;
   for (let k = 0; k < S; k++) {
-    const gi = k % 5, m = ((k - gi) / 5) % 5, z = lo + Math.floor(k / 25);
-    if (m === B || m === T || prev[k] === Infinity) continue;
+    const gi = k % 5, m = ((k - gi) / 5) % M, z = lo + Math.floor(k / (5 * M));
+    if (isB(m) || isT(m) || prev[k] === Infinity) continue;
     if (endZ !== NONE && z !== endZ) continue;
     if (best < 0 || prev[k] < prev[best]) best = k;
   }
   if (best < 0) return { steps: [], profile: null, error: joined ? 'draw-join' : 'draw-height' };
   const zs = new Array(n), ms = new Array(n), gs = new Array(n);
   for (let i = n - 1, k = best; i >= 0; i--) {
-    const gi = k % 5; gs[i] = GRADES[gi]; ms[i] = ((k - gi) / 5) % 5; zs[i] = lo + Math.floor(k / 25);
+    const gi = k % 5; gs[i] = GRADES[gi]; ms[i] = ((k - gi) / 5) % M; zs[i] = lo + Math.floor(k / (5 * M));
     k = back[i][k];
   }
+  const span = m => isB(m) || isT(m);
   const steps = [];
   for (let i = 0; i < n;) {
-    if (ms[i] === B || ms[i] === T) {
-      let j = i; while (ms[j] === B || ms[j] === T) j++;
-      steps.push({ span: ms[i] === B ? 'bridge' : 'tunnel', type: null, grade: GS[gs[i]], n: j - i + 1 });
+    if (span(ms[i])) {
+      let j = i; while (span(ms[j])) j++;
+      steps.push({ span: isB(ms[i]) ? 'bridge' : 'tunnel', type: null, grade: GS[gs[i]], n: j - i + 1 });
       i = j + 1;
     } else { steps.push([(moves[i].tok ? (moves[i].tok < 0 ? 'L' : 'R') : 'S') + GS[gs[i]]]); i++; }
   }
   const startLand = landAtPoint(map, head.x, head.y, head.side) * 4;
   let s = 0;
-  const pieces = moves.map((m, i) => { s += info[i].len; return { s, land: info[i].land, z: zs[i], kind: ms[i] === B || ms[i] === BL ? 'bridge' : ms[i] === T || ms[i] === TL ? 'tunnel' : 'ground' }; });
+  const kind = m => (isB(m) || m === BL ? 'bridge' : isT(m) || m === TL ? 'tunnel' : 'ground');
+  const pieces = moves.map((m, i) => { s += info[i].len; return { s, land: info[i].land, z: zs[i], kind: kind(ms[i]) }; });
   return { steps, profile: { start: { land: startLand, z: head.z }, pieces }, error: null };
 }
