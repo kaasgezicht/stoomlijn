@@ -3,6 +3,7 @@
 // ghost go green, amber or red with the price, then Build. Demolish: tap or drag over track.
 // Everything goes through world.builder, the one pipeline (sim/build/).
 import { T } from './strings.js';
+import { ICONS } from './icons.js';
 import { planPieces, canPlace, tokensFor, openEnds, headLeaving, headOnGround, turnHead, tilePoints, PALETTE, GRADES } from '../sim/build/pieces.js';
 import { BRIDGE_TYPES } from '../sim/build/bridges.js';
 import { pick, drawPlan, drawRings, drawHead, tileOutline, toScreen, pointWorld, drawTunnels, STATUS_LINE } from '../render/ghost.js';
@@ -12,21 +13,23 @@ const B = T.build, RING_PX = 18;
 
 export function createBuild({ getWorld, getCam }) {
   const el = document.getElementById('build');
+  const btn = (attrs, icon, label, tip, cls = '') => `<button ${attrs} title="${tip}" aria-label="${label}"${cls ? ` class="${cls}"` : ''}>${ICONS[icon]}${label && cls !== 'icon' ? `<small>${label}</small>` : ''}</button>`;
+  const S = B.short, pieceKeys = ['tightLeft', 'left', 'straight', 'right', 'tightRight'];
   el.innerHTML = `
-    <div class="tools">${Object.keys(B.tools).map(k => `<button data-tool="${k}" title="${B.toolTips[k]}"${k === 'draw' || k === 'route' ? ' disabled' : ''}>${B.tools[k]}</button>`).join('')}
-      <button data-act="undo" title="${B.undoTip}">↶ ${B.undo}</button></div>
+    <div class="status"></div>
     <div class="palette" hidden>
-      <span class="group">${Object.keys(PALETTE).filter(k => typeof PALETTE[k] !== 'string').map(k => `<button data-piece="${k}" title="${B.pieceTips[k]}">${B.pieces[k]}</button>`).join('')}</span>
-      <span class="group">${['bridge', 'tunnel'].map(k => `<button data-piece="${k}" title="${B.pieceTips[k]}">${B.pieces[k]}</button>`).join('')}</span>
-      <span class="group" title="${B.gradeTip}">${GRADES.map(g => `<button data-grade="${g}">${B.grades[g]}</button>`).join('')}</span>
-      <span class="group" title="${B.typeTip}">${['', ...BRIDGE_TYPES].map(t => `<button data-type="${t}">${B.types[t]}</button>`).join('')}</span>
-      <span class="group"><button data-act="rotL" title="${B.rotate}">⟲</button><button data-act="rotR" title="${B.rotate}">⟳</button>
-        <button data-act="back" title="${B.back}">⌫</button></span>
-      <span class="group"><button data-act="build" class="go" title="${B.buildTip}">${B.buildIt}</button><button data-act="cancel" title="${B.cancelTip}">${B.cancel}</button></span>
+      <div class="row">${pieceKeys.map(k => btn(`data-piece="${k}"`, k, B.pieces[k], B.pieceTips[k], 'icon')).join('')}</div>
+      <div class="row">${['bridge', 'tunnel'].map(k => btn(`data-piece="${k}"`, k, S[k], B.pieceTips[k])).join('')}
+        ${btn('data-menu="grade"', '', B.grades[''], B.gradeTip)}${btn('data-menu="type"', 'auto', B.types[''], B.typeTip)}
+        ${btn('data-act="rotL"', 'rotL', S.turn, B.rotate)}${btn('data-act="rotR"', 'rotR', S.turn, B.rotate)}${btn('data-act="back"', 'back', S.back, B.back)}</div>
+      <div class="pop" data-pop="grade" hidden>${GRADES.map(g => btn(`data-grade="${g}"`, g, B.grades[g], B.gradeTip)).join('')}</div>
+      <div class="pop" data-pop="type" hidden>${['', ...BRIDGE_TYPES].map(t => btn(`data-type="${t}"`, t || 'auto', B.types[t], B.typeTip)).join('')}</div>
     </div>
-    <div class="status"></div>`;
+    <div class="dock">${Object.keys(B.tools).map(k => btn(`data-tool="${k}"`, k, B.tools[k], B.toolTips[k])).join('')}
+      ${btn('data-act="undo"', 'undo', B.undo, B.undoTip)}<span class="gap"></span>
+      ${btn('data-act="cancel"', 'cancel', B.cancel, B.cancelTip)}${btn('data-act="build"', 'build', B.buildIt, B.buildTip, 'go')}</div>`;
   const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
-  const st = { tool: null, head: null, steps: [], grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0, type: '' };
+  const st = { tool: null, head: null, steps: [], grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0, type: '', menu: null };
 
   const world = () => getWorld(), track = () => world().track;
 
@@ -42,19 +45,34 @@ export function createBuild({ getWorld, getCam }) {
 
   function refresh() {
     el.hidden = !world();
+    const w = world(), on = st.tool === 'pieces' && !!st.head, show = (q, v) => $$(q).forEach(b => { b.hidden = !v; });
     $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === st.tool));
-    $('.palette').hidden = st.tool !== 'pieces' || !st.head;
+    $('.palette').hidden = !on;
+    if (!on) st.menu = null;
+    $$('[data-pop]').forEach(p => { p.hidden = p.dataset.pop !== st.menu; });
+    $$('[data-menu]').forEach(b => b.classList.toggle('open', b.dataset.menu === st.menu));
     $$('[data-grade]').forEach(b => b.classList.toggle('on', b.dataset.grade === st.grade));
     $$('[data-type]').forEach(b => b.classList.toggle('on', b.dataset.type === st.type));
-    const w = world();
+    $('[data-menu="grade"]').innerHTML = ICONS[st.grade] + `<small>${B.grades[st.grade]}</small>`;
+    $('[data-menu="type"]').innerHTML = ICONS[st.type || 'auto'] + `<small>${B.types[st.type]}</small>`;
     // bridge and tunnel stay clickable: a click that can't be placed says why
     if (w && st.head) for (const b of $$('[data-piece]')) b.disabled = typeof PALETTE[b.dataset.piece] !== 'string' && !canPlace(w.track, st.head, st.steps, b.dataset.piece, st.grade);
-    $('[data-act="build"]').disabled = !st.check || st.check.status === 'red';
+    const turn = !!st.head?.ground && !st.steps.length;
+    show('[data-act="rotL"],[data-act="rotR"]', turn);
+    show('[data-act="back"]', !turn);
     $('[data-act="back"]').disabled = !st.steps.length;
-    $$('[data-act="rotL"],[data-act="rotR"]').forEach(b => { b.disabled = !st.head?.ground || st.steps.length > 0; });
+    show('[data-menu="type"]', st.type !== '' || st.steps.some(s => s.span === 'bridge'));
+    show('[data-act="cancel"], .gap', !!st.tool);
+    const go = $('[data-act="build"]'), c = st.check;
+    go.hidden = !on;
+    go.disabled = !c || c.status === 'red';
+    go.querySelector('small').textContent = c ? B.money(c.cost.total) : B.buildIt;
+    go.title = c ? `${B.buildTip}: ${costList(c)}` : B.buildTip;
     $('[data-act="undo"]').disabled = !w?.builder.canUndo;
     $('.status').innerHTML = statusHtml();
   }
+
+  const costList = c => ['track', 'joint', 'earth', 'clear', 'bridge', 'tunnel'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
 
   function statusHtml() {
     if (st.msg) return st.msg;
@@ -67,7 +85,7 @@ export function createBuild({ getWorld, getCam }) {
     const c = st.check;
     if (st.plan?.error) return `<b class="red">${B.reasons[st.plan.error] || B.reasons.turn}</b>`;
     if (!c) return B.hintHead;
-    const cost = ['track', 'joint', 'earth', 'clear', 'bridge', 'tunnel'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
+    const cost = costList(c);
     const last = st.plan.spans[st.plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
     const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
     return `<b class="${c.status}">${B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)}</b></span>`;
@@ -114,8 +132,16 @@ export function createBuild({ getWorld, getCam }) {
   }
 
   function cancel() {
+    if (st.menu) { st.menu = null; refresh(); return true; }
     if (st.steps.length) st.steps = []; else if (st.head) st.head = null; else if (st.tool) st.tool = null; else return false;
     recompute(); return true;
+  }
+
+  /** Bridge type: for the bridges in the ghost and the next ones. */
+  function setType(t) {
+    st.type = t; st.menu = null;
+    st.steps = st.steps.map(s => (s.span === 'bridge' ? { ...s, type: t || null } : s));
+    recompute();
   }
 
   function rotate(dir) { if (st.head?.ground && !st.steps.length) { st.head = { ...turnHead(st.head, dir), ground: true }; recompute(); } }
@@ -124,8 +150,9 @@ export function createBuild({ getWorld, getCam }) {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.tool) setTool(b.dataset.tool);
     else if (b.dataset.piece) addStep(b.dataset.piece);
-    else if (b.dataset.grade !== undefined) { st.grade = b.dataset.grade; recompute(); }
-    else if (b.dataset.type !== undefined) { st.type = b.dataset.type; recompute(); }
+    else if (b.dataset.menu) { st.menu = st.menu === b.dataset.menu ? null : b.dataset.menu; refresh(); }
+    else if (b.dataset.grade !== undefined) { st.grade = b.dataset.grade; st.menu = null; recompute(); }
+    else if (b.dataset.type !== undefined) setType(b.dataset.type);
     else ({ build: doBuild, cancel, undo, back: () => { st.steps.pop(); recompute(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
   });
 
@@ -184,7 +211,7 @@ export function createBuild({ getWorld, getCam }) {
         w: () => addStep('straight'), a: () => addStep(e.shiftKey ? 'tightLeft' : 'left'), d: () => addStep(e.shiftKey ? 'tightRight' : 'right'),
         q: () => rotate(-1), e: () => rotate(1), g: () => { st.grade = GRADES[(GRADES.indexOf(st.grade) + 1) % GRADES.length]; recompute(); },
         b: () => addStep('bridge'), u: () => addStep('tunnel'),
-        v: () => { const ts = ['', ...BRIDGE_TYPES]; st.type = ts[(ts.indexOf(st.type) + 1) % ts.length]; recompute(); },
+        v: () => { const ts = ['', ...BRIDGE_TYPES]; setType(ts[(ts.indexOf(st.type) + 1) % ts.length]); },
         Enter: doBuild, Backspace: () => { st.steps.pop(); recompute(); },
       }[k];
       if (k === 'z' && (e.ctrlKey || e.metaKey)) { if (!dry) undo(); return true; }

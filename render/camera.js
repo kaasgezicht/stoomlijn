@@ -1,6 +1,8 @@
 // The camera: centre in world screen px (sx = X - Y, sy = (X + Y)/2 - Z) and a zoom step.
 // Zoom steps are whole numbers only (pixels stay crisp): 2x, 1x, 1/2 (half-size chunk
-// images), 1/4 (quarter size), then the map view (1 px per tile).
+// images), 1/4 (quarter size), then the map view: the whole map on screen, its scale set by
+// the screen and map size. Zooming between any two is one smooth glide (the map view fades
+// in under the 1/4 frame), and the map view is the same camera: centre and scale.
 import { TILE } from '../sim/map.js';
 
 export const ZOOMS = [
@@ -12,7 +14,9 @@ export const ZOOMS = [
 ];
 
 const ease = t => 1 - (1 - t) ** 3;          // ease-out cubic
-const ZOOM_MS = 220;
+const ZOOM_MS = 220;                         // one step; longer glides take a bit longer
+const MAP = ZOOMS.length - 1;
+export const FADE = [0.125, 0.25];           // below 1/4 the frame fades out over the map view
 const FRICTION = 3.2;                        // glide: speed falls to 1/e in ~0.3 s
 const crisp = ZOOMS.filter(z => z.level >= 0);
 
@@ -27,11 +31,28 @@ export class Camera {
     this.pinch = null;                   // { start, anchor }
     this.vx = 0; this.vy = 0;            // key panning, screen px per second
     this.fx = 0; this.fy = 0;            // glide after a drag, screen px per second
+    this.back = null;                    // the centre before the map view opened
     this.moved = true;
   }
 
   /** The screen changed size (rotation, window resize): keep the centre. */
-  resize(W, H) { this.W = W; this.H = H; this.moved = true; }
+  resize(W, H) { this.W = W; this.H = H; if (this.isMap && !this.anim) this.vis = this.mapScale; this.moved = true; }
+
+  /** The map view's scale: the whole map diamond fits the screen (with room for the HUD). */
+  get mapScale() {
+    const span = Math.max(this.map.w, this.map.h) * Math.SQRT2;
+    return Math.min((this.W - 24) / span, (this.H - 60) * 2 / span) / Math.SQRT2 / TILE;
+  }
+  /** The map view's centre, in world screen px. */
+  get mapCentre() { return [0, this.map.h * TILE / 2]; }
+  scaleOf(i) { return i === MAP ? this.mapScale : ZOOMS[i].scale; }
+  /** Without animation: show the current step exactly (after a load or a jump). */
+  snap() {
+    this.anim = this.pinch = null;
+    this.vis = this.scaleOf(this.zoom);
+    if (this.isMap) { this.back = [this.x, this.y]; [this.x, this.y] = this.mapCentre; }
+    this.moved = true;
+  }
 
   get z() { return ZOOMS[this.zoom]; }
   get isMap() { return this.z.level < 0; }
@@ -64,36 +85,54 @@ export class Camera {
     this.clamp(); this.moved = true;
   }
 
-  /** Zoom one step in (-1) or out (+1) around screen point (px, py), animated. The map view switches at once. */
-  step(dir, px = this.W / 2, py = this.H / 2) {
-    const nz = Math.max(0, Math.min(ZOOMS.length - 1, this.zoom + dir));
+  /** Zoom one step in (-1) or out (+1) around screen point (px, py), animated. Into the map view
+   *  the centre glides to the map's centre; out of it, back to where it was (or to (px, py)). */
+  step(dir, px, py) {
+    const nz = Math.max(0, Math.min(MAP, this.zoom + dir));
     if (nz === this.zoom) return;
     this.pinch = null;
-    if (this.isMap || ZOOMS[nz].level < 0) {           // into or out of the map view
-      this.zoom = nz; this.anim = null;
-      if (!this.isMap) this.vis = this.z.scale;
-      this.moved = true; return;
-    }
-    this.zoomTo(nz, px, py);
+    if (nz === MAP) return this.toMap();
+    if (this.isMap && px === undefined && this.back) return this.fly(nz, ...this.back);
+    this.zoomTo(nz, px ?? this.W / 2, py ?? this.H / 2);
+  }
+
+  /** Glide out to the map view. */
+  toMap() {
+    if (!this.isMap) this.back = [this.x, this.y];
+    const [cx, cy] = this.mapCentre;
+    this.anim = this.glide(MAP, [...this.toScreen(cx, cy), cx, cy], true);
+    this.zoom = MAP; this.moved = true;
+  }
+
+  /** Glide to step nz with world point (wx, wy) ending in the middle of the screen. */
+  fly(nz, wx, wy) {
+    this.anim = this.glide(nz, [...this.toScreen(wx, wy), wx, wy], true);
+    this.zoom = nz; this.moved = true;
   }
 
   zoomTo(nz, px, py) {
-    const anchor = [px, py, ...this.toWorld(px, py)];
+    this.anim = this.glide(nz, [px, py, ...this.toWorld(px, py)], false);
     this.zoom = nz;
-    this.anim = { from: this.vis, to: ZOOMS[nz].scale, t: 0, anchor };
     this.moved = true;
+  }
+
+  /** An animation to step nz holding anchor [px, py, wx, wy]; centre: the anchor moves to the middle. */
+  glide(nz, anchor, centre) {
+    const to = this.scaleOf(nz), far = Math.abs(Math.log2(to / this.vis));
+    return { from: this.vis, to, t: 0, anchor, ms: ZOOM_MS * Math.max(1, 0.6 + 0.4 * far), start: centre ? [anchor[0], anchor[1]] : null };
   }
 
   /** Pinch: begin at screen point (px, py). */
   pinchStart(px, py) {
-    if (this.isMap) return;
+    if (this.isMap && this.anim) return;
+    if (this.isMap) this.zoom = MAP - 1;          // pinching the map view: it becomes the glide below 1/4
     this.anim = null; this.stopGlide();
     this.pinch = { start: this.vis, anchor: [px, py, ...this.toWorld(px, py)] };
   }
   /** Pinch: fingers are `ratio` times as far apart as at the start, their middle at (px, py). */
   pinchMove(ratio, px, py) {
     const p = this.pinch; if (!p) return;
-    this.vis = Math.max(0.25, Math.min(2, p.start * ratio));
+    this.vis = Math.max(Math.min(this.mapScale, 0.25), Math.min(2, p.start * ratio));
     p.anchor[0] = px; p.anchor[1] = py;
     this.hold(p.anchor);
     this.zoom = this.renderStep();
@@ -102,38 +141,41 @@ export class Camera {
   pinchEnd(rawRatio) {
     const p = this.pinch; if (!p) return;
     this.pinch = null;
-    if (p.start * rawRatio < 0.17) { this.zoom = ZOOMS.length - 1; this.moved = true; return; }
+    if (p.start * rawRatio < 0.19) { this.zoom = MAP - 1; return this.toMap(); }
     let best = 0;
     for (let i = 0; i < crisp.length; i++) if (Math.abs(Math.log2(crisp[i].scale / this.vis)) < Math.abs(Math.log2(crisp[best].scale / this.vis))) best = i;
     this.zoomTo(ZOOMS.indexOf(crisp[best]), p.anchor[0], p.anchor[1]);
   }
 
   /** The step whose chunk images are drawn: the closest one that is not more zoomed in than `vis`
-   *  (so the frame always covers the screen and is only ever scaled up). */
+   *  (so the frame always covers the screen and is only ever scaled up; below 1/4 it fades). */
   renderStep() {
-    if (this.isMap) return this.zoom;
     let i = 0;
     while (i + 1 < crisp.length && crisp[i].scale > this.vis + 1e-9) i++;
     return ZOOMS.indexOf(crisp[i]);
   }
 
-  /** Screen px -> world screen px. */
+  /** Screen px -> world screen px, and back. */
   toWorld(px, py) { return [this.x + (px - this.W / 2) / this.vis, this.y + (py - this.H / 2) / this.vis]; }
+  toScreen(wx, wy) { return [this.W / 2 + (wx - this.x) * this.vis, this.H / 2 + (wy - this.y) * this.vis]; }
+  /** How much of the chunk frame shows: 1 down to 1/4, fading to 0 towards the map view. */
+  get frameAlpha() { return this.vis >= FADE[1] ? 1 : Math.max(0, Math.min(1, Math.log(this.vis / FADE[0]) / Math.log(FADE[1] / FADE[0]))); }
 
   /** Centre on tile (tx, ty) at ground level. */
   lookAtTile(tx, ty, zoom = 1) {
     const X = tx * TILE, Y = ty * TILE;
-    this.x = X - Y; this.y = (X + Y) / 2; this.zoom = zoom; this.anim = this.pinch = null;
-    if (!this.isMap) this.vis = this.z.scale;
-    this.stopGlide(); this.clamp(); this.moved = true;
+    this.x = X - Y; this.y = (X + Y) / 2; this.zoom = zoom;
+    this.stopGlide(); this.clamp(); this.snap();
   }
 
   /** Per frame: zoom animation, key panning (quick start, soft stop) and the glide after a drag. */
   update(dt, keys) {
     if (this.anim) {
       const a = this.anim;
-      a.t = Math.min(1, a.t + dt * 1000 / ZOOM_MS);
-      this.vis = Math.exp(Math.log(a.from) + (Math.log(a.to) - Math.log(a.from)) * ease(a.t));
+      a.t = Math.min(1, a.t + dt * 1000 / a.ms);
+      const e = ease(a.t);
+      this.vis = Math.exp(Math.log(a.from) + (Math.log(a.to) - Math.log(a.from)) * e);
+      if (a.start) { a.anchor[0] = a.start[0] + (this.W / 2 - a.start[0]) * e; a.anchor[1] = a.start[1] + (this.H / 2 - a.start[1]) * e; }
       if (a.t >= 1) { this.vis = a.to; this.anim = null; }
       this.hold(a.anchor);
     }
@@ -154,7 +196,8 @@ export class Camera {
    *  u = world px per frame px; the screen shows W/vis x H/vis world px around the centre. */
   frameRect() {
     const rz = ZOOMS[this.renderStep()], { scale, level } = rz, f = 1 << level;
-    const fw = scale >= 1 ? this.W / scale : this.W, fh = scale >= 1 ? this.H / scale : this.H;
+    const big = this.vis < scale - 1e-9 ? 2 : 1;       // below 1/4: twice the screen, so the edges stay off it while it fades
+    const fw = scale >= 1 ? this.W / scale : this.W * big, fh = scale >= 1 ? this.H / scale : this.H * big;
     const u = scale >= 1 ? 1 : f;
     const ox = Math.round(this.x / u - fw / 2), oy = Math.round(this.y / u - fh / 2);
     const sw = this.W / this.vis / u, sh = this.H / this.vis / u;

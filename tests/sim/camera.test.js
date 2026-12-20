@@ -80,3 +80,49 @@ test('at rest the frame is shown pixel for pixel', () => {
   const r = c.frameRect();
   assert.deepEqual(r.src, [0, 0, r.fw, r.fh]);
 });
+
+test('zooming out from 1/4 glides into the map view: scale and centre move smoothly', () => {
+  const c = cam();
+  c.lookAtTile(60, 200, 3);
+  const s0 = c.vis, x0 = c.x;
+  c.step(1);
+  assert.equal(c.isMap, true);
+  run(c, 96);
+  assert.ok(c.vis < s0 && c.vis > c.mapScale, `mid-glide scale ${c.vis}`);
+  assert.ok(c.frameAlpha > 0 && c.frameAlpha < 1 || c.vis < 0.125, 'the frame fades over the map');
+  assert.ok(Math.abs(c.x) < Math.abs(x0), 'the centre moves toward the map centre');
+  run(c, 1000);
+  assert.equal(c.zooming, false);
+  assert.equal(c.vis, c.mapScale);
+  assert.deepEqual([c.x, c.y], c.mapCentre);
+  assert.equal(c.frameAlpha, 0);
+});
+
+test('zooming in from the map view glides back to where the camera was', () => {
+  const c = cam();
+  c.lookAtTile(60, 200, 3);
+  const at = [c.x, c.y];
+  c.step(1); run(c, 1000);
+  c.step(-1);
+  assert.equal(c.zoom, 3);
+  run(c, 96);
+  assert.ok(c.vis > c.mapScale && c.vis < 0.25);
+  run(c, 1000);
+  assert.equal(c.vis, 0.25);
+  assert.ok(Math.hypot(c.x - at[0], c.y - at[1]) < 1e-6, 'back where it was');
+});
+
+test('a pinch from 1/4 goes smoothly below it; released far out it settles on the map view', () => {
+  const c = cam();
+  c.lookAtTile(128, 128, 3);
+  c.pinchStart(320, 180); c.pinchMove(0.7, 320, 180);
+  assert.ok(Math.abs(c.vis - 0.175) < 1e-9, `follows the fingers below 1/4 (${c.vis})`);
+  c.pinchEnd(0.7);
+  run(c, 1000);
+  assert.equal(c.isMap, true);
+  assert.equal(c.vis, c.mapScale);
+  c.pinchStart(320, 180); c.pinchMove(4, 320, 180); c.pinchEnd(4);   // pinch the map open again
+  run(c, 1000);
+  assert.equal(c.isMap, false);
+  assert.ok([0.25, 0.5].includes(c.vis), `settles on a crisp step (${c.vis})`);
+});

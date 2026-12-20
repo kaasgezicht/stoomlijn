@@ -11,16 +11,9 @@ const BUILT = [168, 62, 48];                                                 // 
 const FOREST = [[44, 98, 44], [30, 72, 46], [92, 120, 52], [56, 104, 46]];   // per tree kind, at 3 trees
 
 export class MapView {
-  constructor(map, W, H) {
+  constructor(map) {
     this.map = map;
     this.canvas = null;
-    this.resize(W, H);
-  }
-
-  resize(W, H) {
-    this.W = W; this.H = H;
-    const span = Math.max(this.map.w, this.map.h) * Math.SQRT2;
-    this.k = Math.min((W - 24) / span, (H - 60) * 2 / span) / Math.SQRT2;  // px per tile along an axis
   }
 
   build() {
@@ -40,29 +33,26 @@ export class MapView {
     this.canvas.getContext('2d').putImageData(img, 0, 0);
   }
 
-  /** Tile (x, y) -> screen px in the map view. */
-  toScreen(x, y) { const k = this.k; return [this.W / 2 + (x - y) * k, this.H / 2 + ((x + y) / 2 - this.map.h / 2) * k]; }
-  /** Screen px -> tile (fractional). */
-  toTile(px, py) {
-    const k = this.k, a = (px - this.W / 2) / k, b = (py - this.H / 2) / k * 2 + this.map.h;
-    return [(a + b) / 2, (b - a) / 2];
+  /** Screen px -> tile (fractional), at ground level. */
+  toTile(cam, px, py) {
+    const [wx, wy] = cam.toWorld(px, py);
+    return [(wx + 2 * wy) / 2 / TILE, (2 * wy - wx) / 2 / TILE];
   }
 
+  /** The map image in the camera's view (any scale); bg fills the screen first. With an outline
+   *  of the 1x view the camera came from, at rest in the map view. */
   draw(ctx, cam, bg = '#1c2226') {
     if (!this.canvas) this.build();
-    const k = this.k, [ox, oy] = this.toScreen(0, 0);
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, this.W, this.H);
+    const k = cam.vis * TILE, [ox, oy] = cam.toScreen(0, 0);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, cam.W, cam.H);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(k, k / 2, -k, k / 2, ox, oy);
     ctx.drawImage(this.canvas, 0, 0);
     ctx.restore();
-    // where the 1x view was
-    const v = 1, hw = cam.W / 2 / v, hh = cam.H / 2 / v;
-    const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([dx, dy]) => {
-      const sx = cam.x + dx, sy = cam.y + dy, X = (sx + 2 * sy) / 2, Y = (2 * sy - sx) / 2;
-      return this.toScreen(X / TILE, Y / TILE);
-    });
+    if (!cam.isMap || cam.anim || !cam.back) return;
+    const [bx, by] = cam.back, hw = cam.W / 2, hh = cam.H / 2;
+    const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([dx, dy]) => cam.toScreen(bx + dx, by + dy));
     ctx.strokeStyle = '#ffd770'; ctx.lineWidth = 1;
     ctx.beginPath(); corners.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
   }

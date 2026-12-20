@@ -1,0 +1,38 @@
+// Icons for the build bar: inline SVG (no files, no dependencies), drawn on a 24-unit grid in
+// the button's text colour. Track pieces start at the bottom and point where the line goes.
+const svg = (body, fill = false) => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const p = d => `<path d="${d}"/>`;
+const ramp = pts => `<path d="M3 20H21" /><polygon points="${pts}" fill="currentColor" fill-opacity=".45"/>`;
+
+export const ICONS = {
+  // tools
+  pieces: svg(p('M8 3L6 21M16 3l2 18M6.6 7h10.8M6.2 12h11.6M5.7 17h12.6')),
+  demolish: svg(p('M14 4l6 6M12 6l6 6M15 9l-9.5 9.5a1.8 1.8 0 0 1-2.5-2.5L12.5 6.5') + p('M13 21h8')),
+  undo: svg(p('M9 14L4 9l5-5') + p('M4 9h10a6 6 0 0 1 0 12h-3')),
+  // pieces
+  tightLeft: svg(p('M17 21v-7c0-4.5-3-7-8-7H5') + p('M8 3L4 7l4 4')),
+  left: svg(p('M15 21v-6c0-4-3-6.5-9.5-9.5') + p('M10.5 5.5h-5v5')),
+  straight: svg(p('M12 21V4') + p('M7 9l5-5 5 5')),
+  right: svg(p('M9 21v-6c0-4 3-6.5 9.5-9.5') + p('M13.5 5.5h5v5')),
+  tightRight: svg(p('M7 21v-7c0-4.5 3-7 8-7h4') + p('M16 3l4 4-4 4')),
+  bridge: svg(p('M2 8h20M4 8v12M12 8v12M20 8v12') + p('M4 15a4 4 0 0 1 8 0M12 15a4 4 0 0 1 8 0')),
+  tunnel: svg(p('M2 20c2-9 5-14 10-14s8 5 10 14') + '<path d="M8 20v-4a4 4 0 0 1 8 0v4z" fill="currentColor"/>'),
+  // grades (level, up, steep up, down, steep down)
+  '': svg(ramp('3,17 21,17 21,20 3,20')),
+  '+': svg(ramp('3,20 21,13 21,20')),
+  '++': svg(ramp('3,20 21,6 21,20')),
+  '-': svg(ramp('3,13 21,20 3,20')),
+  '--': svg(ramp('3,6 21,20 3,20')),
+  // bridge types
+  auto: svg(p('M2 10h20M5 10v10M19 10v10') + p('M12 2l1.2 2.6L16 5l-2.1 1.8.6 2.7L12 8.1 9.5 9.5l.6-2.7L8 5l2.8-.4z')),
+  trestle: svg(p('M2 7h20M5 7v13M12 7v13M19 7v13M5 7l7 6.5L19 7M5 20l7-6.5 7 6.5')),
+  girder: svg(p('M2 6h20M2 14h20M2 6v8M22 6v8M2 14l5-8 5 8 5-8 5 8M7 14v6M17 14v6')),
+  viaduct: svg(p('M2 7h20M3 20v-7a3 3 0 0 1 6 0v7M9 20v-7a3 3 0 0 1 6 0v7M15 20v-7a3 3 0 0 1 6 0v7')),
+  // actions
+  rotL: svg(p('M4 12a8 8 0 1 0 2.5-5.8') + p('M4 3v5h5')),
+  rotR: svg(p('M20 12a8 8 0 1 1-2.5-5.8') + p('M20 3v5h-5')),
+  back: svg(p('M9 5h11v14H9l-6-7z') + p('M12 9l5 6M17 9l-5 6')),
+  build: svg(p('M4 12.5l5 5L20 6.5')),
+  cancel: svg(p('M6 6l12 12M18 6L6 18')),
+  more: svg(p('M6 15l6-6 6 6')),
+};

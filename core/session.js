@@ -32,14 +32,13 @@ export class Session {
     if (camera && Number.isFinite(camera.x) && Number.isFinite(camera.y)) {
       const c = this.wv.cam;
       c.x = camera.x; c.y = camera.y; c.zoom = camera.zoom ?? 1;
-      if (!c.isMap) c.vis = c.z.scale;
-      c.clamp(); c.moved = true;
+      c.clamp(); c.snap();
     }
     this.lastAutosave = performance.now();
     return this;
   }
 
-  camera() { const c = this.wv.cam; return { x: Math.round(c.x), y: Math.round(c.y), zoom: c.zoom }; }
+  camera() { const c = this.wv.cam, [x, y] = c.isMap && c.back ? c.back : [c.x, c.y]; return { x: Math.round(x), y: Math.round(y), zoom: c.zoom }; }
 
   saveData() {
     return this.world.toSave({ name: this.name, camera: this.camera(), savedAt: Date.now(), version: VERSION, gameId: this.id });

@@ -5,10 +5,10 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 ## Next up
 **C4 Draw tool and height profile.** Refs: §4.2, §4.3
 
-Handover from C3b (20 Dec 2026):
-- Done: `render/bridges.js` draws span structures into chunks from `drawTrack` (depth tested, per tile): timber trestle (deck on stringers, braced bents every tile, outer posts leaning out), through truss on stone piers every third tile (painted grey-green, 8-unit panels), brick viaduct (an arch per tile, lighter arch rings, piers to the ground, parapets), stone abutments, grey stone tunnel portals (arch, ring, keystone, coping, dark mouth). Tunnel track isn't drawn; while a build tool is on, tunnels show as dotted lines (white; planned ones in the status colour, `drawTunnels` in `render/ghost.js`). The ghost of a bridge shows its structure, tinted.
-- Tested: `tests/sim/bridgedraw.test.js` (each type draws, no seams across chunks, nothing through the hill over a tunnel); `bridges` scene (viaduct over a canyon, girder over a line, tunnel, trestle, all built by keys; the tunnel ghost with its dotted line; a dummy train on the girder bridge is in front, one under it about half hidden by the deck). `mobile` still leaves the zoom buttons free. All checks pass.
-- Open: written into L1 (bridge shadows), M1 (the phone build bar is getting tall), M2 (portals at sheer cliffs).
+Handover from the build bar and zoom redesign (20 Dec 2026, between C3b and C4, asked for by you):
+- Done: the build bar is an icon dock (`ui/icons.js`: inline SVG): Track, Demolish, Undo, then Cancel and Build (green, showing the price; the price breakdown is its tooltip). With a start chosen, the palette shows the five pieces as arrows (sharp left to sharp right) and a second row: Bridge, Tunnel, Grade and bridge Type (each opens a small menu; Type only shows once a bridge is planned and changes the planned bridges too), Turn (before the first piece) or Back. The status is one short line above. Zoom: one glide from 2x to the whole map. Below 1/4 the map image shows under the 1/4 frame, which fades out (frame twice the screen size, cleared transparent). The map view is the same camera (centre and `mapScale`), out to the map centre and back to where you were (`cam.back`); a map tap glides in to 1x. Pinching goes below 1/4 and settles on the map.
+- Tested: camera tests (the glide into and out of the map, pinch below 1/4); `terrain` scene (halfway picture `terrain-glide.png`, no dark edges); `mobile` (bar beside the zoom buttons, buttons ≥ 44 px, grade menu). All checks pass.
+- Open: the Draw and Route buttons are gone from the bar until they work (written into C4).
 - Next: C4.
 ---
 
@@ -121,7 +121,7 @@ Handover from C3b (20 Dec 2026):
 - Stroke → valid piece sequence (curve and grade limits), extends from rings, joins on rings.
 - The height-profile panel (shared with Route).
 - Carried over (C2b): zoomed out (1/2, 1/4) the world view draws no sprites, so the ghost falls back to flat bands over the frame (`drawPlan` in `render/ghost.js`); draw the track ghost at those levels too (downscaled like the chunks).
-- Carried over (C2): the Draw and Route buttons are already in the build bar, greyed out (`ui/build.js`); a stroke should end as pieces for `checkPlan` / `world.builder.build` like the Pieces tool (`sim/build/pieces.js`), so the ghost, price and reasons come for free. The Pieces tool has no height profile yet: show it there too.
+- Carried over (C2): add Draw and Route to the build bar's dock (`ui/build.js`, icons in `ui/icons.js`; they were taken out while they don't work); a stroke should end as pieces for `checkPlan` / `world.builder.build` like the Pieces tool (`sim/build/pieces.js`), so the ghost, price and reasons come for free. The Pieces tool has no height profile yet: show it there too.
 - *Done when:* 20 recorded strokes give sensible track (pictures); a stroke that can't be built shows red with the reason.
 
 **C5 Route tool.** ⚠ Refs: §4.2, §9.3
@@ -293,7 +293,6 @@ Handover from C3b (20 Dec 2026):
 ## Phase M: Finishing (2 steps)
 
 **M1 Usability.** Refs: §9.3, §9.5
-- Carried over (C3b): on a phone in portrait the Pieces palette now has five rows (pieces, Bridge/Tunnel, grades, bridge types, actions) and covers the lower half of the screen (`shots/mobile-build.png`); fold grades and bridge types into one row of switches, or a collapsible drawer.
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
 - *Done when:* you play a 30-minute session without needing to ask how something works.
 

@@ -1,6 +1,6 @@
 // Draws the world for the camera: terrain chunks composited with depth into a frame
-// in "level pixels", then shown crisply at the zoom's scale. The map view replaces
-// it when zoomed all the way out.
+// in "level pixels", then shown crisply at the zoom's scale. Below 1/4 the map view
+// shows under it and the frame fades out, so zooming out to the whole map is one glide.
 import { Frame } from './frame.js';
 import { Camera } from './camera.js';
 import { ChunkCache } from './chunks.js';
@@ -18,7 +18,7 @@ export class WorldView {
     this.map = map; this.screen = screen;
     this.cam = new Camera(map, screen.W, screen.H);
     this.chunks = new ChunkCache(map);
-    this.mapView = new MapView(map, screen.W, screen.H);
+    this.mapView = new MapView(map);
     this.frames = new Map();          // "w x h" -> { frame, canvas }
     this.dirty = true;
     this.last = { visible: 0, missing: 0 };
@@ -32,7 +32,7 @@ export class WorldView {
     this.waterClock = () => performance.now();       // water ripple time in ms (scenes may fix it)
     this.chunks.onArrive = () => { this.dirty = true; };
     map.onChange(() => { this.dirty = true; this.mapView.canvas = null; });
-    this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.mapView.resize(W, H); this.frames.clear(); this.dirty = true; });
+    this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.frames.clear(); this.dirty = true; });
   }
 
   frameFor(w, h) {
@@ -44,15 +44,17 @@ export class WorldView {
 
   draw() {
     const { ctx, W, H } = this.screen, cam = this.cam;
-    if (cam.isMap) {                   // no chunks needed: drop pending requests
+    const alpha = cam.frameAlpha;
+    if (alpha <= 0 || (cam.isMap && !cam.zooming)) {   // only the map: no chunks needed, drop pending requests
       this.chunks.queue.clear(); this.last = { visible: 0, missing: 0 };
       this.mapView.draw(ctx, cam); cam.moved = false; this.dirty = true; return;
     }
+    if (alpha < 1) this.mapView.draw(ctx, cam);         // fading: the map shows through and where chunks are missing
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
     this.level = r.level;
     const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS);
     if (this.dirty || cam.moved || this.last.missing || this.sprites.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
-      f.frame.clear(SKY);
+      f.frame.clear(alpha < 1 ? 0 : SKY);
       this.waterF = wf;
       this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf]);
       this.animalF = af;
@@ -66,7 +68,9 @@ export class WorldView {
     }
     ctx.imageSmoothingEnabled = false;
     const [sx, sy, sw, sh] = r.src;                       // exact at rest, scaled while zooming
+    ctx.globalAlpha = alpha;
     ctx.drawImage(f.canvas, sx, sy, sw, sh, 0, 0, W, H);
+    ctx.globalAlpha = 1;
   }
 
   /** Show a ghost (or null); redraws only when it changes. */
@@ -74,10 +78,10 @@ export class WorldView {
 
   dispose() { this.chunks.dispose(); this.offResize?.(); this.frames.clear(); }
 
-  /** Map view click: jump there at 1x. */
+  /** Map view click: glide in to 1x, the clicked place ending in the middle. */
   mapClick(px, py) {
-    const [tx, ty] = this.mapView.toTile(px, py);
-    this.cam.lookAtTile(tx, ty, 1);
+    const [tx, ty] = this.mapView.toTile(this.cam, px, py), X = tx * 16, Y = ty * 16;
+    this.cam.fly(1, X - Y, (X + Y) / 2);
   }
 
   info() {
