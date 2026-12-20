@@ -8,9 +8,12 @@ export const MAX_LEVEL = 31;
 export const LEVEL_Z = 8;
 export const TILE = 16;
 export const CHUNK = 16;              // render chunk size in tiles
+export const MARGIN = 17;             // tiles around a chunk its drawing looks at (shadows reach 16)
 
 export const GROUND = { grass: 0, rock: 1, sand: 2, snow: 3, water: 4, earth: 5 };
-export const FLAG = { water: 1, river: 2, lake: 4 };   // more flags (track, building, ...) arrive with their steps
+// Tile flags. Rivers keep their flow direction (0..7, k * 45 degrees from +x towards +y);
+// trees: count 0..3 and kind (0 broadleaf, 1 pine, 2 bush, 3 mixed). More arrive with their steps.
+export const FLAG = { water: 1, river: 2, lake: 4, flowShift: 4, flowMask: 0x70, treeShift: 8, treeMask: 0x300, kindShift: 10, kindMask: 0xc00 };
 
 export class TileMap {
   constructor(w, h) {
@@ -84,13 +87,26 @@ export class TileMap {
   }
   onChange(f) { this.listeners.push(f); }
 
-  /** Copy of the data one render chunk needs (corners incl. its far edge, ground per tile). */
-  chunkData(cx, cy) {
-    const n = CHUNK, x0 = cx * n, y0 = cy * n;
+  /** Copy of the data one render chunk needs (see areaData). */
+  chunkData(cx, cy) { return { cx, cy, ...this.areaData(cx * CHUNK, cy * CHUNK, CHUNK) }; }
+
+  /**
+   * The data to draw the n x n tiles from (x0, y0): corner heights incl. the far edge, ground
+   * per tile, and a margin of MARGIN tiles around them (heights, ground, flags; clamped at the
+   * map edge) for shadows cast from outside and for neighbours.
+   */
+  areaData(x0, y0, n) {
     const heights = new Uint8Array((n + 1) * (n + 1)), ground = new Uint8Array(n * n);
     for (let j = 0; j <= n; j++) heights.set(this.heights.subarray((y0 + j) * this.vw + x0, (y0 + j) * this.vw + x0 + n + 1), j * (n + 1));
     for (let j = 0; j < n; j++) ground.set(this.ground.subarray((y0 + j) * this.w + x0, (y0 + j) * this.w + x0 + n), j * n);
-    return { cx, cy, x0, y0, n, heights, ground, edgeE: x0 + n === this.w, edgeS: y0 + n === this.h };
+    const M = MARGIN, an = n + 2 * M, cl = (v, hi) => (v < 0 ? 0 : v > hi ? hi : v);
+    const mh = new Uint8Array((an + 1) * (an + 1)), mg = new Uint8Array(an * an), mf = new Uint16Array(an * an);
+    for (let j = 0; j <= an; j++) for (let i = 0; i <= an; i++) mh[j * (an + 1) + i] = this.heights[cl(y0 - M + j, this.h) * this.vw + cl(x0 - M + i, this.w)];
+    for (let j = 0; j < an; j++) for (let i = 0; i < an; i++) {
+      const t = cl(y0 - M + j, this.h - 1) * this.w + cl(x0 - M + i, this.w - 1);
+      mg[j * an + i] = this.ground[t]; mf[j * an + i] = this.flags[t];
+    }
+    return { x0, y0, n, heights, ground, edgeE: x0 + n === this.w, edgeS: y0 + n === this.h, M, mh, mg, mf };
   }
 
   /** Short hash of all terrain, for determinism tests. */

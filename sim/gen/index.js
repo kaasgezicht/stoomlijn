@@ -47,7 +47,7 @@ export function generate(size, seed, gen = defaultGen(), progress = () => {}) {
       else if (lakeTiles[t] >= 0) {
         gr = GROUND.water; fl = FLAG.water | FLAG.lake; lakeTileCount++;
         if (!lakeSeen[lakeTiles[t]]) { lakeSeen[lakeTiles[t]] = 1; lakeCount++; }
-      } else if (rv.river[t]) { gr = GROUND.water; fl = FLAG.water | FLAG.river; riverTiles++; }
+      } else if (rv.river[t]) { gr = GROUND.water; fl = FLAG.water | FLAG.river | (rv.dir[t] << FLAG.flowShift); riverTiles++; }
       else {
         const k = ty * vw + tx, wob = valueNoise(s + 51, tx / 13, ty / 13) * 3;
         if (lo === 0) gr = GROUND.sand;

@@ -11,12 +11,13 @@ const DMAX = 48;                                   // tiles: no corner further t
 
 /**
  * Draw the rivers into per-tile arrays.
- * @returns {{ river: Uint8Array, level: Float32Array }}  river[t] = 1 for river tiles; level[t] its water level
+ * @returns {{ river: Uint8Array, level: Float32Array, dir: Uint8Array }}  river[t] = 1 for river tiles;
+ *   level[t] its water level; dir[t] its flow direction 0..7 (k * 45 degrees from +x towards +y)
  */
 export function drawRivers(dr, size, s) {
   const { n, level: filled, parent, acc, lakeOf, h, riverMin } = dr;   // filled = river water levels
-  const river = new Uint8Array(size * size), level = new Float32Array(size * size).fill(Infinity);
-  if (!Number.isFinite(riverMin)) return { river, level };
+  const river = new Uint8Array(size * size), level = new Float32Array(size * size).fill(Infinity), dir = new Uint8Array(size * size);
+  if (!Number.isFinite(riverMin)) return { river, level, dir };
   const isRiver = c => acc[c] >= riverMin && h[c] > 0 && lakeOf[c] < 0;
   const hasChild = new Uint8Array(n * n);
   for (let c = 0; c < n * n; c++) if (isRiver(c) && parent[c] >= 0) hasChild[parent[c]] = 1;
@@ -27,14 +28,15 @@ export function drawRivers(dr, size, s) {
   };
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
-  const stamp = (px, py, r, lv) => {
+  const stamp = (px, py, r, lv, dx = 1, dy = 0) => {
+    const d8 = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
     const x0 = Math.max(0, Math.floor(px - r - 0.5)), x1 = Math.min(size - 1, Math.floor(px + r - 0.5));
     const y0 = Math.max(0, Math.floor(py - r - 0.5)), y1 = Math.min(size - 1, Math.floor(py + r - 0.5));
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       const dx = tx + 0.5 - px, dy = ty + 0.5 - py;
       if (dx * dx + dy * dy > r * r) continue;
       const t = ty * size + tx;
-      river[t] = 1; if (lv < level[t]) level[t] = lv;
+      river[t] = 1; if (lv <= level[t]) { level[t] = lv; dir[t] = d8; }
     }
   };
   // quadratic curve a -> b with control point k, water level la -> lb
@@ -43,7 +45,8 @@ export function drawRivers(dr, size, s) {
     const steps = Math.max(1, Math.ceil(len / 0.35));
     for (let i = 0; i <= steps; i++) {
       const t = i / steps, u = 1 - t;
-      stamp(u * u * a[0] + 2 * u * t * k[0] + t * t * b[0], u * u * a[1] + 2 * u * t * k[1] + t * t * b[1], r, la + (lb - la) * t);
+      const tx = 2 * u * (k[0] - a[0]) + 2 * t * (b[0] - k[0]), ty = 2 * u * (k[1] - a[1]) + 2 * t * (b[1] - k[1]);
+      stamp(u * u * a[0] + 2 * u * t * k[0] + t * t * b[0], u * u * a[1] + 2 * u * t * k[1] + t * t * b[1], r, la + (lb - la) * t, tx, ty);
     }
   };
 
@@ -58,7 +61,7 @@ export function drawRivers(dr, size, s) {
     if (isRiver(p) && g >= 0) curve(m1, pp, mid(pp, pos(g)), l1, (filled[p] + filled[g]) / 2, r);
     else curve(m1, mid(m1, pp), pp, l1, Math.min(l1, Math.max(0, filled[p])), r);  // into the sea or a lake
   }
-  return { river, level };
+  return { river, level, dir };
 }
 
 /**

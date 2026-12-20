@@ -1,7 +1,7 @@
 // Terrain chunk images: requested from a pool of workers, kept in an LRU cache
 // within a memory budget, and composited into the frame with depth.
 import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
-import { SKIRT } from './terrain.js';
+import { SKIRT, ABOVE, SIDE } from './terrain.js';
 
 export class ChunkCache {
   constructor(map, { workers = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)), budgetMB = 160 } = {}) {
@@ -49,7 +49,7 @@ export class ChunkCache {
     if (msg.id !== (this.version.get(`${cx},${cy}`) || 0)) { this.pump(); return; }   // edited meanwhile
     const old = this.cache.get(msg.key);
     if (old) this.bytes -= old.bytes;
-    const bytes = msg.img.col.byteLength + msg.img.dep.byteLength;
+    const bytes = msg.img.col.byteLength + msg.img.dep.byteLength + msg.img.wat.byteLength;
     this.cache.set(msg.key, { img: msg.img, bytes, used: this.frameNo, stale: false });
     this.bytes += bytes;
     this.evict();
@@ -79,13 +79,13 @@ export class ChunkCache {
   /** Screen bounds (world px) a chunk can cover. */
   static chunkRect(cx, cy) {
     const X0 = cx * CHUNK * TILE, Y0 = cy * CHUNK * TILE, S = CHUNK * TILE;
-    return [X0 - Y0 - S, (X0 + Y0) / 2 - MAX_LEVEL * LEVEL_Z, X0 - Y0 + S, (X0 + Y0) / 2 + S + SKIRT * LEVEL_Z];
+    return [X0 - Y0 - S - SIDE, (X0 + Y0) / 2 - MAX_LEVEL * LEVEL_Z - ABOVE, X0 - Y0 + S + SIDE, (X0 + Y0) / 2 + S + SKIRT * LEVEL_Z];
   }
 
   /** Chunks whose bounds meet the view rectangle [x0, y0, x1, y1] (world px). */
   visible(x0, y0, x1, y1) {
     const pts = [];
-    for (const sx of [x0, x1]) for (const sy of [y0, y1]) for (const z of [0, MAX_LEVEL * LEVEL_Z + SKIRT * LEVEL_Z]) {
+    for (const sx of [x0 - SIDE, x1 + SIDE]) for (const sy of [y0, y1]) for (const z of [-ABOVE, MAX_LEVEL * LEVEL_Z + SKIRT * LEVEL_Z + ABOVE]) {
       pts.push([(sx + 2 * (sy + z)) / 2, (2 * (sy + z) - sx) / 2]);
     }
     const S = CHUNK * TILE, m = this.map;
@@ -99,8 +99,11 @@ export class ChunkCache {
     return out;
   }
 
-  /** Composite the terrain for a view into frame (in level pixels). ox, oy: frame origin in level px. */
-  compose(frame, ox, oy, level) {
+  /**
+   * Composite the terrain for a view into frame (in level pixels). ox, oy: frame origin in level px.
+   * lut: colours for water codes (render/water.js). Returns { visible, missing, water }.
+   */
+  compose(frame, ox, oy, level, lut) {
     this.frameNo++;
     const f = 1 << level, { W, H, FB, FD } = frame;
     const vis = this.visible(ox * f, oy * f, (ox + W) * f, (oy + H) * f);
@@ -119,22 +122,25 @@ export class ChunkCache {
     // fetch a ring just outside the view too, so scrolling finds chunks ready
     const mx = W * f * 0.35, my = H * f * 0.35;
     for (const [cx, cy] of this.visible(ox * f - mx, oy * f - my, (ox + W) * f + mx, (oy + H) * f + my)) ask(cx, cy, true);
-    let missing = 0;
+    let missing = 0, water = false;
     for (const [cx, cy] of vis) {
       const e = ask(cx, cy, false);
       if (!e) { missing++; continue; }
       e.used = this.frameNo;
       const im = e.img, bx = im.x - ox, by = im.y - oy;
       const x0 = Math.max(0, -bx), x1 = Math.min(im.w, W - bx), y0 = Math.max(0, -by), y1 = Math.min(im.h, H - by);
+      const wat = im.water && lut ? im.wat : null;
+      if (wat) water = true;
       for (let y = y0; y < y1; y++) {
         let k = y * im.w + x0, q = (by + y) * W + bx + x0;
-        for (let x = x0; x < x1; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; FB[q] = im.col[k]; } }
+        if (wat) for (let x = x0; x < x1; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; const c = wat[k]; FB[q] = c ? lut[c] : im.col[k]; } }
+        else for (let x = x0; x < x1; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; FB[q] = im.col[k]; } }
       }
     }
     // forget queued chunks that scrolled out of reach
     for (const k of this.queue.keys()) if (!want.has(k)) this.queue.delete(k);
     this.pump();
-    return { visible: vis.length, missing };
+    return { visible: vis.length, missing, water };
   }
 
   info() {

@@ -8,5 +8,5 @@ onmessage = async e => {
   const t0 = performance.now();
   let img = terrain.renderChunk(m.data);
   if (m.level > 0) img = terrain.downsample(img, m.level);
-  postMessage({ id: m.id, key: m.key, img, ms: performance.now() - t0 }, [img.col.buffer, img.dep.buffer]);
+  postMessage({ id: m.id, key: m.key, img, ms: performance.now() - t0 }, [img.col.buffer, img.dep.buffer, img.wat.buffer]);
 };

@@ -5,8 +5,10 @@ import { Frame } from './frame.js';
 import { Camera } from './camera.js';
 import { ChunkCache } from './chunks.js';
 import { MapView } from './mapview.js';
+import { WATER_LUTS, waterFrame } from './water.js';
 
 const SKY = 0xff5a4a3a;   // dark blue-grey behind the map (ABGR)
+const XRAY = 0xffa8eaff;  // outline of things hidden behind the land (ABGR: warm light yellow)
 
 export class WorldView {
   constructor(map, screen) {
@@ -17,6 +19,9 @@ export class WorldView {
     this.frames = new Map();          // "w x h" -> { frame, canvas }
     this.dirty = true;
     this.last = { visible: 0, missing: 0 };
+    // things drawn over the land each frame: { spr, X, Y, Z (world units), xray: bool }.
+    // A stand-in for trains and other moving things until they arrive (C and D steps).
+    this.sprites = [];
     this.chunks.onArrive = () => { this.dirty = true; };
     map.onChange(() => { this.dirty = true; this.mapView.canvas = null; });
     this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.mapView.resize(W, H); this.frames.clear(); this.dirty = true; });
@@ -36,9 +41,14 @@ export class WorldView {
       this.mapView.draw(ctx, cam); cam.moved = false; this.dirty = true; return;
     }
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
-    if (this.dirty || cam.moved || this.last.missing) {
+    const wf = waterFrame(performance.now());
+    if (this.dirty || cam.moved || this.last.missing || this.sprites.length || (this.last.water && wf !== this.waterF)) {
       f.frame.clear(SKY);
-      this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level);
+      this.waterF = wf;
+      this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf]);
+      if (r.level === 0) for (const s of this.sprites) {      // sprites have full-size pixels only
+        f.frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
+      }
       this.dirty = false; cam.moved = false;
       f.canvas.getContext('2d').putImageData(f.frame.img, 0, 0);
     }

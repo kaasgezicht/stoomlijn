@@ -4,39 +4,51 @@ import assert from 'node:assert/strict';
 import { TileMap, CHUNK } from '../../sim/map.js';
 import { testMap } from '../../sim/gen/testmap.js';
 import { renderChunk, downsample } from '../../render/terrain.js';
+import { generate } from '../../sim/gen/index.js';
+import { PRESETS, GEN_VERSION } from '../../sim/gen/params.js';
 
 /** Composite images into one big buffer with depth test. */
 function compose(imgs) {
   const x0 = Math.min(...imgs.map(i => i.x)), y0 = Math.min(...imgs.map(i => i.y));
   const x1 = Math.max(...imgs.map(i => i.x + i.w)), y1 = Math.max(...imgs.map(i => i.y + i.h));
-  const W = x1 - x0, H = y1 - y0, col = new Uint32Array(W * H), dep = new Float32Array(W * H).fill(-Infinity);
+  const W = x1 - x0, H = y1 - y0, col = new Uint32Array(W * H), dep = new Float32Array(W * H).fill(-Infinity), wat = new Uint8Array(W * H);
   for (const im of imgs) for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) {
     const k = y * im.w + x, q = (im.y + y - y0) * W + im.x + x - x0;
-    if (im.dep[k] > dep[q]) { dep[q] = im.dep[k]; col[q] = im.col[k]; }
+    if (im.dep[k] > dep[q]) { dep[q] = im.dep[k]; col[q] = im.col[k]; wat[q] = im.wat[k]; }
   }
-  return { x: x0, y: y0, w: W, h: H, col, dep };
+  return { x: x0, y: y0, w: W, h: H, col, dep, wat };
 }
 
-/** The same 2x2-chunk area as one chunk of twice the size. */
-function bigChunk(m) {
-  const n = CHUNK * 2, heights = new Uint8Array((n + 1) ** 2), ground = new Uint8Array(n * n);
-  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) heights[j * (n + 1) + i] = m.corner(i, j);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) ground[j * n + i] = m.groundAt(i, j);
-  return { cx: 0, cy: 0, x0: 0, y0: 0, n, heights, ground, edgeE: m.w === n, edgeS: m.h === n };
-}
-
-test('four chunks drawn separately equal one big chunk, pixel for pixel', () => {
-  const m = testMap(32, 'seams');
-  const parts = compose([0, 1].flatMap(cy => [0, 1].map(cx => renderChunk(m.chunkData(cx, cy)))));
-  const whole = renderChunk(bigChunk(m));
-  let diff = 0, cmp = 0;
+/** Seams: chunks drawn separately equal one big area drawn at once, colours and water codes. */
+function seamCheck(m, cx0, cy0) {
+  const parts = compose([0, 1].flatMap(j => [0, 1].map(i => renderChunk(m.chunkData(cx0 + i, cy0 + j)))));
+  const whole = renderChunk(m.areaData(cx0 * CHUNK, cy0 * CHUNK, CHUNK * 2));
+  let diff = 0, cmp = 0, water = 0;
   for (let y = 0; y < whole.h; y++) for (let x = 0; x < whole.w; x++) {
-    const X = whole.x + x - parts.x, Y = whole.y + y - parts.y;
-    if (X < 0 || Y < 0 || X >= parts.w || Y >= parts.h) { if (whole.dep[y * whole.w + x] !== -Infinity) diff++; continue; }
-    const a = whole.col[y * whole.w + x], b = parts.col[Y * parts.w + X];
-    cmp++; if (a !== b) diff++;
+    const k = y * whole.w + x, X = whole.x + x - parts.x, Y = whole.y + y - parts.y;
+    if (X < 0 || Y < 0 || X >= parts.w || Y >= parts.h) { if (whole.dep[k] !== -Infinity) diff++; continue; }
+    const q = Y * parts.w + X;
+    if (whole.dep[k] === -Infinity && parts.dep[q] === -Infinity) continue;
+    cmp++; if (whole.col[k] !== parts.col[q] || whole.wat[k] !== parts.wat[q]) diff++;
+    if (whole.wat[k]) water++;
   }
-  assert.equal(diff, 0, `${diff} of ${cmp} pixels differ`);
+  return { diff, cmp, water };
+}
+
+test('four chunks drawn separately equal one big chunk, pixel for pixel (test map)', () => {
+  const r = seamCheck(testMap(32, 'seams'), 0, 0);
+  assert.equal(r.diff, 0, `${r.diff} of ${r.cmp} pixels differ`);
+});
+
+test('seams hold with shadows, rock layers and water (generated mountains and rivers)', () => {
+  const m = generate(128, 'seams', { v: GEN_VERSION, ...PRESETS.alpine });
+  let water = 0;
+  for (const [cx, cy] of [[1, 1], [3, 2], [5, 5], [2, 5]]) {
+    const r = seamCheck(m, cx, cy);
+    assert.equal(r.diff, 0, `chunks ${cx},${cy}: ${r.diff} of ${r.cmp} pixels differ`);
+    water += r.water;
+  }
+  assert.ok(water > 0, 'the areas include water');
 });
 
 test('no holes: every pixel inside the map diamond is covered on flat land', () => {
