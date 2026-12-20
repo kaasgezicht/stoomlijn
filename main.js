@@ -144,7 +144,7 @@ function frame(now) {
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
     wv.draw();
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected);
-    build.draw(screen.ctx, wv.level);
+    build.draw(screen.ctx);
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();

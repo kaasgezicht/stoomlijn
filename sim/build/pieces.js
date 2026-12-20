@@ -14,7 +14,7 @@ export const SIDE_FOR = [2, 2, 3, 3, 0, 0, 1, 1];      // a head on open ground 
 
 /**
  * Lay the steps from head on an overlay of track. A step is an array of tokens, or a span
- * { span: 'bridge' | 'tunnel', type (null: automatic), grade }.
+ * { span: 'bridge' | 'tunnel', type (null: automatic), grade, n? (length in pieces; else found) }.
  * Returns { pieces: [{ x, y, p, za, zb, span? }] (new ones only, in order; span: index into spans),
  * spans: [{ span, why, height, over }], head (after the last step), error: null | message | code,
  * stepEnds: [piece count after each step] }.
@@ -25,7 +25,7 @@ export function planPieces(track, head, steps) {
   let h = { ...head }, error = null;
   for (const step of steps) {
     if (step.span) {
-      const r = planSpan(o, h, step.span, step.type || null, step.grade || '');
+      const r = planSpan(o, h, step.span, step.type || null, step.grade || '', step.n || 0);
       if (!r.span) { error = r.why; break; }
       const i = spans.length;
       spans.push({ span: r.span, why: r.why, height: r.height, over: r.over });

@@ -37,8 +37,9 @@ export class Frame {
 
   /** comp() for a zoomed-out frame (level pixels, f = 2 or 4 full pixels each): each sprite pixel
    *  lands in the level pixel holding it, nearest wins, as the terrain's downsample does.
-   *  sx, sy: the sprite origin in full-size pixels; ox, oy: the frame's origin in level pixels. */
-  compScaled(spr, sx, sy, dOff, f, ox, oy) {
+   *  sx, sy: the sprite origin in full-size pixels; ox, oy: the frame's origin in level pixels.
+   *  xray: a colour for hidden parts, drawn as a dotted silhouette (too small to outline). */
+  compScaled(spr, sx, sy, dOff, f, ox, oy, xray = null) {
     const { W, H, FB, FD } = this, bx = Math.round(sx) + spr.ox, by = Math.round(sy) + spr.oy, sw = spr.w, sd = spr.dep;
     for (let y = 0; y < spr.h; y++) {
       const Y = Math.floor((by + y) / f) - oy; if (Y < 0 || Y >= H) continue;
@@ -47,6 +48,7 @@ export class Frame {
         const k = y * sw + x, d = sd[k]; if (d === -Infinity) continue;
         const D = d + dOff, q = Y * W + X;
         if (D > FD[q]) { FD[q] = D; FB[q] = spr.col[k]; }
+        else if (xray !== null && ((X + Y) & 1) && D < FD[q] - XRAY_GAP) FB[q] = xray;
       }
     }
   }

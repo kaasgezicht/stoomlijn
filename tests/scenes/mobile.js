@@ -1,7 +1,7 @@
 // Phone scene (Pixel 9a: 1080x2424 px at 2.625 dpr): the game fills the screen in portrait
 // and landscape, and touch drag, pinch, the zoom buttons and the map view all work. The build
 // bar fits beside the zoom buttons and under the HUD, its buttons are big enough for a finger,
-// and taps place the build head and pieces.
+// and taps place the build head and pieces. Draw: one finger draws a line, a second finger drops it and zooms.
 export const query = '?seed=hills&map=512&speed=0';
 export const device = { viewport: { width: 412, height: 839 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true };
 
@@ -130,6 +130,23 @@ export async function run(page, { shot, expect }) {
   await settle(page);
   await shot('-build');
   await page.tap('#build [data-act="cancel"]'); await page.tap('#build [data-act="cancel"]'); await page.tap('#build [data-tool="pieces"]');
+  // Draw: one finger draws a line (the map stays put); a second finger drops it and pinches
+  await page.tap('#build [data-tool="draw"]');
+  const c0 = await cam(page);
+  await drag(cdp, [mid[0] - 70, mid[1] + 30], [mid[0] + 70, mid[1] - 30], 12);
+  const d1 = await page.evaluate(() => { const s = game.build.state; return { head: !!s.head, err: s.drawErr, pieces: s.plan?.pieces.length || 0 }; });
+  const c1 = await cam(page);
+  expect((d1.pieces >= 4 || d1.err) && c1.x === c0.x && c1.y === c0.y, `one finger draws a line, not a pan (${JSON.stringify(d1)})`);
+  await page.waitForTimeout(500);                      // a tap just after a touch drag gives no click in Chrome
+  await page.tap('#build [data-act="cancel"]');
+  const d15 = await page.evaluate(() => !!game.build.state.head), vis0 = await page.evaluate(() => game.view.cam.vis);
+  await touch(cdp, 'touchStart', [[mid[0] - 40, mid[1]]]);
+  for (let i = 1; i <= 4; i++) await touch(cdp, 'touchMove', [[mid[0] - 40 + i * 8, mid[1]]]);
+  for (let i = 0; i <= 8; i++) await touch(cdp, i ? 'touchMove' : 'touchStart', [[mid[0] - 8 + i * 3, mid[1]], [mid[0] + 60 - i * 3, mid[1]]]);
+  await touch(cdp, 'touchEnd', []); await frames(page);
+  const d2 = await page.evaluate(() => ({ head: !!game.build.state.head, err: game.build.state.drawErr, vis: game.view.cam.vis }));
+  expect(!d15 && !d2.head && !d2.err && d2.vis !== vis0, `a second finger drops the stroke and zooms (${JSON.stringify(d2)})`);
+  await page.waitForTimeout(500); await page.tap('#build [data-tool="draw"]');
 
   // rotate to landscape: resolution follows, still 3 device px per game px
   await page.setViewportSize({ width: 892, height: 380 });

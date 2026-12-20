@@ -24,21 +24,30 @@ const longest = kind => (kind === 'tunnel' ? PRICES.tunnel.maxLen : Math.max(...
 
 /**
  * Plan a span from head { x, y, side, h, z } on track view o.
- * kind: 'bridge' | 'tunnel'; type: a bridge type or null (automatic); grade: '' | '+' | '++' | '-' | '--'.
+ * kind: 'bridge' | 'tunnel'; type: a bridge type or null (automatic); grade: '' | '+' | '++' | '-' | '--';
+ * fixedN: a length in pieces chosen by the caller (0: find it).
  * Returns { span, pieces (layer 1, as spans.js), head (after it), why: null | code, height (levels
  * of the deck above the lowest ground under it; tunnels: the least cover), over: { water, track } }.
  * The span is returned also when why is set, if its length was found (so it can be shown red).
  */
-export function planSpan(o, head, kind, type = null, grade = '') {
+export function planSpan(o, head, kind, type = null, grade = '', fixedN = 0) {
   const map = o.map, g = GRADE[grade] || 0, out = { span: null, pieces: [], head, why: null, height: 0, over: { water: false, track: false } };
   if (head.h % 2 && g) return { ...out, why: 'span-grade' };
-  const probe = spanPieces({ ...head, n: longest(kind), g });
+  if (fixedN > longest(kind)) return { ...out, why: kind === 'bridge' ? 'span-long' : 'tunnel-long' };
+  const probe = spanPieces({ ...head, n: fixedN || longest(kind), g });
   if (!probe) return { ...out, why: 'turn' };
   let n = 0, lowest = Infinity;
   for (let k = 1; k <= probe.pieces.length; k++) {
     const q = probe.pieces[k - 1], z = head.z + g * k;
     if (!map.inside(q.x, q.y) || q.x < 1 || q.y < 1 || q.x >= map.w - 1 || q.y >= map.h - 1) return { ...out, why: 'edge' };
     const land = landAtPoint(map, q.x, q.y, q.sOut) * 4;
+    if (fixedN) {                                   // a given length (the Draw tool): the inner points must be clear
+      const clear = kind === 'bridge' ? land <= z - 4 : land >= z + CLEARANCE;
+      if (k < fixedN && !clear) return { ...out, why: kind === 'bridge' ? 'span-hill' : 'tunnel-air' };
+      if (k < fixedN) lowest = Math.min(lowest, kind === 'bridge' ? z - land : land - z);
+      else n = fixedN;
+      continue;
+    }
     if (kind === 'bridge' ? land <= z - 4 : land >= z + CLEARANCE) { lowest = Math.min(lowest, kind === 'bridge' ? z - land : land - z); continue; }
     n = k;
     if (k < 2) return { ...out, why: kind === 'bridge' ? 'span-nothing' : 'tunnel-nothing' };

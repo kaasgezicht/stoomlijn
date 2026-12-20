@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (20 Dec 2026):** 11 of 43 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b); D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: C4, C5, C6, the rest of D1-D2, D3, D4, then phases E-M (30 steps plus the D1/D2 remainders).
+**Progress (20 Dec 2026):** 12 of 43 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4); D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: C5, C6, the rest of D1-D2, D3, D4, then phases E-M (30 steps plus the D1/D2 remainders).
 
 ## Next up
-**C4 Draw tool and height profile.** Refs: §4.2, §4.3
+**C5 Route tool.** ⚠ Refs: §4.2, §9.3
 
-Handover from locos, zoom and sound (20 Dec 2026, asked for by you before C4):
-- Done: the zoomed-out view (1/2, 1/4) now lines up with the map picture, which is drawn as the same iso projection (`render/mapview.js`), so nothing shifts while gliding into the map. Locos in detail and animated (8 frames a wheel turn, 32 headings): a green 2-4-2 tank engine (`models/locos/tankengine.js`) and the red 4-4-0 with outside cylinders (`mixed.js`) share `models/locos/motion.js` (spoked wheels with counterweights, coupling and connecting rods, crosshead, piston rod, Walschaerts valve gear); the tender's wheels turn too. The atlas bakes `phases` (`tr.odo` turns the wheels; not saved). Trains, stations and depots stay sprites at 1/2 and 1/4; only the map shows lines. Sound: real CC0 recordings from freesound.org (`sounds/`, sources and cuts in `sounds/README.md`) played by `core/audio.js` with the mix from `core/soundmix.js`: chuffs on the wheel beat, idle, rolling, brakes, a hiss when starting, a whistle when leaving a station or when bought, toots when turning round, and a Whistle button. Loudness follows distance and zoom. Settings has Sound, Volume and the credits.
-- Tested: `voxel.test.js` (phases baked; rods move, and are back in place after a turn), `trains.test.js` (odometer), `sound.test.js` (hearing, chuff beat, loops, events); `terrain` scene (map lines up within 2 px at 1/4), `trains` scene (loco drawn at 1/2 and 1/4; sounds load and chuff). All checks pass.
-- Open: written into D2 and L2 as "Carried over (locos and sound)".
-- Next: C4.
+Handover from C4 Draw tool and height profile (20 Dec 2026):
+- Done: the Draw tool (key R) in the dock. A mouse drag or one finger draws a line; two fingers drop it and move the map. `sim/build/draw.js` turns the stroke into pieces with an A* search in a band around it (wide curves first, tight only where needed, no wiggles). It extends from a gold ring, branches off a line where it starts, and joins track where it ends. `sim/build/heights.js` picks the heights with a DP over the pieces, in two modes the player picks: Level, or Follow land (easy grades). Bridges and tunnels go in where they're cheaper than earthworks. The result is ordinary steps for `planPieces`, so the ghost, price, reasons and Build come from the Pieces pipeline. A line that can't be built stays on the land in red, with its reason. Profile button: a panel with the land and the plan's heights (bridges, tunnels), for Pieces and Draw. The ghost is now drawn at 1/2 and 1/4 too (shrunk like the trains; hidden parts dotted).
+- Tested: `draw.test.js` (straight, diagonal, bends, a join making a switch, level vs follow, bridges over water and valleys, tunnels through hills, too short, 20 random strokes on rough land: errors are reasons, drift < 3 tiles, 16 of 20 buildable). New `draw` scene (S built, ridge in both modes, a red line with its reason, ghost at 1/2). The `mobile` scene checks one-finger drawing and the two-finger cancel. All checks pass.
+- Open: written into C5 as "Carried over (C4)".
+- Next: C5.
 ---
 
 ## How big a step is, and how a step runs
@@ -119,7 +119,7 @@ Handover from locos, zoom and sound (20 Dec 2026, asked for by you before C4):
 - Carried over (C3): the build bar on a phone with the two new groups (Bridge/Tunnel, bridge type): check the `mobile` scene picture still leaves the zoom buttons free.
 - *Done when:* pictures of a viaduct over a canyon, a girder bridge over track, a tunnel through a mountain; depth is right with a dummy train on and under a bridge.
 
-**C4 Draw tool and height profile.** Refs: §4.2, §4.3
+**C4 Draw tool and height profile.** ✅ done 20 Dec 2026. Refs: §4.2, §4.3
 - Stroke → valid piece sequence (curve and grade limits), extends from rings, joins on rings.
 - The height-profile panel (shared with Route).
 - Carried over (C2b): zoomed out (1/2, 1/4) the world view draws no sprites, so the ghost falls back to flat bands over the frame (`drawPlan` in `render/ghost.js`); draw the track ghost at those levels too (downscaled like the chunks).
@@ -129,6 +129,8 @@ Handover from locos, zoom and sound (20 Dec 2026, asked for by you before C4):
 **C5 Route tool.** ⚠ Refs: §4.2, §9.3
 - A* in a worker over (tile, direction, height): costs for length, curves, grade, earthworks, bridges, tunnels; the four preferences; the grade ladder; limits for bridge and tunnel length; crossing other lines on/off.
 - Progress and cancel; drag a waypoint and search again.
+- Carried over (C4): the profile panel (`ui/profile.js`) is shared: show the route's heights in it. Bridge type and the length limits are only checked after Draw plans (a span too long for its type turns red); the route search should know the limits up front, and Draw can then use them too.
+- Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers (16 of 20 buildable on rough land); its picture sheet has 4 strokes (`draw` scene). Add a sheet of 20 drawn strokes next to the route pictures.
 - *Done when:* 50 random start/end pairs on 3 seeds all give a route or a clear "no route"; the average search is under 2 s; pictures of each preference over the same mountain.
 
 **C6 Double track, templates and terraforming.** Refs: §4.3, §5.1

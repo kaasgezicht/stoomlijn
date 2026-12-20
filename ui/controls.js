@@ -4,8 +4,9 @@
 // released while moving keeps gliding and slows down. Edge panning is optional.
 // getCam() returns the camera of whichever game is running (games can be swapped).
 // Tools (ui/build.js): onTap(px, py) for a click or tap without a drag, onHover(px, py | null)
-// for the mouse over the world, and toolDrag(px, py, phase) -> true when a left mouse drag is
-// the tool's (demolish), not a pan. Touch drags always pan. onPan() when a drag moves the map.
+// for the mouse over the world, and toolDrag(px, py, phase, pointerType) -> true when a left mouse
+// drag (or a one-finger drag, if the tool takes touch: Draw) is the tool's, not a pan. A second
+// finger cancels the tool's drag ('cancel') and pans and zooms. onPan() when a drag moves the map.
 export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, toolDrag, keyTaken, onPan, settings = {}, blocked = () => false } = {}) {
   const keys = { left: 0, right: 0, up: 0, down: 0 };
   const ptrs = new Map();
@@ -19,7 +20,8 @@ export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, too
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, toCanvas(e)); dragged = 0; hist.length = 0;
     cam.stopGlide();
-    toolOwns = ptrs.size === 1 && e.pointerType === 'mouse' && e.button === 0 && !cam.isMap && !!toolDrag?.(...toCanvas(e), 'start');
+    if (toolOwns && ptrs.size === 2) { toolOwns = false; toolDrag(...toCanvas(e), 'cancel', e.pointerType); }
+    toolOwns = ptrs.size === 1 && (e.pointerType !== 'mouse' || e.button === 0) && !cam.isMap && !!toolDrag?.(...toCanvas(e), 'start', e.pointerType);
     if (ptrs.size === 2) { const t = two(); pinch0 = t.d; pinchRaw = 1; cam.pinchStart(t.cx, t.cy); }
   });
   canvas.addEventListener('pointermove', e => {
@@ -51,7 +53,7 @@ export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, too
       return;
     }
     if (!p) return;
-    if (toolOwns) { toolOwns = false; toolDrag(p[0], p[1], 'end'); return; }
+    if (toolOwns) { toolOwns = false; toolDrag(p[0], p[1], e.type === 'pointercancel' ? 'cancel' : 'end', e.pointerType); return; }
     if (dragged < 4 && cam.isMap && onMapClick) { onMapClick(p[0], p[1]); return; }
     if (dragged < 4 && !cam.isMap && onTap && e.type === 'pointerup') { onTap(p[0], p[1]); return; }
     // glide: average speed over the last 100 ms, if the finger was still moving

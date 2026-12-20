@@ -61,7 +61,10 @@ export class WorldView {
       this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf]);
       this.animalF = af;
       this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
-      if (r.level === 0 && this.ghost) f.frame.comp(this.ghost.spr, -r.ox, -r.oy, 0, this.ghost.xray);
+      if (this.ghost) {                                   // a build plan: full size, or shrunk like the trains
+        if (r.level === 0) f.frame.comp(this.ghost.spr, -r.ox, -r.oy, 0, this.ghost.xray);
+        else f.frame.compScaled(this.ghost.spr, 0, 0, 0, 1 << r.level, r.ox, r.oy, this.ghost.xray);
+      }
       if (r.level === 0) for (const s of this.sprites.concat(this.extra)) {
         f.frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
       } else for (const s of this.extra) {                // zoomed out: shrunk into level pixels (trains down to 1/4)
