@@ -21,6 +21,9 @@ export class Camera {
     this.moved = true;
   }
 
+  /** The screen changed size (rotation, window resize): keep the centre. */
+  resize(W, H) { this.W = W; this.H = H; this.moved = true; }
+
   get z() { return ZOOMS[this.zoom]; }
   get isMap() { return this.z.level < 0; }
 

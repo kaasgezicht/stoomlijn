@@ -10,4 +10,5 @@ export const T = {
   reload: 'Reload',
   crash: 'Something went wrong. Please press the bug button once it exists, or reload.',
   demo: 'Ashby & Mere Vale demo',
+  zoomIn: 'Zoom in (+)', zoomOut: 'Zoom out (−)', mapView: 'Map view (M)', map: 'Map',
 };

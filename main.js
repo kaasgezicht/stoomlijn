@@ -20,7 +20,7 @@ const world = new World(q.get('seed') || 'stoomlijn', { size: SIZES.includes(Num
 const genMs = performance.now() - tGen;
 const loop = new Loop({ step: () => world.step() });
 const screen = createScreen(document.getElementById('game'));
-const hud = createHud({ onSpeed: setSpeed });
+const hud = createHud({ onSpeed: setSpeed, onZoom: z => zoomButton(z) });
 
 let lastSpeed = 1, pausedByHide = false;   // lastSpeed: what Space resumes to
 function setSpeed(s) {
@@ -56,11 +56,17 @@ let atlas = null, frameBuf = null, galleryRef = null;
 const tAtlas = performance.now();
 const atlasReady = loadAtlas('atlas/main', VERSION).then(a => {
   atlas = a; frameBuf = new Frame(screen.W, screen.H);
+  screen.onResize((W, H) => { frameBuf = new Frame(W, H); });
   window.game.atlas = a; window.game.atlasMs = performance.now() - tAtlas;
 });
 
 // The world view with its camera controls.
 const wv = view === 'world' ? new WorldView(world.map, screen) : null;
+function zoomButton(z) {
+  if (!wv) return;
+  const c = wv.cam;
+  if (z === 'map') c.step(c.isMap ? 1 - c.zoom : 99); else c.step(Number(z));
+}
 const controls = wv ? attachControls(screen.canvas, wv.cam, { onMapClick: (x, y) => wv.mapClick(x, y) }) : null;
 
 watchVersion(() => hud.banner(T.newVersion, T.reload, () => location.reload()));

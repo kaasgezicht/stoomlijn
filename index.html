@@ -2,16 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1c2226">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Stoomlijn</title>
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="de44943d6d">
+<meta name="version" content="47c33ca07d">
 <script type="importmap">
 {
  "imports": {
   "./core/loop.js": "./core/loop.js?v=e919c0f4",
   "./core/version.js": "./core/version.js?v=09d1a12f",
-  "./main.js": "./main.js?v=a8531830",
+  "./main.js": "./main.js?v=5b75ee2a",
   "./models/index.js": "./models/index.js?v=7a8a7e11",
   "./models/kit.js": "./models/kit.js?v=c4a1aeaf",
   "./models/locos/tank.js": "./models/locos/tank.js?v=aee1a8b4",
@@ -19,16 +21,16 @@
   "./models/stations/demo.js": "./models/stations/demo.js?v=ad85f508",
   "./models/wagons/coach.js": "./models/wagons/coach.js?v=8f7bd60c",
   "./render/atlas.js": "./render/atlas.js?v=7f492707",
-  "./render/camera.js": "./render/camera.js?v=2f28b098",
+  "./render/camera.js": "./render/camera.js?v=142c6563",
   "./render/chunks.js": "./render/chunks.js?v=b6e4d9b8",
   "./render/font.js": "./render/font.js?v=304a02e5",
   "./render/frame.js": "./render/frame.js?v=08b03377",
   "./render/gallery.js": "./render/gallery.js?v=813a39b1",
-  "./render/mapview.js": "./render/mapview.js?v=b6514bc3",
-  "./render/screen.js": "./render/screen.js?v=082ecd4c",
+  "./render/mapview.js": "./render/mapview.js?v=48ece03d",
+  "./render/screen.js": "./render/screen.js?v=2518c68b",
   "./render/terrain.js": "./render/terrain.js?v=136f7c42",
   "./render/voxel.js": "./render/voxel.js?v=484e9113",
-  "./render/worldview.js": "./render/worldview.js?v=fc570989",
+  "./render/worldview.js": "./render/worldview.js?v=29d53860",
   "./sim/clock.js": "./sim/clock.js?v=c91b0b61",
   "./sim/gen/testmap.js": "./sim/gen/testmap.js?v=b11e2dce",
   "./sim/map.js": "./sim/map.js?v=0d2a2d80",
@@ -36,14 +38,14 @@
   "./sim/rng.js": "./sim/rng.js?v=0b6d79a0",
   "./sim/world.js": "./sim/world.js?v=5c15f758",
   "./ui/controls.js": "./ui/controls.js?v=c9f67365",
-  "./ui/hud.js": "./ui/hud.js?v=229cb336",
-  "./ui/strings.js": "./ui/strings.js?v=afc527a7",
+  "./ui/hud.js": "./ui/hud.js?v=77449850",
+  "./ui/strings.js": "./ui/strings.js?v=225095af",
   "./workers/chunk.worker.js": "./workers/chunk.worker.js?v=e2969e93"
  }
 }
 </script>
 <!-- stamp:end -->
-<link rel="stylesheet" href="style.css?v=81f5ccaa">
+<link rel="stylesheet" href="style.css?v=8132aa56">
 </head>
 <body>
 <div id="hud"></div>
@@ -51,6 +53,7 @@
 <pre id="debug" hidden></pre>
 <div id="note" hidden></div>
 <div id="banner" hidden></div>
+<div id="zoom"></div>
 <div id="ver"></div>
 <div id="crash" hidden></div>
 <script>

@@ -9,10 +9,15 @@ const COL = {
 
 export class MapView {
   constructor(map, W, H) {
-    this.map = map; this.W = W; this.H = H;
+    this.map = map;
     this.canvas = null;
-    const span = Math.max(map.w, map.h) * Math.SQRT2;
-    this.k = Math.min((W - 40) / span, (H - 30) * 2 / span) / Math.SQRT2;  // px per tile along an axis
+    this.resize(W, H);
+  }
+
+  resize(W, H) {
+    this.W = W; this.H = H;
+    const span = Math.max(this.map.w, this.map.h) * Math.SQRT2;
+    this.k = Math.min((W - 24) / span, (H - 60) * 2 / span) / Math.SQRT2;  // px per tile along an axis
   }
 
   build() {

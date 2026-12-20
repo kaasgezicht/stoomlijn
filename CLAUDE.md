@@ -32,7 +32,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `sim/map.js` TileMap (corner heights, ground, flags, events) · `sim/noise.js` · `sim/gen/testmap.js` (until B1)
 - `render/voxel.js` voxel models → sprites · `render/atlas.js` · `render/frame.js` depth compositor · `render/font.js`
 - `render/terrain.js` chunk rasterizer · `render/chunks.js` workers, LRU cache, compose · `workers/chunk.worker.js`
-- `render/worldview.js` · `render/camera.js` zoom steps · `render/mapview.js` · `render/gallery.js`
+- `render/screen.js` size follows the window · `render/worldview.js` · `render/camera.js` · `render/mapview.js` · `render/gallery.js`
 - `models/palette.js` · `models/kit.js` shared parts · `models/index.js` baked list · `docs/style.md` art rules
 - `ui/hud.js` top bar, debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
 - `demo/ashby.html` original demo (the atlas scene compares against it)

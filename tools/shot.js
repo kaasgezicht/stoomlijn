@@ -1,7 +1,8 @@
 // Runs scenes in the browser and saves check pictures to shots/.
 //   node tools/shot.js            all scenes in tests/scenes/
 //   node tools/shot.js boot       one scene
-// A scene module exports { query, run(page, ctx) }. Fails on any console error,
+// A scene module exports { query, run(page, ctx) } and optionally `device` (page options:
+// viewport, deviceScaleFactor, isMobile, hasTouch) to emulate a phone. Fails on any console error,
 // page error or failed check (ctx.expect).
 import { createRequire } from 'node:module';
 import { mkdirSync, readdirSync } from 'node:fs';
@@ -24,7 +25,7 @@ let failed = 0;
 
 for (const name of names) {
   const scene = await import(pathToFileURL(join(ROOT, 'tests/scenes', name + '.js')));
-  const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage(scene.device || { viewport: { width: 1280, height: 760 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));

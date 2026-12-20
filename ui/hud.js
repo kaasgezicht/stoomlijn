@@ -4,13 +4,18 @@ import { dateOf, SPEEDS } from '../sim/clock.js';
 
 const $ = (sel) => document.querySelector(sel);
 
-export function createHud({ onSpeed }) {
+export function createHud({ onSpeed, onZoom }) {
   const bar = $('#hud');
   bar.innerHTML = `
     <span class="date" id="date"></span>
     <span class="speeds">${SPEEDS.map(s =>
       `<button data-speed="${s}" title="${T.speedTip(s)}">${s === 0 ? '❚❚' : s + '×'}</button>`).join('')}</span>
     <a class="demo" href="demo/ashby.html">${T.demo}</a>`;
+  // zoom buttons for touch screens (and mice): bottom right
+  const zb = $('#zoom');
+  zb.innerHTML = `<button data-zoom="-1" title="${T.zoomIn}">+</button><button data-zoom="1" title="${T.zoomOut}">−</button>` +
+    `<button data-zoom="map" title="${T.mapView}">${T.map}</button>`;
+  zb.addEventListener('click', e => { const b = e.target.closest('button[data-zoom]'); if (b && onZoom) onZoom(b.dataset.zoom); });
   bar.addEventListener('click', e => {
     const b = e.target.closest('button[data-speed]');
     if (b) onSpeed(Number(b.dataset.speed));
@@ -26,7 +31,12 @@ export function createHud({ onSpeed }) {
     update(world) {
       const d = dateOf(world.tick);
       const hh = String(d.hour).padStart(2, '0'), mm = String(d.minute).padStart(2, '0');
-      $('#date').textContent = `${d.day + 1} ${T.months[d.month]} ${d.year} · ${hh}:${mm} · ${T.seasons[d.season]}`;
+      const txt = `${d.day + 1} ${T.months[d.month]} ${d.year}|${hh}:${mm}|${T.seasons[d.season]}`;
+      if (txt !== this.lastDate) {
+        this.lastDate = txt;
+        const [a, b, c] = txt.split('|');
+        $('#date').innerHTML = `${a} <span class="time">· ${b}</span> <span class="season">· ${c}</span>`;
+      }
     },
     notice(text, ms = 2500) {
       note.textContent = text;
