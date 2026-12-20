@@ -1,6 +1,6 @@
 // The world generator: seed + settings -> TileMap. Deterministic (same input, same map,
 // in Node, the page or a worker). Stages: height field, drainage, rivers, valleys,
-// then levels, lakes, ground types and forests.
+// then levels, lakes, ground types, forests, and the sites (villages, industries, farms) and scenery.
 import { TileMap, MAX_LEVEL, GROUND, FLAG } from '../map.js';
 import { seedInt, valueNoise } from '../noise.js';
 import { normGen, defaultGen } from './params.js';
@@ -9,6 +9,18 @@ import { drainage } from './water.js';
 import { drawRivers, carveValleys } from './carve.js';
 import { fillLakes } from './lakes.js';
 import { placeForests } from './forest.js';
+import { Rng } from '../rng.js';
+import { survey } from './siteutil.js';
+import { placeVillages } from './village.js';
+import { placeIndustries } from './industry.js';
+import { placeFarms, lakeDucks, placeRocks } from './scenery.js';
+
+/** How many villages and sites of each industry type a slider value (0..10) gives on a map. */
+export function siteCounts(size, g) {
+  const A = (size * size) / (2048 * 2048);
+  return { villages: g.villages ? Math.max(4, Math.round(g.villages * 8 * A)) : 0,
+    industries: g.industries ? Math.max(1, Math.round(g.industries * 1.2 * A)) : 0 };
+}
 
 /** Float height (levels, 0 = coast) -> stored level: sea is 0, land starts at 1. */
 const toLevel = h => (h <= 0 ? 0 : Math.min(MAX_LEVEL, Math.floor(h) + 1));
@@ -60,7 +72,17 @@ export function generate(size, seed, gen = defaultGen(), progress = () => {}) {
     if ((ty & 127) === 0) progress(0.85 + 0.15 * ty / size, 'ground');
   }
   const fo = placeForests(m, s, g);
-  m.genInfo = { riverTiles, lakes: lakeCount, lakeTiles: lakeTileCount, treeTiles: fo.tiles, trees: fo.trees };
+  progress(0.97, 'sites');
+  const sv = survey(m), rng = new Rng(`${seed}/sites`), want = siteCounts(size, g), objects = [];
+  const sites = { villages: [], industries: [], farms: [], pastures: [], ponds: [] };
+  const villages = placeVillages(m, sv, rng.fork('villages'), want.villages, objects, sites);
+  const ind = placeIndustries(m, sv, rng.fork('industries'), want.industries, objects, sites);
+  const farms = placeFarms(m, sv, rng.fork('farms'), objects, sites);
+  lakeDucks(m, sites);
+  const rocks = placeRocks(m, s);
+  m.setSites(objects, sites);
+  m.genInfo = { riverTiles, lakes: lakeCount, lakeTiles: lakeTileCount, treeTiles: fo.tiles, trees: fo.trees,
+    villages, industries: ind.placed, relaxed: ind.relaxed, farms, rocks, objects: objects.length };
   progress(1, 'done');
   return m;
 }

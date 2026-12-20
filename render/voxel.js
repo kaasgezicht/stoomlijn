@@ -76,7 +76,8 @@ export function build(prims, pal, st = VOXEL) {
 /** Render a model turned by `th` radians about z. Returns a sprite
  *  { w, h, ox, oy, col: Uint32Array, dep: Float32Array } with dep = -Infinity where empty.
  *  Shading: lambert + texture noise + specular, quantized to the ramp with Bayer
- *  dither, edge darkening at depth steps, and a 1 px outline in the material's dark colour. */
+ *  dither, edge darkening at depth steps, and a 1 px outline in the material's dark colour.
+ *  vox: per pixel, the voxel it shows (its outline pixels: the voxel they surround), -1 if empty. */
 export function render(m, th, pal) {
   const MAT = pal.MAT;
   const c = Math.cos(th), s = Math.sin(th), p = m.p, n = m.n;
@@ -85,7 +86,7 @@ export function render(m, th, pal) {
   for (let q = 0; q < n; q++) { const o = q * 7, x = p[o], y = p[o + 1], z = p[o + 2], X = x * c - y * s, Y = x * s + y * c, sx = X - Y, sy = (X + Y) / 2 - z;
     SX[q] = sx; SY[q] = sy; DD[q] = X + Y + z; if (sx < a0) a0 = sx; if (sx > a1) a1 = sx; if (sy < b0) b0 = sy; if (sy > b1) b1 = sy; }
   const ox = Math.floor(a0) - 1, oy = Math.floor(b0) - 1, w = Math.ceil(a1) - ox + 2, h = Math.ceil(b1) - oy + 2;
-  const dep = new Float32Array(w * h).fill(-Infinity), I = new Float32Array(w * h), M = new Uint8Array(w * h);
+  const dep = new Float32Array(w * h).fill(-Infinity), I = new Float32Array(w * h), M = new Uint8Array(w * h), Q = new Int32Array(w * h).fill(-1);
   for (let q = 0; q < n; q++) {
     const k = Math.floor(SY[q] - oy) * w + Math.floor(SX[q] - ox);
     if (DD[q] <= dep[k]) continue;
@@ -93,7 +94,7 @@ export function render(m, th, pal) {
     let li = 0.3 + 0.8 * Math.max(0, NX * LG[0] + NY * LG[1] + nz * LG[2]);
     if (mt.tex) li += (hash3(Math.round(p[o] * 2), Math.round(p[o + 1] * 2), Math.round(p[o + 2] * 2)) - 0.5) * mt.tex;
     if (mt.spec && NX * HV[0] + NY * HV[1] + nz * HV[2] > mt.spec) li = 2;
-    dep[k] = DD[q]; I[k] = li; M[k] = p[o + 6];
+    dep[k] = DD[q]; I[k] = li; M[k] = p[o + 6]; Q[k] = q;
   }
   const RI = new Int8Array(w * h).fill(-1);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x; if (!M[k]) continue; const r = MAT[M[k]].r;
@@ -105,6 +106,6 @@ export function render(m, th, pal) {
   for (let k = 0; k < w * h; k++) if (M[k]) col[k] = MAT[M[k]].r[R2[k]];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x; if (M[k]) continue; let best = -1, bd = -Infinity;
     for (const q of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, y > 0 ? k - w : -1, y < h - 1 ? k + w : -1]) if (q >= 0 && M[q] && dep[q] > bd) { bd = dep[q]; best = q; }
-    if (best >= 0) { col[k] = MAT[M[best]].out; D2[k] = bd - 0.05; } }
-  return { w, h, ox, oy, col, dep: D2 };
+    if (best >= 0) { col[k] = MAT[M[best]].out; D2[k] = bd - 0.05; Q[k] = Q[best]; } }
+  return { w, h, ox, oy, col, dep: D2, vox: Q };
 }

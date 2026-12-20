@@ -7,3 +7,4 @@
 - 2026-12-20 A4: saves (seed + edits, versioned, gzip, IndexedDB, autosave, export/import), start and pause menu, settings, bug report file, crash notice, menu scene with round-trip and damaged-save checks.
 - 2026-12-20 B1: world generator in a worker (map shapes, six sliders, presets, mountain ranges, rivers that cut canyons, lakes), New game panel with progress, save v3, 50-seed check, worlds scene.
 - 2026-12-20 B2: terrain shadows, rock layers, animated water (shimmer, flow, foam, waterfalls), xray outlines, forests slider with trees from the demo and their shadows; landscape scene; draw time back under B1.
+- 2026-12-20 B3: villages (lane plans, plots, hamlets, ponds), five industry sites by ground rules, farms, rocks, Villages and Industries sliders, buildings drawn into chunks per tile, animals from the demo, sites scene, 50-seed reachability check.

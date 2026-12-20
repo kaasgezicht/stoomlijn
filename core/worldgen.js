@@ -18,6 +18,7 @@ export function makeMap(size, seed, gen, onProgress = () => {}) {
       else if (d.done) {
         end();
         const m = TileMap.fromArrays(size, size, d.heights, d.ground, d.flags);
+        m.setSites(d.objects, d.sites);
         m.genInfo = d.info;
         resolve(m);
       }

@@ -5,7 +5,9 @@ import { TILE, GROUND, FLAG } from '../sim/map.js';
 const COL = {
   [GROUND.grass]: [106, 168, 70], [GROUND.rock]: [138, 129, 118], [GROUND.sand]: [196, 176, 131],
   [GROUND.snow]: [238, 242, 247], [GROUND.water]: [59, 120, 166], [GROUND.earth]: [128, 85, 58],
+  [GROUND.lane]: [150, 126, 92], [GROUND.wheat]: [206, 186, 84], [GROUND.plough]: [124, 88, 58], [GROUND.yard]: [98, 102, 110],
 };
+const BUILT = [168, 62, 48];                                                 // roofs: villages show as red dots
 const FOREST = [[44, 98, 44], [30, 72, 46], [92, 120, 52], [56, 104, 46]];   // per tree kind, at 3 trees
 
 export class MapView {
@@ -30,6 +32,7 @@ export class MapView {
       const f = m.flagsAt(x, y), trees = (f & FLAG.treeMask) >> FLAG.treeShift;
       let c = COL[g];
       if (trees) { const t = FOREST[(f & FLAG.kindMask) >> FLAG.kindShift], a = trees / 3; c = c.map((v, k) => v + (t[k] - v) * a); }
+      if (f & FLAG.built) c = BUILT;
       const i = (y * m.w + x) * 4;
       d[i] = Math.min(255, c[0] * shade * tint); d[i + 1] = Math.min(255, c[1] * shade * tint); d[i + 2] = Math.min(255, c[2] * shade * tint); d[i + 3] = 255;
     }

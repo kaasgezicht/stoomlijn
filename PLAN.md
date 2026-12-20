@@ -396,3 +396,9 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 5. **Shadows**: mountains and trees cast shadows (land from a low 25° sun, so ridges show).
 6. **Water**: shimmer on still water, flow on rivers, foam on shores, rapids and waterfalls (colour tables in the compositor).
 7. **Seasons** in the terrain: later.
+
+## 12. Answered questions (20 Dec 2026, step B3)
+1. **What a site shows in B3**: simple first buildings: villages start as hamlets (cottages on plots, lanes); each industry has its main building as a static model and its reserved track strip. Machinery and animation come in H/I.
+2. **How many sites**: Villages and Industries sliders in New game (also set by the presets). Middle value on 2048²: about 40 villages and 6 of each industry; counts scale with map size, with a minimum of 4 villages and 1 of each industry; 0 means none.
+3. **Village streets**: dirt lanes as scenery (no roads, nothing drives on them); they set out the plots and the room to grow.
+4. **Animals**: gentle idle motion (sheep graze and wander, rabbits hop, ducks paddle); drawing only, not in the simulation.

@@ -5,13 +5,27 @@ import assert from 'node:assert/strict';
 import { generate } from '../../sim/gen/index.js';
 import { PRESETS, GEN_VERSION } from '../../sim/gen/params.js';
 import { stats } from './genstats.js';
+import { survey } from '../../sim/gen/siteutil.js';
+import { INDUSTRY_TYPES } from '../../sim/gen/industry.js';
+
+export const MIN_VILLAGES = 4;
+
+/** Sites on the largest piece of gentle land (reachable over land from each other): { villages, types }. */
+function reachable(m) {
+  const sv = survey(m), on = (x, y) => sv.comp[y * m.w + x] === sv.main;
+  const villages = m.sites.villages.filter(v => { for (let k = 0; k < v.plots.length; k += 3) if (on(v.plots[k], v.plots[k + 1])) return true; return false; }).length;
+  const types = new Set(m.sites.industries.filter(s => on(s.track[0], s.track[1])).map(s => s.type));
+  return { villages, types };
+}
 
 const preset = p => ({ v: GEN_VERSION, ...PRESETS[p] });
 
-test('50 seeds of the default world: room to build, relief, connected lowlands, rivers', () => {
+test('50 seeds of the default world: room to build, relief, connected lowlands, rivers, sites reachable over land', () => {
   let high = 0;
   for (let i = 0; i < 50; i++) {
-    const seed = 'check' + i, s = stats(generate(256, seed));
+    const seed = 'check' + i, m = generate(256, seed), s = stats(m), r = reachable(m);
+    assert.ok(r.villages >= MIN_VILLAGES, `seed ${seed}: ${r.villages} villages reachable over land`);
+    assert.deepEqual([...r.types].sort(), [...INDUSTRY_TYPES].sort(), `seed ${seed}: every industry type reachable over land`);
     const at = `seed ${seed}: ${JSON.stringify(s)}`;
     assert.ok(s.land > 0.55 && s.land < 0.92, `land share — ${at}`);
     assert.ok(s.flat > 0.3, `enough level land to build on — ${at}`);

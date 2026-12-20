@@ -10,10 +10,15 @@ export const TILE = 16;
 export const CHUNK = 16;              // render chunk size in tiles
 export const MARGIN = 17;             // tiles around a chunk its drawing looks at (shadows reach 16)
 
-export const GROUND = { grass: 0, rock: 1, sand: 2, snow: 3, water: 4, earth: 5 };
+// lane: village dirt lane; wheat, plough: farm fields (rows along x, or y with FLAG.rowsY); yard: industry ground
+export const GROUND = { grass: 0, rock: 1, sand: 2, snow: 3, water: 4, earth: 5, lane: 6, wheat: 7, plough: 8, yard: 9 };
 // Tile flags. Rivers keep their flow direction (0..7, k * 45 degrees from +x towards +y);
-// trees: count 0..3 and kind (0 broadleaf, 1 pine, 2 bush, 3 yellow broadleaf). More arrive with their steps.
-export const FLAG = { water: 1, river: 2, lake: 4, flowShift: 4, flowMask: 0x70, treeShift: 8, treeMask: 0x300, kindShift: 10, kindMask: 0xc00 };
+// trees: count 0..3 and kind (0 broadleaf, 1 pine, 2 bush, 3 yellow broadleaf); rocks: count 0..3;
+// site: the tile belongs to a village, farm or industry (kept free of trees and rocks);
+// built: a building stands on it (map.objects).
+export const FLAG = { water: 1, river: 2, lake: 4, rowsY: 8, flowShift: 4, flowMask: 0x70, treeShift: 8, treeMask: 0x300, kindShift: 10, kindMask: 0xc00,
+  rockShift: 12, rockMask: 0x3000, site: 0x4000, built: 0x8000 };
+export const OBJ_PAD = 4;             // tiles around an area whose buildings are sent along (their shadows reach in)
 
 export class TileMap {
   constructor(w, h) {
@@ -28,6 +33,31 @@ export class TileMap {
     // what the player changed since generation (saves store only these)
     this.editedCorners = new Set();
     this.editedGround = new Set();
+    // what the generator placed (from the seed, like the trees): buildings and the sites they belong to
+    this.objects = [];                // { id, kind, x, y, w, h (footprint in tiles), rot (quarter turns), z (level), v (variant) }
+    this.sites = { villages: [], industries: [], farms: [], pastures: [], ponds: [] };
+    this.objIndex = null;             // chunk "cx,cy" -> objects whose footprint meets it
+  }
+
+  /** Set the generator's buildings and sites (plain data, e.g. from the worker). */
+  setSites(objects, sites) { this.objects = objects; this.sites = sites; this.objIndex = null; }
+
+  /** The objects whose footprint meets tiles x0..x1, y0..y1 (inclusive). */
+  objectsIn(x0, y0, x1, y1) {
+    if (!this.objIndex) {
+      this.objIndex = new Map();
+      for (const o of this.objects) {
+        for (let cy = Math.floor(o.y / CHUNK); cy <= Math.floor((o.y + o.h - 1) / CHUNK); cy++)
+          for (let cx = Math.floor(o.x / CHUNK); cx <= Math.floor((o.x + o.w - 1) / CHUNK); cx++) {
+            const k = `${cx},${cy}`; (this.objIndex.get(k) || this.objIndex.set(k, []).get(k)).push(o);
+          }
+      }
+    }
+    const out = new Set();
+    for (let cy = Math.max(0, Math.floor(y0 / CHUNK)); cy <= Math.min(this.ch - 1, Math.floor(y1 / CHUNK)); cy++)
+      for (let cx = Math.max(0, Math.floor(x0 / CHUNK)); cx <= Math.min(this.cw - 1, Math.floor(x1 / CHUNK)); cx++)
+        for (const o of this.objIndex.get(`${cx},${cy}`) || []) if (o.x <= x1 && o.y <= y1 && o.x + o.w > x0 && o.y + o.h > y0) out.add(o);
+    return [...out].sort((a, b) => a.id - b.id);
   }
 
   /** A map around existing arrays (e.g. made by the generator in a worker). */
@@ -107,13 +137,16 @@ export class TileMap {
       mg[j * an + i] = this.ground[t];
       mf[j * an + i] = x === cl(x, this.w - 1) && y === cl(y, this.h - 1) ? this.flags[t] : 0;   // nothing stands off the map
     }
-    return { x0, y0, n, heights, ground, edgeE: x0 + n === this.w, edgeS: y0 + n === this.h, M, mh, mg, mf };
+    const objs = this.objectsIn(x0 - OBJ_PAD, y0 - OBJ_PAD, x0 + n - 1 + OBJ_PAD, y0 + n - 1 + OBJ_PAD);
+    return { x0, y0, n, heights, ground, edgeE: x0 + n === this.w, edgeS: y0 + n === this.h, M, mh, mg, mf, objs };
   }
 
   /** Short hash of all terrain, for determinism tests. */
   hash() {
     let h = 2166136261;
     for (const arr of [this.heights, this.ground, this.flags]) for (let i = 0; i < arr.length; i += 7) h = Math.imul(h ^ arr[i], 16777619);
+    const s = JSON.stringify([this.objects, this.sites]);
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return (h >>> 0).toString(16).padStart(8, '0');
   }
 }

@@ -4,7 +4,8 @@
 //
 // v1 (A1-A3): World.snapshot() = { v: 1, seed, tick, rng, size }   (never stored by the game, used in tests)
 // v2 (A4):    { format, v: 2, game: { seed, size, tick, rng, edits }, meta: { name, camera, savedAt, version } }
-// v3 (B1):    game.gen = world generator settings { v, shape, water, mountains, hills, rivers, lakes, canyons }
+// v3 (B1):    game.gen = world generator settings { v, shape, water, mountains, hills, rivers, lakes, canyons, forests (B2),
+//             villages, industries (B3) }; sliders added later get their middle value (params.js ADDED)
 import { normGen, PRESETS } from './gen/params.js';
 
 export const FORMAT = 'stoomlijn-save';

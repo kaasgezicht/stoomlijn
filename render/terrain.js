@@ -10,7 +10,7 @@
 import { C, hash, bay, LG } from './voxel.js';
 import { TILE, LEVEL_Z, GROUND, FLAG } from '../sim/map.js';
 import { smoothAt, shadowField, SHADOW_EPS, strata, waterKind } from './terrainfx.js';
-import { treesIn, treeLook } from './trees.js';
+import { props, drawProps } from './props.js';
 export { warmTrees } from './trees.js';
 
 const ramp = a => a.map(C);
@@ -21,12 +21,20 @@ const RAMPS = {
   [GROUND.snow]: ramp(['#6f7d92', '#8e9cb0', '#b4c0d0', '#d4dde8', '#eef2f7', '#ffffff']),
   [GROUND.water]: ramp(['#2e5f8a', '#3b78a6', '#4f92c0', '#5d9dc8', '#79b5dc', '#b8e0f2']),
   [GROUND.earth]: ramp(['#43291d', '#5a3826', '#6e4630', '#80553a', '#93623f', '#a8774f']),
+  [GROUND.lane]: ramp(['#4a3a28', '#5f4b33', '#76603f', '#8c744d', '#a1895d', '#b59e70']),
+  [GROUND.wheat]: ramp(['#5c5420', '#7a6f28', '#9a8c33', '#b8a540', '#d0bd55', '#e2d273']),
+  [GROUND.plough]: ramp(['#3a2618', '#4c3220', '#5f3f28', '#714c31', '#835a3a', '#946846']),
+  [GROUND.yard]: ramp(['#34363c', '#43464c', '#53565d', '#64686f', '#777b82', '#8b8f96']),   // cinders: cooler than rock
 };
-const TEX = { [GROUND.grass]: 0.1, [GROUND.rock]: 0.16, [GROUND.sand]: 0.08, [GROUND.snow]: 0.05, [GROUND.water]: 0, [GROUND.earth]: 0.2 };
+const TEX = { [GROUND.grass]: 0.1, [GROUND.rock]: 0.16, [GROUND.sand]: 0.08, [GROUND.snow]: 0.05, [GROUND.water]: 0, [GROUND.earth]: 0.2,
+  [GROUND.lane]: 0.16, [GROUND.wheat]: 0.12, [GROUND.plough]: 0.14, [GROUND.yard]: 0.14 };
+// fields: rows 4 units apart (furrows darker); the FLAG.rowsY bit turns them along y
+const rowsAt = (g, f, X, Y) => { const u = f & FLAG.rowsY ? X : Y, r = ((u % 4) + 4) % 4; return g === GROUND.plough ? (r < 1.5 ? -0.22 : 0.04) : (r < 1 ? -0.16 : 0.05); };
 const SHIFT = 1.2;                          // flat ground sits mid-ramp, so slopes have room both ways
 export const SKIRT = 2;                     // map edge: earth sides go this many levels below 0
 
-export const ABOVE = 40, SIDE = 12;         // px a chunk image reaches above its land and to the sides (trees)
+export const ABOVE = 72, SIDE = 12;         // px a chunk image reaches above its land (buildings) and to the sides
+const ABOVE_TREES = 40;                     // above its land when no building stands on it
 const SHADE = 0.4;                          // how much direct light is left in shadow
 
 /** Screen bounds of a chunk, aligned to 4 px so the half/quarter images line up. */
@@ -36,7 +44,7 @@ function bounds(d) {
   for (const h of heights) { if (h < lo) lo = h; if (h > hi) hi = h; }
   const X0 = x0 * TILE, Y0 = y0 * TILE, S = n * TILE;
   const sx0 = X0 - (Y0 + S), sx1 = X0 + S - Y0;
-  const sy0 = (X0 + Y0) / 2 - hi * LEVEL_Z - ABOVE, sy1 = (X0 + Y0 + 2 * S) / 2 + SKIRT * LEVEL_Z;
+  const sy0 = (X0 + Y0) / 2 - hi * LEVEL_Z - (d.objs && d.objs.length ? ABOVE : ABOVE_TREES), sy1 = (X0 + Y0 + 2 * S) / 2 + SKIRT * LEVEL_Z;
   const bx = Math.floor((sx0 - SIDE) / 4) * 4, by = Math.floor(sy0 / 4) * 4;
   return { x: bx, y: by, w: Math.ceil((sx1 + SIDE - bx) / 4) * 4, h: Math.ceil((sy1 - by) / 4) * 4 };
 }
@@ -52,16 +60,8 @@ export function renderChunk(d) {
   const SF = d.mh ? shadowField(d) : null;        // shadow height per corner
   let water = false;
   const patch = smoothAt(29, 15), clump = smoothAt(7, 4), ripple = smoothAt(40, 3);   // texture noise
-  // tree shadows on a 1-unit ground grid over this chunk (trees up to 2 tiles outside cast in)
-  const trees = treesIn(d, 2), gw = n * TILE, GX = x0 * TILE, GY = y0 * TILE;
-  const tsh = trees.length ? new Uint8Array(gw * gw) : null, tshTile = new Uint8Array(n * n);
-  for (const t of trees) {
-    const foot = treeLook(t.kind, t.v, t.r).foot, bx = Math.floor(t.X) - GX, by = Math.floor(t.Y) - GY;
-    for (let q = 0; q < foot.length; q += 2) {
-      const x = bx + foot[q], y = by + foot[q + 1];
-      if (x >= 0 && y >= 0 && x < gw && y < gw) { tsh[y * gw + x] = 1; tshTile[(y >> 4) * n + (x >> 4)] = 1; }
-    }
-  }
+  // trees, rocks and buildings, with their shadows on a 1-unit ground grid
+  const P = props(d), underTree = P.under, tshTile = P.tshTile;
   // corner point: screen x, y, depth, world X, Y, Z, and how deep it lies in shadow (levels)
   const pt = (i, j, lvl) => {
     const X = (x0 + i) * TILE, Y = (y0 + j) * TILE, Z = lvl * LEVEL_Z;
@@ -99,6 +99,7 @@ export function renderChunk(d) {
     const qA = (a0 * qa + a1 * qb + a2 * qc) / area, qB = (b0 * qa + b1 * qb + b2 * qc) / area, qC = (c0 * qa + c1 * qb + c2 * qc) / area;
     const shadeAll = tile && tile.sh === 1, shadePix = tile && tile.sh === 2, treeSh = tile && tile.ts;
     const rock = (g === GROUND.rock || g === GROUND.earth) && steepFace, grass = g === GROUND.grass;
+    const field = (g === GROUND.wheat || g === GROUND.plough) && tile ? tile.f : -1;
     const base = flat !== undefined ? flat : li0, rl = r.length;
     for (let py = minY; py <= maxY; py++) {
       const Py = py + 0.5;
@@ -126,6 +127,7 @@ export function renderChunk(d) {
         if (grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
         else if (isWater) li += (ripple(px, py) - 0.5) * 0.16;
         else if (rock) li += strata(X, Y, Z);
+        else if (field >= 0) li += rowsAt(g, field, X, Y);
         let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (bay(px, py) - 0.5) * 0.6);
         shade = shade < 0 ? 0 : shade >= rl ? rl - 1 : shade;
         col[k] = r[shade];
@@ -135,31 +137,10 @@ export function renderChunk(d) {
     }
   }
 
-  const underTree = (X, Y) => {
-    let x = Math.floor(X) - GX, y = Math.floor(Y) - GY;
-    x = x < 0 ? 0 : x >= gw ? gw - 1 : x; y = y < 0 ? 0 : y >= gw ? gw - 1 : y;
-    return tsh[y * gw + x] === 1;
-  };
 
-  // the trees standing on this chunk's own tiles (darker where the land shades them); drawn first,
-  // so the ground they hide fails the depth test before it is shaded
-  for (const t of trees) {
-    if (t.i < 0 || t.j < 0 || t.i >= n || t.j >= n) continue;
-    const look = treeLook(t.kind, t.v, t.r);
-    const inShade = SF && shadowAt(SF, n, t.X / TILE - x0, t.Y / TILE - y0) - t.Z / LEVEL_Z > SHADOW_EPS;
-    const s = inShade ? look.dark : look.spr;
-    const sx = Math.round(t.X - t.Y) + s.ox - b.x, sy = Math.round((t.X + t.Y) / 2 - t.Z) + s.oy - b.y, D0 = t.X + t.Y + t.Z;
-    for (let y = 0; y < s.h; y++) {
-      const py = sy + y;
-      if (py < 0 || py >= h) continue;
-      for (let x = s.rows[2 * y], xe = s.rows[2 * y + 1]; x < xe; x++) {
-        const px = sx + x, sd = s.dep[y * s.w + x];
-        if (px < 0 || px >= w || sd === -Infinity) continue;
-        const k = py * w + px, D = D0 + sd;
-        if (D > dep[k]) { dep[k] = D; col[k] = s.col[y * s.w + x]; wat[k] = 0; }
-      }
-    }
-  }
+  // the trees, rocks and building pixels on this chunk's own tiles (darker where the land shades
+  // them); drawn first, so the ground they hide fails the depth test before it is shaded
+  drawProps(d, P, b, col, dep, wat, SF);
 
   // flags and neighbours from the margin data (when present)
   const M = d.M || 0, an = n + 2 * M;
@@ -195,13 +176,6 @@ export function renderChunk(d) {
     }
   }
   return crop({ x: b.x, y: b.y, w, h, col, dep, wat, water });
-}
-
-/** Shadow height (levels) at a point (u, v in tiles from the chunk corner) from the corner field. */
-function shadowAt(SF, n, u, v) {
-  u = u < 0 ? 0 : u > n ? n : u; v = v < 0 ? 0 : v > n ? n : v;
-  const i = Math.min(n - 1, Math.floor(u)), j = Math.min(n - 1, Math.floor(v)), a = u - i, c = v - j, w = n + 1, k = j * w + i;
-  return (SF[k] * (1 - a) + SF[k + 1] * a) * (1 - c) + (SF[k + w] * (1 - a) + SF[k + w + 1] * a) * c;
 }
 
 /** Where each row's pixels are: rows[2y] = first x, rows[2y + 1] = last x + 1 (0, 0 if none). */

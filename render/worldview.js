@@ -6,6 +6,9 @@ import { Camera } from './camera.js';
 import { ChunkCache } from './chunks.js';
 import { MapView } from './mapview.js';
 import { WATER_LUTS, waterFrame } from './water.js';
+import { Animals } from './animals.js';
+
+const ANIMAL_FPS = 10;     // animals move in steps of 1/10 s (pixel art; also caps redraws)
 
 const SKY = 0xff5a4a3a;   // dark blue-grey behind the map (ABGR)
 const XRAY = 0xffa8eaff;  // outline of things hidden behind the land (ABGR: warm light yellow)
@@ -22,6 +25,8 @@ export class WorldView {
     // things drawn over the land each frame: { spr, X, Y, Z (world units), xray: bool }.
     // A stand-in for trains and other moving things until they arrive (C and D steps).
     this.sprites = [];
+    this.animals = new Animals(map);
+    this.clock = () => performance.now() / 1000;     // animal time in seconds (scenes may fix it)
     this.chunks.onArrive = () => { this.dirty = true; };
     map.onChange(() => { this.dirty = true; this.mapView.canvas = null; });
     this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.mapView.resize(W, H); this.frames.clear(); this.dirty = true; });
@@ -41,11 +46,13 @@ export class WorldView {
       this.mapView.draw(ctx, cam); cam.moved = false; this.dirty = true; return;
     }
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
-    const wf = waterFrame(performance.now());
-    if (this.dirty || cam.moved || this.last.missing || this.sprites.length || (this.last.water && wf !== this.waterF)) {
+    const wf = waterFrame(performance.now()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS);
+    if (this.dirty || cam.moved || this.last.missing || this.sprites.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
       f.frame.clear(SKY);
       this.waterF = wf;
       this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf]);
+      this.animalF = af;
+      this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
       if (r.level === 0) for (const s of this.sprites) {      // sprites have full-size pixels only
         f.frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
       }

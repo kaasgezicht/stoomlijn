@@ -3,14 +3,13 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**B3 Sites and scenery.**
+**C1 Track data and pieces.** (Phase B is done: the benchmark baseline in `bench/` is now B3's.)
 
-Handover from B2 (20 Dec 2026):
-- Done: terrain drawing. Land casts shadows (low sun, across chunk edges via a margin of tiles in the chunk data); steep rock and earth show rock layers; water pixels carry a code the compositor animates (still water shimmers, rivers flow downstream, foam on shores, rapids and waterfalls); sprites behind land show a light outline (`view.sprites`, the xray test). Forests: a seventh slider (Forests, also in every preset; older settings get 5), patches plus scattered trees and bushes, pines high up, broadleaf low, tree shadows; the map view tints forests. Trees are drawn inside the chunks from the demo's recipes (`models/scenery/trees.js`), built once per worker.
-- Speed: rasterizer walks row spans, shadows are linear per triangle, trees are drawn before the ground (hidden ground is never shaded), grass noise caches its lattice, chunk images keep row spans so compositing skips empty corners. Bench on the same map as the B1 commit: draw p95 3.6 / 3.0 / 4.9 ms (B1: 3.8 / 3.7 / 5.3), chunks 12 / 9 / 9 ms (B1: 9 / 9 / 9; 1x is the workers' cold start). `bench/baseline.json` is still A3's (test map): save a new one at the phase end.
-- Tested: `tests/sim/forest.test.js`, `frame.test.js` (xray), terrain seams with margins and trees, row spans; scene `landscape` (canyon, mountain, lake, waterfall at 1x, 1/2, 1/4 on `shots/landscape.png`; water animates and nothing else; xray outline).
-- Open: trees are flags on tiles; building on a tile must clear them (C steps). Seasons later, as chosen. Tree flags are not in the save's edits yet (they come from the seed). A few dug basins stay dry inside a low ring (B1). Everything from A3 (60 fps on your Mac, worker imports unstamped).
-- Next: B3 places village and industry sites (forest + sawmill uses the forests) and scenery.
+Handover from B3 (20 Dec 2026):
+- Done: the generator places sites after the forests (`sim/gen/village.js`, `industry.js`, `scenery.js`, helpers in `siteutil.js`): villages (14x14 footprint kept for growth, street/cross/grid lane plans, plots facing a lane, a hamlet of 4-7 cottages, a duck pond in crossroads villages), the five industries by ground rule (sawmill by a forest, coal mine in hills, iron mine against a hillside, workshop and factory near a village; rules relax step by step so every type exists), farms (farmhouse, barn, fields in rows, fenced pasture, some ponds), rocks. Villages and Industries sliders (New game, presets, older settings get 5); generator v3. `map.objects` + `map.sites` come from the seed like the trees; flags `site`, `built`, `rowsY`, rocks; grounds lane, wheat, plough, yard. Buildings are voxel models (`models/sites/`) drawn into the chunks with every pixel owned by one footprint tile (`render/objects.js`, `props.js`), so they cross chunk edges seamlessly and show at every zoom. Animals (`render/animals.js`): the demo's sheep, rabbits and ducks, position a pure function of time, drawn at 1x only, 10 steps/s.
+- Tested: `sites.test.js` (counts, no overlaps, level yards, clear track row, open track ends, ground rules, lanes and plots, farms, rocks), `objects.test.js` (pixel ownership, seams with buildings across chunk edges, height under ABOVE, animals stay in zones), 50 seeds: every industry type and >= 4 villages on the main piece of land; scene `sites` (sheet on `shots/sites.png`, animals move with the clock). 2048^2 generates in ~3 s (was 2.5).
+- Open: industry track rows are reserved but empty (C/D lay track, H/I add machinery). Villages have no names yet (G). Sites and objects are not in the save (they come from the seed); building or demolishing on them must become save edits (C2). Animals are not drawn at 1/2 and 1/4. A worker builds each building model the first time it meets one (~70 ms for an industry). Everything still open from B2.
+- Next: C1 track data and pieces; track must not cross `built` tiles, and the industry track rows are where stations join (H/I).
 ---
 
 ## How big a step is, and how a step runs
@@ -73,7 +72,7 @@ Handover from B2 (20 Dec 2026):
 - Things behind terrain drawn as outlines through it (tested with a dummy sprite).
 - *Done when:* pictures of a canyon, a mountain, a lake and a river at all zoom levels; benchmark not slower than A3 by more than 15 %.
 
-**B3 Sites and scenery.** Refs: §3, §9.2
+**B3 Sites and scenery.** ✅ done 20 Dec 2026. Refs: §3, §9.2
 - Village sites with a planned street layout and plots; industry sites (forest + sawmill, wood workshop, coal mine, iron mine, factory) by spacing rules on suitable ground.
 - Scenery: rocks, animals from the demo, farms as scenery.
 - *Done when:* the 50-seed check finds every industry type and at least N villages reachable over land on every seed; picture of a village site and each industry site.

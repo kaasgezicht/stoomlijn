@@ -9,7 +9,7 @@ onmessage = async e => {
       const p = Math.floor(f * 100);
       if (p !== last) { last = p; postMessage({ progress: f, stage }); }
     });
-    postMessage({ done: true, heights: m.heights, ground: m.ground, flags: m.flags, info: m.genInfo },
+    postMessage({ done: true, heights: m.heights, ground: m.ground, flags: m.flags, info: m.genInfo, objects: m.objects, sites: m.sites },
       [m.heights.buffer, m.ground.buffer, m.flags.buffer]);
   } catch (err) {
     postMessage({ error: String(err?.message || err) });

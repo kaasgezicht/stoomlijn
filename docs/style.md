@@ -29,4 +29,4 @@ Everything in the world is a **voxel model** rendered to pixel sprites by `rende
 ## Models and the atlas
 - Rolling stock is baked at **32 headings**, buildings at **4 quarter turns** (`models/index.js`).
 - After changing a recipe: `node tools/bake-atlas.js`, then `node tools/shot.js atlas` and look at `shots/atlas.png`.
-- Tall things that reach over chunk edges (cranes, chimneys, viaduct piers) are separate sprites, not baked into terrain chunks.
+- Static buildings (`models/sites/`) are drawn into the terrain chunks: every pixel belongs to the footprint tile of the voxel it shows, and only that tile's chunk draws it, so they may cross chunk edges. They must stay under `ABOVE` (72 px) above their tile (a test checks). Things that move (cranes, trains, animals) are separate sprites.

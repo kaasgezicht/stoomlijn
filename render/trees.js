@@ -4,14 +4,17 @@
 import { build, render, hash, hash3, mul, LG } from './voxel.js';
 import { PALETTE } from '../models/palette.js';
 import { tree, pine, bush } from '../models/scenery/trees.js';
+import { rock } from '../models/sites/houses.js';
 import { TILE, LEVEL_Z, FLAG } from '../sim/map.js';
 
-// kind (FLAG.kindMask): broadleaf, pine, bush, yellow broadleaf -> recipe variants
+// kind (FLAG.kindMask): broadleaf, pine, bush, yellow broadleaf -> recipe variants; kind 4: rocks (FLAG.rockMask)
+export const ROCK = 4;
 const VARIANTS = [
   [() => tree(3, 0), () => tree(10, 1), () => tree(17, 0), () => tree(24, 1)],
   [() => pine(1), () => pine(2), () => pine(3)],
   [() => bush(1, 'flowerR'), () => bush(2, 'flowerY'), () => bush(3, 'flowerW')],
   [() => tree(31, 0, 'leafA'), () => tree(38, 1, 'leafA')],
+  [() => rock(1, 1), () => rock(5, 1.4), () => rock(9, 2)],
 ];
 const TURNS = [0, 2.2];                      // two headings per variant, for variety
 const SX = -LG[0] / LG[2], SY = -LG[1] / LG[2];  // ground offset of a shadow per unit of height
@@ -71,17 +74,18 @@ export function surface(hN, hE, hS, hW, fx, fy) {
 }
 
 /**
- * The trees on tiles (i, j) of chunk data d with -pad <= i, j < n + pad (from the margin
- * flags and heights): [{ i, j, X, Y, Z (world units), kind, v, r }].
+ * The trees and rocks on tiles (i, j) of chunk data d with -pad <= i, j < n + pad (from the
+ * margin flags and heights): [{ i, j, X, Y, Z (world units), kind, v, r }].
  */
 export function treesIn(d, pad) {
   const out = [], { n, M, mf, mh, x0, y0 } = d;
   if (!mf || !mh) return out;
   const an = n + 2 * M, hw = an + 1;
   for (let j = -pad; j < n + pad; j++) for (let i = -pad; i < n + pad; i++) {
-    const f = mf[(j + M) * an + i + M], count = (f & FLAG.treeMask) >> FLAG.treeShift;
+    const f = mf[(j + M) * an + i + M], trees = (f & FLAG.treeMask) >> FLAG.treeShift, rocks = (f & FLAG.rockMask) >> FLAG.rockShift;
+    const count = trees || rocks;
     if (!count) continue;
-    const kind = (f & FLAG.kindMask) >> FLAG.kindShift, tx = x0 + i, ty = y0 + j, k = (j + M) * hw + i + M;
+    const kind = trees ? (f & FLAG.kindMask) >> FLAG.kindShift : ROCK, tx = x0 + i, ty = y0 + j, k = (j + M) * hw + i + M;
     const hN = mh[k], hE = mh[k + 1], hS = mh[k + hw + 1], hW = mh[k + hw];
     for (let q = 0; q < count; q++) {
       const fx = SPOTS[count][q][0] + (hash3(tx, ty, q * 2) - 0.5) * 0.16;
