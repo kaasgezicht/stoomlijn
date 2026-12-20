@@ -3,13 +3,13 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**C3 Bridges and tunnels.** Refs: §4.1, §4.3, §9.4
+**C3b Drawing bridges and tunnels.** (C3 was split at a clean point: the model, planning and tools are done.)
 
-Handover from C2b (20 Dec 2026):
-- Done: Node tests for `sim/build/` (`tests/sim/build.test.js`: every red reason, industry rows, cut and fill with eased slopes, refusals near water/buildings/track and when too big, amber thresholds, build+undo = same world with no edits left, half refund, drag = one undo, undo depth 20, save v5 round trip and v4 → v5). Prices in `data/prices.json`, read by `sim/data.js` with a JSON import (page, Node, workers: `workers/load.js` turns stamped .json into a module; `tools/stamp.js` stamps `data/*.json`). The ghost is real track (`render/ghosttrack.js` → `drawTrack(..., only)`), tinted, depth tested in the world view (`wv.setGhost`), hidden parts outlined; flat bands only when zoomed out. Map edits back at the generated value are dropped. Moved land turns to bare earth (undo restores it). Demolish hover shows "Lifts N pieces, X back"; a drag is one undo entry. Build buttons ≥ 44 px on touch; `onNotice` removed.
-- Tested: `build` scene (6 pictures: ghost behind a hill by keys W/Shift+D, demolish hover, drag + undo, prices in a stamped worker), `mobile` scene (`shots/mobile-build.png`: taps place head and pieces, bar clear of zoom buttons and HUD). All checks pass.
-- Open: written into L1 (grass returns on bare earth) and C4 (ghost when zoomed out).
-- Next: C3.
+Handover from C3 (20 Dec 2026, split):
+- Done: track layer 1 (`sim/track/bits.js` pieces 6..11, ends carry their height and meet only at the same height; `track.js` `bits1`/`zE1`/`zS1`, `spans`, `addSpan`/`removeSpan`, clearance 2 levels both ways, one span per tile; `graph.js` one point per height: ground ids as before, layer-1-only points at id + `sky`). Spans (`sim/track/spans.js`) saved as a list: save v6. Planner `sim/build/bridges.js`: auto length (bridge until land at deck height, tunnel until out of the hill), auto type (girder over track/water, trestle low and short, else viaduct) or the player's, limits and prices in `data/prices.json`, amber when long. `checkPlan`/`builder` take spans (price lines Bridges/Tunnels, demolish lifts a whole span, undo), earthworks leave the land over tunnels. Build bar: Bridge (B), Tunnel (U), type switch Auto/Trestle/Girder/Viaduct (V), reasons. Drawing: a bridge shows as its deck track only (no supports), a tunnel not at all.
+- Tested: `tests/sim/spans.test.js` (layer, graph through and under a bridge, diagonal shared points, clearance, save v6 + v5 migration), `tests/sim/bridges.test.js` (viaduct over a canyon, girder over track, tunnel through a hill, every red reason, diagonal and climbing bridges). All checks pass; a bridge and a tunnel load in the page without errors.
+- Open: everything visible, written into C3b below.
+- Next: C3b.
 ---
 
 ## How big a step is, and how a step runs
@@ -104,9 +104,17 @@ Handover from C2b (20 Dec 2026):
 - Carried over (C2): `ui/build.js` takes an unused `onNotice`; messages show in the bar's status line only.
 - *Done when:* the build tests above pass; the ghost follows curves in the `build` scene picture; the `mobile` scene shows the build bar usable.
 
-**C3 Bridges and tunnels.** Refs: §4.1, §4.3, §9.4
+**C3 Bridges and tunnels.** ✅ done 20 Dec 2026 (split, C3b follows). Refs: §4.1, §4.3, §9.4
 - Bridges: girder, brick viaduct with piers down to the ground, timber trestle; ramps; over rivers, canyons and other track (clearance rule).
 - Tunnels with portals; hidden track shown dotted when selected; costs per tile.
+- *Done when:* pictures of a viaduct over a canyon, a girder bridge over track, a tunnel through a mountain; depth is right with a dummy train on and under a bridge.
+
+**C3b Drawing bridges and tunnels.** Refs: §9.4, §15
+- Carried over (C3): draw the structures under a bridge deck (`render/track.js` draws the deck track of layer-1 pieces without banks; `v.spanAt(x, y)` gives the span): timber trestle bents every tile down to the ground with bracing; girder bridge with side girders (truss) and abutments; brick viaduct with arches and piers down to the ground; abutments where a bridge meets the land. All per tile into the chunk that owns the tile (piers reach down: check the chunk image bounds hold them).
+- Carried over (C3): tunnel portals (stone arch faces set into the hill, facing out) at both ends; tunnel track is not drawn. While a build tool is on, show tunnels dotted (their centre line from end to end) over the frame; also the ghost of a planned tunnel (dotted, in the status colour).
+- Carried over (C3): the ghost of a bridge should show its structure too, tinted (`render/ghosttrack.js` passes the plan's spans to `drawTrack`).
+- Carried over (C3): a `bridges` scene: a viaduct over a canyon, a girder bridge over track, a timber trestle, a tunnel through a mountain, built with the Pieces tool by keys B/U/V; depth right with a dummy train (a sprite in `game.view.sprites`) on a bridge and one under it (check frame depths, picture).
+- Carried over (C3): the build bar on a phone with the two new groups (Bridge/Tunnel, bridge type): check the `mobile` scene picture still leaves the zoom buttons free.
 - *Done when:* pictures of a viaduct over a canyon, a girder bridge over track, a tunnel through a mountain; depth is right with a dummy train on and under a bridge.
 
 **C4 Draw tool and height profile.** Refs: §4.2, §4.3

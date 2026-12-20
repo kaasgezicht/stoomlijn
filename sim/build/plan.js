@@ -2,22 +2,28 @@
 // it is plus the pieces before them (an overlay, so nothing changes until Build). Each problem is
 // a reason with the tile it is on; any reason makes the plan red. Heavy earthworks make it amber.
 // The price comes with a breakdown: track, switch and crossing work, earthworks, clearing.
-import { PIECES, piecesOf, endsAt, partnersAt } from '../track/bits.js';
+import { PIECES, piecesOf, endsAt, partnersAt, LAYER } from '../track/bits.js';
 import { NONE } from '../track/track.js';
 import { earthworks } from './earth.js';
 import { COSTS, HEAVY } from './costs.js';
+import { spanCost, spanLong } from './bridges.js';
 
-/** A view of `track` with extra pieces added: the Track interface (bitsAt, sideZ, whyNot...). */
+/**
+ * A view of `track` with extra pieces (and spans) added: the Track interface (bitsAt, sideZ,
+ * whyNot, spanAt...). Nothing changes on the track itself.
+ */
 export function overlay(track) {
-  const o = Object.create(track), bits = new Map(), zs = new Map();
-  const key = (x, y, s) => { const sl = track.slot(x, y, s); return sl ? [sl, (sl[0] === track.zE ? 0 : 1) + 2 * sl[1]] : [null, -1]; };
+  const o = Object.create(track), bits = new Map(), zs = new Map(), spanTiles = new Map();
   o.base = track;
   o.bitsAt = (x, y) => track.bitsAt(x, y) | (bits.get(y * track.w + x) || 0);
-  o.sideZ = (x, y, s) => { const [sl, k] = key(x, y, s); return !sl ? NONE : zs.has(k) ? zs.get(k) : sl[0][sl[1]]; };
+  o.sideZ = (x, y, s, l = 0) => { const sl = track.slot(x, y, s, l); return !sl ? NONE : zs.has(sl[2]) ? zs.get(sl[2]) : sl[0][sl[1]]; };
+  o.zAt = o.sideZ;
+  o.spanAt = (x, y) => spanTiles.get(y * track.w + x) || track.spanAt(x, y);
   o.add = (x, y, p, za, zb) => {
-    const t = y * track.w + x, [sa, sb] = PIECES[p].sides;
+    const t = y * track.w + x, [sa, sb] = PIECES[p].sides, l = PIECES[p].layer;
     bits.set(t, (bits.get(t) || 0) | PIECES[p].bit);
-    zs.set(key(x, y, sa)[1], za); zs.set(key(x, y, sb)[1], zb);
+    zs.set(track.slot(x, y, sa, l)[2], za); zs.set(track.slot(x, y, sb, l)[2], zb);
+    if (l && o.laying) spanTiles.set(t, o.laying);
   };
   return o;
 }
@@ -35,43 +41,55 @@ function industryTiles(map) {
 }
 
 /**
- * Check new pieces [{ x, y, p, za, zb }] (za, zb: quarter levels at PIECES[p].sides[0] and [1]).
+ * Check new pieces [{ x, y, p, za, zb, span? }] (za, zb: quarter levels at PIECES[p].sides[0] and
+ * [1]; span: index into spans, for the layer-1 pieces of a bridge or tunnel) and the spans
+ * [{ span, why }] (as planPieces gives them).
  * Returns { status: 'green' | 'amber' | 'red', reasons: [{ code, x, y }], cost: { track, joint,
- * earth, clear, total }, earth (see earthworks), pieces }.
+ * earth, clear, bridge, tunnel, total }, earth (see earthworks), pieces, spans, heavy, long }.
  */
-export function checkPlan(track, pieces) {
+export function checkPlan(track, pieces, spans = []) {
   const o = overlay(track), reasons = [], map = track.map, ind = industryTiles(map);
-  const cost = { track: 0, joint: 0, earth: 0, clear: 0, total: 0 };
+  const cost = { track: 0, joint: 0, earth: 0, clear: 0, bridge: 0, tunnel: 0, total: 0 };
   const red = (code, x, y) => { if (!reasons.some(r => r.code === code && r.x === x && r.y === y)) reasons.push({ code, x, y }); };
   if (!pieces.length) red('empty', -1, -1);
-  for (const { x, y, p, za, zb } of pieces) {
+  for (const { x, y, p, za, zb, span } of pieces) {
+    o.laying = span === undefined ? null : spans[span].span;
     const why = o.whyNot(x, y, p, za, zb);
+    o.laying = null;
     if (why) { red(why, x, y); continue; }
+    if (span !== undefined) { o.laying = spans[span].span; o.add(x, y, p, za, zb); o.laying = null; continue; }
     if (ind.get(y * map.w + x) === 'industry') { red('industry', x, y); continue; }
-    if (o.bitsAt(x, y)) cost.joint += COSTS.joint;
+    if (o.bitsAt(x, y) & 63) cost.joint += COSTS.joint;
     cost.track += COSTS.track * PIECES[p].len;
     o.add(x, y, p, za, zb);
+  }
+  let long = false;
+  for (const { span, why } of spans) {
+    if (why) red(why, span.x, span.y);
+    cost[span.kind] += spanCost(span);
+    long = long || spanLong(span);
   }
   // every point a new piece touches: no two ends that meet at a bad angle
   for (const { x, y, p } of pieces) for (const s of PIECES[p].sides) {
     if (!(o.bitsAt(x, y) & PIECES[p].bit)) continue;
-    const ends = endsAt(o.bitsAt, x, y, s);
+    const ends = endsAt(o.bitsAt, x, y, s, o.sideZ);
     if (ends.length >= 2 && partnersAt(ends).some(ps => ps.length === 0)) red('angle', x, y);
   }
   let earth = { corners: [], clear: [], bare: [], volume: 0, depth: 0, why: null };
   if (!reasons.length) {
-    earth = earthworks(o, pieces.filter(q => o.bitsAt(q.x, q.y) & PIECES[q.p].bit));
+    const tunnels = pieces.filter(q => q.span !== undefined && spans[q.span].span.kind === 'tunnel').map(q => q.y * map.w + q.x);
+    earth = earthworks(o, pieces.filter(q => q.span === undefined && o.bitsAt(q.x, q.y) & PIECES[q.p].bit), tunnels);
     if (earth.why) { const q = pieces[0]; red(earth.why === 'earth' ? 'earth' : `earth-${earth.why}`, q.x, q.y); }
   }
   cost.earth = earth.volume * COSTS.earth;
   cost.clear = earth.clear.length * COSTS.clear;
   for (const k of ['track', 'joint', 'earth', 'clear']) cost[k] = Math.round(cost[k]);
-  cost.total = cost.track + cost.joint + cost.earth + cost.clear;
+  cost.total = cost.track + cost.joint + cost.earth + cost.clear + cost.bridge + cost.tunnel;
   const heavy = earth.volume > HEAVY.volume || earth.depth >= HEAVY.depth;
-  return { status: reasons.length ? 'red' : heavy ? 'amber' : 'green', reasons, cost, earth, pieces, heavy };
+  return { status: reasons.length ? 'red' : heavy || long ? 'amber' : 'green', reasons, cost, earth, pieces, spans, heavy, long };
 }
 
-/** The pieces on a tile with their end heights, for demolishing and undo. */
+/** The ground pieces on a tile with their end heights, for demolishing and undo. */
 export function piecesOn(track, x, y) {
-  return piecesOf(track.bitsAt(x, y)).map(p => { const [za, zb] = track.pieceZ(x, y, p); return { x, y, p, za, zb }; });
+  return piecesOf(track.bitsAt(x, y) & 63).map(p => { const [za, zb] = track.pieceZ(x, y, p); return { x, y, p, za, zb }; });
 }

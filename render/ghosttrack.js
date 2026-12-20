@@ -19,7 +19,7 @@ export const GHOST_XRAY = Object.fromEntries(Object.entries(TINT).map(([k, [r, g
  * with its origin at world (0, 0, 0): composite it at screen (-ox_frame, -oy_frame), depth offset 0.
  * Returns null for no pieces.
  */
-export function ghostSprite(track, pieces, status) {
+export function ghostSprite(track, pieces, status, spans = []) {
   if (!pieces.length) return null;
   const map = track.map, o = overlay(track);
   for (const q of pieces) o.add(q.x, q.y, q.p, q.za, q.zb);
@@ -30,19 +30,20 @@ export function ghostSprite(track, pieces, status) {
   }
   const n = Math.max(tx1 - tx0, ty1 - ty0) + 1, x0 = tx0, y0 = ty0, pad = PAD, an = n + 2 * pad;
   // the chunk-data shape drawTrack reads: track bits and side heights around the area, land corners
-  const bits = new Uint8Array(an * an), zE = new Uint8Array(an * an).fill(NONE), zS = new Uint8Array(an * an).fill(NONE);
+  const N = an * an, bits = new Uint16Array(N), zE = new Uint8Array(N).fill(NONE), zS = new Uint8Array(N).fill(NONE);
+  const zE1 = new Uint8Array(N).fill(NONE), zS1 = new Uint8Array(N).fill(NONE);
   for (let j = 0; j < an; j++) for (let i = 0; i < an; i++) {
     const x = x0 - pad + i, y = y0 - pad + j;
     if (!map.inside(x, y)) continue;
     const k = j * an + i;
-    bits[k] = o.bitsAt(x, y); zE[k] = o.sideZ(x, y, 0); zS[k] = o.sideZ(x, y, 1);
+    bits[k] = o.bitsAt(x, y); zE[k] = o.sideZ(x, y, 0); zS[k] = o.sideZ(x, y, 1); zE1[k] = o.sideZ(x, y, 0, 1); zS1[k] = o.sideZ(x, y, 1, 1);
   }
   const M = 1, vn = n + 2 * M + 1, mh = new Uint8Array(vn * vn);
   for (let j = 0; j < vn; j++) for (let i = 0; i < vn; i++) {
     const cx = Math.max(0, Math.min(map.w, x0 - M + i)), cy = Math.max(0, Math.min(map.h, y0 - M + j));
     mh[j * vn + i] = map.corner(cx, cy);
   }
-  const d = { x0, y0, n, M, mh, track: { bits, zE, zS, an, pad } };
+  const d = { x0, y0, n, M, mh, track: { bits, zE, zS, zE1, zS1, an, pad, spans } };
   // screen bounds of the area (world units = level-0 pixels): sx = X - Y, sy = (X + Y) / 2 - Z
   const X0 = x0 * TILE, Y0 = y0 * TILE, X1 = X0 + n * TILE, Y1 = Y0 + n * TILE, ZT = zmax * 2 + 12;
   const b = { x: Math.floor(X0 - Y1) - 1, y: Math.floor((X0 + Y0) / 2 - ZT) - 1 };

@@ -414,3 +414,9 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 2. **Earthworks**: real cut and fill: the land's corners under new track go to the track bed and the slopes around are eased (saved as height edits). Amber when a lot of earth moves, red when it would reach water, buildings or other track.
 3. **Palette**: straight, 45° curve left/right, tight 90° left/right, and a grade switch (level, easy up, steep up, easy down, steep down) for the straights. Keys W, A, D (Shift for tight), G for the grade, Backspace removes the last piece.
 4. **Demolish**: one tile's track per click (drag with the mouse for several), half the track price back; undo for builds and demolitions.
+
+## 15. Answered questions (20 Dec 2026, step C3)
+1. **Model**: a bridge or tunnel is one straight span (axis or diagonal; diagonals lie level) at a steady grade, between two points where it joins ordinary track. Its pieces lie on a second track layer of the tile, so the ground under a bridge or over a tunnel stays free for rivers, land and other track. Spans are saved as a list; the layer is rebuilt from them.
+2. **Placing**: Bridge and Tunnel on the Pieces palette; the length is found automatically: a bridge runs on at the current grade until it meets land at deck height, a tunnel until it comes out of the hill. Red when there is no end within the longest span.
+3. **Bridge type**: chosen automatically (trestle low and short, girder over track and water, brick viaduct high or long), with a type switch on the palette to override it; each type has its own price and limits.
+4. **Clearance**: 2 levels (16 px) between track and a bridge deck over it; a tunnel needs 2 levels of land (or track) above it.

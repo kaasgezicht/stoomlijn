@@ -7,6 +7,7 @@ import { checkPlan, piecesOn } from './plan.js';
 import { COSTS } from './costs.js';
 import { FLAG, GROUND } from '../map.js';
 import { PIECES } from '../track/bits.js';
+import { spanCost } from './bridges.js';
 
 export const UNDO_DEPTH = 20;
 
@@ -19,11 +20,11 @@ export class Builder {
   }
 
   get track() { return this.world.track; }
-  check(pieces) { return checkPlan(this.track, pieces); }
+  check(pieces, spans = []) { return checkPlan(this.track, pieces, spans); }
 
-  /** Build a plan. Returns the check; nothing changes unless it is green or amber. */
-  build(pieces) {
-    const r = this.check(pieces);
+  /** Build a plan (pieces and spans as planPieces gives them). Returns the check; nothing changes unless it is green or amber. */
+  build(pieces, spans = []) {
+    const r = this.check(pieces, spans);
     if (r.status === 'red') return r;
     const m = this.world.map, vw = m.vw, flags = [], ground = [];
     for (const [i, , v] of r.earth.corners) m.setCorner(i % vw, (i - i % vw) / vw, v);
@@ -37,10 +38,11 @@ export class Builder {
       // a piece's own tile may lose scenery too: note it so undo can bring it back
       const t = q.y * m.w + q.x;
       if (!flags.some(f => f[0] === t)) flags.push([t, m.flags[t]]);
-      this.track.lay(q.x, q.y, q.p, q.za, q.zb);
+      if (q.span === undefined) this.track.lay(q.x, q.y, q.p, q.za, q.zb);
     }
+    const ids = spans.map(s => this.track.addSpan(s.span).id);
     this.spent += r.cost.total;
-    this.push({ kind: 'build', pieces: pieces.map(q => ({ ...q })), corners: r.earth.corners, flags, ground, cost: r.cost.total });
+    this.push({ kind: 'build', pieces: pieces.filter(q => q.span === undefined).map(q => ({ ...q })), spans: ids, corners: r.earth.corners, flags, ground, cost: r.cost.total });
     return r;
   }
 
@@ -49,21 +51,27 @@ export class Builder {
    * group: tiles demolished with the same group key in a row (one drag) make one undo entry.
    */
   demolish(x, y, group = null) {
-    const pieces = piecesOn(this.track, x, y);
-    if (!pieces.length) return null;
+    const sp = this.track.spanAt(x, y), pieces = sp ? [] : piecesOn(this.track, x, y);
+    if (!sp && !pieces.length) return null;
+    if (sp) this.track.removeSpan(sp.id);                 // a bridge or tunnel goes as a whole (and before the track under it)
     for (const q of pieces) this.track.remove(q.x, q.y, q.p);
-    const refund = this.refundOf(pieces);
+    const refund = this.refundOf(pieces, sp);
     this.spent -= refund;
-    const top = this.undoList[this.undoList.length - 1];
-    if (group !== null && top?.kind === 'demolish' && top.group === group) { top.pieces.push(...pieces); top.refund += refund; }
-    else this.push({ kind: 'demolish', pieces, refund, group });
+    const top = this.undoList[this.undoList.length - 1], spans = sp ? [sp] : [];
+    if (group !== null && top?.kind === 'demolish' && top.group === group) { top.pieces.push(...pieces); top.spans.push(...spans); top.refund += refund; }
+    else this.push({ kind: 'demolish', pieces, spans, refund, group });
     return refund;
   }
 
-  refundOf(pieces) { return Math.round(pieces.reduce((s, q) => s + COSTS.track * PIECES[q.p].len, 0) * COSTS.refund); }
+  refundOf(pieces, sp = null) {
+    return Math.round((pieces.reduce((s, q) => s + COSTS.track * PIECES[q.p].len, 0) + (sp ? spanCost(sp) : 0)) * COSTS.refund);
+  }
 
-  /** What demolishing tile (x, y) would lift and return: { pieces, refund }. */
-  demolishInfo(x, y) { const pieces = piecesOn(this.track, x, y); return { pieces: pieces.length, refund: this.refundOf(pieces) }; }
+  /** What demolishing tile (x, y) would lift and return: { pieces, refund, span (its kind, or null) }. */
+  demolishInfo(x, y) {
+    const sp = this.track.spanAt(x, y), pieces = sp ? [] : piecesOn(this.track, x, y);
+    return { pieces: sp ? sp.n : pieces.length, refund: this.refundOf(pieces, sp), span: sp ? sp.kind : null };
+  }
 
   push(a) { this.undoList.push(a); if (this.undoList.length > UNDO_DEPTH) this.undoList.shift(); }
   get canUndo() { return this.undoList.length > 0; }
@@ -74,6 +82,7 @@ export class Builder {
     if (!a) return null;
     const m = this.world.map, vw = m.vw;
     if (a.kind === 'build') {
+      for (const id of a.spans) this.track.removeSpan(id);
       for (const q of [...a.pieces].reverse()) this.track.remove(q.x, q.y, q.p);
       for (const [t, f] of a.flags) m.setFlags(t % m.w, (t - t % m.w) / m.w, f);
       for (const [t, g] of a.ground) m.setGround(t % m.w, (t - t % m.w) / m.w, g);
@@ -81,6 +90,7 @@ export class Builder {
       this.spent -= a.cost;
     } else {
       for (const q of a.pieces) this.track.lay(q.x, q.y, q.p, q.za, q.zb);
+      for (const sp of a.spans) this.track.addSpan(sp);
       this.spent += a.refund;
     }
     return a.kind;

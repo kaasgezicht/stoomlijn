@@ -5,35 +5,50 @@
 import { layPath } from '../track/lay.js';
 import { overlay } from './plan.js';
 import { PIECES, HEAD, otherSide, headingOut, piecesOf } from '../track/bits.js';
+import { planSpan } from './bridges.js';
 
-/** Palette entries -> tokens (before the grade). */
-export const PALETTE = { straight: ['S'], left: ['L'], right: ['R'], tightLeft: ['L', 'L'], tightRight: ['R', 'R'] };
+/** Palette entries -> tokens (before the grade); bridge and tunnel are spans (bridges.js). */
+export const PALETTE = { straight: ['S'], left: ['L'], right: ['R'], tightLeft: ['L', 'L'], tightRight: ['R', 'R'], bridge: 'bridge', tunnel: 'tunnel' };
 export const GRADES = ['', '+', '++', '-', '--'];     // level, easy up, steep up, easy down, steep down
 export const SIDE_FOR = [2, 2, 3, 3, 0, 0, 1, 1];      // a head on open ground enters its tile here for each heading
 
 /**
- * Lay the steps (arrays of tokens) from head on an overlay of track.
- * Returns { pieces: [{ x, y, p, za, zb }] (new ones only, in order), head (after the last step),
- * error: null | message, stepEnds: [piece count after each step] }.
+ * Lay the steps from head on an overlay of track. A step is an array of tokens, or a span
+ * { span: 'bridge' | 'tunnel', type (null: automatic), grade }.
+ * Returns { pieces: [{ x, y, p, za, zb, span? }] (new ones only, in order; span: index into spans),
+ * spans: [{ span, why, height, over }], head (after the last step), error: null | message | code,
+ * stepEnds: [piece count after each step] }.
  */
 export function planPieces(track, head, steps) {
-  const o = overlay(track), pieces = [], stepEnds = [];
+  const o = overlay(track), pieces = [], stepEnds = [], spans = [];
   o.lay = (x, y, p, za, zb) => { pieces.push({ x, y, p, za, zb }); o.add(x, y, p, za, zb); };
   let h = { ...head }, error = null;
   for (const step of steps) {
-    try { h = layPath(o, h, step); } catch (e) { error = e.message; break; }
+    if (step.span) {
+      const r = planSpan(o, h, step.span, step.type || null, step.grade || '');
+      if (!r.span) { error = r.why; break; }
+      const i = spans.length;
+      spans.push({ span: r.span, why: r.why, height: r.height, over: r.over });
+      o.laying = r.span;
+      for (const q of r.pieces) { pieces.push({ x: q.x, y: q.y, p: q.p, za: q.za, zb: q.zb, span: i }); o.add(q.x, q.y, q.p, q.za, q.zb); }
+      o.laying = null;
+      h = { ...r.head };
+    } else {
+      try { h = layPath(o, h, step); } catch (e) { error = e.message; break; }
+    }
     stepEnds.push(pieces.length);
   }
-  return { pieces, head: h, error, stepEnds };
+  return { pieces, spans, head: h, error, stepEnds };
 }
 
 /** Can this palette entry be placed from the plan's head? (Some turns need the other kind of point.) */
-export function canPlace(track, head, steps, entry, grade = '') {
-  return !planPieces(track, head, [...steps, tokensFor(entry, grade)]).error;
+export function canPlace(track, head, steps, entry, grade = '', type = null) {
+  return !planPieces(track, head, [...steps, tokensFor(entry, grade, type)]).error;
 }
 
-/** The tokens of a palette entry with a grade (grades only go on straights). */
-export function tokensFor(entry, grade) {
+/** The step of a palette entry with a grade (grades only go on straights and spans); type: a bridge type or null. */
+export function tokensFor(entry, grade, type = null) {
+  if (typeof PALETTE[entry] === 'string') return { span: PALETTE[entry], type: entry === 'bridge' ? type : null, grade };
   return PALETTE[entry].map(t => (t === 'S' ? t + grade : t));
 }
 
@@ -42,7 +57,7 @@ export function tokensFor(entry, grade) {
  * across the point, entered through the opposite side, at the track's height there.
  */
 export function headLeaving(track, x, y, p, s) {
-  const h = headingOut(p, s), z = track.sideZ(x, y, s);
+  const h = headingOut(p, s), z = track.sideZ(x, y, s, PIECES[p].layer);
   const nx = x + [1, 0, -1, 0][s], ny = y + [0, 1, 0, -1][s];
   return { x: nx, y: ny, side: (s + 2) & 3, h, z };
 }

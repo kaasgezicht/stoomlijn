@@ -12,5 +12,8 @@ const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'o
  * clear: per tile cleared of trees or rocks; refund: share of the track price back on demolishing;
  * heavy: when earthworks turn the ghost amber (levels moved in all, or the deepest cut or fill);
  * maxEarthCorners: more changed corners than this is refused (one build may not reshape a valley).
+ * bridges: per type the price per tile of length, the longest span (pieces) and the highest deck
+ * above the ground (levels); tunnel: per tile, per portal (two), longest; long: spans longer than
+ * this (pieces) make the ghost amber.
  */
 export const PRICES = freeze(prices);

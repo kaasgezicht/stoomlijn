@@ -139,7 +139,7 @@ test('demolish refunds half and undo lays it again; a drag is one undo entry', (
   s.b.build(lineX(10, 20, 6, 16));
   s.b.build([{ x: 10, y: 30, p: N, za: 16, zb: 16 }, { x: 10, y: 30, p: S, za: 16, zb: 16 }]);
   const built = fullHash(s), spent = s.b.spent;
-  assert.deepEqual(s.b.demolishInfo(12, 20), { pieces: 1, refund: COSTS.track * COSTS.refund });
+  assert.deepEqual(s.b.demolishInfo(12, 20), { pieces: 1, refund: COSTS.track * COSTS.refund, span: null });
   assert.equal(s.b.demolish(12, 20), 50);
   assert.equal(s.b.demolish(10, 30), Math.round(2 * Math.SQRT1_2 * 100 * 0.5), 'two halves on one tile');
   assert.equal(s.b.demolish(30, 30), null, 'no track there');

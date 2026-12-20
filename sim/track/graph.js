@@ -5,6 +5,9 @@
 // at its smallest point id. Edges run between nodes and know their pieces, length (tiles), rise
 // (quarter levels, b minus a), steepest grade (quarters per tile) and speed limit (km/h).
 // Updates are incremental: only edges near changed tiles are traced again.
+// Ends at one point but at different heights (a bridge deck over track) are different points:
+// the group with ground (layer-0) ends keeps the point's id, a group of layer-1 ends only gets
+// id + sky (sky = 2 w h, past every ground point id).
 import { PIECES, DX, DY, otherSide, headingOut, turn, piecesOf, endsAt, partnersAt, pointId } from './bits.js';
 
 export const WIDE_KMH = 80, TIGHT_KMH = 40, SWITCH_KMH = 40, BUFFER_KMH = 15;
@@ -13,7 +16,7 @@ export const TIGHT_GAP = 1;         // two bends this close (tiles along the tra
 export class TrackGraph {
   /** @param {import('./track.js').Track} track */
   constructor(track) {
-    this.track = track; this.w = track.w;
+    this.track = track; this.w = track.w; this.sky = 2 * track.w * track.h;
     this.nodes = new Map();          // point id -> { id, kind, ends: [{x, y, p, s, h}], partners }
     this.edges = new Map();          // edge id -> edge (see trace)
     this.pieceEdge = new Map();      // piece key -> edge id
@@ -23,27 +26,41 @@ export class TrackGraph {
     this.rebuild();
   }
 
-  pieceKey(x, y, p) { return (y * this.w + x) * 6 + p; }
+  pieceKey(x, y, p) { return (y * this.w + x) * 12 + p; }
   bitsAt = (x, y) => this.track.bitsAt(x, y);
 
-  /** Ends and partners at side s of tile (x, y); pass = a train just runs through. */
-  point(x, y, s) {
-    const ends = endsAt(this.bitsAt, x, y, s), partners = partnersAt(ends);
-    const pass = ends.length >= 2 && partners.every(ps => ps.length === 1);
-    let kind = null;
-    if (!pass && ends.length) {
-      if (ends.length === 1 || partners.every(ps => ps.length === 0)) kind = 'end';
-      else if (ends.length === 3 && partners.some(ps => ps.length >= 2)) kind = 'switch';
-      else kind = 'junction';
+  /** The points at side s of tile (x, y), one per height: [{ id, ends, partners, pass, kind }]. */
+  points(x, y, s) {
+    const all = endsAt(this.bitsAt, x, y, s, this.track.zAt), base = pointId(this.w, x, y, s), out = [];
+    for (const z of new Set(all.map(e => e.z))) {
+      const ends = all.filter(e => e.z === z), partners = partnersAt(ends);
+      const pass = ends.length >= 2 && partners.every(ps => ps.length === 1);
+      let kind = null;
+      if (!pass && ends.length) {
+        if (ends.length === 1 || partners.every(ps => ps.length === 0)) kind = 'end';
+        else if (ends.length === 3 && partners.some(ps => ps.length >= 2)) kind = 'switch';
+        else kind = 'junction';
+      }
+      out.push({ id: ends.some(e => PIECES[e.p].layer === 0) ? base : base + this.sky, ends, partners, pass, kind });
     }
-    return { id: pointId(this.w, x, y, s), ends, partners, pass, kind };
+    return out;
   }
+
+  /** The point that piece (x, y, p)'s end at side s belongs to (an empty one if the piece is gone). */
+  point(x, y, s, p = null) {
+    const pts = this.points(x, y, s);
+    const pt = p === null ? pts[0] : pts.find(q => q.ends.some(e => e.x === x && e.y === y && e.p === p));
+    return pt || { id: pointId(this.w, x, y, s), ends: [], partners: [], pass: false, kind: null };
+  }
+
+  /** Id of the point at piece (x, y, p)'s end at side s. */
+  pid(x, y, p, s) { return this.point(x, y, s, p).id; }
 
   rebuild() {
     this.nodes.clear(); this.edges.clear(); this.pieceEdge.clear(); this.pointEdges.clear();
     const t = this.track, all = [];
     for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
-      const b = t.bits[y * t.w + x];
+      const b = this.bitsAt(x, y);
       if (!b) continue;
       for (let s = 0; s < 2; s++) this.classify(x, y, s);
       for (const s of [2, 3]) if ((x === 0 && s === 2) || (y === 0 && s === 3) || !this.bitsAt(x + DX[s], y + DY[s])) this.classify(x, y, s);
@@ -59,7 +76,7 @@ export class TrackGraph {
       const id = pointId(this.w, x, y, s);
       if (seen.has(id)) continue;
       seen.add(id);
-      for (const e of [...(this.pointEdges.get(id) || [])]) redo.push(...this.dropEdge(e));
+      for (const i of [id, id + this.sky]) for (const e of [...(this.pointEdges.get(i) || [])]) redo.push(...this.dropEdge(e));
       this.classify(x, y, s);
       for (const p of piecesOf(this.bitsAt(x, y))) redo.push([x, y, p]);
     }
@@ -67,9 +84,9 @@ export class TrackGraph {
   }
 
   classify(x, y, s) {
-    const pt = this.point(x, y, s);
-    if (pt.kind) this.nodes.set(pt.id, { id: pt.id, kind: pt.kind, x, y, s, ends: pt.ends, partners: pt.partners });
-    else this.nodes.delete(pt.id);
+    const id = pointId(this.w, x, y, s), pts = this.points(x, y, s);
+    for (const i of [id, id + this.sky]) if (!pts.some(pt => pt.id === i && pt.kind)) this.nodes.delete(i);
+    for (const pt of pts) if (pt.kind) this.nodes.set(pt.id, { id: pt.id, kind: pt.kind, x, y, s, ends: pt.ends, partners: pt.partners });
   }
 
   /** Remove an edge; returns its pieces so they can be traced again. */
@@ -89,7 +106,7 @@ export class TrackGraph {
 
   /** From piece end (x, y, p) leaving through side s: the end it runs into, or null at a node. */
   next(x, y, p, s) {
-    const pt = this.point(x, y, s);
+    const pt = this.point(x, y, s, p);
     if (!pt.pass) return null;
     const i = pt.ends.findIndex(e => e.x === x && e.y === y && e.p === p), j = pt.partners[i][0];
     return pt.ends[j];
@@ -108,11 +125,11 @@ export class TrackGraph {
     if (loop) {                      // start the ring at its smallest point id
       let best = null;
       this.walk(cx, cy, cp, back, (px, py, pp, sIn) => {
-        const id = pointId(this.w, px, py, sIn);
+        const id = this.pid(px, py, pp, sIn);
         if (!best || id < best.id) best = { id, x: px, y: py, p: pp, s: sIn };
       }, true);
       [cx, cy, cp, back] = [best.x, best.y, best.p, best.s];
-      const n = this.point(cx, cy, back);
+      const n = this.point(cx, cy, back, cp);
       this.nodes.set(best.id, { id: best.id, kind: 'loop', x: cx, y: cy, s: back, ends: n.ends, partners: n.partners });
     }
     this.addEdge(cx, cy, cp, back, loop);
@@ -125,7 +142,7 @@ export class TrackGraph {
       f(x, y, p, sIn);
       const out = otherSide(p, sIn), n = this.next(x, y, p, out);
       if (!n || (ring && n.x === x0 && n.y === y0 && n.p === p0)) return { x, y, p, s: out };
-      if (!ring && this.nodes.has(pointId(this.w, x, y, out)) && this.nodes.get(pointId(this.w, x, y, out)).kind === 'loop') return { x, y, p, s: out };
+      if (!ring && this.nodes.get(this.pid(x, y, p, out))?.kind === 'loop') return { x, y, p, s: out };
       [x, y, p, sIn] = [n.x, n.y, n.p, n.s];
     }
   }
@@ -134,13 +151,13 @@ export class TrackGraph {
     const t = this.track, pieces = [], heads = [], points = new Set();
     let len = 0, grade = 0;
     const last = this.walk(x, y, p, sIn, (px, py, pp, si) => {
-      const so = otherSide(pp, si), za = t.sideZ(px, py, si), zb = t.sideZ(px, py, so);
+      const so = otherSide(pp, si), l = PIECES[pp].layer, za = t.sideZ(px, py, si, l), zb = t.sideZ(px, py, so, l);
       pieces.push([px, py, pp, si]); heads.push(headingOut(pp, so));
       len += PIECES[pp].len; grade = Math.max(grade, Math.abs(zb - za));
-      points.add(pointId(this.w, px, py, si)); points.add(pointId(this.w, px, py, so));
+      points.add(this.pid(px, py, pp, si)); points.add(this.pid(px, py, pp, so));
     }, loop);
-    const a = pointId(this.w, x, y, sIn), b = pointId(this.w, last.x, last.y, last.s);
-    const rise = t.sideZ(last.x, last.y, last.s) - t.sideZ(x, y, sIn);
+    const a = this.pid(x, y, p, sIn), b = this.pid(last.x, last.y, last.p, last.s);
+    const rise = t.sideZ(last.x, last.y, last.s, PIECES[last.p].layer) - t.sideZ(x, y, sIn, PIECES[p].layer);
     const id = this.nextId++;
     const e = { id, a, b, loop, pieces, points: [...points], len, rise, grade, vmax: this.speed(pieces, heads, len, loop, x, y, p, sIn, last) };
     this.edges.set(id, e);
@@ -165,7 +182,7 @@ export class TrackGraph {
 
   /** Does the end of piece (x, y, p) at side s leave a switch on its bending branch? */
   branchBends(x, y, p, s) {
-    const n = this.nodes.get(pointId(this.w, x, y, s));
+    const n = this.nodes.get(this.pid(x, y, p, s));
     if (!n || n.kind === 'end' || n.kind === 'loop') return false;
     const i = n.ends.findIndex(e => e.x === x && e.y === y && e.p === p);
     if (i < 0) return false;

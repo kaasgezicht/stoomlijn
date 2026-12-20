@@ -1,7 +1,8 @@
 // Automatic earthworks (PLAN §4.3): the land under new track is cut or filled to the track's bed,
 // then the slopes around it are eased so no step between neighbouring corners grows beyond one
 // level (or beyond what the land already had). Corners of water tiles, buildings and tiles with
-// other track can't move: a change that needs them is refused with the reason.
+// other track can't move: a change that needs them is refused with the reason. The land over a
+// tunnel stays as it is (the portal is a wall), and land under a bridge may move.
 import { FLAG, GROUND } from '../map.js';
 import { PIECES, piecesOf } from '../track/bits.js';
 import { NONE } from '../track/track.js';
@@ -11,12 +12,15 @@ import { MAX_EARTH_CORNERS } from './costs.js';
 const CORNERS = [[0, 0, 3, 2], [1, 0, 3, 0], [1, 1, 0, 1], [0, 1, 1, 2]];
 
 /**
- * Earthworks for new pieces on track view `o` (the overlay with the pieces added).
+ * Earthworks for new ground pieces on track view `o` (the overlay with the pieces added);
+ * tunnelTiles: tiles of new tunnels (their corners stay, except where the track bed meets them).
  * Returns { corners: [[index, old, new]], clear: [tile index], bare: [tile index], volume, depth, why: null | reason }.
  * clear: tiles that lose trees or rocks; bare: tiles whose land moved, which turn to bare earth.
  */
-export function earthworks(o, pieces) {
-  const m = o.map, vw = m.vw, planTiles = new Set(pieces.map(q => q.y * m.w + q.x));
+export function earthworks(o, pieces, tunnelTiles = []) {
+  const m = o.map, vw = m.vw, planTiles = new Set(pieces.map(q => q.y * m.w + q.x)), fixed = new Set();
+  const fixTile = t => { const x = t % m.w, y = (t - x) / m.w; for (const [dx, dy] of CORNERS) fixed.add((y + dy) * vw + x + dx); };
+  for (const t of tunnelTiles) fixTile(t);
   // locks: corners of water, built and other-track tiles
   const lockOf = new Map();
   const lockTile = (x, y, why) => { for (const [dx, dy] of CORNERS) { const i = (y + dy) * vw + x + dx; if (!lockOf.has(i)) lockOf.set(i, why); } };
@@ -25,14 +29,15 @@ export function earthworks(o, pieces) {
       const t = y * m.w + x, f = m.flags[t];
       if (f & FLAG.water) lockTile(x, y, 'water');
       else if (f & FLAG.built) lockTile(x, y, 'built');
-      else if (!planTiles.has(t) && o.base.bitsAt(x, y)) lockTile(x, y, 'track');
+      else if (!planTiles.has(t) && o.base.bitsAt(x, y) & 63) lockTile(x, y, 'track');
+      else if (o.base.spanAt(x, y)?.kind === 'tunnel') fixTile(t);
     }
   };
   // the bed: each corner of a new tile goes to the floor of the track height beside it
   const bed = new Map();
   for (const t of planTiles) {
     const x = t % m.w, y = (t - x) / m.w, used = new Map();
-    for (const p of piecesOf(o.bitsAt(x, y))) for (const s of PIECES[p].sides) used.set(s, o.sideZ(x, y, s));
+    for (const p of piecesOf(o.bitsAt(x, y))) if (!PIECES[p].layer) for (const s of PIECES[p].sides) used.set(s, o.sideZ(x, y, s));
     const zs = [...used.values()].filter(z => z !== NONE), zmin = Math.min(...zs);
     for (const [dx, dy, s1, s2] of CORNERS) {
       const near = [s1, s2].filter(s => used.has(s)).map(s => used.get(s));
@@ -58,7 +63,7 @@ export function earthworks(o, pieces) {
       const nx = x + dx, ny = y + dy;
       if (nx < 0 || ny < 0 || nx > m.w || ny > m.h) continue;
       const n = ny * vw + nx;
-      if (bed.has(n)) continue;
+      if (bed.has(n) || fixed.has(n)) continue;
       const d = Math.max(1, Math.abs(orig(n) - orig(i))), cur = level(n);
       const want = cur > L + d ? L + d : cur < L - d ? L - d : cur;
       if (want === cur) continue;

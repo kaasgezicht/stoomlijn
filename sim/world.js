@@ -46,7 +46,7 @@ export class World {
   /** A save: seed + changes. meta is the shell's (name, camera, ...). */
   toSave(meta = {}) {
     return { format: FORMAT, v: SAVE_VERSION,
-      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export() }, meta };
+      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans() }, meta };
   }
 
   /**
@@ -61,7 +61,7 @@ export class World {
     w.tick = g.tick;
     w.rng = Rng.from(g.rng);
     try { w.map.applyEdits(g.edits); } catch (e) { throw new SaveError(e.message); }
-    try { w.track.import(g.track); } catch (e) { throw new SaveError(e.message); }
+    try { w.track.import(g.track); w.track.importSpans(g.spans); } catch (e) { throw new SaveError(e.message); }
     w.meta = s.meta;
     return w;
   }

@@ -1,0 +1,89 @@
+// Planning a bridge or a tunnel from a build head (PLAN §4.2, §15): the span runs straight on at
+// the head's heading and the chosen grade, and finds its own length. A bridge leaves the land and
+// ends where the land comes up to its deck again; a tunnel enters a hill and ends where it comes
+// out. The bridge type is chosen from what it crosses, its length and its height, unless the
+// player picked one. Land heights are read at the points (side midpoints: the higher corner).
+import { FLAG } from '../map.js';
+import { PIECES } from '../track/bits.js';
+import { CLEARANCE } from '../track/track.js';
+import { spanPieces } from '../track/spans.js';
+import { PRICES } from '../data.js';
+
+export const BRIDGE_TYPES = ['trestle', 'girder', 'viaduct'];
+const GRADE = { '': 0, '+': 1, '++': 2, '-': -1, '--': -2 };
+// the two corners [dx, dy] at the midpoint of each side
+const SIDE_CORNERS = [[[1, 0], [1, 1]], [[0, 1], [1, 1]], [[0, 0], [0, 1]], [[0, 0], [1, 0]]];
+
+/** Land height (levels) at side s of tile (x, y): the higher of the side's two corners. */
+export function landAtPoint(map, x, y, s) {
+  return Math.max(...SIDE_CORNERS[s].map(([dx, dy]) => map.corner(x + dx, y + dy)));
+}
+
+/** The longest span of a kind (pieces). */
+const longest = kind => (kind === 'tunnel' ? PRICES.tunnel.maxLen : Math.max(...BRIDGE_TYPES.map(t => PRICES.bridges[t].maxLen)));
+
+/**
+ * Plan a span from head { x, y, side, h, z } on track view o.
+ * kind: 'bridge' | 'tunnel'; type: a bridge type or null (automatic); grade: '' | '+' | '++' | '-' | '--'.
+ * Returns { span, pieces (layer 1, as spans.js), head (after it), why: null | code, height (levels
+ * of the deck above the lowest ground under it; tunnels: the least cover), over: { water, track } }.
+ * The span is returned also when why is set, if its length was found (so it can be shown red).
+ */
+export function planSpan(o, head, kind, type = null, grade = '') {
+  const map = o.map, g = GRADE[grade] || 0, out = { span: null, pieces: [], head, why: null, height: 0, over: { water: false, track: false } };
+  if (head.h % 2 && g) return { ...out, why: 'span-grade' };
+  const probe = spanPieces({ ...head, n: longest(kind), g });
+  if (!probe) return { ...out, why: 'turn' };
+  let n = 0, lowest = Infinity;
+  for (let k = 1; k <= probe.pieces.length; k++) {
+    const q = probe.pieces[k - 1], z = head.z + g * k;
+    if (!map.inside(q.x, q.y) || q.x < 1 || q.y < 1 || q.x >= map.w - 1 || q.y >= map.h - 1) return { ...out, why: 'edge' };
+    const land = landAtPoint(map, q.x, q.y, q.sOut) * 4;
+    if (kind === 'bridge' ? land <= z - 4 : land >= z + CLEARANCE) { lowest = Math.min(lowest, kind === 'bridge' ? z - land : land - z); continue; }
+    n = k;
+    if (k < 2) return { ...out, why: kind === 'bridge' ? 'span-nothing' : 'tunnel-nothing' };
+    if (kind === 'bridge' && land > z + 4) return { ...out, why: 'span-hill' };
+    if (kind === 'tunnel' && land < z - 4) return { ...out, why: 'tunnel-air' };
+    break;
+  }
+  if (!n) return { ...out, why: kind === 'bridge' ? 'span-long' : 'tunnel-long' };
+  const pieces = probe.pieces.slice(0, n), over = { water: false, track: false };
+  let why = null;
+  for (const q of pieces) {
+    const f = map.flags[q.y * map.w + q.x];
+    if (f & FLAG.water) over.water = true;
+    if (o.bitsAt(q.x, q.y) & 63) over.track = true;
+    if (kind === 'bridge' && f & FLAG.built) why = why || 'span-built';
+    if (map.sites && industryAt(map, q.x, q.y)) why = why || 'industry';
+  }
+  const height = Math.floor(lowest / 4);
+  if (kind === 'tunnel') type = 'tunnel';
+  else if (!type) type = autoType(n, height, over);
+  else if (n > PRICES.bridges[type].maxLen) why = why || 'type-long';
+  else if (height > PRICES.bridges[type].maxHeight) why = why || 'type-high';
+  const span = { kind, type, x: head.x, y: head.y, side: head.side, h: head.h, n, z: head.z, g };
+  const lay = spanPieces(span);
+  return { span, pieces: lay.pieces, head: lay.end, why, height, over };
+}
+
+/** The bridge type for a span: girder over track and water, trestle low and short, else viaduct. */
+export function autoType(n, height, over) {
+  const fits = t => n <= PRICES.bridges[t].maxLen && height <= PRICES.bridges[t].maxHeight;
+  if ((over.track || over.water) && fits('girder')) return 'girder';
+  if (fits('trestle')) return 'trestle';
+  return 'viaduct';
+}
+
+/** Price of a span: per tile of length by type, plus the portals of a tunnel. */
+export function spanCost(span) {
+  const len = spanPieces(span).pieces.reduce((a, q) => a + PIECES[q.p].len, 0);
+  return span.kind === 'tunnel' ? Math.round(len * PRICES.tunnel.perTile + 2 * PRICES.tunnel.portal) : Math.round(len * PRICES.bridges[span.type].perTile);
+}
+
+/** Is the span long enough to make the ghost amber? */
+export const spanLong = span => span.n > PRICES.long[span.kind];
+
+function industryAt(map, x, y) {
+  for (const s of map.sites.industries || []) if (x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h) return true;
+  return false;
+}

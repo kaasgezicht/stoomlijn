@@ -4,6 +4,7 @@
 // Everything goes through world.builder, the one pipeline (sim/build/).
 import { T } from './strings.js';
 import { planPieces, canPlace, tokensFor, openEnds, headLeaving, headOnGround, turnHead, tilePoints, PALETTE, GRADES } from '../sim/build/pieces.js';
+import { BRIDGE_TYPES } from '../sim/build/bridges.js';
 import { pick, drawPlan, drawRings, drawHead, tileOutline, toScreen, pointWorld } from '../render/ghost.js';
 import { ghostSprite, GHOST_XRAY } from '../render/ghosttrack.js';
 
@@ -15,15 +16,17 @@ export function createBuild({ getWorld, getCam }) {
     <div class="tools">${Object.keys(B.tools).map(k => `<button data-tool="${k}" title="${B.toolTips[k]}"${k === 'draw' || k === 'route' ? ' disabled' : ''}>${B.tools[k]}</button>`).join('')}
       <button data-act="undo" title="${B.undoTip}">↶ ${B.undo}</button></div>
     <div class="palette" hidden>
-      <span class="group">${Object.keys(PALETTE).map(k => `<button data-piece="${k}" title="${B.pieceTips[k]}">${B.pieces[k]}</button>`).join('')}</span>
+      <span class="group">${Object.keys(PALETTE).filter(k => typeof PALETTE[k] !== 'string').map(k => `<button data-piece="${k}" title="${B.pieceTips[k]}">${B.pieces[k]}</button>`).join('')}</span>
+      <span class="group">${['bridge', 'tunnel'].map(k => `<button data-piece="${k}" title="${B.pieceTips[k]}">${B.pieces[k]}</button>`).join('')}</span>
       <span class="group" title="${B.gradeTip}">${GRADES.map(g => `<button data-grade="${g}">${B.grades[g]}</button>`).join('')}</span>
+      <span class="group" title="${B.typeTip}">${['', ...BRIDGE_TYPES].map(t => `<button data-type="${t}">${B.types[t]}</button>`).join('')}</span>
       <span class="group"><button data-act="rotL" title="${B.rotate}">⟲</button><button data-act="rotR" title="${B.rotate}">⟳</button>
         <button data-act="back" title="${B.back}">⌫</button></span>
       <span class="group"><button data-act="build" class="go" title="${B.buildTip}">${B.buildIt}</button><button data-act="cancel" title="${B.cancelTip}">${B.cancel}</button></span>
     </div>
     <div class="status"></div>`;
   const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
-  const st = { tool: null, head: null, steps: [], grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0 };
+  const st = { tool: null, head: null, steps: [], grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0, type: '' };
 
   const world = () => getWorld(), track = () => world().track;
 
@@ -32,7 +35,7 @@ export function createBuild({ getWorld, getCam }) {
     st.plan = st.check = null;
     if (w && st.head) {
       st.plan = planPieces(w.track, st.head, st.steps);
-      if (st.steps.length) st.check = w.builder.check(st.plan.pieces);
+      if (st.steps.length) st.check = w.builder.check(st.plan.pieces, st.plan.spans);
     }
     refresh();
   }
@@ -42,8 +45,10 @@ export function createBuild({ getWorld, getCam }) {
     $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === st.tool));
     $('.palette').hidden = st.tool !== 'pieces' || !st.head;
     $$('[data-grade]').forEach(b => b.classList.toggle('on', b.dataset.grade === st.grade));
+    $$('[data-type]').forEach(b => b.classList.toggle('on', b.dataset.type === st.type));
     const w = world();
-    if (w && st.head) for (const b of $$('[data-piece]')) b.disabled = !canPlace(w.track, st.head, st.steps, b.dataset.piece, st.grade);
+    // bridge and tunnel stay clickable: a click that can't be placed says why
+    if (w && st.head) for (const b of $$('[data-piece]')) b.disabled = typeof PALETTE[b.dataset.piece] !== 'string' && !canPlace(w.track, st.head, st.steps, b.dataset.piece, st.grade);
     $('[data-act="build"]').disabled = !st.check || st.check.status === 'red';
     $('[data-act="back"]').disabled = !st.steps.length;
     $$('[data-act="rotL"],[data-act="rotR"]').forEach(b => { b.disabled = !st.head?.ground || st.steps.length > 0; });
@@ -55,16 +60,17 @@ export function createBuild({ getWorld, getCam }) {
     if (st.msg) return st.msg;
     if (st.tool === 'demolish') {
       const h = st.hover, w = world(), d = h && w ? w.builder.demolishInfo(h.x, h.y) : null;
-      return d?.pieces ? B.lifts(d.pieces, B.money(d.refund)) : B.hintDemolish;
+      return d?.pieces ? B.lifts(d.pieces, B.money(d.refund), d.span && B.spanInfo[d.span === 'tunnel' ? 'tunnel' : w.track.spanAt(h.x, h.y).type]) : B.hintDemolish;
     }
     if (st.tool !== 'pieces') return '';
     if (!st.head) return B.hintPieces;
     const c = st.check;
-    if (st.plan?.error) return `<b class="red">${B.reasons.turn}</b>`;
+    if (st.plan?.error) return `<b class="red">${B.reasons[st.plan.error] || B.reasons.turn}</b>`;
     if (!c) return B.hintHead;
-    const cost = ['track', 'joint', 'earth', 'clear'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
+    const cost = ['track', 'joint', 'earth', 'clear', 'bridge', 'tunnel'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
+    const last = st.plan.spans[st.plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
     const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
-    return `<b class="${c.status}">${B.status[c.status]}</b> ${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)}</b></span>`;
+    return `<b class="${c.status}">${B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)}</b></span>`;
   }
 
   function say(m) { st.msg = m; refresh(); setTimeout(() => { if (st.msg === m) { st.msg = ''; refresh(); } }, 4000); }
@@ -77,8 +83,9 @@ export function createBuild({ getWorld, getCam }) {
 
   function addStep(entry) {
     const w = world(); if (!w || !st.head) return;
-    if (!canPlace(w.track, st.head, st.steps, entry, st.grade)) { say(`<b class="red">${B.reasons.turn}</b>`); return; }
-    st.steps.push(tokensFor(entry, st.grade));
+    const step = tokensFor(entry, st.grade, st.type || null), r = planPieces(w.track, st.head, [...st.steps, step]);
+    if (r.error) { say(`<b class="red">${B.reasons[r.error] || B.reasons.turn}</b>`); return; }
+    st.steps.push(step);
     recompute(); follow();
   }
 
@@ -93,7 +100,7 @@ export function createBuild({ getWorld, getCam }) {
 
   function doBuild() {
     const w = world(); if (!w || !st.check || st.check.status === 'red') return;
-    const r = w.builder.build(st.plan.pieces);
+    const r = w.builder.build(st.plan.pieces, st.plan.spans);
     if (r.status === 'red') { recompute(); return; }
     st.head = { ...st.plan.head }; st.steps = [];
     recompute(); say(B.built(B.money(r.cost.total)));
@@ -118,6 +125,7 @@ export function createBuild({ getWorld, getCam }) {
     if (b.dataset.tool) setTool(b.dataset.tool);
     else if (b.dataset.piece) addStep(b.dataset.piece);
     else if (b.dataset.grade !== undefined) { st.grade = b.dataset.grade; recompute(); }
+    else if (b.dataset.type !== undefined) { st.type = b.dataset.type; recompute(); }
     else ({ build: doBuild, cancel, undo, back: () => { st.steps.pop(); recompute(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
   });
 
@@ -175,6 +183,8 @@ export function createBuild({ getWorld, getCam }) {
       const act = {
         w: () => addStep('straight'), a: () => addStep(e.shiftKey ? 'tightLeft' : 'left'), d: () => addStep(e.shiftKey ? 'tightRight' : 'right'),
         q: () => rotate(-1), e: () => rotate(1), g: () => { st.grade = GRADES[(GRADES.indexOf(st.grade) + 1) % GRADES.length]; recompute(); },
+        b: () => addStep('bridge'), u: () => addStep('tunnel'),
+        v: () => { const ts = ['', ...BRIDGE_TYPES]; st.type = ts[(ts.indexOf(st.type) + 1) % ts.length]; recompute(); },
         Enter: doBuild, Backspace: () => { st.steps.pop(); recompute(); },
       }[k];
       if (k === 'z' && (e.ctrlKey || e.metaKey)) { if (!dry) undo(); return true; }
@@ -191,7 +201,7 @@ export function createBuild({ getWorld, getCam }) {
       const p = st.tool === 'pieces' && st.plan?.pieces.length ? st.plan : null, status = st.check ? st.check.status : 'red';
       if (!p) { st.ghost = null; wv.setGhost(null); return; }
       if (st.ghost?.plan !== p || st.ghost.status !== status) {
-        const spr = ghostSprite(world().track, p.pieces, status);
+        const spr = ghostSprite(world().track, p.pieces, status, p.spans.map(s => s.span));
         st.ghost = { plan: p, status, view: spr && { spr, xray: GHOST_XRAY[status] } };
       }
       wv.setGhost(st.ghost.view);

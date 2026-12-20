@@ -2,13 +2,17 @@
 // it uses, in quarter levels (2 world units), so gradients can be gentler than the land's whole
 // levels: easy = 1 quarter per tile (a level over 4 tiles), steep = 2 (a level over 2 tiles).
 // Tile (x, y) keeps the heights of its +x side (zE) and +y side (zS); its -x and -y sides are its
-// neighbours' slots, so every point has exactly one height. The graph (graph.js) is built from this.
+// neighbours' slots, so every point has exactly one height per layer. Layer 1 holds the pieces of
+// bridges and tunnels (spans.js), which are stored as a list of spans; the layer is rebuilt from
+// them. The graph (graph.js) is built from both layers.
 import { FLAG } from '../map.js';
-import { PIECES, DX, DY, isAxis, piecesOf } from './bits.js';
+import { PIECES, DX, DY, isAxis, piecesOf, layerOf, LAYER0, LAYER1, LAYER } from './bits.js';
+import { spanPieces, spanValid } from './spans.js';
 
 export const NONE = 255;            // no height: no piece uses that side
 export const QUARTERS = 4;          // height units per terrain level
 export const MAX_GRADE = 2;         // quarters per tile along an axis piece (steep)
+export const CLEARANCE = 8;         // quarters between track and a bridge deck over it, or a tunnel under it (2 levels)
 
 export class Track {
   /** @param {import('../map.js').TileMap} map */
@@ -17,61 +21,124 @@ export class Track {
     this.bits = new Uint8Array(this.w * this.h);
     this.zE = new Uint8Array(this.w * this.h).fill(NONE);
     this.zS = new Uint8Array(this.w * this.h).fill(NONE);
+    this.bits1 = new Uint8Array(this.w * this.h);          // layer 1: bridges and tunnels
+    this.zE1 = new Uint8Array(this.w * this.h).fill(NONE);
+    this.zS1 = new Uint8Array(this.w * this.h).fill(NONE);
+    this.spanOf = new Int32Array(this.w * this.h);         // tile -> id of the span on its layer 1 (0: none)
+    this.spans = new Map();                                // id -> span (spans.js)
+    this.nextSpan = 1;
     this.listeners = [];
     this.count = 0;                  // pieces on the map
   }
 
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
-  bitsAt(x, y) { return this.inside(x, y) ? this.bits[y * this.w + x] : 0; }
+  /** Both layers' bits of a tile (layer 1 shifted up by LAYER). */
+  bitsAt(x, y) { if (!this.inside(x, y)) return 0; const t = y * this.w + x; return this.bits[t] | (this.bits1[t] << LAYER); }
 
-  /** Height slot of side s of tile (x, y): [array, index], or null off the map. */
-  slot(x, y, s) {
+  /** Height slot of side s of tile (x, y) on a layer: [array, index, key], or null off the map. */
+  slot(x, y, s, layer = 0) {
     if (s === 2) { x -= 1; s = 0; } else if (s === 3) { y -= 1; s = 1; }
     if (!this.inside(x, y)) return null;
-    return [s === 0 ? this.zE : this.zS, y * this.w + x];
+    const t = y * this.w + x;
+    return [layer ? (s === 0 ? this.zE1 : this.zS1) : (s === 0 ? this.zE : this.zS), t, t * 4 + layer * 2 + s];
   }
-  sideZ(x, y, s) { const sl = this.slot(x, y, s); return sl ? sl[0][sl[1]] : NONE; }
+  sideZ(x, y, s, layer = 0) { const sl = this.slot(x, y, s, layer); return sl ? sl[0][sl[1]] : NONE; }
+  zAt = (x, y, s, layer) => this.sideZ(x, y, s, layer);
 
   /** Heights of piece p's two ends (in the order of PIECES[p].sides). */
-  pieceZ(x, y, p) { const [a, b] = PIECES[p].sides; return [this.sideZ(x, y, a), this.sideZ(x, y, b)]; }
+  pieceZ(x, y, p) { const [a, b] = PIECES[p].sides, l = layerOf(p); return [this.sideZ(x, y, a, l), this.sideZ(x, y, b, l)]; }
 
-  /** Is side s of tile (x, y) used by any piece (in this tile or its neighbour)? */
-  sideUsed(x, y, s) {
-    if (piecesOf(this.bitsAt(x, y)).some(p => PIECES[p].sides.includes(s))) return true;
+  /** Is side s of tile (x, y) used by any piece of a layer (in this tile or its neighbour)? */
+  sideUsed(x, y, s, layer = 0) {
+    const mine = p => layerOf(p) === layer;
+    if (piecesOf(this.bitsAt(x, y)).some(p => mine(p) && PIECES[p].sides.includes(s))) return true;
     const o = (s + 2) & 3;
-    return piecesOf(this.bitsAt(x + DX[s], y + DY[s])).some(p => PIECES[p].sides.includes(o));
+    return piecesOf(this.bitsAt(x + DX[s], y + DY[s])).some(p => mine(p) && PIECES[p].sides.includes(o));
+  }
+
+  /** The span on tile (x, y)'s layer 1, or null. */
+  spanAt(x, y) { return this.inside(x, y) ? this.spans.get(this.spanOf[y * this.w + x]) || null : null; }
+
+  /** Lowest and highest track height of a layer on a tile ([Infinity, -Infinity] for none). */
+  zRange(x, y, layer) {
+    let lo = Infinity, hi = -Infinity;
+    for (const p of piecesOf(this.bitsAt(x, y))) if (layerOf(p) === layer) for (const z of this.pieceZ(x, y, p)) { lo = Math.min(lo, z); hi = Math.max(hi, z); }
+    return [lo, hi];
   }
 
   /** Why piece p can't go on (x, y) with end heights za, zb; null if it can. */
   whyNot(x, y, p, za, zb) {
-    const m = this.map, t = y * this.w + x, bits = this.bitsAt(x, y);
+    const m = this.map, t = y * this.w + x, l = layerOf(p), bits = this.bitsAt(x, y) & (l ? LAYER1 : LAYER0);
     if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1) return 'edge';
     if (bits & PIECES[p].bit) return 'exists';
-    if (m.flags[t] & FLAG.water) return 'water';
-    if (m.flags[t] & FLAG.built) return 'built';
+    if (!l && m.flags[t] & FLAG.water) return 'water';
+    if (!l && m.flags[t] & FLAG.built) return 'built';
     if (![za, zb].every(z => Number.isInteger(z) && z >= 0 && z < NONE)) return 'height';
     if (!isAxis(p) && za !== zb) return 'grade';
     if (Math.abs(za - zb) > MAX_GRADE) return 'grade';
+    if (l && bits) return 'span';                                           // one span per tile
+    const lo = Math.min(za, zb), hi = Math.max(za, zb), [olo, ohi] = this.zRange(x, y, 1 - l);
+    if (olo !== Infinity) {                                                 // the other layer: keep clear of it
+      const over = l ? this.spanKindAt(x, y, p) : this.spanAt(x, y)?.kind;
+      // a bridge (layer 1 above) or a tunnel (layer 1 below) and the ground track on the same tile
+      const l1lo = l ? lo : olo, l1hi = l ? hi : ohi, l0lo = l ? olo : lo, l0hi = l ? ohi : hi;
+      if (over === 'bridge' ? l0hi > l1lo - CLEARANCE : l0lo < l1hi + CLEARANCE) return 'clearance';
+    }
     const others = piecesOf(bits);
     if (others.length && za !== zb) return 'grade';                         // switches and crossings lie level
     if (others.some(q => { const [a, b] = this.pieceZ(x, y, q); return a !== b; })) return 'grade';
     const [sa, sb] = PIECES[p].sides;
-    for (const [s, z] of [[sa, za], [sb, zb]]) { const cur = this.sideZ(x, y, s); if (cur !== NONE && cur !== z && this.sideUsed(x, y, s)) return 'height'; }
+    for (const [s, z] of [[sa, za], [sb, zb]]) { const cur = this.sideZ(x, y, s, l); if (cur !== NONE && cur !== z && this.sideUsed(x, y, s, l)) return 'height'; }
     const level = others.length ? this.pieceZ(x, y, others[0])[0] : null;
     if (level !== null && level !== za) return 'height';
     return null;
   }
 
+  /** The kind of span a layer-1 piece belongs to while it is being laid ('bridge' unless told). */
+  spanKindAt(x, y) { return this.laying?.kind || this.spanAt(x, y)?.kind || 'bridge'; }
+
   /** Lay piece p (bit index) on (x, y) with end heights za, zb (quarter levels). Throws with the reason. */
   lay(x, y, p, za, zb) {
     const why = this.whyNot(x, y, p, za, zb);
     if (why) throw new Error(`can't lay ${PIECES[p].name} at ${x},${y}: ${why}`);
-    const [sa, sb] = PIECES[p].sides, a = this.slot(x, y, sa), b = this.slot(x, y, sb);
+    const l = layerOf(p), [sa, sb] = PIECES[p].sides, a = this.slot(x, y, sa, l), b = this.slot(x, y, sb, l), t = y * this.w + x;
     a[0][a[1]] = za; b[0][b[1]] = zb;
-    this.bits[y * this.w + x] |= PIECES[p].bit;
-    this.clearScenery(y * this.w + x);
+    if (l) this.bits1[t] |= PIECES[p].bit >> LAYER; else this.bits[t] |= PIECES[p].bit;
+    if (!l || this.laying?.kind !== 'tunnel') this.clearScenery(t);       // nothing grows through a bridge deck either
     this.count++;
     this.changed([[x, y]]);
+  }
+
+  /** Why span sp can't be laid (its pieces' rules), or null. */
+  whyNotSpan(sp) {
+    const lay = spanPieces(sp);
+    if (!lay) return 'turn';
+    this.laying = sp;
+    try { for (const q of lay.pieces) { const why = this.whyNot(q.x, q.y, q.p, q.za, q.zb); if (why) return why; } }
+    finally { this.laying = null; }
+    return null;
+  }
+
+  /** Lay a span (spans.js) and its pieces; gives it an id if it has none. Returns the span. */
+  addSpan(sp) {
+    const why = this.whyNotSpan(sp);
+    if (why) throw new Error(`can't lay a ${sp.kind} at ${sp.x},${sp.y}: ${why}`);
+    sp = { ...sp, id: sp.id || this.nextSpan };
+    this.nextSpan = Math.max(this.nextSpan, sp.id + 1);
+    this.spans.set(sp.id, sp);
+    this.laying = sp;
+    try { for (const q of spanPieces(sp).pieces) { this.spanOf[q.y * this.w + q.x] = sp.id; this.lay(q.x, q.y, q.p, q.za, q.zb); } }
+    finally { this.laying = null; }
+    return sp;
+  }
+
+  /** Take a span and its pieces off. Returns it, or null. */
+  removeSpan(id) {
+    const sp = this.spans.get(id);
+    if (!sp) return null;
+    for (const q of spanPieces(sp).pieces) { this.remove(q.x, q.y, q.p); this.spanOf[q.y * this.w + q.x] = 0; }
+    this.spans.delete(id);
+    return sp;
   }
 
   /** Track clears the trees and rocks on its tile (they come back from the seed only on a new map). */
@@ -79,11 +146,11 @@ export class Track {
 
   /** Take piece p off (x, y); heights of sides nothing uses any more are cleared. */
   remove(x, y, p) {
-    const t = y * this.w + x;
-    if (!(this.bits[t] & PIECES[p].bit)) return false;
-    this.bits[t] &= ~PIECES[p].bit;
+    const t = y * this.w + x, l = layerOf(p), arr = l ? this.bits1 : this.bits, bit = l ? PIECES[p].bit >> LAYER : PIECES[p].bit;
+    if (!(arr[t] & bit)) return false;
+    arr[t] &= ~bit;
     this.count--;
-    for (const s of PIECES[p].sides) if (!this.sideUsed(x, y, s)) { const sl = this.slot(x, y, s); sl[0][sl[1]] = NONE; }
+    for (const s of PIECES[p].sides) if (!this.sideUsed(x, y, s, l)) { const sl = this.slot(x, y, s, l); sl[0][sl[1]] = NONE; }
     this.changed([[x, y]]);
     return true;
   }
@@ -95,7 +162,19 @@ export class Track {
   }
   onChange(f) { this.listeners.push(f); }
 
-  /** For the save: [index delta, bits, zE, zS, ...] for every tile with track or a height. */
+  /** For the save: the spans as plain data, by id. */
+  exportSpans() { return [...this.spans.values()].sort((a, b) => a.id - b.id).map(sp => ({ ...sp })); }
+
+  /** Load what exportSpans() wrote (after import()). Throws on damaged data. */
+  importSpans(list) {
+    if (!Array.isArray(list)) throw new Error('its bridges and tunnels are damaged');
+    for (const sp of list) {
+      if (!spanValid(sp, this.w, this.h) || this.spans.has(sp.id)) throw new Error('its bridges and tunnels are damaged');
+      try { this.addSpan(sp); } catch { throw new Error('its bridges and tunnels are damaged'); }
+    }
+  }
+
+  /** For the save: [index delta, bits, zE, zS, ...] for every tile with ground track or a height. */
   export() {
     const out = []; let prev = 0;
     for (let t = 0; t < this.bits.length; t++) {
@@ -122,21 +201,26 @@ export class Track {
 
   /** The track data for drawing tiles x0..x0+n-1 (and pad around): off-map tiles have none. */
   area(x0, y0, n, pad) {
-    const an = n + 2 * pad, bits = new Uint8Array(an * an), zE = new Uint8Array(an * an).fill(NONE), zS = new Uint8Array(an * an).fill(NONE);
+    const an = n + 2 * pad, N = an * an, bits = new Uint16Array(N), zE = new Uint8Array(N).fill(NONE), zS = new Uint8Array(N).fill(NONE);
+    const zE1 = new Uint8Array(N).fill(NONE), zS1 = new Uint8Array(N).fill(NONE), ids = new Set();
     let any = false;
     for (let j = 0; j < an; j++) for (let i = 0; i < an; i++) {
       const x = x0 - pad + i, y = y0 - pad + j;
       if (!this.inside(x, y)) continue;
       const t = y * this.w + x, k = j * an + i;
-      bits[k] = this.bits[t]; zE[k] = this.zE[t]; zS[k] = this.zS[t];
+      bits[k] = this.bits[t] | (this.bits1[t] << LAYER); zE[k] = this.zE[t]; zS[k] = this.zS[t]; zE1[k] = this.zE1[t]; zS1[k] = this.zS1[t];
       if (bits[k]) any = true;
+      if (this.spanOf[t]) ids.add(this.spanOf[t]);
     }
-    return any ? { pad, an, bits, zE, zS } : null;
+    const spans = [...ids].sort((a, b) => a - b).map(id => ({ ...this.spans.get(id) }));
+    return any ? { pad, an, bits, zE, zS, zE1, zS1, spans } : null;
   }
 
   hash() {
     let h = 2166136261;
-    for (const arr of [this.bits, this.zE, this.zS]) for (let i = 0; i < arr.length; i++) if (arr[i] && arr[i] !== NONE) h = Math.imul(h ^ (i * 31 + arr[i]), 16777619);
+    for (const arr of [this.bits, this.zE, this.zS, this.bits1, this.zE1, this.zS1]) for (let i = 0; i < arr.length; i++) if (arr[i] && arr[i] !== NONE) h = Math.imul(h ^ (i * 31 + arr[i]), 16777619);
+    const s = JSON.stringify(this.exportSpans());
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return (h >>> 0).toString(16).padStart(8, '0');
   }
 }

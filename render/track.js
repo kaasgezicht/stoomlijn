@@ -8,6 +8,7 @@ import { C, hash, bay, LG } from './voxel.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
 import { PIECES, MID, HEAD, piecesOf, endsAt, partnersAt } from '../sim/track/bits.js';
 import { NONE } from '../sim/track/track.js';
+import { spanPieces } from '../sim/track/spans.js';
 
 const STEP = 0.35;                          // world units between samples (< 0.5 px: no holes)
 const Q = 2;                                // world units per quarter level
@@ -40,7 +41,7 @@ export const trackLook = wear => LOOKS[Math.max(0, Math.min(3, wear | 0))];
 export function trackTop(t) {
   if (!t) return 0;
   let hi = 0;
-  for (const a of [t.zE, t.zS]) for (const v of a) if (v !== NONE && v > hi) hi = v;
+  for (const a of [t.zE, t.zS, t.zE1, t.zS1]) if (a) for (const v of a) if (v !== NONE && v > hi) hi = v;
   return Math.ceil(hi / 4) + 1;
 }
 
@@ -49,16 +50,20 @@ function view(d) {
   const t = d.track, ox = d.x0 - t.pad, oy = d.y0 - t.pad, an = t.an;
   const inside = (x, y) => x >= ox && y >= oy && x < ox + an && y < oy + an;
   const bitsAt = (x, y) => (inside(x, y) ? t.bits[(y - oy) * an + x - ox] : 0);
-  const sideZ = (x, y, s) => {
+  const sideZ = (x, y, s, l = 0) => {
     if (s === 2) { x -= 1; s = 0; } else if (s === 3) { y -= 1; s = 1; }
-    return inside(x, y) ? (s ? t.zS : t.zE)[(y - oy) * an + x - ox] : NONE;
+    const arr = l ? (s ? t.zS1 : t.zE1) : (s ? t.zS : t.zE);
+    return inside(x, y) && arr ? arr[(y - oy) * an + x - ox] : NONE;
   };
-  return { bitsAt, sideZ };
+  // tile -> the span on its layer 1
+  const spanAt = new Map();
+  for (const sp of t.spans || []) for (const q of spanPieces(sp)?.pieces || []) spanAt.set(q.y * 100000 + q.x, sp);
+  return { bitsAt, sideZ, spans: t.spans || [], spanAt: (x, y) => spanAt.get(y * 100000 + x) || null };
 }
 
 /** Tangent at the end of piece (x, y, p) at side s, pointing along u (the travel direction there). */
 function endTangent(v, x, y, p, s, u, arriving) {
-  const ends = endsAt(v.bitsAt, x, y, s), partners = partnersAt(ends);
+  const ends = endsAt(v.bitsAt, x, y, s, v.sideZ), partners = partnersAt(ends);
   const i = ends.findIndex(e => e.x === x && e.y === y && e.p === p), ps = partners[i];
   if (ps.length !== 1) return u;
   const q = ps[0], qh = HEAD[ends[q].h];
@@ -115,7 +120,8 @@ export function drawTrack(d, b, col, dep, wat, inShade, wear = 0, only = null) {
   function drawPiece(x, y, p) {
     const [sa, sb] = PIECES[p].sides;
     const A = [(x + MID[sa][0]) * TILE, (y + MID[sa][1]) * TILE], B = [(x + MID[sb][0]) * TILE, (y + MID[sb][1]) * TILE];
-    const za = v.sideZ(x, y, sa) * Q, zb = v.sideZ(x, y, sb) * Q;
+    const l = PIECES[p].layer, za = v.sideZ(x, y, sa, l) * Q, zb = v.sideZ(x, y, sb, l) * Q, sp = l ? v.spanAt(x, y) : null;
+    if (sp?.kind === 'tunnel') return;                     // underground: only the portals show (bridges.js)
     const len = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / len, (B[1] - A[1]) / len];
     const ta = endTangent(v, x, y, p, sa, u, true), tb = endTangent(v, x, y, p, sb, u, false), k = len / 3;
     const P1 = [A[0] + ta[0] * k, A[1] + ta[1] * k], P2 = [B[0] - tb[0] * k, B[1] - tb[1] * k];
@@ -137,7 +143,7 @@ export function drawTrack(d, b, col, dep, wat, inShade, wear = 0, only = null) {
       const nx = -ty, ny = tx, z = za + (zb - za) * (s / S), top = z + BED;
       const sleeper = ((s % gap) + gap) % gap < SL_W * (gap / SLEEPER);
       // a bank down to the land where the track stands above it (1:1 beyond the shoulder)
-      const reach = HALF + SHOULDER + Math.max(0, Math.min(BANK_MAX, top - DROP - landZ(cx, cy)));
+      const reach = HALF + SHOULDER + (sp ? 0 : Math.max(0, Math.min(BANK_MAX, top - DROP - landZ(cx, cy))));
       for (let dd = -reach; dd <= reach; dd += STEP) {
         const ad = Math.abs(dd), X = cx + nx * dd, Y = cy + ny * dd;
         if (ad > HALF + SHOULDER) {
@@ -167,7 +173,7 @@ export function drawTrack(d, b, col, dep, wat, inShade, wear = 0, only = null) {
   }
 
   function deadEnd(x, y, p, s) {
-    const ends = endsAt(v.bitsAt, x, y, s), i = ends.findIndex(e => e.x === x && e.y === y && e.p === p);
+    const ends = endsAt(v.bitsAt, x, y, s, v.sideZ), i = ends.findIndex(e => e.x === x && e.y === y && e.p === p);
     return partnersAt(ends)[i].length === 0;
   }
 
