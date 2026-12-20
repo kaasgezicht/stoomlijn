@@ -7,6 +7,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 2. Read only the PLAN.md sections the step names (`grep -n "^##" PLAN.md`).
 3. Ask clarifying questions before long code.
 4. End: `bash tools/check.sh` green → `node tools/stamp.js` → update STEPS.md handover + one line in LOG.md → commit → push.
+5. Nothing open may live only in the handover (the next one replaces it): write each open item into the future step it belongs to as "Carried over: …", and say in the handover where it went.
 
 ## Rules
 - `sim/` is deterministic: no canvas, no DOM, no `Math.random()`, no `Date`/`performance`. Randomness via `world.rng` / `rng.fork(label)` only. A test enforces this.
@@ -14,6 +15,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Files ≤ ~300 lines, one job each (check fails over 350).
 - All player-facing text in `ui/strings.js`. Panels are HTML; pixel font only in the world.
 - Content is data (`data/*.json`) plus voxel recipes (`models/`).
+- State a step adds goes into `World.toSave`/`fromSave`, with a `SAVE_VERSION` bump and a migration.
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 

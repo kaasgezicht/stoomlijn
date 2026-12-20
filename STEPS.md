@@ -8,7 +8,7 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 Handover from B3 (20 Dec 2026):
 - Done: the generator places sites after the forests (`sim/gen/village.js`, `industry.js`, `scenery.js`, helpers in `siteutil.js`): villages (14x14 footprint kept for growth, street/cross/grid lane plans, plots facing a lane, a hamlet of 4-7 cottages, a duck pond in crossroads villages), the five industries by ground rule (sawmill by a forest, coal mine in hills, iron mine against a hillside, workshop and factory near a village; rules relax step by step so every type exists), farms (farmhouse, barn, fields in rows, fenced pasture, some ponds), rocks. Villages and Industries sliders (New game, presets, older settings get 5); generator v3. `map.objects` + `map.sites` come from the seed like the trees; flags `site`, `built`, `rowsY`, rocks; grounds lane, wheat, plough, yard. Buildings are voxel models (`models/sites/`) drawn into the chunks with every pixel owned by one footprint tile (`render/objects.js`, `props.js`), so they cross chunk edges seamlessly and show at every zoom. Animals (`render/animals.js`): the demo's sheep, rabbits and ducks, position a pure function of time, drawn at 1x only, 10 steps/s.
 - Tested: `sites.test.js` (counts, no overlaps, level yards, clear track row, open track ends, ground rules, lanes and plots, farms, rocks), `objects.test.js` (pixel ownership, seams with buildings across chunk edges, height under ABOVE, animals stay in zones), 50 seeds: every industry type and >= 4 villages on the main piece of land; scene `sites` (sheet on `shots/sites.png`, animals move with the clock). 2048^2 generates in ~3 s (was 2.5).
-- Open: industry track rows are reserved but empty (C/D lay track, H/I add machinery). Villages have no names yet (G). Sites and objects are not in the save (they come from the seed); building or demolishing on them must become save edits (C2). Animals are not drawn at 1/2 and 1/4. A worker builds each building model the first time it meets one (~70 ms for an industry). Everything still open from B2.
+- Open (each written into its step as "Carried over"): built tiles block track, worker imports unstamped → C1; building clears trees/rocks, flag and building edits in the save → C2; village and station names → D1; seasons in the terrain → L1; animals at 1/2 and 1/4 → L2; your 60 fps check, dry basins, model build hitch → M2. Industry track rows stay empty until H/I add the machinery.
 - Next: C1 track data and pieces; track must not cross `built` tiles, and the industry track rows are where stations join (H/I).
 ---
 
@@ -83,11 +83,14 @@ Handover from B3 (20 Dec 2026):
 - Track bits per tile, the track graph derived from them with incremental updates.
 - Sprites for every piece (straight, diagonal, wide and tight curves, gradients, switches, diamonds, buffer stops), drawn into chunks; the wear palette hook.
 - A console API to lay track for tests.
+- Carried over: track may not be laid on `built` tiles (houses, industry buildings); an industry's track row (`site`, not `built`) is where its siding goes.
+- Carried over (A3): workers load `render/terrain.js` stamped, but its own imports are not, so after an update a worker can run old code. Stamp the worker's imports too.
 - *Done when:* 30 test layouts give the right graph (nodes, edges, lengths, grades); picture sheet of every piece in both axes.
 
 **C2 Pieces tool and the build pipeline.** ⚠ Refs: §4.2, §4.3
 - Build bar; the Pieces tool (gold rings, piece palette, build head, camera follows, ends snap).
 - One pipeline for all tools: ghost (green/amber/red with reasons) → cost breakdown → validate → automatic earthworks → build; demolish with refund; undo; branching from mid-line puts in a switch.
+- Carried over (B2, B3): building clears trees and rocks from its tiles; built tiles and other sites are obstacles in validation. Changes to tree, rock and site flags, and removed buildings, must go into the save's edits (today the save only holds height and ground edits).
 - *Done when:* a loop with a branch is built by mouse in the scene test; validation tests (steep, water, obstacles, crossing at a bad angle).
 
 **C3 Bridges and tunnels.** Refs: §4.1, §4.3, §9.4
@@ -117,6 +120,7 @@ Handover from B3 (20 Dec 2026):
 **D1 Stations: the core.** ⚠ Refs: §2.1, §2.2, §2.5
 - Station object and station tiles; placing a halt and a station on straight track; joining tiles; naming.
 - Modular building (ends, bays, entrance), platforms and canopies that never hide trains; catchment preview; depots.
+- Carried over (B3): villages get names in the generator (none yet); a station takes the name of its village; a station on an industry's track row belongs to that industry.
 - *Done when:* stations of length 2–8 in both axes look right (picture sheet); placement tests (slope, curve, obstacles, joining).
 
 **D2 Trains run.** ⚠ Refs: §1 (carries over), §9.4
@@ -249,10 +253,12 @@ Handover from B3 (20 Dec 2026):
 
 **L1 Day, night and seasons.** Refs: §1 (seasons)
 - Light palettes through the day; lit windows, lamps, signal lamps, furnace glow; season palettes, snow, autumn trees, lake ice.
+- Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter).
 - *Done when:* one view at 4 times of day × 4 seasons (picture sheet); the benchmark doesn't drop by more than 10 %.
 
 **L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5
 - Rain, snow, fog, cloud shadows; more animals and village life; sound engine with distance and a limit; music and ambience.
+- Carried over (B3): animals are drawn at 1x only; show them at 1/2 (and maybe 1/4).
 - *Done when:* a picture of each weather; at most N sounds at once, silence in a hidden tab.
 
 ## Phase M: Finishing (2 steps)
@@ -263,6 +269,7 @@ Handover from B3 (20 Dec 2026):
 
 **M2 Big-map and quality pass.** Refs: §6, §9.3–9.5
 - The benchmark on 2048² with a large network; atlas and memory audit; save migration tests over every version; 50-seed run; a long auto-player run (several game years) with nothing stuck.
+- Carried over: 60 fps on your Mac at 2048² still to be confirmed by you (A3). A few dug lake basins stay dry inside a low ring (B1). A chunk worker builds each building model the first time it meets one (~70 ms for an industry): build them ahead if it shows as a hitch (B3).
 - *Done when:* all checks green; a list of remaining issues, each fixed or planned.
 
 ## Later, if wanted
