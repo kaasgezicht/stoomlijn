@@ -3,13 +3,13 @@
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
 ## Next up
-**C1 Track data and pieces.** (Phase B is done: the benchmark baseline in `bench/` is now B3's.)
+**C2 Pieces tool and the build pipeline.**
 
-Handover from B3 (20 Dec 2026):
-- Done: the generator places sites after the forests (`sim/gen/village.js`, `industry.js`, `scenery.js`, helpers in `siteutil.js`): villages (14x14 footprint kept for growth, street/cross/grid lane plans, plots facing a lane, a hamlet of 4-7 cottages, a duck pond in crossroads villages), the five industries by ground rule (sawmill by a forest, coal mine in hills, iron mine against a hillside, workshop and factory near a village; rules relax step by step so every type exists), farms (farmhouse, barn, fields in rows, fenced pasture, some ponds), rocks. Villages and Industries sliders (New game, presets, older settings get 5); generator v3. `map.objects` + `map.sites` come from the seed like the trees; flags `site`, `built`, `rowsY`, rocks; grounds lane, wheat, plough, yard. Buildings are voxel models (`models/sites/`) drawn into the chunks with every pixel owned by one footprint tile (`render/objects.js`, `props.js`), so they cross chunk edges seamlessly and show at every zoom. Animals (`render/animals.js`): the demo's sheep, rabbits and ducks, position a pure function of time, drawn at 1x only, 10 steps/s.
-- Tested: `sites.test.js` (counts, no overlaps, level yards, clear track row, open track ends, ground rules, lanes and plots, farms, rocks), `objects.test.js` (pixel ownership, seams with buildings across chunk edges, height under ABOVE, animals stay in zones), 50 seeds: every industry type and >= 4 villages on the main piece of land; scene `sites` (sheet on `shots/sites.png`, animals move with the clock). 2048^2 generates in ~3 s (was 2.5).
-- Open (each written into its step as "Carried over"): built tiles block track, worker imports unstamped → C1; building clears trees/rocks, flag and building edits in the save → C2; village and station names → D1; seasons in the terrain → L1; animals at 1/2 and 1/4 → L2; your 60 fps check, dry basins, model build hitch → M2. Industry track rows stay empty until H/I add the machinery.
-- Next: C1 track data and pieces; track must not cross `built` tiles, and the industry track rows are where stations join (H/I).
+Handover from C1 (20 Dec 2026):
+- Done: track store `sim/track/track.js` (six piece bits per tile: axis X, Y and four diagonal halves; heights at side midpoints in quarter levels, easy grade 1/4 level per tile, steep 1/2; halves, switches and crossings lie level; no track on map-edge, water or `built` tiles; laying clears trees and rocks). Graph `sim/track/graph.js` (pass points, nodes end/switch/junction/loop, edges with length, rise, grade and speed limit: wide bend 80, tight 40, switch branch 40, `BUFFER_KMH` 15), rebuilt incrementally on every change. Turtle `sim/track/lay.js` and console `game.track.lay(x, y, heading, '3S R 2S+ L S', z?)`. Drawing `render/track.js`: smoothed centre lines, grey ballast, timber sleepers, steel rails, buffer stops, an earth bank under track that stands above the land, `trackLook(wear)` hook; seams exact across chunks. Save v4 holds the track. Worker imports are stamped now (`workers/load.js`).
+- Tested: `track.test.js` (27 hand-worked layouts plus kink, removals, 400 random changes with incremental = full rebuild, laying rules, save round trip and v3 migration), `trackdraw.test.js` (seams, what shows, banks, wear); scene `track` (sheet of every piece on `shots/track.png`, graph counts). Fixed a flaky sites scene (the water ran on real time; `view.waterClock` now).
+- Open (each written into its step as "Carried over"): cuttings and real earthworks, bad-angle kinks → C2; through-junction speeds and the buffer approach → D2; wear from the sim → J1.
+- Next: C2 the Pieces tool and the one build pipeline on top of `Track.whyNot` / `lay` / `remove`.
 ---
 
 ## How big a step is, and how a step runs
@@ -90,6 +90,7 @@ Handover from B3 (20 Dec 2026):
 **C2 Pieces tool and the build pipeline.** ⚠ Refs: §4.2, §4.3
 - Build bar; the Pieces tool (gold rings, piece palette, build head, camera follows, ends snap).
 - One pipeline for all tools: ghost (green/amber/red with reasons) → cost breakdown → validate → automatic earthworks → build; demolish with refund; undo; branching from mid-line puts in a switch.
+- Carried over (C1): the renderer only draws an earth bank under track above the land; track below the land is hidden by it. Automatic earthworks must cut or fill the land (height edits in the save) so track is never buried. `Track.whyNot` still allows a 90-degree kink (two halves meeting at a point at 90 degrees, which become two dead ends): the build validation should refuse it ("crossing at a bad angle").
 - Carried over (B2, B3): building clears trees and rocks from its tiles; built tiles and other sites are obstacles in validation. Changes to tree, rock and site flags, and removed buildings, must go into the save's edits (today the save only holds height and ground edits).
 - *Done when:* a loop with a branch is built by mouse in the scene test; validation tests (steep, water, obstacles, crossing at a bad angle).
 
@@ -127,6 +128,7 @@ Handover from B3 (20 Dec 2026):
 - Rolling stock as data (the small tank engine, one bigger loco, a coach); buy at a depot with the wagon editor; clone; sell.
 - Physics: pulling power, weight, gradients, curve and switch limits, braking; movement on the graph with smooth sub-pixel positions; cars placed right on curves and diagonals.
 - Smoke, steam, sparks; follow camera.
+- Carried over (C1): edges give `vmax` (Infinity = the loco's own top speed) and `BUFFER_KMH` (15) is for the last stretch before an `end` node; trains apply both. At a 'junction' node (three-way, scissors) only branches with one partner get the 40 km/h limit: the speed for a route through a junction should depend on the turn actually taken.
 - *Done when:* physics tests (a heavy train slows on a grade, stops before a buffer stop); a train runs a loop at every zoom without jitter (picture series).
 
 **D3 Orders and routing.** Refs: §5.2 (orders), §9.1, §9.2
@@ -228,6 +230,7 @@ Handover from B3 (20 Dec 2026):
 ## Phase J: Maintenance and servicing (3 steps)
 
 **J1 Track wear.** Refs: §1 (track wear)
+- Carried over (C1): `render/track.js` has `trackLook(wear)` (0-3: rust on the rails, weeds in the ballast); `drawTrack` takes one wear level per chunk today; pass the wear per piece from the sim (chunk data) and redraw when it changes stage.
 - Wear from traffic (by weight) and age; speed limits 60/40/20 km/h; broken track closes the line; worn palettes; sparks; tap the track for health with the explanation; a wear overlay.
 - *Done when:* wear tests (heavy trains wear more, limits apply, trains stop before broken track); a picture of the four wear stages.
 

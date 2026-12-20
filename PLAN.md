@@ -402,3 +402,9 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 2. **How many sites**: Villages and Industries sliders in New game (also set by the presets). Middle value on 2048²: about 40 villages and 6 of each industry; counts scale with map size, with a minimum of 4 villages and 1 of each industry; 0 means none.
 3. **Village streets**: dirt lanes as scenery (no roads, nothing drives on them); they set out the plots and the room to grow.
 4. **Animals**: gentle idle motion (sheep graze and wander, rabbits hop, ducks paddle); drawing only, not in the simulation.
+
+## 13. Answered questions (20 Dec 2026, step C1)
+1. **Curves**: smoothed bends: pieces meet at side midpoints; the drawn line is a smooth curve through them, so a 45-degree turn reads as a bend, not a kink.
+2. **Speeds (country branch line)**: straight = the loco's own top speed; wide curve 80 km/h; tight curve 40 (two bends within one tile); switch taken to the side 40; buffer-stop approach 15.
+3. **Look**: timber sleepers on grey ballast, steel rails; wear later shows as rust and weeds (the palette hook exists).
+4. **Grades** (decided in C1): heights in quarter levels at side midpoints; easy = 1 level per 4 tiles, steep = 1 level per 2 tiles; halves, switches and crossings lie level.

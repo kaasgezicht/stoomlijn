@@ -8,7 +8,10 @@ const act = (page, a) => page.click(`#menu [data-act="${a}"]`);
 export async function run(page, { shot, expect }) {
   await page.waitForSelector('#menu:not([hidden]) .panel');
 
-  // 1. the worker's map equals the page's own
+  // 1. the worker's map equals the page's own, and the worker loads its code with version stamps
+  const asked = [];
+  const onReq = r => { if (/\/sim\/gen\/[a-z]+\.js/.test(r.url())) asked.push(r.url()); };
+  page.on('request', onReq);
   const same = await page.evaluate(async () => {
     const { generate } = await import('./sim/gen/index.js');
     const { makeMap } = await import('./core/worldgen.js');
@@ -17,6 +20,9 @@ export async function run(page, { shot, expect }) {
     return [generate(256, 'w', gen).hash(), (await makeMap(256, 'w', gen)).hash()];
   });
   expect(same[0] === same[1], `worker and page make the same map (${same})`);
+  page.off('request', onReq);
+  const plain = asked.filter(u => !/\?v=[0-9a-f]{8}$/.test(u));
+  expect(asked.length > 3 && !plain.length, `generator modules load stamped (${asked.length} requests, unstamped: ${plain.slice(0, 3).join(' ')})`);
 
   // 2. the New game panel
   await act(page, 'new');

@@ -2,6 +2,7 @@
 // within a memory budget, and composited into the frame with depth.
 import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
 import { SKIRT, ABOVE, SIDE } from './terrain.js';
+import { stampedInit } from '../workers/load.js';
 
 export class ChunkCache {
   constructor(map, { workers = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)), budgetMB = 160 } = {}) {
@@ -16,8 +17,7 @@ export class ChunkCache {
     this.onArrive = () => {};
     this.version = new Map();        // chunk "cx,cy" -> edit count, so old results are not shown as new
     this.pool = [];
-    const url = new URL('../workers/chunk.worker.js', import.meta.url);
-    const init = import.meta.resolve('./terrain.js');
+    const init = stampedInit('./render/terrain.js'), url = new URL(init.map['./workers/chunk.worker.js'] || './workers/chunk.worker.js', init.base);
     for (let i = 0; i < workers; i++) {
       const w = new Worker(url, { type: 'module' });
       const slot = { w, ready: false, job: null };

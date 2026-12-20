@@ -10,7 +10,8 @@
 import { C, hash, bay, LG } from './voxel.js';
 import { TILE, LEVEL_Z, GROUND, FLAG } from '../sim/map.js';
 import { smoothAt, shadowField, SHADOW_EPS, strata, waterKind } from './terrainfx.js';
-import { props, drawProps } from './props.js';
+import { props, drawProps, shadowAt } from './props.js';
+import { drawTrack, trackTop } from './track.js';
 export { warmTrees } from './trees.js';
 
 const ramp = a => a.map(C);
@@ -42,6 +43,7 @@ function bounds(d) {
   const { x0, y0, n, heights } = d;
   let lo = 255, hi = 0;
   for (const h of heights) { if (h < lo) lo = h; if (h > hi) hi = h; }
+  hi = Math.max(hi, trackTop(d.track));
   const X0 = x0 * TILE, Y0 = y0 * TILE, S = n * TILE;
   const sx0 = X0 - (Y0 + S), sx1 = X0 + S - Y0;
   const sy0 = (X0 + Y0) / 2 - hi * LEVEL_Z - (d.objs && d.objs.length ? ABOVE : ABOVE_TREES), sy1 = (X0 + Y0 + 2 * S) / 2 + SKIRT * LEVEL_Z;
@@ -174,6 +176,12 @@ export function renderChunk(d) {
       const Sb = pt(i + 1, j + 1, -SKIRT), Wb = pt(i, j + 1, -SKIRT);
       tri(S, Wc, Wb, GROUND.earth, 0.62); tri(S, Wb, Sb, GROUND.earth, 0.62);
     }
+  }
+  // track on top of the land (its ballast bed stands proud; the shoulders sink into the ground)
+  if (d.track) {
+    const inShade = (X, Y, Z) => (SF && shadowAt(SF, n, X / TILE - x0, Y / TILE - y0) - Z / LEVEL_Z > SHADOW_EPS)
+      || (tshTile[Math.min(n - 1, Math.max(0, Math.floor(Y / TILE) - y0)) * n + Math.min(n - 1, Math.max(0, Math.floor(X / TILE) - x0))] === 1 && underTree(X, Y));
+    drawTrack(d, b, col, dep, wat, inShade);
   }
   return crop({ x: b.x, y: b.y, w, h, col, dep, wat, water });
 }

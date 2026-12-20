@@ -23,6 +23,7 @@ export async function run(page, { expect }) {
     c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;display:none;background:#000';
     document.body.append(c);
     game.view.clock = () => 10;                              // animals hold still for the pictures
+    game.view.waterClock = () => 0;                          // and the water, so frames compare
   }, [CW, CH]);
   const cell = (i, label) => page.evaluate(([i, CW, CH, label]) => {
     const src = document.getElementById('game'), g = document.getElementById('sheet').getContext('2d'), col = i % 3, row = Math.floor(i / 3);

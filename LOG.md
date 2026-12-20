@@ -8,3 +8,4 @@
 - 2026-12-20 B1: world generator in a worker (map shapes, six sliders, presets, mountain ranges, rivers that cut canyons, lakes), New game panel with progress, save v3, 50-seed check, worlds scene.
 - 2026-12-20 B2: terrain shadows, rock layers, animated water (shimmer, flow, foam, waterfalls), xray outlines, forests slider with trees from the demo and their shadows; landscape scene; draw time back under B1.
 - 2026-12-20 B3: villages (lane plans, plots, hamlets, ponds), five industry sites by ground rules, farms, rocks, Villages and Industries sliders, buildings drawn into chunks per tile, animals from the demo, sites scene, 50-seed reachability check.
+- 2026-12-20 C1: track store (six pieces per tile, side heights in quarter levels), derived graph with incremental updates and speed limits, turtle lay API and console, drawn track (smoothed, ballast, sleepers, rails, buffer stops, banks), save v4, stamped worker imports, track scene with a sheet of every piece.

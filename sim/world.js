@@ -5,6 +5,8 @@ import { DT } from './clock.js';
 import { generate } from './gen/index.js';
 import { normGen, defaultGen, GEN_VERSION } from './gen/params.js';
 import { FORMAT, SAVE_VERSION, readSave, SaveError } from './save.js';
+import { Track } from './track/track.js';
+import { TrackGraph } from './track/graph.js';
 
 export const TILE_M = 16;                     // one tile is 16 m
 export const kmhToTilesPerStep = kmh => (kmh / 3.6) * DT / TILE_M;
@@ -22,6 +24,9 @@ export class World {
     this.rng = new Rng(this.seed);
     this.gen = normGen(gen);
     this.map = map || generate(size, this.seed, this.gen);
+    this.track = new Track(this.map);
+    this.map.track = this.track;          // areaData hands chunks their track
+    this.graph = new TrackGraph(this.track);
     // Systems run in this order every step: { name, step(world) }.
     this.systems = [];
   }
@@ -39,7 +44,7 @@ export class World {
   /** A save: seed + changes. meta is the shell's (name, camera, ...). */
   toSave(meta = {}) {
     return { format: FORMAT, v: SAVE_VERSION,
-      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits() }, meta };
+      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export() }, meta };
   }
 
   /**
@@ -54,6 +59,7 @@ export class World {
     w.tick = g.tick;
     w.rng = Rng.from(g.rng);
     try { w.map.applyEdits(g.edits); } catch (e) { throw new SaveError(e.message); }
+    try { w.track.import(g.track); } catch (e) { throw new SaveError(e.message); }
     w.meta = s.meta;
     return w;
   }
@@ -66,7 +72,7 @@ export class World {
 
   /** Short hash of the snapshot, for tests and the debug overlay. */
   hash() {
-    const s = JSON.stringify(this.snapshot()) + this.map.hash();
+    const s = JSON.stringify(this.snapshot()) + this.map.hash() + this.track.hash();
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return (h >>> 0).toString(16).padStart(8, '0');

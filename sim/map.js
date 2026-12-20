@@ -16,6 +16,7 @@ export const GROUND = { grass: 0, rock: 1, sand: 2, snow: 3, water: 4, earth: 5,
 // trees: count 0..3 and kind (0 broadleaf, 1 pine, 2 bush, 3 yellow broadleaf); rocks: count 0..3;
 // site: the tile belongs to a village, farm or industry (kept free of trees and rocks);
 // built: a building stands on it (map.objects).
+export const TRACK_PAD = 3;                          // tiles of track around a chunk its renderer sees
 export const FLAG = { water: 1, river: 2, lake: 4, rowsY: 8, flowShift: 4, flowMask: 0x70, treeShift: 8, treeMask: 0x300, kindShift: 10, kindMask: 0xc00,
   rockShift: 12, rockMask: 0x3000, site: 0x4000, built: 0x8000 };
 export const OBJ_PAD = 4;             // tiles around an area whose buildings are sent along (their shadows reach in)
@@ -138,7 +139,8 @@ export class TileMap {
       mf[j * an + i] = x === cl(x, this.w - 1) && y === cl(y, this.h - 1) ? this.flags[t] : 0;   // nothing stands off the map
     }
     const objs = this.objectsIn(x0 - OBJ_PAD, y0 - OBJ_PAD, x0 + n - 1 + OBJ_PAD, y0 + n - 1 + OBJ_PAD);
-    return { x0, y0, n, heights, ground, edgeE: x0 + n === this.w, edgeS: y0 + n === this.h, M, mh, mg, mf, objs };
+    const track = this.track ? this.track.area(x0, y0, n, TRACK_PAD) : null;
+    return { x0, y0, n, heights, ground, edgeE: x0 + n === this.w, edgeS: y0 + n === this.h, M, mh, mg, mf, objs, track };
   }
 
   /** Short hash of all terrain, for determinism tests. */

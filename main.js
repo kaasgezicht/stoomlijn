@@ -6,6 +6,7 @@ import { SPEEDS } from './sim/clock.js';
 import { SIZES } from './sim/save.js';
 import { PRESETS, GEN_VERSION } from './sim/gen/params.js';
 import { Loop } from './core/loop.js';
+import { layPath, startAt } from './sim/track/lay.js';
 import { VERSION, watchVersion } from './core/version.js';
 import { Session } from './core/session.js';
 import { createScreen } from './render/screen.js';
@@ -146,6 +147,12 @@ window.game = {
   get world() { return session.world; },
   get view() { return session.wv; },
   get genMs() { return genMs; },
+  // track for tests: game.track.lay(x, y, h, 'S S R 2S', z?) from a tile and heading; z in quarter levels
+  get track() {
+    const w = session.world;
+    return w && { track: w.track, graph: w.graph,
+      lay: (x, y, h, tokens, z) => layPath(w.track, z == null ? startAt(w.map, x, y, h) : { ...startAt(w.map, x, y, h), z }, tokens) };
+  },
   setGalleryRef: r => { galleryRef = r; },
   info: () => ({ tick: session.world?.tick, speed: loop.speed, hash: session.world?.hash(), version: VERSION, ...(session.wv ? session.wv.info() : {}) }),
 };

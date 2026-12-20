@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Stoomlijn</title>
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="cdc7f63f11">
+<meta name="version" content="366ac22a38">
 <script type="importmap">
 {
  "imports": {
@@ -16,8 +16,8 @@
   "./core/session.js": "./core/session.js?v=63cc7637",
   "./core/storage.js": "./core/storage.js?v=6ba739c3",
   "./core/version.js": "./core/version.js?v=09d1a12f",
-  "./core/worldgen.js": "./core/worldgen.js?v=fee749af",
-  "./main.js": "./main.js?v=8dd6ebc6",
+  "./core/worldgen.js": "./core/worldgen.js?v=0ddecde5",
+  "./main.js": "./main.js?v=8540f5c8",
   "./models/index.js": "./models/index.js?v=7a8a7e11",
   "./models/kit.js": "./models/kit.js?v=c4a1aeaf",
   "./models/locos/tank.js": "./models/locos/tank.js?v=aee1a8b4",
@@ -31,7 +31,7 @@
   "./render/animals.js": "./render/animals.js?v=af8a95d5",
   "./render/atlas.js": "./render/atlas.js?v=7f492707",
   "./render/camera.js": "./render/camera.js?v=5c0c5e7a",
-  "./render/chunks.js": "./render/chunks.js?v=1e507cb7",
+  "./render/chunks.js": "./render/chunks.js?v=d2e173da",
   "./render/font.js": "./render/font.js?v=304a02e5",
   "./render/frame.js": "./render/frame.js?v=3c48e3e9",
   "./render/gallery.js": "./render/gallery.js?v=813a39b1",
@@ -39,12 +39,13 @@
   "./render/objects.js": "./render/objects.js?v=da159671",
   "./render/props.js": "./render/props.js?v=dbd23bae",
   "./render/screen.js": "./render/screen.js?v=382d104f",
-  "./render/terrain.js": "./render/terrain.js?v=003b9704",
+  "./render/terrain.js": "./render/terrain.js?v=b7f06641",
   "./render/terrainfx.js": "./render/terrainfx.js?v=7fdf1b43",
+  "./render/track.js": "./render/track.js?v=330ea359",
   "./render/trees.js": "./render/trees.js?v=ec8b5412",
   "./render/voxel.js": "./render/voxel.js?v=7c9c39fc",
   "./render/water.js": "./render/water.js?v=71f5fb31",
-  "./render/worldview.js": "./render/worldview.js?v=3193c86c",
+  "./render/worldview.js": "./render/worldview.js?v=f4985745",
   "./sim/clock.js": "./sim/clock.js?v=c91b0b61",
   "./sim/gen/carve.js": "./sim/gen/carve.js?v=a289708d",
   "./sim/gen/forest.js": "./sim/gen/forest.js?v=a853ab4d",
@@ -58,11 +59,15 @@
   "./sim/gen/testmap.js": "./sim/gen/testmap.js?v=b11e2dce",
   "./sim/gen/village.js": "./sim/gen/village.js?v=84ee6867",
   "./sim/gen/water.js": "./sim/gen/water.js?v=c39012ed",
-  "./sim/map.js": "./sim/map.js?v=6a6359f9",
+  "./sim/map.js": "./sim/map.js?v=97c6d716",
   "./sim/noise.js": "./sim/noise.js?v=140f973f",
   "./sim/rng.js": "./sim/rng.js?v=0b6d79a0",
-  "./sim/save.js": "./sim/save.js?v=0cf27b7c",
-  "./sim/world.js": "./sim/world.js?v=a3564fc9",
+  "./sim/save.js": "./sim/save.js?v=5adf3001",
+  "./sim/track/bits.js": "./sim/track/bits.js?v=9ccd789a",
+  "./sim/track/graph.js": "./sim/track/graph.js?v=920babb6",
+  "./sim/track/lay.js": "./sim/track/lay.js?v=f36edddf",
+  "./sim/track/track.js": "./sim/track/track.js?v=afdf7b01",
+  "./sim/world.js": "./sim/world.js?v=45ffed6f",
   "./ui/bug.js": "./ui/bug.js?v=3f5e52e1",
   "./ui/controls.js": "./ui/controls.js?v=caf8f39c",
   "./ui/hud.js": "./ui/hud.js?v=cf57dbad",
@@ -70,8 +75,9 @@
   "./ui/newgame.js": "./ui/newgame.js?v=0d5ddf6c",
   "./ui/settings.js": "./ui/settings.js?v=694a33c3",
   "./ui/strings.js": "./ui/strings.js?v=80599892",
-  "./workers/chunk.worker.js": "./workers/chunk.worker.js?v=de2835dc",
-  "./workers/gen.worker.js": "./workers/gen.worker.js?v=85bcadaf"
+  "./workers/chunk.worker.js": "./workers/chunk.worker.js?v=b25f9351",
+  "./workers/gen.worker.js": "./workers/gen.worker.js?v=452ee247",
+  "./workers/load.js": "./workers/load.js?v=72c029e1"
  }
 }
 </script>

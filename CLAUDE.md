@@ -40,6 +40,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `render/terrain.js` chunk rasterizer · `terrainfx.js` shadows, rock layers, water codes · `water.js` water colours · `trees.js` trees, rocks · `objects.js` buildings, pixels owned per tile · `props.js` both into chunks + shadows · `animals.js` (drawn per frame) · `render/chunks.js` workers, LRU cache, compose · `workers/chunk.worker.js`
 - `render/screen.js` size follows the window · `render/worldview.js` · `render/camera.js` · `render/mapview.js` · `render/gallery.js`
 - `models/palette.js` · `models/kit.js` shared parts · `models/index.js` baked list · `models/scenery/` trees, animal pixel art · `models/sites/` houses, industries (not baked) · `docs/style.md` art rules
+- `sim/track/` track: `bits.js` pieces, sides, headings, points · `track.js` store (bits, side heights, laying rules, save) · `graph.js` nodes and edges, incremental · `lay.js` turtle (`game.track.lay`) · `render/track.js` drawing into chunks · `workers/load.js` stamped worker imports
 - `ui/hud.js` top bar, debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
 - `ui/menu.js` menu overlay · `ui/settings.js` · `ui/bug.js` bug report + crash notice
 - `demo/ashby.html` original demo (the atlas scene compares against it)

@@ -27,6 +27,7 @@ export class WorldView {
     this.sprites = [];
     this.animals = new Animals(map);
     this.clock = () => performance.now() / 1000;     // animal time in seconds (scenes may fix it)
+    this.waterClock = () => performance.now();       // water ripple time in ms (scenes may fix it)
     this.chunks.onArrive = () => { this.dirty = true; };
     map.onChange(() => { this.dirty = true; this.mapView.canvas = null; });
     this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.mapView.resize(W, H); this.frames.clear(); this.dirty = true; });
@@ -46,7 +47,7 @@ export class WorldView {
       this.mapView.draw(ctx, cam); cam.moved = false; this.dirty = true; return;
     }
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
-    const wf = waterFrame(performance.now()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS);
+    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS);
     if (this.dirty || cam.moved || this.last.missing || this.sprites.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
       f.frame.clear(SKY);
       this.waterF = wf;

@@ -6,10 +6,11 @@
 // v2 (A4):    { format, v: 2, game: { seed, size, tick, rng, edits }, meta: { name, camera, savedAt, version } }
 // v3 (B1):    game.gen = world generator settings { v, shape, water, mountains, hills, rivers, lakes, canyons, forests (B2),
 //             villages, industries (B3) }; sliders added later get their middle value (params.js ADDED)
+// v4 (C1):    game.track = Track.export(): [index delta, bits, zE, zS, ...] per tile with track
 import { normGen, PRESETS } from './gen/params.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -20,6 +21,8 @@ const MIGRATIONS = {
   1: s => ({ format: FORMAT, v: 2, game: { seed: s.seed, size: s.size ?? 256, tick: s.tick, rng: s.rng, edits: { corners: [], ground: [] } }, meta: {} }),
   // v2 -> v3: those worlds came from the A3 test map (generator v1)
   2: s => ({ ...s, v: 3, game: { ...s.game, gen: { v: 1, ...PRESETS.continent } } }),
+  // v3 -> v4: no track yet
+  3: s => ({ ...s, v: 4, game: { ...s.game, track: [] } }),
 };
 
 /** Bring any known older save up to SAVE_VERSION. */
@@ -47,6 +50,7 @@ export function readSave(s) {
   if (!Number.isInteger(g.tick) || g.tick < 0) throw new SaveError('its game time is damaged');
   if (!g.rng || !Array.isArray(g.rng.s) || g.rng.s.length !== 4) throw new SaveError('its random state is damaged');
   if (!g.edits || !Array.isArray(g.edits.corners) || !Array.isArray(g.edits.ground)) throw new SaveError('its terrain edits are damaged');
+  if (!Array.isArray(g.track)) throw new SaveError('its track is damaged');
   try { g.gen = normGen(g.gen); } catch (e) { throw new SaveError(e.message); }
   s.meta = s.meta || {};
   return s;
