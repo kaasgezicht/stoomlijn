@@ -51,22 +51,28 @@ export async function run(page, { shot, expect }) {
   expect(g4.x === g3.x, 'the glide comes to a stop');
   void g0;
 
-  // pinch out zooms in, pinch in zooms out
-  await pinch(cdp, [206, 420], 100, 170);
-  expect((await cam(page)).zoom === 0, 'pinch out zooms in to 2x');
-  await pinch(cdp, [206, 420], 240, 140);
-  expect((await cam(page)).zoom === 1, 'pinch in zooms back to 1x');
+  // pinch out zooms in, pinch in zooms out, and it stays where it is let go
+  const sc = () => page.evaluate(() => window.game.view.cam.vis);
+  const v0 = await sc();
+  await pinch(cdp, [206, 420], 100, 150); await page.waitForTimeout(500);
+  const v1 = await sc();
+  expect(v1 > v0 * 1.3 && v1 < 2, `pinch out zooms in and stays there (${v0} -> ${v1.toFixed(3)})`);
+  await pinch(cdp, [206, 420], 200, 100); await page.waitForTimeout(500);
+  const v2 = await sc();
+  expect(v2 < v1 * 0.6, `pinch in zooms out (${v2.toFixed(3)})`);
 
   // pinch all the way out to the map view and back in, fingers only
-  for (let i = 0; i < 4 && (await cam(page)).zoom !== 4; i++) { await pinch(cdp, [206, 420], 300, 80); await page.waitForTimeout(500); }
+  for (let i = 0; i < 6 && (await cam(page)).zoom !== 4; i++) await pinch(cdp, [206, 420], 300, 80);
+  await page.waitForTimeout(500);
   expect((await cam(page)).zoom === 4, 'pinching in all the way opens the map view');
-  await pinch(cdp, [206, 420], 80, 300); await page.waitForTimeout(500);
-  const pz = (await cam(page)).zoom;
-  expect(pz < 4, `a pinch out on the map view zooms back in (zoom ${pz})`);
-  await pinch(cdp, [206, 420], 100, 220); await page.waitForTimeout(500);
-  const pz2 = (await cam(page)).zoom;
-  expect(pz2 < pz, `and keeps zooming in by pinching (zoom ${pz2})`);
-  while ((await cam(page)).zoom > 1) { await page.tap('#zoom [data-zoom="-1"]'); await page.waitForTimeout(400); }
+  const m0 = await sc();
+  await pinch(cdp, [206, 420], 100, 150); await page.waitForTimeout(500);
+  const m1 = await sc();
+  expect((await cam(page)).zoom !== 4 && m1 > m0 * 1.3, `a pinch on the map view zooms in a little, no snap (${m0.toFixed(3)} -> ${m1.toFixed(3)})`);
+  for (let i = 0; i < 6 && (await sc()) < 2; i++) await pinch(cdp, [206, 420], 80, 300);
+  expect((await sc()) === 2, 'and keeps zooming in by pinching, up to 2x');
+  await page.tap('#zoom [data-zoom="1"]'); await page.waitForTimeout(400);
+  expect((await cam(page)).zoom === 1, 'the − button from 2x goes to 1x');
 
   // zoom buttons
   await page.tap('#zoom [data-zoom="1"]');

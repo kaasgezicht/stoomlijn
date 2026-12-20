@@ -1,6 +1,6 @@
 // Camera controls. Mouse: drag to pan (any button for now; left becomes the build tool
 // later), wheel to zoom at the cursor. Keys: arrows/WASD pan, + and - zoom, M map view.
-// Touch: drag to pan, pinch to zoom smoothly from 2x out to the whole map (settles on a step). A drag that is
+// Touch: drag to pan, pinch to zoom freely from 2x out to the whole map (stays where it is let go). A drag that is
 // released while moving keeps gliding and slows down. Edge panning is optional.
 // getCam() returns the camera of whichever game is running (games can be swapped).
 // Tools (ui/build.js): onTap(px, py) for a click or tap without a drag, onHover(px, py | null)
@@ -69,6 +69,7 @@ export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, too
     e.preventDefault();
     const cam = getCam(); if (!cam) return;
     const [px, py] = toCanvas(e);
+    if (e.ctrlKey) { cam.zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.01)), px, py); return; }   // touchpad pinch: free
     // mouse wheels send ~100 per notch, touchpads many small steps: collect them
     wheelAcc += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
     if (Math.abs(wheelAcc) >= 60) { cam.step(wheelAcc > 0 ? 1 : -1, px, py); wheelAcc = 0; }

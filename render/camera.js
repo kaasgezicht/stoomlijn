@@ -3,6 +3,9 @@
 // images), 1/4 (quarter size), then the map view: the whole map on screen, its scale set by
 // the screen and map size. Zooming between any two is one smooth glide (the map view fades
 // in under the 1/4 frame), and the map view is the same camera: centre and scale.
+// Buttons, keys and the wheel go step by step; a pinch (or a touchpad pinch) is free: it
+// stays exactly where it is let go, anywhere from 2x to the whole map (`free`: at rest
+// between steps, the frame is scaled).
 import { TILE } from '../sim/map.js';
 
 export const ZOOMS = [
@@ -28,7 +31,8 @@ export class Camera {
     this.zoom = 1;                       // the step we are at, or heading to
     this.vis = 1;                        // displayed scale: equals the step's scale at rest
     this.anim = null;                    // { from, to, t, anchor: [px, py, wx, wy] }
-    this.pinch = null;                   // { start, anchor }
+    this.pinch = null;                   // { start, anchor, back }
+    this.free = false;                   // at rest at a scale between steps (after a pinch)
     this.vx = 0; this.vy = 0;            // key panning, screen px per second
     this.fx = 0; this.fy = 0;            // glide after a drag, screen px per second
     this.back = null;                    // the centre before the map view opened
@@ -48,7 +52,7 @@ export class Camera {
   scaleOf(i) { return i === MAP ? this.mapScale : ZOOMS[i].scale; }
   /** Without animation: show the current step exactly (after a load or a jump). */
   snap() {
-    this.anim = this.pinch = null;
+    this.anim = this.pinch = null; this.free = false;
     this.vis = this.scaleOf(this.zoom);
     if (this.isMap) { this.back = [this.x, this.y]; [this.x, this.y] = this.mapCentre; }
     this.moved = true;
@@ -57,7 +61,7 @@ export class Camera {
   get z() { return ZOOMS[this.zoom]; }
   get isMap() { return this.z.level < 0; }
   /** Moving between steps (animation or pinch): pixels are not exactly crisp right now. */
-  get zooming() { return !!(this.anim || this.pinch); }
+  get zooming() { return !!(this.anim || this.pinch || this.free); }
 
   /** Keep the centre over the map diamond. */
   clamp() {
@@ -67,9 +71,8 @@ export class Camera {
     this.x = X - Y; this.y = (X + Y) / 2;
   }
 
-  /** Move by a distance in screen pixels. */
+  /** Move by a distance in screen pixels (also in the map view, once a pinch has moved it). */
   pan(dx, dy) {
-    if (this.isMap) return;
     this.x += dx / this.vis; this.y += dy / this.vis;
     for (const a of [this.anim?.anchor, this.pinch?.anchor]) if (a) { a[2] += dx / this.vis; a[3] += dy / this.vis; }
     this.clamp(); this.moved = true;
@@ -88,15 +91,19 @@ export class Camera {
   /** Zoom one step in (-1) or out (+1) around screen point (px, py), animated. Into the map view
    *  the centre glides to the map's centre; out of it, back to where it was (or to (px, py)). */
   step(dir, px, py) {
-    const nz = Math.max(0, Math.min(MAP, this.zoom + dir));
-    if (nz === this.zoom) return;
-    this.pinch = null;
+    let nz = Math.max(0, Math.min(MAP, this.zoom + dir));
+    if (this.free) { const above = this.above(); nz = dir < 0 ? Math.max(0, above) : above + 1; }   // the next step that way
+    else if (nz === this.zoom) return;
+    this.pinch = null; this.free = false;
     if (nz === MAP) return this.toMap();
     if (this.isMap && px === undefined && this.back) return this.fly(nz, ...this.back);
     this.zoomTo(nz, px ?? this.W / 2, py ?? this.H / 2);
   }
 
   /** Glide out to the map view. */
+  /** The index of the most zoomed-out step that is still bigger than the shown scale (-1: none). */
+  above() { let i = -1; while (i + 1 <= MAP && this.scaleOf(i + 1) > this.vis + 1e-9) i++; return i; }
+
   toMap() {
     if (!this.isMap) this.back = [this.x, this.y];
     const [cx, cy] = this.mapCentre;
@@ -124,37 +131,45 @@ export class Camera {
 
   /** Pinch: begin at screen point (px, py). Takes over from any glide, also one to or from the map view. */
   pinchStart(px, py) {
+    const back = this.isMap ? null : [this.x, this.y];
     if (this.isMap) this.zoom = MAP - 1;          // pinching the map view: it becomes the glide below 1/4
     this.anim = null; this.stopGlide();
-    this.pinch = { start: this.vis, anchor: [px, py, ...this.toWorld(px, py)] };
+    this.pinch = { start: this.vis, anchor: [px, py, ...this.toWorld(px, py)], back };
   }
   /** Pinch: fingers are `ratio` times as far apart as at the start, their middle at (px, py).
    *  One continuous range, from 2x all the way out to the whole map. */
   pinchMove(ratio, px, py) {
     const p = this.pinch; if (!p) return;
-    this.vis = Math.max(Math.min(this.mapScale, 0.25), Math.min(2, p.start * ratio));
+    this.vis = Math.max(this.minScale, Math.min(2, p.start * ratio));
     p.anchor[0] = px; p.anchor[1] = py;
     this.hold(p.anchor);
     this.zoom = this.renderStep();
   }
-  /** Pinch released: settle on a step (the map view is the last one). Between two steps it goes
-   *  to the one the fingers were heading for once past a third of the way, else back. */
+  /** Pinch released: it stays exactly where it is. At the far end it is the map view. */
   pinchEnd() {
     const p = this.pinch; if (!p) return;
     this.pinch = null;
-    const steps = [...crisp.map(z => ZOOMS.indexOf(z)), MAP].sort((a, b) => this.scaleOf(b) - this.scaleOf(a));
-    const L = i => Math.log(this.scaleOf(i)), v = Math.log(this.vis), dir = Math.sign(v - Math.log(p.start));
-    let pick = steps[0];
-    if (v <= L(steps[steps.length - 1])) pick = steps[steps.length - 1];
-    else for (let k = 0; k + 1 < steps.length; k++) {
-      const hi = steps[k], lo = steps[k + 1];
-      if (v > L(hi) || v < L(lo)) continue;
-      const t = (L(hi) - v) / (L(hi) - L(lo) || 1);          // 0 at the bigger step, 1 at the smaller
-      const cut = dir < 0 ? 1 / 3 : dir > 0 ? 2 / 3 : 1 / 2;
-      pick = t > cut ? lo : hi; break;
+    this.rest(p.back);
+  }
+  get minScale() { return Math.min(this.mapScale, 0.25); }
+  /** At rest at the shown scale: on a step if it is exactly one, else free between steps. */
+  rest(back) {
+    if (this.vis <= this.mapScale * 1.0001 && this.mapScale < 0.25) {
+      this.vis = this.mapScale; this.zoom = MAP; this.free = false;
+      if (back) this.back = back;
+    } else {
+      this.zoom = this.renderStep();
+      this.free = Math.abs(this.vis - ZOOMS[this.zoom].scale) > 1e-9;
     }
-    if (pick === MAP) return this.toMap();
-    this.zoomTo(pick, p.anchor[0], p.anchor[1]);
+    this.moved = true;
+  }
+  /** Free zoom by a factor around screen point (px, py) (touchpad pinch, ctrl + wheel). */
+  zoomBy(f, px, py) {
+    if (this.anim || this.pinch) return;
+    const back = this.isMap ? null : [this.x, this.y], a = [px, py, ...this.toWorld(px, py)];
+    this.vis = Math.max(this.minScale, Math.min(2, this.vis * f));
+    this.hold(a);
+    this.rest(back);
   }
 
   /** The step whose chunk images are drawn: the closest one that is not more zoomed in than `vis`
