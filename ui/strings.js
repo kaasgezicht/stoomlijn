@@ -48,6 +48,7 @@ export const T = {
     hintPieces: 'Tap a gold ring to extend a line, a line to branch off it, or open ground to start a new one.',
     hintDemolish: 'Tap or drag over track to lift it.',
     hintHead: 'Tap the arrows to add track; the ghost turns green when it can be built.',
+    repeat: 'Again:', repeatTip: 'Build lays the same pieces again (tap an arrow to lay something else)',
     status: { green: 'Can be built', amber: 'Can be built: heavy earthworks or a long bridge or tunnel', red: 'Can\'t be built' },
     cost: { track: 'Track', joint: 'Switch work', earth: 'Earthworks', clear: 'Clearing', bridge: 'Bridges', tunnel: 'Tunnels', total: 'Total' },
     spanInfo: { trestle: 'timber trestle', girder: 'girder bridge', viaduct: 'brick viaduct', tunnel: 'tunnel' },

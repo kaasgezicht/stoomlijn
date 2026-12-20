@@ -29,12 +29,20 @@ export function createBuild({ getWorld, getCam }) {
       ${btn('data-act="undo"', 'undo', B.undo, B.undoTip)}<span class="gap"></span>
       ${btn('data-act="cancel"', 'cancel', B.cancel, B.cancelTip)}${btn('data-act="build"', 'build', B.buildIt, B.buildTip, 'go')}</div>`;
   const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
-  const st = { tool: null, head: null, steps: [], grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0, type: '', menu: null };
+  const st = { tool: null, head: null, steps: [], last: null, repeat: false, grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0, type: '', menu: null };
 
   const world = () => getWorld(), track = () => world().track;
 
+  /** With nothing planned, the last built pieces are planned again: Build repeats them. */
+  function prefill() {
+    if (st.head && !st.steps.length && st.last) { st.steps = st.last.map(x => (Array.isArray(x) ? [...x] : { ...x })); st.repeat = true; }
+  }
+  /** Throw a repeated plan away before the player plans something else. */
+  function unrepeat() { if (st.repeat) { st.steps = []; st.repeat = false; } }
+
   function recompute() {
     const w = world();
+    if (!st.steps.length) st.repeat = false;
     st.plan = st.check = null;
     if (w && st.head) {
       st.plan = planPieces(w.track, st.head, st.steps);
@@ -57,7 +65,7 @@ export function createBuild({ getWorld, getCam }) {
     $('[data-menu="type"]').innerHTML = ICONS[st.type || 'auto'] + `<small>${B.types[st.type]}</small>`;
     // bridge and tunnel stay clickable: a click that can't be placed says why
     if (w && st.head) for (const b of $$('[data-piece]')) b.disabled = typeof PALETTE[b.dataset.piece] !== 'string' && !canPlace(w.track, st.head, st.steps, b.dataset.piece, st.grade);
-    const turn = !!st.head?.ground && !st.steps.length;
+    const turn = !!st.head?.ground && (!st.steps.length || st.repeat);
     show('[data-act="rotL"],[data-act="rotR"]', turn);
     show('[data-act="back"]', !turn);
     $('[data-act="back"]').disabled = !st.steps.length;
@@ -67,7 +75,8 @@ export function createBuild({ getWorld, getCam }) {
     go.hidden = !on;
     go.disabled = !c || c.status === 'red';
     go.querySelector('small').textContent = c ? B.money(c.cost.total) : B.buildIt;
-    go.title = c ? `${B.buildTip}: ${costList(c)}` : B.buildTip;
+    go.title = c ? `${st.repeat ? B.repeatTip : B.buildTip}: ${costList(c)}` : B.buildTip;
+    go.classList.toggle('again', st.repeat);
     $('[data-act="undo"]').disabled = !w?.builder.canUndo;
     $('.status').innerHTML = statusHtml();
   }
@@ -88,19 +97,20 @@ export function createBuild({ getWorld, getCam }) {
     const cost = costList(c);
     const last = st.plan.spans[st.plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
     const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
-    return `<b class="${c.status}">${B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)}</b></span>`;
+    return `${st.repeat ? `<b>${B.repeat}</b> ` : ''}<b class="${c.status}">${B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)}</b></span>`;
   }
 
   function say(m) { st.msg = m; refresh(); setTimeout(() => { if (st.msg === m) { st.msg = ''; refresh(); } }, 4000); }
 
   function setTool(t) {
     st.tool = st.tool === t ? null : t;
-    st.head = null; st.steps = []; st.msg = '';
+    st.head = null; st.steps = []; st.repeat = false; st.msg = '';
     recompute();
   }
 
   function addStep(entry) {
     const w = world(); if (!w || !st.head) return;
+    unrepeat();
     const step = tokensFor(entry, st.grade, st.type || null), r = planPieces(w.track, st.head, [...st.steps, step]);
     if (r.error) { say(`<b class="red">${B.reasons[r.error] || B.reasons.turn}</b>`); return; }
     st.steps.push(step);
@@ -120,20 +130,21 @@ export function createBuild({ getWorld, getCam }) {
     const w = world(); if (!w || !st.check || st.check.status === 'red') return;
     const r = w.builder.build(st.plan.pieces, st.plan.spans);
     if (r.status === 'red') { recompute(); return; }
+    st.last = st.steps.map(x => (Array.isArray(x) ? [...x] : { ...x }));
     st.head = { ...st.plan.head }; st.steps = [];
-    recompute(); say(B.built(B.money(r.cost.total)));
+    prefill(); recompute(); follow(); say(B.built(B.money(r.cost.total)));
   }
 
   function undo() {
     const w = world(); if (!w) return;
     const k = w.builder.undo();
-    st.steps = []; if (st.head && !st.head.ground) st.head = null;
+    st.steps = []; st.repeat = false; if (st.head && !st.head.ground) st.head = null;
     recompute(); say(k ? B.undone : B.nothingToUndo);
   }
 
   function cancel() {
     if (st.menu) { st.menu = null; refresh(); return true; }
-    if (st.steps.length) st.steps = []; else if (st.head) st.head = null; else if (st.tool) st.tool = null; else return false;
+    if (st.steps.length) { st.steps = []; st.repeat = false; } else if (st.head) st.head = null; else if (st.tool) st.tool = null; else return false;
     recompute(); return true;
   }
 
@@ -144,7 +155,7 @@ export function createBuild({ getWorld, getCam }) {
     recompute();
   }
 
-  function rotate(dir) { if (st.head?.ground && !st.steps.length) { st.head = { ...turnHead(st.head, dir), ground: true }; recompute(); } }
+  function rotate(dir) { const again = st.repeat; unrepeat(); if (st.head?.ground && !st.steps.length) { st.head = { ...turnHead(st.head, dir), ground: true }; if (again) prefill(); recompute(); } }
 
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -153,7 +164,7 @@ export function createBuild({ getWorld, getCam }) {
     else if (b.dataset.menu) { st.menu = st.menu === b.dataset.menu ? null : b.dataset.menu; refresh(); }
     else if (b.dataset.grade !== undefined) { st.grade = b.dataset.grade; st.menu = null; recompute(); }
     else if (b.dataset.type !== undefined) setType(b.dataset.type);
-    else ({ build: doBuild, cancel, undo, back: () => { st.steps.pop(); recompute(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
+    else ({ build: doBuild, cancel, undo, back: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
   });
 
   // ---- the map ----
@@ -162,7 +173,7 @@ export function createBuild({ getWorld, getCam }) {
     if (st.tool === 'demolish') { st.dragSeen.clear(); demolishAt(px, py, null); return; }
     if (st.tool !== 'pieces') return;
     const ring = st.rings.findIndex(([x, y]) => Math.hypot(x - px, y - py) < RING_PX);
-    if (ring >= 0) { st.head = st.ringHeads[ring]; st.steps = []; recompute(); return; }
+    if (ring >= 0) { st.head = st.ringHeads[ring]; st.steps = []; prefill(); recompute(); return; }
     const hit = pick(w.map, cam, px, py); if (!hit) return;
     if (w.track.bitsAt(hit.x, hit.y)) {             // on a line: start at its nearest point, leaving the tile
       let best = null;
@@ -173,7 +184,7 @@ export function createBuild({ getWorld, getCam }) {
       }
       st.head = headLeaving(w.track, hit.x, hit.y, best.q.p, best.q.s);
     } else st.head = { ...headOnGround(w.map, hit.x, hit.y, st.head?.h ?? 0), ground: true };
-    st.steps = []; recompute();
+    st.steps = []; prefill(); recompute();
   }
 
   /** Demolish the tile under (px, py); group: the drag's key (one undo entry per drag), null for a tap. */
@@ -212,7 +223,7 @@ export function createBuild({ getWorld, getCam }) {
         q: () => rotate(-1), e: () => rotate(1), g: () => { st.grade = GRADES[(GRADES.indexOf(st.grade) + 1) % GRADES.length]; recompute(); },
         b: () => addStep('bridge'), u: () => addStep('tunnel'),
         v: () => { const ts = ['', ...BRIDGE_TYPES]; setType(ts[(ts.indexOf(st.type) + 1) % ts.length]); },
-        Enter: doBuild, Backspace: () => { st.steps.pop(); recompute(); },
+        Enter: doBuild, Backspace: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); },
       }[k];
       if (k === 'z' && (e.ctrlKey || e.metaKey)) { if (!dry) undo(); return true; }
       if (!act || e.ctrlKey || e.metaKey || !(st.tool === 'pieces' && st.head)) return false;

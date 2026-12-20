@@ -15,3 +15,4 @@
 - 2026-12-20 C3b: bridge structures drawn into chunks (timber trestle, through truss on stone piers, brick viaduct with an arch per tile, abutments), stone tunnel portals, dotted tunnels while building, bridge ghosts with structure; bridges scene with a train on and under a bridge.
 - 2026-12-20 Build bar and zoom: icon dock with arrows for pieces, grade and bridge-type menus, price on the Build button, one-line status; zooming out glides from 1/4 into the map view (map under a fading frame, same camera), and back in to where you were.
 - 2026-12-20 Pinch zoom: one continuous pinch from 2x to the whole map and back, takes over from any glide, settles on the step it heads for past a third of the way; touch round trip in the mobile scene.
+- 2026-12-20 Free pinch zoom (no snapping, 2x to the whole map); Build repeats the last pieces from the new end.

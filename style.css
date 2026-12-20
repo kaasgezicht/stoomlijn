@@ -42,6 +42,7 @@ button { font: inherit; color: inherit; background: #3a4349; border: 1px solid #
 #build button:disabled { opacity: .35; cursor: default; }
 #build button.go:not(:disabled) { background: #3d7a46; border-color: #6fbf7a; }
 #build button.go small { font-variant-numeric: tabular-nums; }
+#build button.go.again small::before { content: "\21bb  "; }
 #build .status:empty { display: none; }
 #build .status { background: rgba(28, 34, 38, .9); padding: 5px 9px; border-radius: 8px; max-width: min(520px, 100%); font-size: 13px; }
 #build .status .green { color: #8be39a; } #build .status .amber { color: #f5c860; } #build .status .red { color: #ff8a7e; }

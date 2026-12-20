@@ -96,6 +96,16 @@ export async function run(page, { expect }) {
   s = await state();
   expect(s.kinds.switch === 1 && s.kinds.end === 1 && !s.kinds.loop, `a switch and an open end (${JSON.stringify(s.kinds)})`);
   expect(s.edges === 2, `the loop and the branch are two edges (${s.edges})`);
+  // Build again repeats the branch's pieces from its new end; undo takes the repeat away
+  const rep = await page.evaluate(() => ({ again: game.build.state.repeat, n: game.build.state.steps.length, off: document.querySelector('#build [data-act="build"]').disabled }));
+  expect(rep.again && rep.n === 4 && !rep.off, `after Build, Build repeats the last pieces (${JSON.stringify(rep)})`);
+  const c0 = s.count;
+  await click('[data-act="build"]'); await settle(page);
+  s = await state();
+  expect(s.count > c0 && s.kinds.end === 1, `pressing Build again lays them again (${c0} -> ${s.count})`);
+  await click('[data-act="undo"]'); await settle(page);
+  s = await state();
+  expect(s.count === c0, `undo takes the repeat away (${s.count})`);
 
   // 3. demolish the branch's last tile by mouse, then undo it
   await click('[data-tool="demolish"]');
