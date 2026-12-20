@@ -18,3 +18,4 @@
 - 2026-12-20 Free pinch zoom (no snapping, 2x to the whole map); Build repeats the last pieces from the new end.
 - 2026-12-20 Stations, depots and trains (D1/D2 first version): Station and Depot tools, depot panel to buy a tank engine or 4-4-0 with coaches, physics, station calls, turning at ends, switches set by tapping, train panel (stop, turn, follow, clone, sell), save v7, trains scene.
 - 2026-12-20 Detailed animated locos (tank engine, 4-4-0, tender: rods, valve gear, turning wheels, 8 frames a turn), trains as sprites down to 1/4, the map picture lined up with the world, train sounds from real CC0 recordings (chuffs on the wheel beat, idle, rolling, brakes, whistle, hiss) with volume and credits in Settings.
+- 2026-12-20 Plan updated: progress line in STEPS.md, PLAN §16 (answers for stations, trains, locos, zoom and sound), loco animation decision changed from 2 frames to 8.

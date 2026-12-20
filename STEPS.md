@@ -2,6 +2,8 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
+**Progress (20 Dec 2026):** 11 of 43 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b); D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: C4, C5, C6, the rest of D1-D2, D3, D4, then phases E-M (30 steps plus the D1/D2 remainders).
+
 ## Next up
 **C4 Draw tool and height profile.** Refs: §4.2, §4.3
 
@@ -147,6 +149,7 @@ Handover from locos, zoom and sound (20 Dec 2026, asked for by you before C4):
 
 **D2 Trains run.** ⚠ Refs: §1 (carries over), §9.4 · first version done 20 Dec 2026 (`sim/rail/trains.js`, `path.js`)
 - Carried over (first version): what is left of D2: the wagon editor (only coaches so far), sell only in a depot, tender-first speed limit, steam and sparks besides smoke, a picture series of a train on a loop at every zoom, the undo rule for track a train has used (now: undo stops only at track a train stands on).
+- Done in the first version: stock as data (tank engine, 4-4-0, coach), buy, clone, sell; physics; smooth movement, cars on curves; smoke; follow camera; animated detailed locos; sprites down to 1/4; train sounds (PLAN §16).
 - Rolling stock as data (the small tank engine, one bigger loco, a coach); buy at a depot with the wagon editor; clone; sell.
 - Physics: pulling power, weight, gradients, curve and switch limits, braking; movement on the graph with smooth sub-pixel positions; cars placed right on curves and diagonals.
 - Smoke, steam, sparks; follow camera.
@@ -275,6 +278,7 @@ Handover from locos, zoom and sound (20 Dec 2026, asked for by you before C4):
 
 **K1 The store and the roster.** Refs: §1 (store, locos)
 - The store page with turning previews from the atlas; all locos as data and recipes: tank engine → 4-4-0 → 0-6-0 → 2-8-0 → DB 01-style express; bigger wagons.
+- Already there: the tank engine and the 4-4-0 with tender, detailed and animated. Make the rest the same way (`models/locos/motion.js`, `phases: 8` in `models/index.js`, `wheel` and `chimney` in `data/stock.json`), each with its own whistle and chuff pitch (`core/audio.js` ENGINE).
 - *Done when:* every loco and wagon in the store with its preview (picture sheet); buying unlocks it in the depot.
 
 **K2 Upgrades, milestones and the guided start.** Refs: §2.2, §9.2
@@ -292,7 +296,7 @@ Handover from locos, zoom and sound (20 Dec 2026, asked for by you before C4):
 
 **L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5
 - Carried over (locos and sound): train sounds are in (`core/audio.js`, at most 6 trains heard, silent in a hidden tab); the rest of the sound engine is open: ambience (birds, water, villages), music, a volume per kind. The chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
-- Rain, snow, fog, cloud shadows; more animals and village life; sound engine with distance and a limit; music and ambience.
+- Rain, snow, fog, cloud shadows; more animals and village life; sound beyond trains (cranes, mines, signals, villages, birds, water) on the same engine; music and ambience.
 - Carried over (B3): animals are drawn at 1x only; show them at 1/2 (and maybe 1/4).
 - *Done when:* a picture of each weather; at most N sounds at once, silence in a hidden tab.
 
@@ -313,4 +317,4 @@ Handover from locos, zoom and sound (20 Dec 2026, asked for by you before C4):
 
 ---
 
-**Total:** 39 steps in 13 phases, so about 39 sessions. The steps marked ⚠ may become two.
+**Total:** 43 steps in 13 phases (C2b and C3b were split off), so about 43 sessions; 11 done, D1 and D2 half done. The steps marked ⚠ may become two.

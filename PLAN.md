@@ -58,7 +58,7 @@ Step A1 (skeleton) is built; the demo now lives in `demo/ashby.html`.
 | Smooth terrain at any height | **Height levels** (8 px each, up to about 32 levels for mountains) with slope and cliff tiles. Track climbs at most one level per 3 tiles, more slowly for steep lines. Grades slow heavy trains, so stronger locos are worth buying |
 | Bridges and tunnels as spans on a free line | **Bridge pieces**: girder spans, brick viaducts with tall piers that reach the canyon floor, timber trestles. **Tunnels**: a portal at each end, the train vanishes and reappears; the hidden route can be shown as a dotted line |
 | Free 3D camera, follow and cab cameras | Pan, integer zoom, and a zoomed-out map view; "follow this train" |
-| Big 3D models with valve gear | Voxel models → pixel sprites at 32 angles (as in the demo); 2-frame rod animation at most |
+| Big 3D models with valve gear | Voxel models → pixel sprites at 32 angles (as in the demo), animated: 8 frames a wheel turn with rods and valve gear (§16) |
 
 ### Left out (for now)
 - **Roads and road vehicles.**
@@ -420,3 +420,12 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 2. **Placing**: Bridge and Tunnel on the Pieces palette; the length is found automatically: a bridge runs on at the current grade until it meets land at deck height, a tunnel until it comes out of the hill. Red when there is no end within the longest span.
 3. **Bridge type**: chosen automatically (trestle low and short, girder over track and water, brick viaduct high or long), with a type switch on the palette to override it; each type has its own price and limits.
 4. **Clearance**: 2 levels (16 px) between track and a bridge deck over it; a tunnel needs 2 levels of land (or track) above it.
+
+## 16. Answered questions (20 Dec 2026, stations, trains, locos and sound, asked for before C4)
+1. **Zoom**: pinch zoom is free over the whole range (2x to the whole map), no snapping; buttons, keys and the wheel still step. The map picture uses the same iso projection as the world, so gliding into it shifts nothing.
+2. **Junctions first version**: a switch is set by tapping it; trains take the way it is set. Reservations and routes take over in D3/E1.
+3. **Trains first version** (D1 + D2 together): Station and Depot tools, buy a tank engine or 4-4-0 with coaches, physics, calls at every station passed, turning round at track ends.
+4. **Build**: the Build button repeats the last pieces from the new end instead of greying out.
+5. **Locos**: detailed and animated, 8 frames a driving-wheel turn × 32 headings (wheels, rods, crosshead, Walschaerts gear); the wheels turn with the distance run. Every new loco (K1) is made the same way with `models/locos/motion.js`.
+6. **Zoomed out**: trains, stations and depots stay sprites down to 1/4; lines only on the map.
+7. **Sound**: real recordings only, CC0 or CC-BY (CC-BY credited in Settings); loudness by distance from the middle of the screen and by zoom; Sound on/off and Volume in Settings. Chuffs keep time with the drawn wheels.
