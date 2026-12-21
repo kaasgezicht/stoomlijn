@@ -56,7 +56,7 @@ export function createBuild({ getWorld, getCam }) {
   const route = new RouteTool({ world, cam: getCam, startAt, plan: () => st.plan, onPlan, onChange: () => refresh() });
   const tpl = new TemplateTool({ world, cam: getCam }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() });
   // tools with a bar of their own; own(): those that plan and build by themselves (not through a track plan)
-  const own = () => (st.tool === 'terraform' ? terra : st.tool === 'halt' || st.tool === 'station' ? stn : null);
+  const own = () => (st.tool === 'terraform' ? terra : st.tool === 'halt' || st.tool === 'station' || st.tool === 'wood' ? stn : null);
   const extra = () => (st.tool === 'template' ? tpl : own());
   const clearPlan = () => { st.head = null; st.steps = []; st.drawErr = null; draw.forget(); route.forget(); tpl.forget(); terra.forget(); stn.forget(); };
   const ringAt = (px, py) => { const i = st.rings.findIndex(([x, y]) => Math.hypot(x - px, y - py) < RING_PX); return i >= 0 ? st.ringHeads[i] : null; };
@@ -125,7 +125,7 @@ export function createBuild({ getWorld, getCam }) {
 
   function setTool(t) {
     st.tool = st.tool === t ? null : t;
-    if (t === 'halt' || t === 'station') stn.cls = t;
+    if (t === 'halt' || t === 'station' || t === 'wood') stn.cls = t;
     clearPlan(); st.repeat = false; st.msg = '';
     $('.toolbar').innerHTML = extra()?.bar(btn) || '';
     recompute();

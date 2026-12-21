@@ -7,8 +7,8 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 ## WIP: Wood stations (in progress, NOT finished; check.sh not run)
 Done: data (cargo.json, stations.json wood, timber wagon), sim/rail/industries.js (growth to 3×), woodplan.js (unlock at 200 carried), gantry.js (crane state machine, pay by distance), trains hold while loading, save v10 + migration, models/wood/gantry.js + atlas baked, static sawmill/workshop sheds moved to back row, render/gantry.js (runway, bridge, trolley, ropes, grab, piles, wagon loads) wired into render/trains.js, tests/scenes/wood.js (passes), strings for wood in ui/strings.js.
 Still to do:
-1. ui/build.js: add 'wood' tool (own(): halt|station|wood → stn; setTool sets stn.cls); ui/icons.js icon 'wood'; stationtool status(): locked → B.woodLocked(carried, 200), no-plan hint B.hintWood; skip catchment ghost for wood.
-2. ui/trains.js station panel for wood: R.woodInfo, R.yard, R.makes/R.uses (industries.cap/rate/level); train panel: R.wood(gantry.onBoard, capacity) when it has timber wagons.
+1. (done) Wood tool on the build bar, locked status.
+2. (done) Wood station and train panel info.
 3. Unlock notice (B.woodUnlocked) when passengers.carried reaches 200.
 4. New game slider `workshops` (sim/gen/params.js SLIDERS after industries; legacy = industries value; presets; siteCounts; placeIndustries per-type counts; strings).
 5. tests/sim/wood.test.js (unlock, placement, loading = bundles put, pay, longer pays more, growth/plateau, yard full, save/load mid-move, v9→v10 migration, slider); tests/scenes/trains.js expect save v10.

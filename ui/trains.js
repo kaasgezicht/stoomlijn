@@ -7,7 +7,7 @@
 // Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
-import { STOCK } from '../sim/data.js';
+import { STOCK, CARGO } from '../sim/data.js';
 import { priceOf } from '../sim/rail/trains.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
@@ -59,7 +59,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
       const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
       return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
-        <p class="live">${R.riders(w.passengers.onBoard(tr.id).n, seatsOf(tr.wagons).all)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * w.money.factor))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
+        <p class="live">${tr.wagons.includes('timber') ? R.wood(w.gantry.onBoard(tr), tr.wagons.reduce((a, k) => a + (STOCK.wagons[k].capacity || 0), 0)) + '<br>' : ''}${R.riders(w.passengers.onBoard(tr.id).n, seatsOf(tr.wagons).all)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * w.money.factor))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
         <div class="acts wrap"><button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
         <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button><button data-act="sell">${R.sell}</button>${w.trains.inDepot(tr) ? `<button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}</div>`;
     }
@@ -69,6 +69,11 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       const serves = [...c.villages.map(v => v.name), ...(ind ? [R.industry[ind.type]] : [])];
       const name = st.renaming ? `<form class="rename"><input name="n" maxlength="${NAME_MAX}" value="${s.name.replace(/"/g, '&quot;')}" aria-label="${R.rename}"><button class="go">${R.ok}</button></form>`
         : `<h3>${s.name}</h3>`;
+      if (s.cls === 'wood') {
+        const i = w.industries.get(s.ind), C = CARGO[i.type], saw = i.type === 'sawmill', k = w.gantry.cranes.get(s.id), t = k?.train && w.trains.list.get(k.train);
+        return `${name}<p>${R.woodInfo(s.len, R.industry[i.type], saw)}</p><p class="live">${R.yard(Math.round(i.stock), Math.round(w.industries.cap(i)))}<br><small>${(saw ? R.makes : R.uses)(Math.round((saw ? C.make : C.use) * i.level), i.level)}</small>${t ? `<br><small>${R.craneBusy(R.train(t.name))}</small>` : ''}</p>
+        <div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
+      }
       const rate = w.passengers.rateAt(s.id), n = w.passengers.waitingAt(s.id);
       return `${name}<p>${R.stationInfo(T.build.classes[s.cls], s.len, s.tracks.length)}</p><p>${serves.length ? R.serves(serves.join(', ')) : R.servesNone}</p>
         <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>

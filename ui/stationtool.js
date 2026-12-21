@@ -65,7 +65,9 @@ export class StationTool {
 
   status() {
     const p = this.plan;
-    if (!p) return this.cls === 'halt' ? B.hintHalt : B.hintStation;
+    const w0 = this.world(), need = 200, got = w0?.passengers?.carried ?? 0;
+    if (this.cls === 'wood' && got < need) return `<b class="red">${B.woodLocked(got, need)}</b>`;
+    if (!p) return this.cls === 'halt' ? B.hintHalt : this.cls === 'wood' ? B.hintWood : B.hintStation;
     if (p.why) return `<b class="red">${B.status.red}</b> ${B.placeWhy[p.why] || p.why}`;
     const w = this.world(), s = p.result, old = p.id && w.stations.list.get(p.id);
     const served = catchment(w, s).villages.map(v => v.name);
@@ -85,8 +87,8 @@ export class StationTool {
       if (p.at) { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis); tileOutline(ctx, cam, p.at[0], p.at[1], STATUS_FILL.red, m); }
       ctx.restore(); return;
     }
-    const s = p.result, c = catchment(w, s), st = w.stations;
-    drawRect(ctx, cam, m, c.rect, 'rgba(255, 240, 170, 0.9)', 'rgba(255, 240, 170, 0.08)');
+    const s = p.result, c = s.cls === 'wood' ? { rect: [0, 0, -1, -1], villages: [] } : catchment(w, s), st = w.stations;
+    if (s.cls !== 'wood') drawRect(ctx, cam, m, c.rect, 'rgba(255, 240, 170, 0.9)', 'rgba(255, 240, 170, 0.08)');
     ctx.lineWidth = Math.max(1, cam.vis);
     for (const v of c.villages) drawRect(ctx, cam, m, [v.x, v.y, v.x + v.w - 1, v.y + v.h - 1], 'rgba(140, 210, 255, 0.9)', null);
     ctx.strokeStyle = STATUS_LINE.green;
