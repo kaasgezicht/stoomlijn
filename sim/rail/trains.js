@@ -22,6 +22,7 @@ import { ironOf, fresh } from './upkeep.js';
 import { billOf } from '../stores.js';
 import { MINES } from './industries.js';
 import { isYard } from './yardplan.js';
+import { canRepair } from './repair.js';
 import { freshOrders, routed, TURN_WAIT } from './orders.js';
 
 export { TURN_WAIT };
@@ -153,6 +154,7 @@ export class Trains {
     const r = this.place({ ...tr, load: 0, wagons: [...wagons] }, d);
     if (r.why) { this.list.set(id, tr); this.refreshOcc(); return r; }
     money?.book('trains', -cost, id); stores.take(bill);
+    if (!canRepair(r)) this.world.repair.clear(r);
     this.world.passengers?.fit(r);
     this.world.gantry?.forget(id);
     return { tr: r, cost };
@@ -205,14 +207,15 @@ export class Trains {
   }
   trackLimit(q) {
     const g = this.world.graph, e = g.edges.get(g.pieceEdge.get(g.pieceKey(q.x, q.y, q.p)));
-    return e && Number.isFinite(e.vmax) ? e.vmax * KMH : Infinity;
+    return Math.min(e && Number.isFinite(e.vmax) ? e.vmax * KMH : Infinity, this.world.wear.limit(this.key(q.x, q.y, q.p)));
   }
 
   /** What the train must slow for ahead: [{ at (tiles from the head), v (m/s), kind, id }]. */
   targets(tr, brake) {
-    const w = this.world, max = (tr.v * tr.v) / (2 * brake) / TILE_M + 3;
+    const w = this.world, max = (tr.v * tr.v) / (2 * brake) / TILE_M + 3 + (tr.job.size ? tr.len : 0);
     const { pieces, end } = ahead(w, tr, max), out = [];
     if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: 'end' });
+    const work = w.repair.target(tr, pieces, brake); if (work < Infinity) out.push({ at: Math.min(work, end), v: 0, kind: 'work' });
     let stn = null, stnEnd = 0, closed = false;      // the next station to call at: its platform end
     const route = routed(tr), goal = this.world.orders.goal(tr);
     let prev = null;
@@ -245,6 +248,7 @@ export class Trains {
       return;
     }
     if (tr.broke > 0 && tr.v === 0) { tr.lastMove = 0; w.upkeep.mend(tr); return; }
+    if (tr.v === 0 && !tr.hold && w.repair.work(tr)) { tr.lastMove = 0; return; }
     const stay = !tr.hold && routed(tr) && w.orders.hold(tr);
     if (stay && tr.v === 0) { tr.lastMove = 0; return; }
     const mass = this.massOf(tr), ts = this.targets(tr, brake);
@@ -269,7 +273,8 @@ export class Trains {
     } else if (tr.v === allowed) force = resist; else tr.v = Math.max(allowed, tr.v - brake * 2 * DT, 0);
     let dist = tr.v * DT / TILE_M;
     if (stop && dist >= stop.at) { dist = Math.max(0, stop.at); tr.v = 0; }
-    const r = dist > 0 ? advance(w, tr, dist) : { moved: 0, end: false };
+    const was = tr.path[tr.path.length - 1], r = dist > 0 ? advance(w, tr, dist) : { moved: 0, end: false };
+    for (let i = tr.path.length - 1; tr.path[i] !== was; i--) w.wear.pass(tr.path[i], mass / 1000);
     tr.lastMove = r.moved;
     tr.odo += tr.flip ? -r.moved : r.moved;                  // tiles the loco has rolled, + = chimney first (wheels, chuffs)
     w.upkeep.ran(tr, force, r.moved);

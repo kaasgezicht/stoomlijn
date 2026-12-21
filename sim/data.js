@@ -9,6 +9,7 @@ import money from '../data/money.json' with { type: 'json' };
 import cargo from '../data/cargo.json' with { type: 'json' };
 import upkeep from '../data/upkeep.json' with { type: 'json' };
 import stores from '../data/stores.json' with { type: 'json' };
+import track from '../data/track.json' with { type: 'json' };
 
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
@@ -32,7 +33,7 @@ export const PRICES = freeze(prices);
  * wheel radius), chimney (from the middle, units), tenderFirst (km/h running tender first, PLAN
  * §20); for wagons seats and comfort (1 third, 2 first). running: running cost per day (£, FT1).
  * iron: tonnes it takes to build; locos: bunker (t of coal), life (tiles to wear 1); wagons: cargo and
- * capacity (t). maxWagons per train; gap (tiles) between cars.
+ * capacity (t), works: it makes a repair train. maxWagons per train; gap (tiles) between cars.
  */
 export const STOCK = freeze(stock);
 /**
@@ -82,6 +83,12 @@ export const CARGO = freeze(cargo);
  * value (share of the price lost at wear 1).
  */
 export const UPKEEP = freeze(upkeep);
+/**
+ * Track wear (§26.6). life: tonnes over a piece that wear it out; from: the wear (0..1) at which each
+ * stage begins, kmh: its speed limit; repair: iron (t a tile, for worn-out track), steps a piece,
+ * least (track worn less can't be selected).
+ */
+export const TRACK = freeze(track);
 
 /**
  * The company's stores and the market (PLAN §26). start (t); yield: t in the stores per t delivered;

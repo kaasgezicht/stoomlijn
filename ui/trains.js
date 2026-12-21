@@ -5,7 +5,8 @@
 // FT1: prices in £ (red when the cash isn't there), passengers waiting at a station and riding a
 // train, a train's running costs and profit.
 // Goods, coal, iron and wear in these panels: ui/goods.js. A train's Route: ui/orders.js; while it is
-// open, taps on stations add stops.
+// open, taps on stations add stops. A repair train's track: ui/repair.js; while that is open, drags
+// over the world select track.
 // Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
@@ -16,7 +17,10 @@ import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
 import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear } from './orders.js';
+import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
+import { canRepair } from '../sim/rail/repair.js';
 import { drawRoute } from '../render/routeline.js';
+import { drawWear } from '../render/wearline.js';
 import { carsOf, switchSpots } from '../render/trains.js';
 import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
@@ -30,12 +34,15 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
   const panel = el.querySelector('.panel');
   const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '' };
   const world = () => getWorld();
+  const picker = new RepairPick(world, getCam, () => world()?.trains.list.get(st.id));
 
   function stateOf(tr) {
     const w = world();
     if (tr.hold) return R.state.held;
     const ail = ailState(w, tr); if (ail) return ail;
-    const rs = routeState(w, tr); if (rs) return rs;
+    const rs = (!tr.depotRun && repairState(w, tr)) || routeState(w, tr), slow = tr.v > 0.1 && !tr.job.size && wornUnder(w, tr);
+    if (slow && w.trains.speedKmh(tr) <= slow + 0.5) return T.repair.running(slow);
+    if (rs) return rs;
     if (tr.wait > 0 && tr.turn) return R.state.turning;
     if (tr.wait > 0 && tr.station) return R.state.station(w.stations.list.get(tr.station)?.name ?? '');
     if (tr.blocked > 0 && tr.v < 0.1) return R.state.waiting;
@@ -48,7 +55,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     const w = world(); if (!w) return '';
     if (st.mode === 'list') {
       const list = [...w.trains.list.values()];
-      return `<h3>${R.trains}</h3>${list.length ? list.map(tr => `<button class="row" data-train="${tr.id}"><b>${R.train(tr.name)}</b> ${consist(tr)}<br><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small></button>`).join('') : `<p>${R.none}</p>`}`;
+      return `<h3>${R.trains}</h3>${list.length ? list.map(tr => `<button class="row" data-train="${tr.id}"><b>${R.train(tr.name)}</b> ${consist(tr)}<br><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small></button>`).join('') : `<p>${R.none}</p>`}${wornHtml(w)}`;
     }
     if (st.mode === 'depot') {
       st.ed.loco = st.loco;
@@ -67,10 +74,11 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
       return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
         <p class="live">${goodsHtml(w, tr)}${seatsOf(tr.wagons).all ? R.riders(w.passengers.onBoard(tr.id).n, seatsOf(tr.wagons).all) + '<br>' : ''}${conditionHtml(tr)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
-        <div class="acts wrap"><button data-act="orders" class="go" title="${T.orders.tip}">${T.orders.title}${tr.orders.length ? ` (${tr.orders.length})` : ''}</button>${w.trains.inDepot(tr) ? '' : `<button data-act="toDepot" class="${tr.depotRun === 'stay' ? 'on' : ''}" title="${T.orders.depotTip}">${tr.depotRun === 'stay' ? T.orders.depotOff : T.orders.depot}</button>`}<button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
+        <div class="acts wrap"><button data-act="orders" class="go" title="${T.orders.tip}">${T.orders.title}${tr.orders.length ? ` (${tr.orders.length})` : ''}</button>${w.trains.inDepot(tr) ? '' : `<button data-act="toDepot" class="${tr.depotRun === 'stay' ? 'on' : ''}" title="${T.orders.depotTip}">${tr.depotRun === 'stay' ? T.orders.depotOff : T.orders.depot}</button>`}${canRepair(tr) ? `<button data-act="repair" class="go" title="${T.repair.tip}">${T.repair.button}${tr.job.size ? ` (${tr.job.size})` : ''}</button>` : ''}<button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
         <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button>${w.trains.inDepot(tr) ? `<button data-act="sell">${R.sell}</button><button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}${overhaulHtml(w, tr)}</div>`;
     }
     if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr); }
+    if (st.mode === 'repair') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
       const c = catchment(w, s), ind = s.ind >= 0 && w.map.sites.industries.find(i => i.id === s.ind);
@@ -110,7 +118,9 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     if (st.mode === 'orders' && tr && ordersClick(w, tr, b)) return show();
     switch (b.dataset.act) {
       case 'orders': return open('orders', st.id);
-      case 'ordersDone': return open('train', st.id);
+      case 'repair': return open('repair', st.id);
+      case 'repairClear': if (tr) w.repair.clear(tr); return show();
+      case 'repairDone': case 'ordersDone': return open('train', st.id);
       case 'ordersClear': if (tr) w.orders.set(tr, []); return show();
       case 'toDepot': if (tr) w.orders.toDepot(tr); return show();
       case 'list': return st.mode === 'list' ? open(null) : open('list');
@@ -146,8 +156,9 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
   }
   /** A tap on the map view: true if it added a stop. */
   function mapTap(px, py) { const w = world(), s = w && st.mode === 'orders' && stationNear(w, getCam(), px, py); if (s) addStop(s); return !!s; }
-  /** The open Route over the world or the map. */
+  /** The open Route, or the track's wear, over the world or the map. */
   function drawOrders(ctx) {
+    if (st.mode === 'repair' && world() && getCam()) return drawWear(ctx, world(), getCam());
     const w = world(), cam = getCam(), tr = w && st.mode === 'orders' && w.trains.list.get(st.id); if (!tr || !cam) return;
     const at = new Map(); tr.orders.forEach((o, i) => at.set(o.id, [...(at.get(o.id) || []), i + 1]));
     drawRoute(ctx, w, cam, roundOf(w, tr).edges, sharedWith(w, tr).edges, [...at].filter(([id]) => w.stations.list.has(id)).map(([id, ns]) => ({ at: stationMid(w, w.stations.list.get(id)), n: ns.join(' · ') })));
@@ -174,6 +185,8 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
   let lastLive = 0;
   return {
     el, tap, open, mapTap, drawOrders,
+    /** A drag over the world: true if it selects track to repair. */
+    toolDrag(px, py, phase) { if (st.mode !== 'repair' || !world()) return false; picker.drag(px, py, phase); show(); return true; },
     get state() { return st; },
     /** Per frame: keep the panel's live text fresh (4 times a second) and the camera on a followed train. */
     update(now, alpha) {
@@ -189,7 +202,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     },
     /** The player dragged the map: stop following. */
     stopFollow() { if (st.follow) { st.follow = 0; show(); } },
-    get selected() { return st.mode === 'train' || st.mode === 'orders' ? st.id : st.follow || null; },
+    get selected() { return ['train', 'orders', 'repair'].includes(st.mode) ? st.id : st.follow || null; },
     /** The station whose panel is open, or null. */
     get station() { return st.mode === 'station' ? world()?.stations.list.get(st.id) || null : null; },
   };

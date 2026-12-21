@@ -202,18 +202,18 @@ export class Track {
   /** The track data for drawing tiles x0..x0+n-1 (and pad around): off-map tiles have none. */
   area(x0, y0, n, pad) {
     const an = n + 2 * pad, N = an * an, bits = new Uint16Array(N), zE = new Uint8Array(N).fill(NONE), zS = new Uint8Array(N).fill(NONE);
-    const zE1 = new Uint8Array(N).fill(NONE), zS1 = new Uint8Array(N).fill(NONE), ids = new Set();
+    const zE1 = new Uint8Array(N).fill(NONE), zS1 = new Uint8Array(N).fill(NONE), worn = new Uint32Array(N), ids = new Set();
     let any = false;
     for (let j = 0; j < an; j++) for (let i = 0; i < an; i++) {
       const x = x0 - pad + i, y = y0 - pad + j;
       if (!this.inside(x, y)) continue;
       const t = y * this.w + x, k = j * an + i;
       bits[k] = this.bits[t] | (this.bits1[t] << LAYER); zE[k] = this.zE[t]; zS[k] = this.zS[t]; zE1[k] = this.zE1[t]; zS1[k] = this.zS1[t];
-      if (bits[k]) any = true;
+      if (bits[k]) { any = true; if (this.looks) worn[k] = this.looks(x, y); }
       if (this.spanOf[t]) ids.add(this.spanOf[t]);
     }
     const spans = [...ids].sort((a, b) => a - b).map(id => ({ ...this.spans.get(id) }));
-    return any ? { pad, an, bits, zE, zS, zE1, zS1, spans } : null;
+    return any ? { pad, an, bits, zE, zS, zE1, zS1, worn, spans } : null;
   }
 
   hash() {

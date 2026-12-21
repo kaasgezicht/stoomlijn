@@ -2,16 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2), and FT1, FT1b, FT2a, FT2b and the New game map preview of the Fast track. Ahead: FT3 (PLAN §21), then D3, D4, D5 with what FT left out, then phases E-M (28 steps).
+**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next E1 and E2 (signals), then what is left of D3, D4 and D5, then E3 and phases F-M.
 
 ## Next up
-**FT3 Routes.** (step text under "Fast track" below; ask questions first: how stops are picked, what a train does at a yard station)
+**E1 Junctions and blocks**, then **E2 Signals** (phase E below). The player wants signals to be what keeps trains running past a repair train. Ask first: how signals are placed (tap, drag along a line, automatic), which kinds, what a train does at a red signal for long.
 
-Handover from FT2a + FT2b Coal, iron, fuel and upkeep (21 Dec 2026, done together at the player's wish):
-- Done (PLAN §25): "Coal & iron" stations unlock after 200 t of logs at workshops; chute loading at coal and iron mines, pit unloading at the factory (`sim/rail/bulk.js`), iron into the company's stock; engines burn coal, wear and break down, overhauls (`sim/rail/upkeep.js`); all animated from the simulation (`render/bulk.js`, `models/bulk/`); panels in `ui/goods.js`; Money panel has Fares, Freight, Coal, Overhauls, Iron; sliders per kind of industry. Save v11. Tests `bulk.test.js`, scene `bulk`. The FT1b carry-overs (freight book, why the crane waits, the Wood tool's button, the written-in 200) are done.
-- Open, each written into its step: a chain of coal and iron played by the auto-player and price balance (I3); water, engine shed, a rescue (J3); per-wagon drawing forward dropped (I1).
-- For you: see the picture strips shots/bulk-coal1..5, bulk-ore, bulk-works1-2; then play wood → 200 t → a colliery, iron mine and factory.
-- Next: FT3 (Routes).
+Handover from resources, routes and track wear (21 Dec 2026, PLAN §26):
+- Done: wood, iron and coal stores and the Market; Routes (`sim/rail/orders.js`, `wayfind.js`, `ui/orders.js`); track wear (`sim/track/wear.js`) and the repair train (`sim/rail/repair.js`, `ui/repair.js`). Save v14. Tests `stores`, `routes`, `wear`; scenes `market`, `routes`, `wear`.
+- Open, each written into its step: waypoints, non-stop, preferred platform (D3); trains meeting head-on on one line (E1); trains longer than a yard station (I1); an overlay of wear without a repair train, sparks (J1); trains stepping aside, upgrades (J2).
+- Next: E1.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -42,8 +41,8 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 **FT3 Routes.** Refs: §21.3, §5.2 (orders), §20.2 · lean D3
 - A list of stops per train (tap stations to add), A* over the track graph, switches set as the train reaches them; "Go to depot"; Sell only in a depot; a warning when two trains' routes share track.
-- Left for D3: waypoints, non-stop, full load, preferred platform, the "lost" status.
-- Carried over from FT2: a coal train whose line ends in a depot empties into that depot's coal stage first; an order per stop (load, unload, leave) should decide that.
+- ✓ Done 21 Dec 2026 (PLAN §26.5), with stop modes (until full, unload only, no loading) and the "no way" status.
+- Left for D3: waypoints, non-stop, preferred platform.
 - *Done when:* routing tests (the shortest way through a junction, reversing at a terminus, a stop list run twice); a picture of the orders panel.
 
 ## How big a step is, and how a step runs
@@ -190,12 +189,9 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - *Done when:* physics tests (a heavy train slows on a grade, stops before a buffer stop); a train runs a loop at every zoom without jitter (picture series).
 
 **D3 Orders and routing.** Refs: §5.2 (orders), §9.1, §9.2
-- Carried over (first version): trains now call at every station they pass, once per visit, and follow the switches as set by hand; orders and routing replace that (switches then set by the route, by hand only when no train has reserved them).
-- Carried over (D2, PLAN §20): "Go to depot" as an order; then Sell only for a train standing in a depot (today Sell works anywhere at the full price). Changing wagons already needs the train in a depot (`trains.inDepot`, `recompose`).
-- Train routing over the graph (A*, cached, cleared per area on edits).
-- Orders: stops, waypoints, non-stop, full load, preferred platform. Stopping position on platforms; reversing at termini and buffer stops (9.1); "lost" status.
-- Train panel with an orders editor.
-- *Done when:* tests for routing, reversing, lost trains, and too-long trains at short platforms.
+- Mostly done in FT3 (PLAN §26.5): stop lists, routing (A*), switches set by the train, turning round at line ends and in stations, modes, "Go to depot", "no way" status, the Route panel.
+- Left: waypoints, non-stop, a preferred platform; too-long trains at short platforms.
+- *Done when:* tests for these.
 
 **D4 Passengers and money.** Refs: §2.6, §1 (money), §9.1
 - Villages make passengers (first simple model); waiting crowds; boarding and alighting timed at the doors (from the demo); fares by distance and time.
@@ -216,6 +212,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 **E1 Junctions and blocks.** Refs: §5.1
 - Carried over (first version): trains keep apart only by sight (they stop 0.3 tiles behind another train's pieces, and turn round after 15 s); two trains facing each other on one line can shuttle forever. Switch setting by tap is in (`Trains.flip`, refused under a train).
+- Carried over (FT3, PLAN §26.5): a routed train blocked 15 s by a standing train looks for another way or goes on to its next stop; two trains head-on on a single line without a loop can still keep each other busy. The Route panel only warns that rounds share track. A repair train holds the line while it works (PLAN §26.6).
 - Carried over (C5): flat crossings are 90-degree diamonds only: a 45-degree crossing comes out as switches in the track model (a point with four ends whose straight pairs both exist counts as a diamond; otherwise it is a 'junction'). The station throat's two crossovers meet at one such 'junction' point (two switches back to back): its speed and reservations must follow the way actually taken (see D2).
 - Switches set by reservations and by hand; diamonds and crossovers; the block system; trains wait for free blocks and never run a red (they brake as hard as needed, as in Trein).
 - *Done when:* the random test (2–10 trains, random layouts with passing loops, 1 hour of game time at high speed) never has a collision.
@@ -294,6 +291,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 ## Phase I: Coal and iron to the factory (3 steps)
 
 **I1 The coal mine station.** Mostly done in FT2a (PLAN §25): the chute travels, the train does not draw forward. Left: polish from play. Refs: §3 (coal mine)
+- Carried over (§26): wagons behind the end of a yard station (coal, iron, wood) are never served; the panel says how many it reaches. Let a longer train draw forward.
 - Headframe with turning winding wheels, tubs, tipple, bunker over the track, chute; the coal heap rising in each hopper; the train drawing forward.
 - *Done when:* a frame strip of one loading cycle; the amounts match on and off screen.
 
@@ -308,14 +306,11 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ## Phase J: Maintenance and servicing (3 steps)
 
-**J1 Track wear.** Refs: §1 (track wear)
-- Carried over (C1): `render/track.js` has `trackLook(wear)` (0-3: rust on the rails, weeds in the ballast); `drawTrack` takes one wear level per chunk today; pass the wear per piece from the sim (chunk data) and redraw when it changes stage.
-- Wear from traffic (by weight) and age; speed limits 60/40/20 km/h; broken track closes the line; worn palettes; sparks; tap the track for health with the explanation; a wear overlay.
-- *Done when:* wear tests (heavy trains wear more, limits apply, trains stop before broken track); a picture of the four wear stages.
+**J1 Track wear.** ✓ Mostly done 21 Dec 2026 (PLAN §26.6): wear by weight, three slower stages, worn looks, coloured lines in the Repair panel; it never closes (the player's choice: it slows down).
+- Left: a wear overlay without a repair train, sparks, tapping the track for its health.
 
-**J2 Maintenance crews.** Refs: §1 (maintenance vehicle)
-- The platelayers' gang with a trolley; later the maintenance train. A job over a whole line, tile by tile; trains wait or the crew steps aside; the automatic upgrade.
-- *Done when:* a worn line is repaired completely in a test while trains keep running; a picture of the crew at work.
+**J2 Maintenance crews.** ✓ Mostly done 21 Dec 2026 (PLAN §26.6): the repair train with a works wagon, track selected by dragging.
+- Left: the crane and gang moving while they work; trains or the crew stepping aside; upgrades (stronger track).
 
 **J3 Coal, water and the engine shed.** Refs: §1 (fuel and breakdowns)
 - Coal use, coal stages at depots, breakdowns and overhauls are done (FT2b, PLAN §25). Carried over: water, the engine shed, coal stages beside the track, a rescue for a broken-down train.

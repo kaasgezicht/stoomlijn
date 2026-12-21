@@ -36,6 +36,7 @@ export class Money {
   /** Times what comes in: fares, freight, goods delivered. */
   get factor() { return MONEY.paces[this.pace] * ruleFactor(this.rules.income); }
   /** Times what things cost: building, trains, overhauls, coal burnt (money and goods). */
+  get pacing() { return MONEY.paces[this.pace]; }         // wear of the track goes with it
   get costs() { return ruleFactor(this.rules.costs); }
   cost(n) { return Math.round(n * this.costs); }
   /** Can the company pay this now? (A refund always can.) */

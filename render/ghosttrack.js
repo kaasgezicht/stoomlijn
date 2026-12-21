@@ -50,7 +50,7 @@ export function ghostSprite(track, pieces, status, spans = []) {
   b.w = Math.ceil(X1 - Y0) - b.x + 2; b.h = Math.ceil((X1 + Y1) / 2 + 2) - b.y + 2;
   const col = new Uint32Array(b.w * b.h), dep = new Float32Array(b.w * b.h).fill(-Infinity), wat = new Uint8Array(b.w * b.h);
   const planned = new Set(pieces.map(q => `${q.x},${q.y},${q.p}`));
-  drawTrack(d, b, col, dep, wat, () => false, 0, (x, y, p) => planned.has(`${x},${y},${p}`));
+  drawTrack(d, b, col, dep, wat, () => false, (x, y, p) => planned.has(`${x},${y},${p}`));
   const [tr, tg, tb] = TINT[status] || TINT.red;
   for (let k = 0; k < col.length; k++) {
     if (dep[k] === -Infinity) continue;

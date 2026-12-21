@@ -5,7 +5,7 @@
 // it to the nearest free depot: to stay there, or (due for an overhaul) to go on afterwards. A train
 // without orders runs to the end of the line and back and calls everywhere, as set by hand.
 // Per train: orders [{ id, mode }], at (index), calling (at its stop now), depotRun ('', 'stay',
-// 'visit'), plan { goal, turns } or null, lost.
+// 'visit'), job and mending (repair.js), plan { goal, turns } or null, lost.
 import { UPKEEP } from '../data.js';
 import { isYard } from './yardplan.js';
 import { seatsOf } from './passengers.js';
@@ -13,8 +13,8 @@ import { findWay } from './wayfind.js';
 
 export const MODES = ['auto', 'full', 'unload', 'none'], MAX_ORDERS = 24;
 export const TURN_WAIT = 25, AGAIN = 50;                    // steps: standing before running back; between tries to fill up
-export const freshOrders = () => ({ orders: [], at: 0, calling: false, depotRun: '', plan: null, lost: false });
-export const routed = tr => tr.orders.length > 0 || tr.depotRun !== '';
+export const freshOrders = () => ({ orders: [], at: 0, calling: false, depotRun: '', plan: null, lost: false, job: new Map(), mending: 0 });
+export const routed = tr => tr.orders.length > 0 || tr.depotRun !== '' || tr.job.size > 0;
 
 export class Orders {
   /** @param {import('../world.js').World} world */
@@ -44,13 +44,17 @@ export class Orders {
   // ---- finding the way ----
   goals(tr, to = tr.orders[tr.at]?.id) {
     const { stations: st, track, trains } = this.world;
+    if (to === 'job') return [...tr.job.values()].map(([x, y, p]) => ({ x, y, p }));
     if (to === 'depot') return [...st.depots.values()].filter(d => { const o = trains.occ.get(trains.key(d.x, d.y, d.p)); return !o || o === tr.id; }).map(d => ({ x: d.x, y: d.y, p: d.p }));
     const s = st.list.get(to), out = [];
     if (s) for (const [x, y] of st.tiles(s)) { const p = s.axis ? 1 : 0; if (track.bitsAt(x, y) & (1 << p)) out.push({ x, y, p }); }
     return out;
   }
-  /** The station it is on its way to (0: a depot, or none). */
-  goal(tr) { return tr.depotRun ? 0 : tr.orders[tr.at]?.id || 0; }
+  /** The station it is on its way to (0: a depot, track to repair, or none). */
+  goal(tr) { return tr.depotRun || tr.job.size ? 0 : tr.orders[tr.at]?.id || 0; }
+
+  /** Where it is going: 'depot', 'job' (repair.js) or a station's id. */
+  dest(tr) { return tr.depotRun ? 'depot' : tr.job.size ? 'job' : tr.orders[tr.at]?.id; }
 
   /**
    * Before a routed train moves: false to go on, true when it stays where it is this step (it called
@@ -69,7 +73,8 @@ export class Orders {
     if (tr.plan?.version === w.graph.version) return false;
     if (tr.lost && tr.lost === w.graph.version && !still) return true;
     if (tr.lost === -w.graph.version) return true;           // tried standing still: no way until the track changes
-    const way = findWay(w, tr, this.goals(tr, goal || 'depot'), { turn: still });
+    if (tr.job.size) { w.repair.prune(tr); if (!routed(tr)) return false; }
+    const way = findWay(w, tr, this.goals(tr, this.dest(tr)), { turn: still });
     if (!way) {
       if (tr.depotRun === 'visit') { tr.depotRun = ''; return this.hold(tr); }
       tr.plan = null; tr.lost = still ? -w.graph.version : w.graph.version;
@@ -88,9 +93,9 @@ export class Orders {
 
   /** Blocked for long by a train that isn't going on: another way round, else on to the next stop, else wait. */
   giveUp(tr) {
-    const tries = [tr.at, ...(tr.orders.length > 1 && !tr.depotRun ? [(tr.at + 1) % tr.orders.length] : [])];
+    const tries = [tr.at, ...(tr.orders.length > 1 && !tr.depotRun && !tr.job.size ? [(tr.at + 1) % tr.orders.length] : [])];
     for (const at of tries) {
-      const id = tr.depotRun ? 'depot' : tr.orders[at].id, way = findWay(this.world, tr, this.goals(tr, id), { turn: true, avoid: true });
+      const id = tr.depotRun || tr.job.size ? this.dest(tr) : tr.orders[at].id, way = findWay(this.world, tr, this.goals(tr, id), { turn: true, avoid: true });
       if (way) { tr.at = at; this.follow(tr, way); return; }
     }
   }
@@ -127,10 +132,10 @@ export class Orders {
   export(tr) {
     const v = this.world.graph.version;
     return { orders: tr.orders.map(o => [o.id, o.mode]), at: tr.at, calling: tr.calling, depotRun: tr.depotRun,
-      turns: tr.plan?.version === v ? [...tr.plan.turns] : null, lost: tr.lost === v ? 1 : tr.lost === -v ? -1 : 0 };
+      job: [...tr.job.values()], mending: tr.mending, turns: tr.plan?.version === v ? [...tr.plan.turns] : null, lost: tr.lost === v ? 1 : tr.lost === -v ? -1 : 0 };
   }
   import(o) {
-    const v = this.world.graph.version;
-    return { orders: o.orders.map(([id, mode]) => ({ id, mode })), at: o.at, calling: o.calling, depotRun: o.depotRun, plan: o.turns && { version: v, turns: new Map(o.turns) }, lost: o.lost ? o.lost * v : false };
+    const v = this.world.graph.version, key = q => this.world.trains.key(...q);
+    return { job: new Map(o.job.map(q => [key(q), q])), mending: o.mending, orders: o.orders.map(([id, mode]) => ({ id, mode })), at: o.at, calling: o.calling, depotRun: o.depotRun, plan: o.turns && { version: v, turns: new Map(o.turns) }, lost: o.lost ? o.lost * v : false };
   }
 }

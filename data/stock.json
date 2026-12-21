@@ -123,6 +123,21 @@
       "price": 1000,
       "running": 5,
       "iron": 4
+    },
+    "works": {
+      "parts": [
+        {
+          "model": "wagon.works",
+          "len": 1.35,
+          "wheel": 2.6
+        }
+      ],
+      "mass": 14,
+      "seats": 0,
+      "works": true,
+      "price": 1500,
+      "running": 8,
+      "iron": 10
     }
   },
   "maxWagons": 8,

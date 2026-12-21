@@ -17,7 +17,7 @@ const BED = 1.5, HALF = 6.6, SHOULDER = 3, DROP = 2.5;   // ballast top above th
 const SLEEPER = 4.2, SL_W = 1.9, SL_HALF = 4.9, SL_UP = 0.4;
 const GAUGE = 3, RAIL_W = 1.1, RAIL_UP = 1.4;
 const ramp = a => a.map(C);
-// wear 0..3 (rust and weeds; set from the sim in a later step, 0 for now)
+// wear 0..3: rust and weeds (sim/track/wear.js, per piece)
 const BASE = {
   ballast: ['#3f3e3c', '#52504d', '#64625e', '#787571', '#8d8a85', '#a29f99'],
   sleeper: ['#2c241e', '#3d3128', '#4f4034', '#614f40', '#73604e'],
@@ -31,11 +31,11 @@ const mix = (a, b, t) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.sl
   const ch = s => Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t);
   return '#' + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0'); };
 const LOOKS = [0, 1, 2, 3].map(wr => ({
-  ballast: ramp(BASE.ballast), sleeper: ramp(BASE.sleeper), buffer: ramp(BASE.buffer),
-  rail: ramp(BASE.rail.map((c, i) => mix(c, RUST[i] || RUST[4], wr * 0.22 * (i < 3 ? 1 : 0.6)))),
-  weeds: wr * 0.06,
+  ballast: ramp(BASE.ballast.map(c => mix(c, '#5b4a34', wr * 0.13))), sleeper: ramp(BASE.sleeper.map(c => mix(c, '#2a2420', wr * 0.14))), buffer: ramp(BASE.buffer),
+  rail: ramp(BASE.rail.map((c, i) => mix(c, RUST[i] || RUST[4], wr * 0.3 * (i < 3 ? 1 : 0.85)))),
+  weeds: [0, 0.06, 0.17, 0.34][wr],
 }));
-/** Colours for a wear level 0..3 (the hook later steps use to show neglect). */
+/** Colours for a wear stage 0..3. */
 export const trackLook = wear => LOOKS[Math.max(0, Math.min(3, wear | 0))];
 
 /** Track heights the chunk image must make room for: highest level any track point reaches. */
@@ -56,10 +56,11 @@ function view(d) {
     const arr = l ? (s ? t.zS1 : t.zE1) : (s ? t.zS : t.zE);
     return inside(x, y) && arr ? arr[(y - oy) * an + x - ox] : NONE;
   };
+  const wearAt = (x, y, p) => (inside(x, y) && t.worn ? (t.worn[(y - oy) * an + x - ox] >> (p * 2)) & 3 : 0);
   // tile -> the span on its layer 1
   const spanAt = new Map();
   for (const sp of t.spans || []) for (const q of spanPieces(sp)?.pieces || []) spanAt.set(q.y * 100000 + q.x, sp);
-  return { bitsAt, sideZ, spans: t.spans || [], spanAt: (x, y) => spanAt.get(y * 100000 + x) || null };
+  return { bitsAt, sideZ, wearAt, spans: t.spans || [], spanAt: (x, y) => spanAt.get(y * 100000 + x) || null };
 }
 
 /** Tangent at the end of piece (x, y, p) at side s, pointing along u (the travel direction there). */
@@ -148,9 +149,9 @@ function shapeOf(p, dz, ta, tb, wear, L, lit, TOP) {
  * Draw the track of chunk data d into the image (b: bounds). inShade(X, Y, Z) -> bool.
  * only(x, y, p) -> bool, optional: draw just those pieces (the others still shape the curves).
  */
-export function drawTrack(d, b, col, dep, wat, inShade, wear = 0, only = null) {
+export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
   if (!d.track) return;
-  const v = view(d), L = trackLook(wear), { x0, y0, n } = d, w = b.w, h = b.h;
+  const v = view(d), L0 = trackLook(0), { x0, y0, n } = d, w = b.w, h = b.h;
   const X0 = x0 * TILE, Y0 = y0 * TILE, X1 = X0 + n * TILE, Y1 = Y0 + n * TILE;
   const lit = (nx, ny, nz) => 0.3 + 0.8 * Math.max(0, nx * LG[0] + ny * LG[1] + nz * LG[2]);
   const TOP = lit(0, 0, 1);
@@ -198,7 +199,7 @@ export function drawTrack(d, b, col, dep, wat, inShade, wear = 0, only = null) {
     const A = [MID[sa][0] * TILE, MID[sa][1] * TILE], B = [MID[sb][0] * TILE, MID[sb][1] * TILE];
     const len = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / len, (B[1] - A[1]) / len];
     const ta = endTangent(v, x, y, p, sa, u, true), tb = endTangent(v, x, y, p, sb, u, false);
-    const sh = shapeOf(p, zb - za, ta, tb, wear, L, lit, TOP);
+    const wear = v.wearAt(x, y, p), L = trackLook(wear), sh = shapeOf(p, zb - za, ta, tb, wear, L, lit, TOP);
     // the stamp, moved to this tile: whole pixels and whole world units, so nothing shifts
     const ox = x * TILE, oy = y * TILE, dpx = (ox - oy) | 0, dpy = ((ox + oy) / 2 - za) | 0, dD = ox + oy + za, I = sh.iv, F = sh.fv;
     // a stamp's samples stay within a tile of its own: pieces further out only bring banks
@@ -251,8 +252,8 @@ export function drawTrack(d, b, col, dep, wat, inShade, wear = 0, only = null) {
         put(X, Y, z, (px, py, sh) => pick(r, li, px, py, sh, 0.08));
       }
     };
-    for (const d0 of [-3.8, 2.2]) solid(-3, -1.8, d0, d0 + 1.6, top, top + 3, L.sleeper);
-    solid(-2, -0.6, -4.6, 4.6, top + 3, top + 4.4, L.buffer);
+    for (const d0 of [-3.8, 2.2]) solid(-3, -1.8, d0, d0 + 1.6, top, top + 3, L0.sleeper);
+    solid(-2, -0.6, -4.6, 4.6, top + 3, top + 4.4, L0.buffer);
   }
 }
 

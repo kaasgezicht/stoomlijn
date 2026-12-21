@@ -9,6 +9,7 @@ import { tankEngine } from './locos/tankengine.js';
 import { mixedTender } from './locos/tender.js';
 import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
 import { bayPart, endPart, doorPart, shelter, platformBoard, island } from './stations/building.js';
+import { works } from './wagons/works.js';
 import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood/gantry.js';
 import { hopper, hopperLoad } from './bulk/hopper.js';
 import * as BULK from './bulk/machines.js';
@@ -35,6 +36,7 @@ export const MODELS = {
   'station.island': { recipe: island, angles: 4 },
   'depot.shed': { recipe: depotShed, angles: 8 },
   // wood stations (PLAN §23): the gantry for a yard of 1 or 2 rows, trolley (drum turning), grab (opening), logs
+  'wagon.works': { recipe: works, angles: 32, phases: 4 },     // the repair train's (§26.6)
   'wagon.timber': { recipe: timberWagon, angles: 32, phases: 4 },
   'load.bundle': { recipe: bundle, angles: 32 },
   'gantry.bridge1': { recipe: () => gantryBridge(1), angles: 4 },

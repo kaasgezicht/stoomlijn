@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§25)
+## Decided (PLAN §9.1, §10–§26)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h. Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes/turntables lift it.
@@ -45,7 +45,10 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `sim/rail/` stations and trains: `stations.js` stations (classes, lanes, building) + depots · `stationplan.js` where a tap or drag puts one, joining, prices · `stationnames.js` catchment, names · `sim/gen/names.js` village names · `data/stations.json` classes · `trains.js` trains, physics, stops, switch settings (`world.trains`) · `path.js` a train's pieces, moving, reversing, lookahead · `data/stock.json` engines and coaches (`models/wagons/coach.js` three kinds) · `render/trains.js` station/train sprites, switch marks, zoomed-out marks · `render/steam.js` smoke, steam, sparks · `ui/consist.js` the wagon editor · `ui/trains.js` trains panel (station panel, rename) and world taps · `ui/stationtool.js` the Halt, Station, Wood and Coal & iron tools · `models/stations/building.js` modular building, shelter, nameboard, island
 - money and passengers (FT1): `sim/money.js` cash, loan, books, pace (`world.money`) · `sim/rail/passengers.js` waiting, riders, fares (`world.passengers`) · `data/money.json` · `ui/money.js` Money panel · `render/people.js` crowds on platforms, "+£" pop-ups · `models/scenery/people.js`
 - wood (FT1b, PLAN §23): `sim/rail/industries.js` stock and growth (`world.industries`) · `sim/rail/yardplan.js` placement and unlock of all yard stations · `sim/rail/gantry.js` the crane, loads, pay (`world.gantry`) · `data/cargo.json` · `models/wood/gantry.js` · `render/gantry.js`
-- coal, iron, upkeep (FT2, PLAN §25): `sim/rail/bulk.js` chute and pit (`world.bulk`) · `sim/rail/upkeep.js` iron, fuel, wear, overhauls (`world.upkeep`) · `data/upkeep.json` · `models/bulk/` (`layout.js` shared positions) · `render/bulk.js` · `ui/goods.js` their panel texts
+- resources (PLAN §26): `sim/stores.js` wood, iron, coal, bills, market prices (`world.stores`) · `data/stores.json` · `ui/market.js` Market panel, stores in the top bar
+- routes (PLAN §26.5): `sim/rail/orders.js` stop lists, Go to depot, plans (`world.orders`) · `sim/rail/wayfind.js` A* over the graph · `ui/orders.js` Route panel · `render/routeline.js`
+- track wear (PLAN §26.6): `sim/track/wear.js` (`world.wear`) · `sim/rail/repair.js` repair trains (`world.repair`) · `data/track.json` · `ui/repair.js` Repair panel, drag to select · `render/wearline.js` · `models/wagons/works.js`
+- coal, iron, upkeep (FT2, PLAN §25): `sim/rail/bulk.js` chute and pit (`world.bulk`) · `sim/rail/upkeep.js` fuel, engine wear, overhauls (`world.upkeep`) · `data/upkeep.json` · `models/bulk/` (`layout.js` shared positions) · `render/bulk.js` · `ui/goods.js` their panel texts
 - `core/audio.js` train sounds (Web Audio, unlocked by the first tap) · `core/soundmix.js` loudness, pan, chuff beat, events (pure, tested) · `sounds/` CC0 recordings (sources in its README)
 - `ui/hud.js` top bar, debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
 - `ui/menu.js` menu overlay · `ui/settings.js` · `ui/bug.js` bug report + crash notice

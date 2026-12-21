@@ -141,9 +141,9 @@ export const T = {
     locoInfo: { tank: 'Small and strong at the start; 60 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.' },
     wagons: { coach: 'coach', coaches: 'coaches' },
     // the wagon editor (D2)
-    wagonNames: { coach: 'Third', brake: 'Brake third', first: 'First', timber: 'Timber wagon', hopper: 'Hopper wagon' },
-    wagonShort: { coach: '3rd', brake: 'Brake', first: '1st', timber: 'Logs', hopper: 'Hopper' },
-    wagonInfo: { coach: '32 seats, third class.', brake: '20 seats and the guard\'s compartment.', first: '18 seats in comfort; dearer to buy.', timber: '20 t of logs, two bundles. Loaded and unloaded by the gantry at a wood station.', hopper: '20 t of coal or iron. Filled by the chute at a mine, emptied over the pit at a factory.' },
+    wagonNames: { coach: 'Third', brake: 'Brake third', first: 'First', timber: 'Timber wagon', hopper: 'Hopper wagon', works: 'Works wagon' },
+    wagonShort: { coach: '3rd', brake: 'Brake', first: '1st', timber: 'Logs', hopper: 'Hopper', works: 'Works' },
+    wagonInfo: { coach: '32 seats, third class.', brake: '20 seats and the guard\'s compartment.', first: '18 seats in comfort; dearer to buy.', timber: '20 t of logs, two bundles. Loaded and unloaded by the gantry at a wood station.', hopper: '20 t of coal or iron. Filled by the chute at a mine, emptied over the pit at a factory.', works: 'Makes a repair train: mends worn track with iron from the stores.' },
     cars: n => `${n} car${n === 1 ? '' : 's'}`, addTip: n => `Add at the end: ${n}`,
     carLeft: 'Move the chosen car towards the engine', carRight: 'Move the chosen car back', carRemove: 'Take the chosen car off',
     pickCar: 'Tap a coach to move it or take it off.',
@@ -212,6 +212,18 @@ export const T = {
     added: (n, s) => `Stop ${n}: ${s}.`, full: 'That is already the last stop, or the list is full.',
     lost: s => `No way to ${s}`, noDepot: 'No way to a free depot', filling: s => `Filling up at ${s}`, to: s => `To ${s}`, toDepot: 'To the depot',
     depot: 'Go to depot', depotOff: 'Don\'t go to depot', depotTip: 'Runs to the nearest free depot and stays there; trains are sold and changed there',
+  },
+  // track wear and the repair train (PLAN §26.6)
+  repair: {
+    button: 'Repair track', tip: 'Select worn track for this train to mend', title: 'Repair track',
+    how: 'Drag over worn track to select it; tap a piece to add it or take it off. The train sets out at once, and the line is taken while it works.',
+    good: 'lightly worn', slow: v => `${v} km/h`, nothing: 'No track selected.',
+    picked: n => `${n} piece${n === 1 ? '' : 's'} to mend`, iron: (n, have) => `takes ${n} t of iron (in store ${have})`,
+    lost: 'No way to the selected track',
+    state: { way: n => `On its way to mend ${n} piece${n === 1 ? '' : 's'}`, work: n => `Mending the track, ${n} to go`, iron: () => 'Waiting for iron to mend the track' },
+    worn: (n, bad) => `Worn track: ${n} piece${n === 1 ? '' : 's'}${bad ? `, ${bad} nearly worn out` : ''}. Trains slow down there. A repair train (an engine with a works wagon) mends it.`,
+    running: v => `Slow on worn track (${v} km/h)`,
+    first: 'Some track is worn and slows trains down. Buy a repair train at a depot: an engine with a works wagon.',
   },
   // the stores and the market (PLAN §26)
   market: {

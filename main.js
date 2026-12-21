@@ -66,7 +66,7 @@ const railOverlay = new RailOverlay(), mapLegend = createMapLegend();
 // ---- the camera follows whichever game is running ----
 const controls = attachControls(screen.canvas, () => session.wv?.cam, {
   onMapClick: (x, y) => { if (!trains.mapTap(x, y)) session.wv.mapClick(x, y); }, settings, blocked: () => menu.isOpen,
-  onTap: (x, y) => { if (build.state.tool || !trains.tap(x, y)) build.tap(x, y); }, onPan: () => trains.stopFollow(), onHover: (x, y) => build.hover(x, y), toolDrag: (x, y, ph) => build.toolDrag(x, y, ph),
+  onTap: (x, y) => { if (build.state.tool || !trains.tap(x, y)) build.tap(x, y); }, onPan: () => trains.stopFollow(), onHover: (x, y) => build.hover(x, y), toolDrag: (x, y, ph) => (build.state.tool ? build : trains).toolDrag(x, y, ph),
   keyTaken: e => !menu.isOpen && build.key(e, true),
 });
 function zoomButton(z) {
@@ -134,7 +134,7 @@ watchVersion(() => hud.banner(T.newVersion, T.reload, () => location.reload()));
 // ---- frame loop ----
 const frameTimes = [];
 let last = performance.now(), fps = 60, stepsPerSec = 0, secAcc = 0, secSteps = 0;
-let unlockWorld = null; const unlocked = {};
+let unlockWorld = null, worn = false; const unlocked = {};
 function frame(now) {
   const realDt = (now - last) / 1000;
   last = now;
@@ -163,6 +163,7 @@ function frame(now) {
   if (session.world) hud.update(session.world, !session.backdrop);
   if (session.world && !session.backdrop) {                // the yard stations unlock (PLAN §23, §25)
     const w = session.world, same = w === unlockWorld; unlockWorld = w;
+    const slow = w.wear.stages.some(n => n > 0); if (same && slow && !worn) hud.notice(T.repair.first, 8000); worn = slow;
     for (const cls of ['wood', 'bulk']) {
       const { got, need } = unlockOf(w, cls), on = got >= need;
       if (same && on && !unlocked[cls]) hud.notice(T.build.unlocked[cls], 7000);
