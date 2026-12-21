@@ -26,6 +26,11 @@ export const ICONS = {
   trains: svg(p('M6 3h9a3 3 0 0 1 3 3v9H6zM6 9h12M4 21l3-4M20 21l-3-4') + '<circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/>'),
   follow: svg(p('M12 3v4M12 17v4M3 12h4M17 12h4') + '<circle cx="12" cy="12" r="4"/>'),
   undo: svg(p('M9 14L4 9l5-5') + p('M4 9h10a6 6 0 0 1 0 12h-3')),
+  // the market and the stores
+  market: svg(p('M4 10v10h16V10M3 10l2-6h14l2 6') + p('M3 10c0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0') + p('M10 20v-5h4v5')),
+  logs: svg('<circle cx="7.5" cy="16" r="4"/><circle cx="16.5" cy="16" r="4"/><circle cx="12" cy="8" r="4"/><circle cx="7.5" cy="16" r=".6"/><circle cx="16.5" cy="16" r=".6"/><circle cx="12" cy="8" r=".6"/>'),
+  iron: svg(p('M2 19l2-6h6l2 6zM12 19l2-6h6l2 6zM7 11l2-6h6l2 6z')),
+  coal: svg(p('M4 19l-1-5 4-4 3-5 5 1 3 5 3 3-1 5z') + p('M7 10l4 3 4-7M11 13l-1 6M11 13l7-2')),
   // pieces
   tightLeft: svg(p('M17 21v-7c0-4.5-3-7-8-7H5') + p('M8 3L4 7l4 4')),
   left: svg(p('M15 21v-6c0-4-3-6.5-9.5-9.5') + p('M10.5 5.5h-5v5')),

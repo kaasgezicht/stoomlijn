@@ -1,7 +1,7 @@
 // The menu overlay: start screen, pause menu, new game, load list, settings, bug report.
 // Opening it pauses the game; every action reports problems in plain words.
 import { T } from './strings.js';
-import { newGameHTML, readGen, syncNewGame, makingHTML, showProgress, randomSeed } from './newgame.js';
+import { newGameHTML, readGen, readRules, showRule, syncNewGame, makingHTML, showProgress, randomSeed } from './newgame.js';
 import { createPreview } from './preview.js';
 import { settingsHTML, applySetting } from './settings.js';
 import { bugReport } from './bug.js';
@@ -87,9 +87,9 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
       else if (act === 'start') {
         const size = Number(el.querySelector('[data-f=size]').value), seed = el.querySelector('[data-f=seed]').value.trim() || randomSeed();
         const gen = readGen(el), back = view;
-        const pace = el.querySelector('[data-f=pace]').value;
+        const pace = el.querySelector('[data-f=pace]').value, rules = readRules(el);
         const ready = preview.take({ size, seed, gen });
-        try { await withProgress(() => session.create(seed, size, gen, pace, ready)); } catch (err) { view = back; fail(T.cantMake, err); }
+        try { await withProgress(() => session.create(seed, size, gen, { pace, rules }, ready)); } catch (err) { view = back; fail(T.cantMake, err); }
       } else if (act === 'load') {
         const back = view;
         try { await withProgress(() => session.load(b.dataset.id)); } catch (err) { view = back; fail(T.cantLoad, err); }
@@ -115,7 +115,8 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
     }
   });
   el.addEventListener('input', e => {
-    if (e.target.dataset.g) { syncNewGame(el, e.target); redraw(); }
+    if (e.target.dataset.rule) showRule(e.target);
+    else if (e.target.dataset.g) { syncNewGame(el, e.target); redraw(); }
     else if (e.target.dataset.f === 'seed') redraw();
   });
 

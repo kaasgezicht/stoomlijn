@@ -1,5 +1,5 @@
 // Start-up: the screen, the frame loop, the HUD, the menu, and the game session.
-// URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long)  ?speed=0|1|2|4
+// URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long &income=0..10 &costs=0..10)  ?speed=0|1|2|4
 //              ?debug=1  ?steps=N  ?view=gallery  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
 import { unlockOf } from './sim/rail/yardplan.js';
@@ -25,6 +25,7 @@ import { drawCatchment } from './ui/stationtool.js';
 import { createTrains } from './ui/trains.js';
 import { createMoney } from './ui/money.js';
 import { createMapLegend } from './ui/maplegend.js';
+import { createMarket } from './ui/market.js';
 import { railSprites, RailOverlay } from './render/trains.js';
 import { TrainAudio } from './core/audio.js';
 
@@ -59,6 +60,7 @@ const trains = createTrains({ getWorld: () => (session.backdrop ? null : session
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
 const audio = new TrainAudio(settings, VERSION);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
+const market = createMarket({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500) });
 const railOverlay = new RailOverlay(), mapLegend = createMapLegend();
 
 // ---- the camera follows whichever game is running ----
@@ -102,7 +104,7 @@ if (view === 'world') {
     // straight into a world (tests, links): made in the worker like a new game
     const gen = { v: GEN_VERSION, ...(PRESETS[q.get('preset')] || PRESETS.continent) };
     menu.inGame = true;
-    ready = session.create(q.get('seed') || 'stoomlijn', sizeOf(q.get('map')), gen, q.get('pace') || 'normal').then(() => {
+    ready = session.create(q.get('seed') || 'stoomlijn', sizeOf(q.get('map')), gen, { pace: q.get('pace') || 'normal', rules: { income: Number(q.get('income') ?? 5), costs: Number(q.get('costs') ?? 5) } }).then(() => {
       genMs = performance.now() - t0;
       for (let i = Number(q.get('steps')) || 0; i > 0; i--) session.world.step();
       if (q.get('menu') === '1') menu.open('pause');
@@ -152,7 +154,8 @@ function frame(now) {
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
     build.draw(screen.ctx);
-    mapLegend.update(!session.backdrop && !menu.isOpen && wv.cam.isMap ? wv.map : null);
+    const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
+    mapLegend.update(mapped ? wv.map : null); market.update(performance.now(), mapped);
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();

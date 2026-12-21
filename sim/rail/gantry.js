@@ -36,7 +36,7 @@ export class Gantries {
   constructor(world) {
     this.world = world;
     this.cranes = new Map();       // station id -> crane
-    this.loads = new Map();        // train id -> [{ t, from, tick, k } per wagon] (k: 'coal' or 'ore' in a hopper, bulk.js)
+    this.loads = new Map();        // train id -> [{ t, from, tick, k } per wagon] (k: 'coal' or 'iron' in a hopper, bulk.js)
   }
 
   crane(s) {
@@ -122,11 +122,12 @@ export class Gantries {
     k.carry = null;
   }
 
-  /** Pay for a bundle that landed in a workshop's yard. */
+  /** A bundle landed in a workshop's yard: wood for the stores, and pay. */
   pay(s, carry, tr) {
     const w = this.world, from = w.stations.list.get(carry.from);
-    if (!from || from.id === s.id) return;
-    w.money.earn(woodPay(from, s, CARGO.bundle, w.tick - carry.tick, w.money.factor), tr ? tr.id : 0, 'freight');
+    if (from?.id === s.id) return;
+    const got = w.stores.deliver('wood', CARGO.bundle), pay = from ? woodPay(from, s, CARGO.bundle, w.tick - carry.tick, w.money.factor) : 0;
+    w.money.earn(pay, tr ? tr.id : 0, 'freight', ['wood', got]);
   }
 
   /** Idle: the next bundle, or let the train go, or go home. */
@@ -203,7 +204,7 @@ export class Gantries {
   }
 }
 
-/** What `t` tonnes of a cargo ('wood', 'coal', 'ore') pay from station a to b after `steps` on the way. */
+/** What `t` tonnes of a cargo ('wood', 'coal', 'iron') pay from station a to b after `steps` on the way. */
 export function haulPay(kind, a, b, t, steps, factor = 1) {
   const W = CARGO[kind], ca = stationRect(a), cb = stationRect(b);
   const dist = Math.hypot((cb[0] + cb[2] - ca[0] - ca[2]) / 2, (cb[1] + cb[3] - ca[1] - ca[3]) / 2);

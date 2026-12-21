@@ -19,6 +19,7 @@ import { otherSide, turn } from '../track/bits.js';
 import { SWITCH_KMH } from '../track/graph.js';
 import { plen, advance, reverse, ahead, trim } from './path.js';
 import { ironOf, fresh } from './upkeep.js';
+import { billOf } from '../stores.js';
 
 export const DWELL = 80, TURN_WAIT = 25, GIVE_UP = 150;   // steps: station stop, wait before reversing, blocked before reversing
 const G = 9.81, ROLL = 0.002, GRADE_PER_Q = 0.0125;        // a quarter level per tile reads as a 1.25 % grade
@@ -83,19 +84,21 @@ export class Trains {
   rodeSince(x, y, tick) { return (this.rode.get(y * this.world.map.w + x) ?? -1) >= tick; }
 
   // ---- buying and selling ----
+  /** The price of a train and the iron it takes, with the Costs slider. */
+  price(loco, wagons) { return this.world.money.cost(priceOf(loco, wagons)); }
+  bill(loco, wagons) { return { iron: 0, ...billOf([{ iron: ironOf(loco, wagons) }, this.world.money.costs]) }; }
   /** Buy a train at a depot. Returns the train or { why }. */
   buy(depotId, loco = 'tank', wagons = ['coach', 'coach']) {
     const st = this.world.stations, d = st.depots.get(depotId);
     if (!d) return { why: 'noDepot' };
     if (!STOCK.locos[loco] || wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
     if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
-    const money = this.world.money, price = priceOf(loco, wagons);
+    const { money, stores } = this.world, price = this.price(loco, wagons), bill = this.bill(loco, wagons);
     if (money && !money.can(price)) return { why: 'money' };
-    const iron = ironOf(loco, wagons), up = this.world.upkeep;
-    if (up.iron < iron) return { why: 'iron' };
+    if (stores.short(bill)) return { why: 'iron' };
     const tr = this.place({ ...fresh(loco), id: this.next, name: `${this.next}`, loco, wagons: [...wagons], depot: depotId, hold: false }, d);
     if (tr.why) return tr;
-    this.next++; up.iron -= iron;
+    this.next++; stores.take(bill);
     money?.book('trains', -price, tr.id);
     return tr;
   }
@@ -130,24 +133,24 @@ export class Trains {
     if (!d) return { why: 'notInDepot' };
     if (wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
     if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
-    const cost = priceOf(tr.loco, wagons) - priceOf(tr.loco, tr.wagons), money = this.world.money;
-    const iron = ironOf(null, wagons) - ironOf(null, tr.wagons), up = this.world.upkeep;
+    const { money, stores } = this.world, cost = this.price(tr.loco, wagons) - this.price(tr.loco, tr.wagons);
+    const bill = { iron: this.bill(tr.loco, wagons).iron - this.bill(tr.loco, tr.wagons).iron };
     if (money && !money.can(cost)) return { why: 'money' };
-    if (iron > 0 && up.iron < iron) return { why: 'iron' };
+    if (stores.short(bill)) return { why: 'iron' };
     this.list.delete(id);
     const r = this.place({ ...tr, load: 0, wagons: [...wagons] }, d);
     if (r.why) { this.list.set(id, tr); this.refreshOcc(); return r; }
-    money?.book('trains', -cost, id); up.iron -= iron;
+    money?.book('trains', -cost, id); stores.take(bill);
     this.world.passengers?.fit(r);
     this.world.gantry?.forget(id);
     return { tr: r, cost };
   }
   /** What a train sells for: its price, less what the engine lost by wear. */
-  valueOf(tr) { return Math.round(priceOf(tr.loco, tr.wagons) - STOCK.locos[tr.loco].price * this.world.upkeep.lost(tr)); }
+  valueOf(tr) { return this.world.money.cost(priceOf(tr.loco, tr.wagons) - STOCK.locos[tr.loco].price * this.world.upkeep.lost(tr)); }
   /** Sell a train; its iron comes back too. */
   sell(id) {
     const tr = this.list.get(id); if (!tr) return false;
-    this.world.money?.book('trains', this.valueOf(tr)); this.world.upkeep.iron += ironOf(tr.loco, tr.wagons);
+    this.world.money?.book('trains', this.valueOf(tr)); this.world.stores.take(this.bill(tr.loco, tr.wagons), -1);
     this.list.delete(id); this.world.gantry?.forget(id); this.refreshOcc(); return true;
   }
   /** Buy the same train again at its depot. */

@@ -53,7 +53,7 @@ export function drawPopups(ctx, world, cam, pos) {
     const age = (tick - p.tick) / life;
     if (age < 0 || age > 1) continue;
     const at = pos(p.train); if (!at) continue;
-    const text = `+£${p.amount.toLocaleString('en')}`, w = textWidth(text);
+    const text = [p.amount > 0 && `+£${p.amount.toLocaleString('en')}`, p.goods && `+${Math.round(p.goods[1])}T ${p.goods[0].toUpperCase()}`].filter(Boolean).join(' '), w = textWidth(text);
     const [sx, sy] = toScreen(cam, at.X, at.Y, at.Z + 30 + age * POP_RISE);
     const x0 = Math.round(sx - w * px / 2), y0 = Math.round(sy);
     ctx.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3;

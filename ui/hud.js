@@ -1,6 +1,7 @@
 // The top bar (date, speed buttons, cash: opens the Money panel), the debug overlay and notices.
 import { T } from './strings.js';
 import { dateOf, SPEEDS } from '../sim/clock.js';
+import { storesHtml } from './market.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -10,6 +11,7 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney }) {
     <button class="menu" data-menu title="${T.menu}">☰</button>
     <span class="date" id="date"></span>
     <button class="cash" id="cash" data-money title="${T.fin.tip}" hidden></button>
+    <span class="stores" id="stores" hidden></span>
     <span class="speeds">${SPEEDS.map(s =>
       `<button data-speed="${s}" title="${T.speedTip(s)}">${s === 0 ? '❚❚' : s + '×'}</button>`).join('')}</span>
 `;
@@ -38,6 +40,8 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney }) {
         this.lastCash = c; cash.hidden = c === null;
         if (c !== null) { cash.textContent = T.build.money(c); cash.classList.toggle('neg', c < 0); }
       }
+      const st = $('#stores'), goods = c === null ? '' : storesHtml(world);
+      if (goods !== this.lastGoods) { this.lastGoods = goods; st.hidden = !goods; st.innerHTML = goods; }
       const d = dateOf(world.tick);
       const hh = String(d.hour).padStart(2, '0'), mm = String(d.minute).padStart(2, '0');
       const txt = `${d.day + 1} ${T.months[d.month]} ${d.year}|${hh}:${mm}|${T.seasons[d.season]}`;

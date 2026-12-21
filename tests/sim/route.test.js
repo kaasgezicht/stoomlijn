@@ -117,7 +117,7 @@ test('50 random routes on 3 generated worlds: a route or a clear reason, quick o
   let n = 0, ok = 0, ms = 0;
   const seeds = ['s1', 's2', 'hills'], per = [17, 17, 16];
   seeds.forEach((seed, si) => {
-    const map = generate(384, seed), w = new World(seed, { map });
+    const map = generate(384, seed), w = new World(seed, { map }); Object.assign(w.stores.have, { wood: 1e5, iron: 1e5 });
     let s = si * 7919 + 1;
     const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
     const dry = () => { for (;;) { const x = 10 + Math.floor(rnd() * 364), y = 10 + Math.floor(rnd() * 364); if (!(map.flagsAt(x, y) & (FLAG.water | FLAG.built | FLAG.site))) return { x, y }; } };

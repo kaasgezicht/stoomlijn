@@ -4,9 +4,9 @@
 //   and brings a full one up (the winding wheels turn with it; at the iron mine it climbs out of the
 //   adit instead), the tub runs to the bunker and tips.
 // - A mine's station: the gallery with its belt, the chute carriage where the machine stands, the
-//   spout as far down as it is, coal or ore falling while it pours.
+//   spout as far down as it is, coal or iron falling while it pours.
 // - A factory: the pit under the track, the conveyor of what is being unloaded, a stockpile each for
-//   coal and ore, and while it is in blast the skip running up, the fire, and the iron tapped at the end.
+//   coal and iron, and while it is in blast the skip running up, the fire, and the iron tapped at the end.
 // - The loads in the hopper wagons.
 import { TILE } from '../sim/map.js';
 import { CARGO, STOCK } from '../sim/data.js';
@@ -19,7 +19,7 @@ import { C, hash } from './voxel.js';
 
 const lerp = (a, b, f) => a + (b - a) * f, part = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
 const ease = f => f * f * (3 - 2 * f), frac = v => v - Math.floor(v);
-const LUMPS = { coal: ['#17161a', '#2c2b31', '#4a4952'].map(C), ore: ['#6b2f1c', '#9a4a2a', '#c06a3c'].map(C) };
+const LUMPS = { coal: ['#17161a', '#2c2b31', '#4a4952'].map(C), iron: ['#6b2f1c', '#9a4a2a', '#c06a3c'].map(C) };
 const CAGE_LOW = -14, SPOKE = 5.6 * Math.PI / 3, PIT_Y = 16.5;
 /** Parts of a mine's cycle: tub back, cage down, cage up, tub out, tipping from the last one on. */
 const CYCLE = [0.25, 0.4, 0.6, 0.85];
@@ -93,7 +93,7 @@ function winding(g, type, kind, p, put, raw) {
   if (q > 0.25 && q < 0.75) raw(stream(kind, 5, Math.floor(q * 16) & 3), x1 + 6, sy, TUB_Z - 4);
 }
 
-/** The loading gallery of a mine's station s, its chute carriage and the falling coal or ore. */
+/** The loading gallery of a mine's station s, its chute carriage and the falling coal or iron. */
 function loading(world, s, m, kind, alpha, t, base, th, add, raw, pos, bunker) {
   for (let i = 0; i < s.len; i++) add(`bulk.gallery.${kind}`, th, ...at(s, i + 0.5, 0), base);
   add('bulk.feeder', th, ...pos((bunker.x0 + bunker.x1) / 2, TRACK_Y + GALLERY.y), base);
@@ -111,13 +111,13 @@ function works(world, s, m, ind, p, t, put, base, th, add) {
   const cap = world.industries.cap(ind), f = WORKS.furnace, k = WORKS.skip;
   const tr = m?.f && world.trains.list.get(m.train), now = tr ? world.gantry.loadsOf(tr)[m.wi]?.k : null;
   if (s) for (let i = 0; i < s.len; i++) add('bulk.pit', th, ...at(s, i + 0.5, 0), base);
-  for (const [kind, have] of [['coal', ind.stock], ['ore', ind.ore]]) {
+  for (const [kind, have] of [['coal', ind.stock], ['iron', ind.iron]]) {
     const q = WORKS.piles[kind];
     if (s) put(`works.conveyor.${kind}`, q.x, PIT_Y, 0, now === kind ? Math.floor(frac(t * 0.12) * 4) / 4 : 0);
     if (have > 0.5) put(`works.pile.${kind}`, q.x, q.y, 0, Math.min(7, Math.floor(have / cap * 7.999)) / 8);
   }
   const trip = p * 3, u = frac(trip), h = ind.prog > 0 ? ease(u < 0.5 ? part(u, 0, 0.42) : 1 - part(u, 0.58, 1)) : 0;   // three skips a heat
-  put(u < 0.5 && ind.prog > 0 ? `works.skip.${Math.floor(trip) ? 'ore' : 'coal'}` : 'works.skip', lerp(k.x0, k.x1, h), f.y, lerp(k.z0, k.z1, h));
+  put(u < 0.5 && ind.prog > 0 ? `works.skip.${Math.floor(trip) ? 'iron' : 'coal'}` : 'works.skip', lerp(k.x0, k.x1, h), f.y, lerp(k.z0, k.z1, h));
   if (!(ind.prog > 0)) return;
   put('works.flame', f.x, f.y, WORKS.throat - 3, Math.floor(frac(t * 0.13) * 4) / 4);
   if (p > 0.72) put('works.tap', f.x, f.y + 10, 0, Math.floor(frac(t * 0.1) * 2) / 2);

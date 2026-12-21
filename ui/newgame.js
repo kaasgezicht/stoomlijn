@@ -1,8 +1,9 @@
-// The New game panel: size, seed, pace (FT1), map shape, landscape preset and the sliders.
+// The New game panel: size, seed, pace (FT1), income and costs (§26), map shape, landscape preset and the sliders.
 // A preset sets the shape and sliders; touching any of them turns the preset into "Custom".
 import { T } from './strings.js';
 import { SIZES } from '../sim/save.js';
-import { PACES } from '../sim/money.js';
+import { PACES, RULES, ruleFactor } from '../sim/money.js';
+import { MONEY } from '../sim/data.js';
 import { PRESETS, SHAPES, SLIDERS, SLIDER_MAX, GEN_VERSION, DEFAULT_PRESET, presetOf } from '../sim/gen/params.js';
 
 import { previewHTML } from './preview.js';
@@ -18,6 +19,8 @@ export function newGameHTML() {
     <label class="row">${T.mapSize}<select data-f="size">${SIZES.map(s => `<option value="${s}" ${s === DEFAULT_SIZE ? 'selected' : ''}>${s} × ${s}${s >= 2048 ? ' ' + T.huge : ''}</option>`).join('')}</select></label>
     <label class="row">${T.seed}<input data-f="seed" value="${randomSeed()}" maxlength="24" autocomplete="off"><button data-act="dice" title="${T.randomSeed}">🎲</button></label>
     <label class="row" title="${T.fin.paceTips.normal} ${T.fin.paceTips.long}">${T.fin.pace}<select data-f="pace">${PACES.map(k => `<option value="${k}" title="${T.fin.paceTips[k]}">${T.fin.paces[k]}</option>`).join('')}</select></label>
+    <div class="sliders">${RULES.map(k => `<label class="slider rule" title="${T.fin[`${k}Tip`]}"><span>${T.fin[k]}</span>
+      <small>${T.fin.times(ruleFactor(0))}</small><input type="range" min="0" max="${MONEY.rules.max}" step="1" value="${MONEY.rules.base}" data-rule="${k}"><small>${T.fin.times(1)}</small></label>`).join('')}</div>
     <label class="row">${T.preset}${sel('preset', [...Object.keys(PRESETS).map(k => [k, T.presets[k]]), ['custom', T.custom]], DEFAULT_PRESET)}</label>
     <label class="row">${T.shape}${sel('shape', SHAPES.map(k => [k, T.shapes[k]]), p.shape)}</label>
     <div class="sliders">${SLIDERS.map(k => `<label class="slider"><span>${T.sliders[k]}</span>
@@ -32,6 +35,11 @@ export function readGen(el) {
   for (const k of SLIDERS) g[k] = Number(el.querySelector(`[data-g=${k}]`).value);
   return g;
 }
+
+/** The Income and Costs sliders: { income, costs }. */
+export const readRules = el => Object.fromEntries(RULES.map(k => [k, Number(el.querySelector(`[data-rule=${k}]`).value)]));
+/** Show what a moved Income or Costs slider multiplies by. */
+export const showRule = input => { input.nextElementSibling.textContent = T.fin.times(ruleFactor(Number(input.value))); };
 
 /** Keep preset, shape and sliders in step after the player changed one. */
 export function syncNewGame(el, target) {

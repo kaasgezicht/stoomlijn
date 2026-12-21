@@ -189,3 +189,24 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #maplegend { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(48px + env(safe-area-inset-top)); z-index: 2; grid-template-columns: auto;
   background: rgba(28, 34, 38, .86); border: 1px solid #56616a; border-radius: 8px; padding: 6px 10px; pointer-events: none; }
 @media (max-width: 640px) { #maplegend { top: calc(92px + env(safe-area-inset-top)); } }   /* under the top bar's second row */
+
+/* the stores (ui/market.js): wood, iron and coal in the top bar and the Money panel */
+.stores { display: flex; gap: 10px; font-variant-numeric: tabular-nums; }
+.stores[hidden] { display: none; }
+.stores span { display: inline-flex; align-items: center; gap: 4px; } .stores svg { width: 16px; height: 16px; opacity: .85; }
+@media (max-width: 640px) { #hud .stores { display: none; } }
+
+/* the market (PLAN §26): a button under the map view's legend, the panel in the legend's place */
+#market { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(196px + env(safe-area-inset-top)); z-index: 3; }
+#market .open { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: bold; background: #b5852e; border-color: #d9a648; color: #1c2226; }
+#market.up { top: calc(48px + env(safe-area-inset-top)); }
+#market .panel { position: relative; box-sizing: border-box; width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 130px); overflow-y: auto; touch-action: pan-y; background: rgba(28, 34, 38, .95);
+  border: 1px solid #56616a; border-radius: 8px; padding: 8px 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
+#market h3 { margin: 2px 28px 10px 0; font-size: 15px; }
+#market h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; } #market h4 svg { width: 18px; height: 18px; } #market h4 b { margin-left: auto; font-variant-numeric: tabular-nums; }
+#market .good { border-top: 1px solid #56616a; padding: 6px 0; } #market p { margin: 3px 0; } #market .dim { opacity: .75; }
+#market .lots { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 4px 6px; margin: 4px 0; }
+#market .lots button { display: flex; justify-content: space-between; align-items: center; min-height: 36px; } #market .lots button:disabled { opacity: .45; }
+#market .close { position: absolute; right: 6px; top: 6px; min-width: 30px; min-height: 30px; padding: 0; }
+#market .auto { display: flex; align-items: center; gap: 8px; min-height: 36px; border-top: 1px solid #56616a; }
+@media (max-width: 640px) { #market { top: calc(240px + env(safe-area-inset-top)); } #market.up { top: calc(92px + env(safe-area-inset-top)); } #market .panel { max-height: calc(100vh - 180px); } }

@@ -8,6 +8,7 @@ import stations from '../data/stations.json' with { type: 'json' };
 import money from '../data/money.json' with { type: 'json' };
 import cargo from '../data/cargo.json' with { type: 'json' };
 import upkeep from '../data/upkeep.json' with { type: 'json' };
+import stores from '../data/stores.json' with { type: 'json' };
 
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
@@ -52,7 +53,8 @@ export const STATION_CLASSES = freeze(stations);
  * Money and passengers (FT1, PLAN §21-22). start: cash at the start; loanMax, loanStep, interest
  * (a year, charged monthly); refund: share of a station's or depot's price back when it is taken
  * away; depot: a depot's price; paces: what fares and running costs are multiplied by (Normal,
- * Long game). passengers: perHouse (a day, shared by the stations that reach the village), crowd
+ * Long game); rules: the New game sliders Income and Costs: 0..max, base is ×1 and every `double` steps
+ * further doubles it. passengers: perHouse (a day, shared by the stations that reach the village), crowd
  * (most waiting per platform tile), fare (£ a passenger per tile, as the crow flies), refKmh (the
  * average speed that pays the plain fare), speedMin/speedMax (the speed factor's range),
  * firstClass (what a seat in first class pays more).
@@ -67,17 +69,24 @@ export const MONEY = freeze(money);
  * workshop: use (t a day at level 1), cap (yard room at level 1); growth: a served industry's
  * level rises by up each month, an unserved one falls by down, between 1 and max (stock, room and
  * rates scale with the level); coalmine, ironmine: make (t a day), skip (t a time, times the level), cap,
- * start; factory: coal and ore in and iron out per heat of `heat` steps, cap (each yard); bulk: t a step
+ * start; factory: use (t of coal and of iron a heat of `heat` steps works up at most), cap (each yard); bulk: t a step
  * poured (load, unload), travel (tiles a step) and spout (share a step) of the loading chute; wait: steps a train waits for stock (load) or room (unload).
  */
 export const CARGO = freeze(cargo);
 
 /**
- * Fuel and upkeep (PLAN §25). iron: start (t), lot (t bought at a time), price (£ a tonne); coal: price
- * (£ a tonne from the merchant), perMJ (t burnt per MJ of work), stage (t a depot's stage holds),
- * buyBelow*: buy when the bunker is below this share, stepsPerTonne (coaling time); crawl: km/h without
+ * Fuel and upkeep (PLAN §25). coal: perMJ (t burnt per MJ of work),
+ * depotBelow, stationBelow: fill up there when the bunker is below this share, stepsPerTonne (coaling time); crawl: km/h without
  * coal; limp: kmh, repair (steps standing), tiles (limping); wear: from (breakdowns start), chance (per
  * tile per wear above it), max, auto (overhaul due), steps, price and iron (shares of the engine's own),
  * value (share of the price lost at wear 1).
  */
 export const UPKEEP = freeze(upkeep);
+
+/**
+ * The company's stores and the market (PLAN §26). start (t); yield: t in the stores per t delivered;
+ * market: price (£ a tonne to buy), sell (what selling pays of that), lots (t a button trades), move
+ * (the price's change per 10 t), back (share of the way back to normal a day), min and max (× the
+ * price); build: goods per tile of track or span, per station by class, per depot.
+ */
+export const STORES = freeze(stores);

@@ -2,6 +2,8 @@
 // state (green, amber, red with the reasons) and its price with the breakdown.
 import { T } from './strings.js';
 import { MONEY } from '../sim/data.js';
+import { placeBill } from '../sim/stores.js';
+import { goodsList } from './market.js';
 
 const B = T.build;
 
@@ -11,7 +13,7 @@ export const costList = c => ['track', 'joint', 'earth', 'clear', 'bridge', 'tun
 /** The status line's HTML. st: the build bar's state; w: the world; route: the Route tool. */
 export function statusHtml(st, w, route, planning) {
   if (st.msg) return st.msg;
-  if (st.tool === 'depot') return B.hintDepot(B.money(MONEY.depot));
+  if (st.tool === 'depot') return B.hintDepot(w ? `${B.money(w.money.cost(MONEY.depot))}, ${goodsList(placeBill('depot', w.money.costs))}` : B.money(MONEY.depot));
   if (st.tool === 'demolish') {
     const h = st.hover, d = h && w ? w.builder.demolishInfo(h.x, h.y) : null;
     if (d?.station) return B.liftsStation(d.station);
@@ -34,5 +36,5 @@ export function checkHtml(st, c, plan) {
   const last = plan.spans[plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
   const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
   const hint = st.tool === 'route' ? ` <span class="cost">${B.hintRouteDrag}</span>` : '';
-  return `${st.repeat ? `<b>${B.repeat}</b> ` : ''}<b class="${c.status}">${B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)}</b></span>${hint}`;
+  return `${st.repeat ? `<b>${B.repeat}</b> ` : ''}<b class="${c.status}">${B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)} · ${goodsList(c.bill)}</b></span>${hint}`;
 }

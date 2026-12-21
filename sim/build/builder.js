@@ -6,7 +6,8 @@
 // depot tile takes the station or depot away first (the track stays), and undo stops at track a
 // train stands on or has run over since it was built (PLAN §4.3; 'blocked' / 'ridden').
 // Money (FT1): a plan that costs more than the cash in hand is red ('money'); building pays,
-// demolishing refunds part, undo gives back or takes back exactly what the action moved.
+// demolishing refunds part, undo gives back or takes back exactly what the action moved. The same
+// goes for wood and iron ('wood', 'iron'; PLAN §26): a check's `bill`. The Costs slider scales both.
 import { checkPlan, piecesOn } from './plan.js';
 import { COSTS } from './costs.js';
 import { FLAG, GROUND } from '../map.js';
@@ -14,6 +15,7 @@ import { PIECES } from '../track/bits.js';
 import { spanCost } from './bridges.js';
 import { spanPieces } from '../track/spans.js';
 import { planTerraform } from './terraform.js';
+import { trackBill } from '../stores.js';
 
 export const UNDO_DEPTH = 20;
 
@@ -32,8 +34,22 @@ export class Builder {
       const why = st?.blocks(q.x, q.y) ? 'station' : tr?.occupied(q.x, q.y) ? 'train' : null;
       if (why && !r.reasons.some(x => x.code === why && x.x === q.x && x.y === q.y)) { r.reasons.push({ code: why, x: q.x, y: q.y }); r.status = 'red'; }
     }
-    if (this.world.money && !this.world.money.can(r.cost.total)) { r.reasons.push({ code: 'money' }); r.status = 'red'; }
+    const { money: m, stores } = this.world;
+    if (!m) return { ...r, bill: {} };
+    r.cost.total = 0;
+    for (const k in r.cost) if (k !== 'total') r.cost.total += r.cost[k] = m.cost(r.cost[k]);
+    r.bill = this.billOf(pieces.filter(q => q.span === undefined), spans.map(s => s.span));
+    const short = stores.short(r.bill);
+    if (!m.can(r.cost.total)) r.reasons.push({ code: 'money' });
+    if (short) r.reasons.push({ code: short });
+    if (r.reasons.length) r.status = 'red';
     return r;
+  }
+
+  /** The wood and iron in ground pieces and spans. */
+  billOf(pieces, spans, share = 1) {
+    const len = ps => ps.reduce((a, q) => a + PIECES[q.p].len, 0);
+    return trackBill(len(pieces), spans.map(s => ({ type: s.type, len: len(spanPieces(s)?.pieces || []) })), (this.world.money?.costs ?? 1) * share);
   }
 
   /** Build a plan (pieces and spans as planPieces gives them). Returns the check; nothing changes unless it is green or amber. */
@@ -55,8 +71,8 @@ export class Builder {
       if (q.span === undefined) this.track.lay(q.x, q.y, q.p, q.za, q.zb);
     }
     const ids = spans.map(s => this.track.addSpan(s.span).id);
-    this.spend(r.cost.total);
-    this.push({ kind: 'build', pieces: pieces.filter(q => q.span === undefined).map(q => ({ ...q })), spans: ids, corners: r.earth.corners, flags, ground, cost: r.cost.total });
+    this.spend(r.cost.total, r.bill);
+    this.push({ kind: 'build', bill: r.bill, pieces: pieces.filter(q => q.span === undefined).map(q => ({ ...q })), spans: ids, corners: r.earth.corners, flags, ground, cost: r.cost.total });
     return r;
   }
 
@@ -89,16 +105,16 @@ export class Builder {
     if (!sp && !pieces.length) return null;
     if (sp) this.track.removeSpan(sp.id);                 // a bridge or tunnel goes as a whole (and before the track under it)
     for (const q of pieces) this.track.remove(q.x, q.y, q.p);
-    const refund = this.refundOf(pieces, sp);
-    this.spend(-refund);
+    const refund = this.refundOf(pieces, sp), bill = this.billOf(pieces, sp ? [sp] : [], COSTS.refund);
+    this.spend(-refund, bill, -1);
     const top = this.undoList[this.undoList.length - 1], spans = sp ? [sp] : [];
-    if (group !== null && top?.kind === 'demolish' && top.group === group) { top.pieces.push(...pieces); top.spans.push(...spans); top.refund += refund; }
-    else this.push({ kind: 'demolish', pieces, spans, refund, group });
+    if (group !== null && top?.kind === 'demolish' && top.group === group) { top.pieces.push(...pieces); top.spans.push(...spans); top.refund += refund; top.bills.push(bill); }
+    else this.push({ kind: 'demolish', pieces, spans, refund, bills: [bill], group });
     return refund;
   }
 
   refundOf(pieces, sp = null) {
-    return Math.round((pieces.reduce((s, q) => s + COSTS.track * PIECES[q.p].len, 0) + (sp ? spanCost(sp) : 0)) * COSTS.refund);
+    return Math.round((this.world.money?.costs ?? 1) * (pieces.reduce((s, q) => s + COSTS.track * PIECES[q.p].len, 0) + (sp ? spanCost(sp) : 0)) * COSTS.refund);
   }
 
   /** What demolishing tile (x, y) would lift and return: { pieces, refund, span (its kind, or null) }. */
@@ -129,15 +145,15 @@ export class Builder {
       for (const [t, f] of a.flags) m.setFlags(t % m.w, (t - t % m.w) / m.w, f);
       for (const [t, g] of a.ground) m.setGround(t % m.w, (t - t % m.w) / m.w, g);
       for (const [i, old] of a.corners) m.setCorner(i % vw, (i - i % vw) / vw, old);
-      this.spend(-a.cost);
+      this.spend(-a.cost, a.bill, -1);
     } else {
       for (const q of a.pieces) this.track.lay(q.x, q.y, q.p, q.za, q.zb);
       for (const sp of a.spans) this.track.addSpan(sp);
-      this.spend(a.refund);
+      this.spend(a.refund); for (const b of a.bills) this.world.stores?.take(b);
     }
     return a.kind;
   }
 
-  /** Book building costs (+) or refunds (−); the plan was checked against the cash before. */
-  spend(n) { this.spent += n; this.world.money?.book('build', -n); }
+  /** Book building costs (+) or refunds (−) and move the goods; the plan was checked against both before. */
+  spend(n, bill = {}, times = 1) { this.spent += n; this.world.money?.book('build', -n); this.world.stores?.take(bill, times); }
 }

@@ -15,12 +15,13 @@
 // v10 (wood): game.wood = { industries: [[id, stock, level, served]], gantry: { cranes, loads } }; game.pax.carried
 // v11 (§25): game.wood adds delivered (t of logs), bulk (Bulk.export()), upkeep { iron, stages }; industries add ore, prog;
 //          trains add coal, wear, broke, limp, auto, work; loads add the cargo
+// v12 (§26): game.wood.stores = Stores.export() instead of upkeep; loads and yards of ore are iron; game.money.rules
 // v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
 import { normGen, PRESETS } from './gen/params.js';
-import { MONEY, STOCK, UPKEEP } from './data.js';
+import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -46,8 +47,16 @@ const MIGRATIONS = {
   // v9 -> v10: the sawmills and workshops start fresh (world.industries), no cranes or loads yet
   9: s => ({ ...s, v: 10, game: { ...s.game, pax: { carried: 0, ...s.game.pax }, wood: { industries: [], gantry: { cranes: [], loads: [] } } } }),
   // v10 -> v11: full bunkers, new engines, the starting iron
-  10: s => ({ ...s, v: 11, game: { ...s.game, wood: { ...s.game.wood, delivered: 0, bulk: [], upkeep: { iron: UPKEEP.iron.start, stages: [] } },
+  10: s => ({ ...s, v: 11, game: { ...s.game, wood: { ...s.game.wood, delivered: 0, bulk: [], upkeep: { iron: STORES.start.iron, stages: [] } },
     rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, coal: STOCK.locos[t.loco].bunker, wear: 0, broke: 0, limp: 0, auto: true, work: '' })) } } } }),
+  // v11 -> v12: the iron and the coal of the depots go into the stores; the books of coal and iron become the market's
+  11: s => {
+    const w = s.game.wood, up = w.upkeep, m = s.game.money, zero = () => ({ wood: 0, iron: 0, coal: 0 }), flow = () => ({ in: zero(), out: zero() });
+    const books = b => ({ ...b, market: (b.coal || 0) + (b.iron || 0) }), { upkeep, ...rest } = w;
+    const loads = w.gantry.loads.map(([id, l]) => [id, l.map(([t, from, tick, k]) => [t, from, tick, k === 'ore' ? 'iron' : k || ''])]);
+    return { ...s, v: 12, game: { ...s.game, money: { ...m, month: books(m.month), last: books(m.last), total: books(m.total) },
+      wood: { ...rest, bulk: w.bulk.map(([id, m]) => [id, { ...m, got: 0, kind: '' }]), gantry: { ...w.gantry, loads }, stores: { have: { ...STORES.start, iron: up.iron, coal: STORES.start.coal + up.stages.reduce((a, x) => a + x[1], 0) }, level: { wood: 1, iron: 1, coal: 1 }, autoCoal: true, month: flow(), last: flow() } } } };
+  },
   8: s => ({ ...s, v: 9, game: { ...s.game, money: { pace: 'normal', cash: MONEY.start, loan: 0, month: {}, last: {}, total: {}, trains: [] }, pax: { waiting: [], riders: [] } } }),
 };
 
@@ -79,7 +88,7 @@ export function readSave(s) {
   if (!Array.isArray(g.track)) throw new SaveError('its track is damaged');
   if (!Array.isArray(g.spans)) throw new SaveError('its bridges and tunnels are damaged');
   if (!g.rail || !g.rail.stations || !g.rail.trains) throw new SaveError('its stations and trains are damaged');
-  if (!g.wood || !Array.isArray(g.wood.industries) || !g.wood.gantry || !Array.isArray(g.wood.gantry.cranes) || !Array.isArray(g.wood.bulk) || !g.wood.upkeep) throw new SaveError('its industries are damaged');
+  if (!g.wood || !Array.isArray(g.wood.industries) || !g.wood.gantry || !Array.isArray(g.wood.gantry.cranes) || !Array.isArray(g.wood.bulk) || !g.wood.stores) throw new SaveError('its industries are damaged');
   if (!g.money || !Array.isArray(g.money.trains) || !g.pax || !Array.isArray(g.pax.waiting) || !Array.isArray(g.pax.riders)) throw new SaveError('its money or passengers are damaged');
   try { g.gen = normGen(g.gen); } catch (e) { throw new SaveError(e.message); }
   s.meta = s.meta || {};

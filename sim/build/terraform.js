@@ -149,6 +149,7 @@ export function planTerraform(world, { mode, tiles, level = 0 }) {
   }
   const c = out.cost;
   c.earth = out.volume * COSTS.earth; c.clear = out.clear.length * COSTS.clear; c.water = (out.filled + out.dug) * COSTS.water;
+  if (world.money) for (const k of ['earth', 'clear', 'water']) c[k] = world.money.cost(c[k]);
   c.total = c.earth + c.clear + c.water;
   if (!why && !out.corners.length && !out.filled && !out.dug) why = 'terra-nothing';
   if (!why && world.money && !world.money.can(c.total)) why = 'money';

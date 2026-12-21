@@ -1,0 +1,93 @@
+// The company's stores (PLAN §26): wood, iron and coal, next to money the only resources. A delivery
+// adds to them (wood at a workshop, iron and coal at a factory: `deliver`), on top of the pay.
+// Building takes wood and iron, trains and repairs iron, engines coal. What is missing can be bought
+// and what is left over sold on the market: a price rises as you buy, falls as you sell, and drifts
+// back day by day; selling pays less than buying costs. Amounts are tonnes. A bill is { wood, iron,
+// coal } with what it needs. The New game sliders and the pace scale what comes in and what things
+// take (money.js `factor`, `costs`).
+import { STORES as D } from './data.js';
+import { TICKS_PER_DAY, TICKS_PER_MONTH } from './clock.js';
+
+export const GOODS = ['wood', 'iron', 'coal'], LOTS = D.market.lots;
+const each = v => Object.fromEntries(GOODS.map(k => [k, v])), r1 = v => Math.round(v * 10) / 10;
+
+/** Bills added up: billOf([bill, times], ...), each part rounded to 0.1 t. */
+export function billOf(...parts) {
+  const out = {};
+  for (const [b, n] of parts) for (const k in b) out[k] = (out[k] || 0) + b[k] * n;
+  for (const k in out) { out[k] = r1(out[k]); if (!out[k]) delete out[k]; }
+  return out;
+}
+
+export class Stores {
+  /** @param {import('./world.js').World} world */
+  constructor(world) {
+    this.world = world;
+    this.have = { ...D.start };
+    this.level = each(1);                      // the market's prices, times the base price
+    this.autoCoal = true;                      // buy coal when an engine needs it and there is none
+    this.month = { in: each(0), out: each(0) }; this.last = { in: each(0), out: each(0) };   // hauled in, used up
+  }
+
+  // ---- bills ----
+  /** The first thing there is too little of for a bill, or null. */
+  short(bill) { return GOODS.find(k => bill[k] > 0 && bill[k] > this.have[k] + 1e-6) || null; }
+  /** Take a bill from the stores (times: -1 gives it back). Check `short` first; undoing may leave a debt. */
+  take(bill, times = 1) { for (const k in bill) { this.have[k] = Math.round((this.have[k] - bill[k] * times) * 1e6) / 1e6; this.month.out[k] += bill[k] * times; } }
+  /** Goods a train brought: returns the tonnes that go into the stores. */
+  deliver(kind, t) {
+    const n = t * D.yield[kind] * this.world.money.factor;
+    this.have[kind] += n; this.month.in[kind] += n;
+    return n;
+  }
+  /** Coal for an engine (t of its bunker): from the stores, then (autoCoal) the market. Returns what it got. */
+  fuel(t, train) {
+    const per = this.world.money.costs, own = Math.min(t, Math.max(0, this.have.coal) / per);
+    this.have.coal -= own * per; this.month.out.coal += own * per;
+    let got = own;
+    if (this.autoCoal && t - own > 1e-6) {
+      const price = this.price('coal'), n = Math.min(t - own, Math.max(0, this.world.money.cash) / price / per);
+      if (n > 0) { this.world.money.book('market', -n * per * price, train); this.shift('coal', n * per); this.month.out.coal += n * per; got += n; }
+    }
+    return got;
+  }
+
+  // ---- the market ----
+  /** £ a tonne to buy now, or what selling pays. */
+  price(kind, sell = false) { return D.market.price[kind] * this.level[kind] * (sell ? D.market.sell : 1); }
+  /** £ for n tonnes, at the price in the middle of the trade. */
+  quote(kind, n, sell = false) { return Math.round(n * D.market.price[kind] * (sell ? D.market.sell : 1) * (this.level[kind] + this.moved(kind, sell ? -n : n)) / 2); }
+  moved(kind, n) { return Math.min(D.market.max, Math.max(D.market.min, this.level[kind] * (1 + D.market.move) ** (n / 10))); }
+  shift(kind, n) { this.level[kind] = this.moved(kind, n); }
+  /** Buy n tonnes. Returns null, or why not. */
+  buy(kind, n) {
+    if (!this.world.money.pay(this.quote(kind, n), 'market')) return 'money';
+    this.have[kind] += n; this.shift(kind, n);
+    return null;
+  }
+  /** Sell n tonnes. Returns null, or why not. */
+  sell(kind, n) {
+    if (this.have[kind] < n) return kind;
+    this.world.money.book('market', this.quote(kind, n, true));
+    this.have[kind] -= n; this.shift(kind, -n);
+    return null;
+  }
+
+  step(w) {
+    if (w.tick % TICKS_PER_DAY) return;
+    for (const k of GOODS) { const l = this.level[k]; this.level[k] = Math.abs(l - 1) < 0.002 ? 1 : l + (1 - l) * D.market.back; }
+    if (w.tick % TICKS_PER_MONTH === 0) { this.last = this.month; this.month = { in: each(0), out: each(0) }; }
+  }
+
+  export() { return { have: this.have, level: this.level, autoCoal: this.autoCoal, month: this.month, last: this.last }; }
+  import(o) {
+    const nums = b => Object.fromEntries(GOODS.map(k => { if (!Number.isFinite(b?.[k])) throw new Error(`the ${k} stock is damaged`); return [k, b[k]]; }));
+    const book = b => ({ in: nums(b.in), out: nums(b.out) });
+    this.have = nums(o.have); this.level = nums(o.level); this.autoCoal = !!o.autoCoal; this.month = book(o.month); this.last = book(o.last);
+  }
+}
+
+/** The goods a track plan or lifted track is made of: ground pieces by length, spans by type. */
+export const trackBill = (len, spans, times = 1) => billOf([D.build.track, len * times], ...spans.map(s => [D.build[s.type] || D.build[s.kind], s.len * times]));
+/** The goods for a station class or a depot. */
+export const placeBill = (cls, times = 1) => billOf([D.build[cls], times]);

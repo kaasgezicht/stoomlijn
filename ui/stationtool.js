@@ -10,6 +10,7 @@ import { pick, tileOutline, toScreen, STATUS_FILL, STATUS_LINE } from '../render
 import { TILE } from '../sim/map.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { layoutOf } from '../sim/rail/stations.js';
+import { goodsList } from './market.js';
 import { isYard, unlockOf, rowIndustry } from '../sim/rail/yardplan.js';
 
 const B = T.build;
@@ -77,7 +78,7 @@ export class StationTool {
     const what = old ? B.stnJoin[p.kind](old.name, s.len) : B.stnNew(B.classes[s.cls], s.len);
     const serves = served.length ? B.serves(served.join(', ')) : B.servesNone;
     const go = this.fixed ? '' : ` <span class="cost">${B.stnPress}</span>`;
-    return `<b class="green">${B.status.green}</b> ${what} ${serves} <span class="cost"><b>${B.cost.total} ${B.money(p.cost)}</b></span>${go}`;
+    return `<b class="green">${B.status.green}</b> ${what} ${serves} <span class="cost"><b>${[`${B.cost.total} ${B.money(p.cost)}`, goodsList(p.bill || {})].filter(Boolean).join(' · ')}</b></span>${go}`;
   }
 
   /** The ghost: catchment, lanes (track, island, building), and the tile that stops it. */

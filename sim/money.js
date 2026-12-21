@@ -3,13 +3,17 @@
 // interest may take cash below zero, and then nothing can be built until fares bring it back).
 // Every change of cash goes through `book`, by kind, so income − costs = change in cash always
 // holds (a test checks it over a long run). The books keep this month, last month and all time;
-// trains keep their own (this year, last year). The pace (Normal, Long game) scales fares and
-// running costs. Pop-ups ("+£24" over a train) are queued for the renderer, not saved.
+// trains keep their own (this year, last year). The pace (Normal, Long game) scales what
+// comes in and running costs; the New game sliders scale income (`factor`: money and goods) and every
+// price (`costs`). Pop-ups ("+£24" over a train) are queued for the renderer, not saved.
 import { MONEY, STOCK } from './data.js';
 import { TICKS_PER_DAY, TICKS_PER_MONTH, TICKS_PER_YEAR, MONTHS_PER_YEAR } from './clock.js';
 
-export const KINDS = ['fares', 'freight', 'running', 'coal', 'upkeep', 'iron', 'interest', 'build', 'trains'];
-export const PACES = Object.keys(MONEY.paces);
+export const KINDS = ['fares', 'freight', 'running', 'upkeep', 'market', 'interest', 'build', 'trains'];
+export const PACES = Object.keys(MONEY.paces), RULES = ['income', 'costs'];
+/** What a rule slider's value multiplies by (5: 1). */
+export const ruleFactor = v => 2 ** ((v - MONEY.rules.base) / MONEY.rules.double);
+const rule = v => (Number.isInteger(v) && v >= 0 && v <= MONEY.rules.max ? v : MONEY.rules.base);
 const empty = () => Object.fromEntries(KINDS.map(k => [k, 0]));
 const POPUPS = 40;
 
@@ -18,17 +22,22 @@ export const runningOf = (loco, wagons) => STOCK.locos[loco].running + wagons.re
 
 export class Money {
   /** @param {import('./world.js').World} world */
-  constructor(world, pace = 'normal') {
+  constructor(world, pace = 'normal', rules = {}) {
     this.world = world;
     this.pace = MONEY.paces[pace] ? pace : 'normal';
+    this.rules = { income: rule(rules.income), costs: rule(rules.costs) };
     this.cash = MONEY.start;
     this.loan = 0;
     this.month = empty(); this.last = empty(); this.total = empty();
     this.trains = new Map();          // train id -> { year: { income, costs }, last: { income, costs } }
-    this.popups = [];                 // { train, amount, tick } for the renderer (not saved)
+    this.popups = [];                 // { train, amount, tick, goods } for the renderer (not saved)
   }
 
-  get factor() { return MONEY.paces[this.pace]; }
+  /** Times what comes in: fares, freight, goods delivered. */
+  get factor() { return MONEY.paces[this.pace] * ruleFactor(this.rules.income); }
+  /** Times what things cost: building, trains, overhauls, coal burnt (money and goods). */
+  get costs() { return ruleFactor(this.rules.costs); }
+  cost(n) { return Math.round(n * this.costs); }
   /** Can the company pay this now? (A refund always can.) */
   can(amount) { return amount <= 0 || amount <= this.cash; }
 
@@ -49,12 +58,12 @@ export class Money {
     this.book(kind, -amount, train);
     return true;
   }
-  /** Fares, or pay for goods (kind 'freight'), a train earned at a station. */
-  earn(amount, train, kind = 'fares') {
+  /** Fares, or pay for goods (kind 'freight'; goods: [what, tonnes] that went into the stores), a train earned at a station. */
+  earn(amount, train, kind = 'fares', goods = null) {
     amount = Math.round(amount);
-    if (amount <= 0) return;
+    if (amount <= 0 && !goods) return;
     this.book(kind, amount, train);
-    this.popups.push({ train, amount, tick: this.world.tick });
+    this.popups.push({ train, amount, tick: this.world.tick, goods });
     if (this.popups.length > POPUPS) this.popups.shift();
   }
   trainBooks(id) {
@@ -83,7 +92,7 @@ export class Money {
   step(w) {
     const t = w.tick;
     if (t % TICKS_PER_DAY) return;
-    for (const tr of w.trains.list.values()) this.book('running', -runningOf(tr.loco, tr.wagons) * this.factor, tr.id);
+    for (const tr of w.trains.list.values()) this.book('running', -runningOf(tr.loco, tr.wagons) * MONEY.paces[this.pace] * this.costs, tr.id);
     for (const id of this.trains.keys()) if (!w.trains.list.has(id)) this.trains.delete(id);
     if (t % TICKS_PER_MONTH) return;
     this.book('interest', -this.loan * MONEY.interest / MONTHS_PER_YEAR);
@@ -93,7 +102,7 @@ export class Money {
   }
 
   export() {
-    return { pace: this.pace, cash: this.cash, loan: this.loan, month: this.month, last: this.last, total: this.total,
+    return { pace: this.pace, rules: this.rules, cash: this.cash, loan: this.loan, month: this.month, last: this.last, total: this.total,
       trains: [...this.trains].map(([id, b]) => [id, b.year.income, b.year.costs, b.last.income, b.last.costs]) };
   }
   import(o) {
@@ -101,6 +110,7 @@ export class Money {
     const num = v => { if (!Number.isFinite(v)) throw new Error('a sum is not a number'); return v; };
     const books = b => Object.fromEntries(KINDS.map(k => [k, num(b?.[k] ?? 0)]));
     this.pace = MONEY.paces[o.pace] ? o.pace : 'normal';
+    this.rules = { income: rule(o.rules?.income), costs: rule(o.rules?.costs) };
     this.cash = num(o.cash); this.loan = num(o.loan);
     this.month = books(o.month); this.last = books(o.last); this.total = books(o.total);
     this.trains = new Map(o.trains.map(([id, yi, yc, li, lc]) => [id, { year: { income: yi, costs: yc }, last: { income: li, costs: lc } }]));

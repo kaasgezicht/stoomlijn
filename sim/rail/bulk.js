@@ -1,11 +1,11 @@
 // The machinery of the coal and iron stations (PLAN §3, §25). At a mine a loading chute travels
 // along a gallery beside the track to each hopper wagon, lowers its spout and pours; at a factory
 // each hopper opens its doors over the pit under the track, one after another, and the load lands
-// in the yard. A train that calls is held (`tr.load`) until its hoppers under the station are full
+// in the yard, and in the company's stores. A train that calls is held (`tr.load`) until its hoppers under the station are full
 // (mine) or empty (factory), or until it has waited CARGO.wait steps; it need not draw forward.
 // What a wagon holds is exactly what was poured: every step moves the same tonnes on both sides.
 // Machine: { ph (phase), a (tiles along the station), z (spout: 0 up, 1 down; at a factory: doors
-// open), f (1 while it pours), wi (wagon), train, wait, due (£ earned by the wagon so far) }, with
+// open), f (1 while it pours), wi (wagon), train, wait, due, got, kind (£ earned and goods brought by the wagon so far) }, with
 // pa, pz the values a step ago, for drawing between steps.
 import { CARGO, STOCK } from '../data.js';
 import { MINES } from './industries.js';
@@ -19,7 +19,7 @@ export class Bulk {
 
   machine(s) {
     let m = this.machines.get(s.id);
-    if (!m) { m = { ph: 'idle', a: s.len / 2, z: 0, f: 0, wi: -1, train: 0, wait: 0, due: 0, pa: s.len / 2, pz: 0 }; this.machines.set(s.id, m); }
+    if (!m) { m = { ph: 'idle', a: s.len / 2, z: 0, f: 0, wi: -1, train: 0, wait: 0, due: 0, got: 0, kind: '', pa: s.len / 2, pz: 0 }; this.machines.set(s.id, m); }
     return m;
   }
   industryOf(s) { return this.world.industries.get(s.ind); }
@@ -99,12 +99,13 @@ export class Bulk {
     const w = this.world, t = Math.min(B.unload, l.t, w.industries.roomFor(ind, l.k)), from = w.stations.list.get(l.from);
     if (t <= 0) return 0;
     l.t -= t; w.industries.drop(ind, l.k, t);
+    if (from?.id !== s.id) { m.got += w.stores.deliver(l.k, t); m.kind = l.k; }
     if (from && from.id !== s.id) m.due += haulPay(l.k, from, s, t, w.tick - l.tick, w.money.factor);
     if (l.t <= EPS) { l.t = 0; l.from = 0; }
     return t;
   }
   /** Book what the wagon earned. */
-  settle(m, train) { if (m.due > 0) this.world.money.earn(m.due, train, 'freight'); m.due = 0; }
+  settle(m, train) { if (m.got > 0) this.world.money.earn(m.due, train, 'freight', [m.kind, m.got]); m.due = m.got = 0; }
 
   home(s, m, mine) {
     const d = s.len / 2 - m.a;

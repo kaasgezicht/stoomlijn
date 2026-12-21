@@ -1,12 +1,13 @@
 // What the industries hold and how they grow (PLAN §23, §25). `stock` is the yard of the thing it
-// makes or takes (logs, coal, ore; at a factory the coal), `ore` a factory's second yard, `prog`
+// makes or takes (logs, coal, iron; at a factory the coal), `iron` a factory's second yard, `prog`
 // (0..1) how far a mine's skip or a factory's heat is: the drawing reads the machinery from it.
 // - Sawmill: logs grow by `make` × level tonnes a day up to `cap` × level. Workshop: its yard is
 //   used up at `use` × level a day.
 // - Coal and iron mine: a skip of `skip` × level tonnes comes up every skip/make days and is tipped
 //   into the bunker; a full bunker stops the winding.
-// - Factory: a heat takes `coal` and `ore` × level tonnes from its yards (both are needed) and gives
-//   `iron` × level tonnes to the company after `heat` steps.
+// - Factory: takes coal and iron, each into its own yard; the delivery itself fills the company's
+//   stores (stores.js). While there is anything in the yards the furnace works it up, at most `use` × level
+//   tonnes of each a heat, so there is room again.
 // An industry served this month (a station's machinery took or put something there) rises one step
 // in level, one left alone falls back a little, between 1 and growth.max. The wood yards show their
 // stock as piles of bundles in fixed slots, so drawing needs no state of its own.
@@ -14,7 +15,7 @@
 import { CARGO } from '../data.js';
 import { TICKS_PER_DAY, TICKS_PER_MONTH } from '../clock.js';
 
-export const WOOD_TYPES = ['sawmill', 'workshop'], MINES = { coalmine: 'coal', ironmine: 'ore' };
+export const WOOD_TYPES = ['sawmill', 'workshop'], MINES = { coalmine: 'coal', ironmine: 'iron' };
 const EPS = 1e-9;
 
 export class Industries {
@@ -22,9 +23,9 @@ export class Industries {
   constructor(world) {
     this.world = world;
     this.wood = 0;
-    this.list = new Map();          // industry id -> { id, type, stock (t), ore (t), level, served, prog }
+    this.list = new Map();          // industry id -> { id, type, stock (t), iron (t), level, served, prog }
     for (const i of world.map.sites?.industries || []) {
-      if (CARGO[i.type]) this.list.set(i.id, { id: i.id, type: i.type, stock: CARGO[i.type].start, ore: 0, level: 1, served: false, prog: 0 });
+      if (CARGO[i.type]) this.list.set(i.id, { id: i.id, type: i.type, stock: CARGO[i.type].start, iron: 0, level: 1, served: false, prog: 0 });
     }
   }
 
@@ -32,10 +33,10 @@ export class Industries {
   site(id) { return this.world.map.sites.industries.find(i => i.id === id) || null; }
   /** Most stock, or yard room (each yard of a factory), now, in tonnes. */
   cap(ind) { return CARGO[ind.type].cap * ind.level; }
-  /** Tonnes a day made (sawmill, mines), used (workshop) or, for a factory, of iron made while it runs. */
+  /** Tonnes a day made (sawmill, mines) or worked up (workshop; a factory: of each kind). */
   rate(ind) {
     const c = CARGO[ind.type];
-    return (c.heat ? c.iron * TICKS_PER_DAY / c.heat : c.make ?? c.use) * ind.level;
+    return (c.heat ? c.use * TICKS_PER_DAY / c.heat : c.make ?? c.use) * ind.level;
   }
   /** Whole bundles in a wood yard. */
   bundles(ind) { return Math.floor(ind.stock / CARGO.bundle + EPS); }
@@ -52,16 +53,16 @@ export class Industries {
 
   /** Take up to t tonnes from a mine's bunker; returns what there was. */
   draw(ind, t) { t = Math.min(t, ind.stock); if (t > 0) { ind.stock -= t; ind.served = true; } return t; }
-  /** Room (t) in a factory's yard for coal or ore. */
-  roomFor(ind, kind) { return Math.max(0, this.cap(ind) - (kind === 'ore' ? ind.ore : ind.stock)); }
-  /** Put t tonnes of coal or ore into a factory's yard. */
-  drop(ind, kind, t) { if (kind === 'ore') ind.ore += t; else ind.stock += t; ind.served = true; }
-  /** Is a mine winding or a factory in blast now? What stops it: 'full', 'coal', 'ore', or null. */
+  /** Room (t) in a factory's yard for coal or iron. */
+  roomFor(ind, kind) { return Math.max(0, this.cap(ind) - (kind === 'iron' ? ind.iron : ind.stock)); }
+  /** Put t tonnes of coal or iron into a factory's yard. */
+  drop(ind, kind, t) { if (kind === 'iron') ind.iron += t; else ind.stock += t; ind.served = true; }
+  /** Is a mine winding or a factory in blast now? What stops it: 'full', 'empty', or null. */
   idleWhy(ind) {
     if (ind.prog > 0) return null;
     const c = CARGO[ind.type];
     if (MINES[ind.type]) return ind.stock + c.skip * ind.level > this.cap(ind) + EPS ? 'full' : null;
-    if (ind.type === 'factory') return ind.stock + EPS < c.coal * ind.level ? 'coal' : ind.ore + EPS < c.ore * ind.level ? 'ore' : null;
+    if (ind.type === 'factory') return ind.stock + ind.iron < 0.01 ? 'empty' : null;
     return null;
   }
 
@@ -70,12 +71,12 @@ export class Industries {
     const c = CARGO[ind.type], mine = !!MINES[ind.type];
     if (ind.prog === 0) {
       if (this.idleWhy(ind)) return;
-      if (!mine) { ind.stock -= c.coal * ind.level; ind.ore -= c.ore * ind.level; }
+      if (!mine) for (const k of ['stock', 'iron']) ind[k] = Math.max(0, ind[k] - c.use * ind.level);
     }
     ind.prog += mine ? c.make / c.skip / TICKS_PER_DAY : 1 / c.heat;
     if (ind.prog < 1 - EPS) return;
     ind.prog = 0;
-    if (mine) ind.stock += c.skip * ind.level; else this.world.upkeep.iron += c.iron * ind.level;
+    if (mine) ind.stock += c.skip * ind.level;
   }
 
   step(w) {
@@ -94,14 +95,14 @@ export class Industries {
     }
   }
 
-  export() { return [...this.list.values()].map(i => [i.id, i.stock, i.level, i.served ? 1 : 0, i.ore, i.prog]); }
+  export() { return [...this.list.values()].map(i => [i.id, i.stock, i.level, i.served ? 1 : 0, i.iron, i.prog]); }
   import(o) {
     if (!o) return;
-    for (const [id, stock, level, served, ore = 0, prog = 0] of o) {
+    for (const [id, stock, level, served, iron = 0, prog = 0] of o) {
       const ind = this.list.get(id);
       if (!ind) continue;                 // the map has no such industry (should not happen)
-      if (![stock, level, ore, prog].every(Number.isFinite)) throw new Error(`industry ${id} is damaged`);
-      Object.assign(ind, { stock, level, served: !!served, ore, prog });
+      if (![stock, level, iron, prog].every(Number.isFinite)) throw new Error(`industry ${id} is damaged`);
+      Object.assign(ind, { stock, level, served: !!served, iron, prog });
     }
   }
 }

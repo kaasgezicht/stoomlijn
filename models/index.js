@@ -13,7 +13,7 @@ import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood
 import { hopper, hopperLoad } from './bulk/hopper.js';
 import * as BULK from './bulk/machines.js';
 
-const kinds = (name, f) => Object.fromEntries(['coal', 'ore'].map(m => [`${name}.${m}`, f(m)]));
+const kinds = (name, f) => Object.fromEntries([['coal', 'coal'], ['iron', 'ore']].map(([k, colour]) => [`${name}.${k}`, f(colour)]));
 
 export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },

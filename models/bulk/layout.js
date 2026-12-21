@@ -12,7 +12,7 @@ export const MINE = {
 export const WORKS = {
   furnace: { x: -28, y: -16 }, throat: 45,
   skip: { x0: 12, z0: 1, x1: -22, z1: 44 },
-  piles: { coal: { x: 6, y: -3 }, ore: { x: 28, y: -3 } },
+  piles: { coal: { x: 6, y: -3 }, iron: { x: 28, y: -3 } },
 };
 /** The loading gallery beside the track, seen from the track (y = 0 its middle): heights and the arm. */
 export const GALLERY = { y: -15, floor: 30, spoutTop: 31, spoutUp: 26, spoutDown: 17 };

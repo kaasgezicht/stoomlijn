@@ -8,10 +8,9 @@
 // Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
-import { STOCK, UPKEEP } from '../sim/data.js';
+import { STOCK, MONEY } from '../sim/data.js';
 import { isYard } from '../sim/rail/yardplan.js';
-import { yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml, buyIronHtml, stageHtml } from './goods.js';
-import { priceOf } from '../sim/rail/trains.js';
+import { yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } from './goods.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
@@ -51,12 +50,11 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       st.ed.loco = st.loco;
       return `<h3>${R.depot}</h3><div class="pick">${Object.keys(STOCK.locos).map(k => `<button data-loco="${k}" class="${k === st.loco ? 'on' : ''}"><b>${R.locos[k]}</b><br><small>${R.locoInfo[k]}</small></button>`).join('')}</div>
         ${consistHtml(st.ed)}${ironHtml(w, st.loco, st.ed.wagons)}
-        <div class="acts"><span class="${w.money.can(priceOf(st.loco, st.ed.wagons)) ? '' : 'red'}">${R.price} ${money(priceOf(st.loco, st.ed.wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>
-        ${stageHtml(w, st.id)}<div class="acts">${buyIronHtml(w)}</div>`;
+        <div class="acts"><span class="${w.money.can(w.trains.price(st.loco, st.ed.wagons)) ? '' : 'red'}">${R.price} ${money(w.trains.price(st.loco, st.ed.wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`;
     }
     if (st.mode === 'edit') {
       const tr = w.trains.list.get(st.id); if (!tr || !w.trains.inDepot(tr)) { st.mode = tr ? 'train' : null; return tr ? html() : ''; }
-      const diff = priceOf(tr.loco, st.ed.wagons) - priceOf(tr.loco, tr.wagons);
+      const diff = w.trains.price(tr.loco, st.ed.wagons) - w.trains.price(tr.loco, tr.wagons);
       return `<h3>${R.train(tr.name)}: ${R.change}</h3>${consistHtml(st.ed)}
         <div class="acts"><span class="${w.money.can(diff) ? '' : 'red'}">${diff > 0 ? `${R.price} +${money(diff)}` : diff < 0 ? `${R.price} −${money(-diff)}` : ''}</span><span><button data-act="editCancel">${R.cancel}</button> <button class="go" data-act="apply">${R.apply}</button></span></div>`;
     }
@@ -64,7 +62,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
       const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
       return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
-        <p class="live">${goodsHtml(w, tr)}${seatsOf(tr.wagons).all ? R.riders(w.passengers.onBoard(tr.id).n, seatsOf(tr.wagons).all) + '<br>' : ''}${conditionHtml(tr)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * w.money.factor))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
+        <p class="live">${goodsHtml(w, tr)}${seatsOf(tr.wagons).all ? R.riders(w.passengers.onBoard(tr.id).n, seatsOf(tr.wagons).all) + '<br>' : ''}${conditionHtml(tr)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
         <div class="acts wrap"><button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
         <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button><button data-act="sell">${R.sell}</button>${w.trains.inDepot(tr) ? `<button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}${overhaulHtml(w, tr)}</div>`;
     }
@@ -123,7 +121,6 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
         if (r.why) return notice(R.why[r.why]);
         notice(R.changed(r.cost)); st.mode = 'train'; return show();
       }
-      case 'iron': if (w.upkeep.buyIron()) notice(R.ironBought(UPKEEP.iron.lot)); return show();
       case 'auto': if (tr) tr.auto = !tr.auto; return show();
       case 'overhaul': { if (!tr) return; const why = w.upkeep.overhaul(tr); notice(why ? R.why[why] : R.overhauled); return show(); }
       case 'whistle': if (tr) onWhistle(tr.id); return;

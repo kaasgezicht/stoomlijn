@@ -1,6 +1,6 @@
 // Coal and iron scene (PLAN §25): stations at a coal mine, an iron mine and a factory. The chute fills
 // hopper wagons in stages while the winding gear, cage and tubs run; at the factory they empty over
-// the pit, the stockpiles grow and the furnace makes iron; the panels say so. Pictures: the colliery
+// the pit, the stockpiles and the stores grow and the furnace burns; the panels say so. Pictures: the colliery
 // through one cycle at full size (-coal1 .. -coal5), the iron mine (-ore), the factory (-works1,
 // -works2), the depot and train panels (-depot, -train).
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
@@ -33,7 +33,7 @@ const untilHeld = (page, id) => page.evaluate(i => { const w = game.world, t = w
 const run_ = (page, n) => page.evaluate(k => { for (let i = 0; i < k; i++) game.world.step(); game.view.cam.moved = true; }, n);
 
 export async function run(page, { shot, expect }) {
-  await page.evaluate(() => { game.world.money.cash = 1e6; game.world.upkeep.iron = 400; });
+  await page.evaluate(() => { game.world.money.cash = 1e6; game.world.stores.have.iron = 400; game.world.stores.have.wood = 1000; });
   const locked = await page.evaluate(() => { const s = game.world.map.sites.industries.find(i => i.type === 'coalmine'); return game.world.stations.plan({ x: s.track[0], y: s.track[1], len: 0, cls: 'bulk' }).why; });
   expect(locked === 'bulkLocked', `coal and iron are locked before 200 t of logs (${locked})`);
   await page.click('#build [data-tool="bulk"]'); await frames(page);
@@ -70,24 +70,21 @@ export async function run(page, { shot, expect }) {
   expect(!f.why, `a line and a station at the factory (${JSON.stringify(f)})`);
   const t3 = await buy(f.d), cash0 = await page.evaluate(([id, a, b, site]) => {
     const w = game.world, t = w.trains.list.get(id), i = w.industries.get(site);
-    w.gantry.loads.set(id, [['coal', a], ['ore', b], ['ore', b]].map(([k, from]) => ({ t: 20, from, tick: w.tick - 3000, k })));
-    i.stock = 30; i.ore = 60; return { iron: w.upkeep.iron, freight: w.money.total.freight };
+    w.gantry.loads.set(id, [['coal', a], ['iron', b], ['iron', b]].map(([k, from]) => ({ t: 20, from, tick: w.tick - 3000, k })));
+    i.stock = 30; i.iron = 60; return { iron: w.stores.have.iron, freight: w.money.total.freight };
   }, [t3, c.s, o.s, f.site]);
   await look(page, f.cx, f.cy);
   expect(await untilHeld(page, t3) === f.s, 'the loaded train is held at the factory');
   await run_(page, 40); await settle(page); await shot('-works1');
   await run_(page, 90); await settle(page); await shot('-works2');
   await run_(page, 400);
-  const got = await page.evaluate(() => ({ iron: game.world.upkeep.iron, freight: game.world.money.total.freight }));
-  expect(got.iron > cash0.iron && got.freight > cash0.freight, `iron made and freight paid (${JSON.stringify([cash0, got])})`);
+  const got = await page.evaluate(() => ({ iron: game.world.stores.have.iron, freight: game.world.money.total.freight }));
+  expect(got.iron > cash0.iron && got.freight > cash0.freight, `iron in the stores and freight paid (${JSON.stringify([cash0, got])})`);
 
   await page.evaluate(id => game.trains.open('depot', id), f.d); await frames(page);
   const dep = await page.textContent('#trains .panel');
-  expect(/Coal stage: 0 of 60 t/.test(dep) && /Iron 24 t \(you have/.test(dep) && /Buy 10 t of iron/.test(dep), `the depot panel (${dep})`);
+  expect(/Iron 48 t \(you have/.test(dep), `the depot panel (${dep})`);
   await shot('-depot');
-  const iron = await page.evaluate(() => game.world.upkeep.iron);
-  await page.click('#trains [data-act="iron"]'); await frames(page);
-  expect(await page.evaluate(() => game.world.upkeep.iron) === iron + 10, 'iron can be bought in the depot');
   await page.evaluate(id => { const t = game.world.trains.list.get(id); t.broke = 80; t.wear = 0.7; game.trains.open('train', id); }, t1); await frames(page);
   const tt = await page.textContent('#trains .panel');
   expect(/(t of coal|Hoppers empty)/.test(tt) && /Condition 30%/.test(tt) && /Auto overhaul/.test(tt), `the train panel (${tt})`);
