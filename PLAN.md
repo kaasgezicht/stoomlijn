@@ -458,7 +458,7 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 ## 21. Fast track to a playable base game (21 Dec 2026, asked after D2)
 Usage is limited, so three lean steps come first (STEPS "Fast track"): each makes the game more fun to play on its own, and later steps finish what they leave out. Order: money first (a goal), then goods and the fuel loop (the resource game), then routes (real networks).
 1. **Money and passengers (FT1)**: a lean D4. Villages near a station make passengers, a waiting count shows at the station, a train loads up to its seats and pays out at the next station by distance and speed ("+£24" rises from the train). Building, stations and trains cost cash (C2 prices, `stationCost`); every train costs a little each day; one loan with interest; you can't build when broke, and the game never ends.
-2. **Goods and the fuel loop (FT2)**: a lean H1 + I + J3, with simple industry stations (no crane or headframe animation yet).
+2. **Goods and the fuel loop (FT2, split into FT2a coal, iron and factories, and FT2b fuel and upkeep)**: a lean H1 + I + J3, with simple industry stations (no crane or headframe animation yet).
    - A hopper wagon in the editor (coal or ore, a heap that grows as it loads). The colliery and the ironstone pits make coal and ore at their station; the ironworks takes both and pays; with both delivered it also makes **iron**, which goes into the company's stock.
    - **Coal fuels the trains**: every loco has a coal bunker that empties as it works (more when pulling hard, uphill). Coal delivered to a station with a depot fills that depot's **coal stage**; a train that stops there or stands in the depot refills from it (bought coal at a high price if the stage is empty). A loco with an empty bunker crawls at 10 km/h with the status "Out of coal".
    - **Iron builds trains**: a new loco needs iron from the stock (tank engine 20 t, 4-4-0 40 t) as well as money; coaches and wagons need a little. At the start the company has enough iron for the first loco or two.
@@ -487,4 +487,14 @@ Usage is limited, so three lean steps come first (STEPS "Fast track"): each make
 - A travelling gantry spans the track and the yard; it moves along to each timber wagon (no draw-forward). Same gantry loads at the sawmill and unloads at the workshop. Bundles of 10 t, timber wagon 20 t.
 - Pay when a bundle lands at the workshop: `cargo.json` wood.pay × t × crow-flies tiles × speed factor × pace. Longer distances earn more.
 - Growth while served: +0.25× a served month up to 3×, then plateau; −0.1× a month when not served. Yard caps; a full workshop yard stops unloading; a train waits at most `wait` steps.
-- New game slider "Wood workshops" (0..10, default as industries).
+- New game slider "Wood workshops" (0..10; each preset has it equal to its Industries value; older saves without it use theirs, so their maps stay the same).
+- Settled with the user: 200 passengers, the same gantry for unloading, "grows while served".
+
+## 24. Map preview, and what to ask before FT2a (21 Dec 2026)
+1. **New game map preview** (done): the user chose the exact map, redrawn about 0.5 s after a change (a 2048 map took about 2.6 s to generate in Node here), flat and from above, a colour per kind of place with a legend and counts, tap to enlarge. Start reuses the previewed map. A new kind of place needs a colour in `PLACES` (`ui/preview.js`) and a name in `T.preview.places`.
+2. **Open questions for FT2a** (not asked yet; the user only said "afterwards we'll add the iron and coal and factories"):
+   - Do coal and iron unlock too, and after what (tonnes of wood, money, passengers)?
+   - How detailed is the loading? §21.2 planned simple stations without animation, but for wood the user called the animation "very important" and "very detailed". Same level for the headframe, tipple, chutes and unloading pit, or simple first?
+   - Do the mines and factory grow and level off like the sawmill (up to 3× while served)?
+   - Own New game sliders for mines and factories, as for the workshops?
+   - Is the split into FT2a and FT2b fine, with fuel and upkeep after the factories?

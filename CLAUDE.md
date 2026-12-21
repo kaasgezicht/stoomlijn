@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§18)
+## Decided (PLAN §9.1, §10–§24)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h. Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes/turntables lift it.
