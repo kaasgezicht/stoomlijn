@@ -454,3 +454,23 @@ CLAUDE.md (≤ 3 KB)  PLAN.md (this file)  STEPS.md (work list, Next up)  LOG.md
 2. **Selling**: Sell stays as it is (anywhere, full resale price) until D3 brings orders and "Go to depot"; then selling only in a depot.
 3. **Tender first**: a loco with a tender runs at most 45 km/h tender first (after reversing at a track end); tank engines run both ways at full speed. A wye or turntable (later) turns the loco round.
 4. **Switch speed** (decided in D2): 40 km/h applies where a train turns off the straight at a switch or junction (the way actually taken, any node), not along the whole branch edge as in C1. Past the switch the branch has its own bend limits only.
+
+## 21. Fast track to a playable base game (21 Dec 2026, asked after D2)
+Usage is limited, so three lean steps come first (STEPS "Fast track"): each makes the game more fun to play on its own, and later steps finish what they leave out. Order: money first (a goal), then goods and the fuel loop (the resource game), then routes (real networks).
+1. **Money and passengers (FT1)**: a lean D4. Villages near a station make passengers, a waiting count shows at the station, a train loads up to its seats and pays out at the next station by distance and speed ("+£24" rises from the train). Building, stations and trains cost cash (C2 prices, `stationCost`); every train costs a little each day; one loan with interest; you can't build when broke, and the game never ends.
+2. **Goods and the fuel loop (FT2)**: a lean H1 + I + J3, with simple industry stations (no crane or headframe animation yet).
+   - A hopper wagon in the editor (coal or ore, a heap that grows as it loads). The colliery and the ironstone pits make coal and ore at their station; the ironworks takes both and pays; with both delivered it also makes **iron**, which goes into the company's stock.
+   - **Coal fuels the trains**: every loco has a coal bunker that empties as it works (more when pulling hard, uphill). Coal delivered to a station with a depot fills that depot's **coal stage**; a train that stops there or stands in the depot refills from it (bought coal at a high price if the stage is empty). A loco with an empty bunker crawls at 10 km/h with the status "Out of coal".
+   - **Iron builds trains**: a new loco needs iron from the stock (tank engine 20 t, 4-4-0 40 t) as well as money; coaches and wagons need a little. At the start the company has enough iron for the first loco or two.
+   - **Upkeep**: locos age; an old loco breaks down now and then and limps to the next depot. An overhaul in a depot costs money and iron and makes it like new.
+3. **Routes (FT3)**: a lean D3. Each train gets a list of stops (tap stations to add), finds its way over the track (A*), and sets the switches as it reaches them; "Go to depot"; Sell only in a depot (§20.2). No signals yet: one train per line section is the player's job (warnings when two trains' routes share track).
+
+**Not reached in this round** (stays in the full plan): signals and blocks (E1, E2), track wear and the maintenance gang (J1, J2), seasons and night (L1), weather and sound (L2), growing villages (G), the sawmill chain (H2, H3), more locos (K1).
+
+**More ideas for fun** (to place in later steps):
+- **Requests**: a village or industry asks for something with a deadline ("Ashby wants 200 t of coal before winter"), for a bonus and growth (K2).
+- **Express fares**: first-class passengers pay much more for a fast, punctual run; a slow train makes them angry (F3).
+- **Winter**: snow slows trains and blocks cuttings until a plough clears them; frozen water towers (L1).
+- **Named locos**: name your engines; each keeps a record (miles, years, breakdowns) (K1).
+- **Coal quality**: colliery coal is cheaper but dirtier than bought coal (more smoke, a little less power) (J3).
+- **Newspaper**: front-page news when a line opens, a record run, a breakdown on the main line (G2).

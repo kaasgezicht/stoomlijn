@@ -2,16 +2,38 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2). Ahead in the order: D3, D4, D5, then phases E-M (28 steps).
+**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2). Ahead: the Fast track (FT1-FT3, PLAN §21), then D3, D4, D5 with what FT left out, then phases E-M (28 steps).
 
 ## Next up
-**D3 Orders and routing.** Refs: §5.2 (orders), §9.1, §9.2, §20
+**FT1 Money and passengers.** Refs: §21, §2.6, §1 (money)
+(The plan changed after D2: the Fast track below comes before D3. The D2 handover stays valid.)
 
 Handover from D2 Trains run (21 Dec 2026):
 - Done: the wagon editor (PLAN §20) in the depot panel and for a train standing in a depot (Change wagons; the difference is paid or refunded): the train as a row of cars, add a third, brake third or first, move or take off the chosen car. Three coach models with turning wheels (4 frames). The 4-4-0 runs at most 45 km/h tender first. 40 km/h where a train turns off the straight at any switch or junction, no longer along the whole branch edge (graph tests updated, PLAN §20.4); braking looks one step ahead, so limits are not overshot. Undo stops at track a train has run over since it was built. Steam from the drain cocks when pulling away, the safety valve while standing, sparks when braking hard (`render/steam.js`, with the smoke). Tests: physics (grade, buffer stop, tender first, switch), the editor's recompose, undo. Scene `rolling`: the editor by mouse, a train round a loop at 2x, 1x, 1/2 and 1/4 at an even pace, steam, sparks, a sheet of every engine and coach at 8 headings.
 - Open (each written into its step): Sell only in a depot, with "Go to depot" (D3, your answer); steam at the whistle (L2).
 - For you: buy a train with the editor on your phone (the panel is narrow: the ✕ button wraps to a second row); watch a train pull away and brake.
 - Next: D3, then D4, D5.
+
+## Fast track (PLAN §21): a playable base game first
+Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
+
+**FT1 Money and passengers.** Refs: §21.1, §2.6, §1 (money), §9.1 · lean D4
+- Passengers from villages near a station (village size, catchment), a waiting count at the station; a stopping train boards up to its seats and pays out at the next station: fare by distance, a bonus for speed, comfort of first class; "+£" rising from the train.
+- Cash in the top bar; building, demolishing and undo spend and refund (`builder.spent`), stations cost (`stationCost`), trains cost (`data/stock.json`); running costs per train per day; one loan with interest; a plan you can't afford is red; never game over.
+- Left for D4: the automatic player and the long balance test; boarding timed at the doors.
+- *Done when:* tests (a train between two villages earns money; income − costs = change in cash over a long run); a picture of a station with waiting passengers and a train paying out.
+
+**FT2 Goods and the fuel loop.** ⚠ Refs: §21.2, §3, §1 (fuel and breakdowns) · lean H1, I1-I3, J3
+- Hopper wagon (coal or ore) with load stages; production at the colliery and ironstone pits, acceptance and pay at the ironworks; iron made from both into the company stock.
+- Coal bunker per loco, burnt by work; coal stages at depots filled by deliveries; refill when stopping; "Out of coal" crawl at 10 km/h.
+- New locos need iron as well as money; ageing, breakdowns, overhaul in a depot (money + iron).
+- Left for H1, I1-I3, J3: the cranes, headframe, tipple and furnace animations, water, the engine shed, the sawmill chain.
+- *Done when:* tests (a coal train fills a coal stage and the next train refills there; a loco runs dry and crawls; iron stock rises when both inputs arrive; a loco can't be bought without iron); a picture of hoppers loading and the panels showing coal and iron.
+
+**FT3 Routes.** Refs: §21.3, §5.2 (orders), §20.2 · lean D3
+- A list of stops per train (tap stations to add), A* over the track graph, switches set as the train reaches them; "Go to depot"; Sell only in a depot; a warning when two trains' routes share track.
+- Left for D3: waypoints, non-stop, full load, preferred platform, the "lost" status.
+- *Done when:* routing tests (the shortest way through a junction, reversing at a terminus, a stop list run twice); a picture of the orders panel.
 
 ## How big a step is, and how a step runs
 
@@ -330,4 +352,4 @@ Handover from D2 Trains run (21 Dec 2026):
 
 ---
 
-**Total:** 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 17 done. The steps marked ⚠ may become two.
+**Total:** 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 17 done. The Fast track (FT1-FT3) comes first and does lean parts of D3, D4, H1, I1-I3 and J3. The steps marked ⚠ may become two.
