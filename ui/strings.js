@@ -22,6 +22,8 @@ export const T = {
   preset: 'Landscape', custom: 'Custom', shape: 'Map shape', cantMake: 'The world can\'t be made',
   presets: { continent: 'Continent', archipelago: 'Archipelago', alpine: 'Alpine', lowlands: 'Lowlands', lakes: 'Lake district', canyonlands: 'Canyonlands' },
   shapes: { continent: 'Continent with islands', islands: 'Islands', inland: 'Inland (land to the edges)' },
+  preview: { drawing: p => `Drawing the map… ${p}%`, failed: 'No preview: the map could not be made.', enlarge: 'Tap to enlarge', close: 'Close', label: 'Preview of the map',
+    places: { village: 'Villages', sawmill: 'Sawmills', workshop: 'Wood workshops', coalmine: 'Coal mines', ironmine: 'Iron mines', factory: 'Factories' } },
   sliders: { water: 'Water', mountains: 'Mountains', hills: 'Hills', rivers: 'Rivers', lakes: 'Lakes', canyons: 'Canyons', forests: 'Forests', villages: 'Villages', industries: 'Industries', workshops: 'Wood workshops' },
   sliderEnds: { water: ['dry', 'wet'], mountains: ['few', 'many'], hills: ['flat', 'rough'], rivers: ['few', 'many'], lakes: ['few', 'many'], canyons: ['valleys', 'canyons'], forests: ['few', 'many'], villages: ['none', 'many'], industries: ['none', 'many'], workshops: ['none', 'many'] },
   stages: { shape: 'Raising the land', water: 'Finding where the water goes', rivers: 'Drawing the rivers', valleys: 'Cutting valleys and canyons', ground: 'Laying the ground', sites: 'Founding villages and industries', done: 'Done' },

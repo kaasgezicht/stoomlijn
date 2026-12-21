@@ -35,7 +35,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `sim/rng.js` sfc32 · `sim/data.js` content from `data/*.json` (JSON import, frozen) · `sim/clock.js` calendar · `sim/world.js` state, step, hash, toSave/fromSave · `sim/save.js` save format + migrations
 - `sim/map.js` TileMap (corner heights, ground, flags, events, `objects` + `sites` from the seed) · `sim/noise.js` · `sim/gen/testmap.js` (A3 map, tests only)
 - `sim/gen/` world generator: `index.js` stages · `params.js` shapes, sliders, presets · `shape.js` heights, lake basins · `water.js` drainage, lakes · `carve.js` rivers, valleys · `lakes.js` · `forest.js` trees · sites: `siteutil.js` survey/claim, `village.js`, `industry.js`, `scenery.js` farms, ponds, rocks
-- `core/worldgen.js` + `workers/gen.worker.js` generator in a worker · `ui/newgame.js` New game panel
+- `core/worldgen.js` + `workers/gen.worker.js` generator in a worker · `ui/newgame.js` New game panel · `ui/preview.js` its map preview (exact map, flat, legend, reused by Start)
 - `render/voxel.js` voxel models → sprites · `render/atlas.js` · `render/frame.js` depth compositor, xray outlines · `render/font.js`
 - `render/terrain.js` chunk rasterizer · `terrainfx.js` shadows, rock layers, water codes · `water.js` water colours · `trees.js` trees, rocks · `objects.js` buildings, pixels owned per tile · `props.js` both into chunks + shadows · `animals.js` (drawn per frame) · `render/chunks.js` workers, LRU cache, compose · `workers/chunk.worker.js`
 - `render/screen.js` size follows the window · `render/worldview.js` · `render/camera.js` · `render/mapview.js` · `render/gallery.js`

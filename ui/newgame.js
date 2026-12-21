@@ -5,6 +5,8 @@ import { SIZES } from '../sim/save.js';
 import { PACES } from '../sim/money.js';
 import { PRESETS, SHAPES, SLIDERS, SLIDER_MAX, GEN_VERSION, DEFAULT_PRESET, presetOf } from '../sim/gen/params.js';
 
+import { previewHTML } from './preview.js';
+
 export const DEFAULT_SIZE = 2048;
 export const randomSeed = () => Math.random().toString(36).slice(2, 8);
 
@@ -12,6 +14,7 @@ export function newGameHTML() {
   const p = PRESETS[DEFAULT_PRESET];
   const sel = (f, opts, cur) => `<select data-g="${f}">${opts.map(([v, t]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   return `<h2>${T.newGame}</h2>
+    <div class="ng"><div class="ngform">
     <label class="row">${T.mapSize}<select data-f="size">${SIZES.map(s => `<option value="${s}" ${s === DEFAULT_SIZE ? 'selected' : ''}>${s} × ${s}${s >= 2048 ? ' ' + T.huge : ''}</option>`).join('')}</select></label>
     <label class="row">${T.seed}<input data-f="seed" value="${randomSeed()}" maxlength="24" autocomplete="off"><button data-act="dice" title="${T.randomSeed}">🎲</button></label>
     <label class="row" title="${T.fin.paceTips.normal} ${T.fin.paceTips.long}">${T.fin.pace}<select data-f="pace">${PACES.map(k => `<option value="${k}" title="${T.fin.paceTips[k]}">${T.fin.paces[k]}</option>`).join('')}</select></label>
@@ -19,6 +22,7 @@ export function newGameHTML() {
     <label class="row">${T.shape}${sel('shape', SHAPES.map(k => [k, T.shapes[k]]), p.shape)}</label>
     <div class="sliders">${SLIDERS.map(k => `<label class="slider"><span>${T.sliders[k]}</span>
       <small>${T.sliderEnds[k][0]}</small><input type="range" min="0" max="${SLIDER_MAX}" step="1" value="${p[k]}" data-g="${k}"><small>${T.sliderEnds[k][1]}</small></label>`).join('')}</div>
+    </div>${previewHTML()}</div>
     <button data-act="start" class="big">${T.start}</button><button data-act="back">${T.back}</button>`;
 }
 

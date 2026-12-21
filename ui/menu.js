@@ -2,6 +2,7 @@
 // Opening it pauses the game; every action reports problems in plain words.
 import { T } from './strings.js';
 import { newGameHTML, readGen, syncNewGame, makingHTML, showProgress, randomSeed } from './newgame.js';
+import { createPreview } from './preview.js';
 import { settingsHTML, applySetting } from './settings.js';
 import { bugReport } from './bug.js';
 
@@ -12,10 +13,15 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
   const el = document.getElementById('menu');
   let view = null, inGame = false, msg = null;
 
+  const preview = createPreview(el);
+  const settingsNow = () => ({ size: Number(el.querySelector('[data-f=size]').value), seed: el.querySelector('[data-f=seed]').value.trim(), gen: readGen(el) });
+  const redraw = delay => { if (view === 'new') preview.ask(settingsNow(), delay); };
   const panel = html => { el.innerHTML = `<div class="panel">${msg ? `<p class="msg ${msg.err ? 'err' : ''}">${esc(msg.text)}</p>` : ''}${html}</div>`; };
   const fail = (what, e) => { msg = { err: true, text: `${what}: ${e.message || e}.` }; render(); };
 
   async function render() {
+    el.classList.toggle('wide', view === 'new');
+    if (view !== 'new') preview.stop();
     if (view === 'main' || view === 'pause') {
       const saves = await session.list().catch(() => []);
       const latest = saves[0];
@@ -31,6 +37,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
         <a class="small" href="demo/ashby.html">${T.demo}</a>`);
     } else if (view === 'new') {
       panel(newGameHTML());
+      redraw(0);
     } else if (view === 'loadlist') {
       const saves = await session.list().catch(e => { fail(T.cantList, e); return []; });
       panel(`<h2>${T.loadGame}</h2><div class="saves">${saves.map(s => `
@@ -50,13 +57,13 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
     if (!view) onOpen();
     view = v; el.hidden = false; render();
   }
-  function close() { view = null; msg = null; el.hidden = true; el.innerHTML = ''; onClose(); }
+  function close() { preview.stop(); view = null; msg = null; el.hidden = true; el.innerHTML = ''; onClose(); }
   const home = () => (inGame ? 'pause' : 'main');
 
   // making or loading a world takes a moment: show a progress bar meanwhile
   let busy = false;
   async function withProgress(job) {
-    busy = true; panel(makingHTML());
+    busy = true; el.classList.remove('wide'); panel(makingHTML());
     session.onProgress = (f, stage) => showProgress(el, f, stage);
     try {
       const world = await job();
@@ -74,12 +81,15 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
       if (act === 'close') close();
       else if (act === 'back') open(home());
       else if (act === 'new' || act === 'loadlist' || act === 'settings' || act === 'bug') open(act);
-      else if (act === 'dice') el.querySelector('[data-f=seed]').value = randomSeed();
+      else if (act === 'dice') { el.querySelector('[data-f=seed]').value = randomSeed(); redraw(0); }
+      else if (act === 'enlarge') preview.enlarge();
+      else if (act === 'shrink') preview.shrink();
       else if (act === 'start') {
         const size = Number(el.querySelector('[data-f=size]').value), seed = el.querySelector('[data-f=seed]').value.trim() || randomSeed();
         const gen = readGen(el), back = view;
         const pace = el.querySelector('[data-f=pace]').value;
-        try { await withProgress(() => session.create(seed, size, gen, pace)); } catch (err) { view = back; fail(T.cantMake, err); }
+        const ready = preview.take({ size, seed, gen });
+        try { await withProgress(() => session.create(seed, size, gen, pace, ready)); } catch (err) { view = back; fail(T.cantMake, err); }
       } else if (act === 'load') {
         const back = view;
         try { await withProgress(() => session.load(b.dataset.id)); } catch (err) { view = back; fail(T.cantLoad, err); }
@@ -97,13 +107,17 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
   el.addEventListener('change', async e => {
     const t = e.target;
     if (t.dataset.set) { onSettings(applySetting(settings, t)); return; }
-    if (t.dataset.g) { syncNewGame(el, t); return; }
+    if (t.dataset.g) { syncNewGame(el, t); redraw(); return; }
+    if (t.dataset.f === 'size' || t.dataset.f === 'seed') { redraw(); return; }
     if (t.dataset.act === 'import' && t.files[0] && !busy) {
       const back = view, file = t.files[0];
       try { await withProgress(() => session.importFile(file)); } catch (err) { view = back; fail(T.cantLoad, err); }
     }
   });
-  el.addEventListener('input', e => { if (e.target.dataset.g) syncNewGame(el, e.target); });
+  el.addEventListener('input', e => {
+    if (e.target.dataset.g) { syncNewGame(el, e.target); redraw(); }
+    else if (e.target.dataset.f === 'seed') redraw();
+  });
 
   return {
     open, close, render,

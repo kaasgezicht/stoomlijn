@@ -14,6 +14,23 @@ const COL = {
 const BUILT = [168, 62, 48];                                                 // roofs: villages show as red dots
 const FOREST = [[44, 98, 44], [30, 72, 46], [92, 120, 52], [56, 104, 46]];   // per tree kind, at 3 trees
 
+/** One pixel per tile, north up, shaded: the flat picture of a map (also the New game preview). */
+export function flatImage(m) {
+  const img = new ImageData(m.w, m.h), d = img.data;
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    const [n, e, s, w] = m.tileCorners(x, y), g = m.groundAt(x, y);
+    const shade = 1 + ((n + e) - (s + w)) * 0.06 + ((n + w) - (e + s)) * 0.03;   // lit from the north-west
+    const tint = g === GROUND.water ? 1 : 0.85 + Math.min(n, 24) * 0.012;
+    const f = m.flagsAt(x, y), trees = (f & FLAG.treeMask) >> FLAG.treeShift;
+    let c = COL[g];
+    if (trees) { const t = FOREST[(f & FLAG.kindMask) >> FLAG.kindShift], a = trees / 3; c = c.map((v, k) => v + (t[k] - v) * a); }
+    if (f & FLAG.built) c = BUILT;
+    const i = (y * m.w + x) * 4;
+    d[i] = Math.min(255, c[0] * shade * tint); d[i + 1] = Math.min(255, c[1] * shade * tint); d[i + 2] = Math.min(255, c[2] * shade * tint); d[i + 3] = 255;
+  }
+  return img;
+}
+
 export class MapView {
   constructor(map) {
     this.map = map;
@@ -21,21 +38,10 @@ export class MapView {
   }
 
   build() {
-    const m = this.map, img = new ImageData(m.w, m.h), d = img.data;
-    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
-      const [n, e, s, w] = m.tileCorners(x, y), g = m.groundAt(x, y);
-      const shade = 1 + ((n + e) - (s + w)) * 0.06 + ((n + w) - (e + s)) * 0.03;   // lit from the north-west
-      const tint = g === GROUND.water ? 1 : 0.85 + Math.min(n, 24) * 0.012;
-      const f = m.flagsAt(x, y), trees = (f & FLAG.treeMask) >> FLAG.treeShift;
-      let c = COL[g];
-      if (trees) { const t = FOREST[(f & FLAG.kindMask) >> FLAG.kindShift], a = trees / 3; c = c.map((v, k) => v + (t[k] - v) * a); }
-      if (f & FLAG.built) c = BUILT;
-      const i = (y * m.w + x) * 4;
-      d[i] = Math.min(255, c[0] * shade * tint); d[i + 1] = Math.min(255, c[1] * shade * tint); d[i + 2] = Math.min(255, c[2] * shade * tint); d[i + 3] = 255;
-    }
+    const m = this.map, img = flatImage(m);
     this.canvas = new OffscreenCanvas(m.w, m.h);
     this.canvas.getContext('2d').putImageData(img, 0, 0);
-    this.buildIso(d);
+    this.buildIso(img.data);
   }
 
   /** The tiles projected like the world (world screen px times q), back to front; cliffs below

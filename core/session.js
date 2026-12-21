@@ -18,8 +18,9 @@ export class Session {
   }
 
   /** Make a new world in the worker and show it. pace: 'normal' or 'long' (money.js). */
-  async create(seed, size, gen, pace = 'normal') {
-    const map = await makeMap(size, seed, gen, this.onProgress);
+  async create(seed, size, gen, pace = 'normal', ready = null) {
+    // ready: the New game preview's map for these very settings, finished or still being made
+    const map = ready ? await ready(this.onProgress) : await makeMap(size, seed, gen, this.onProgress);
     return this.start(new World(seed, { size, gen, map, pace })).world;
   }
 
