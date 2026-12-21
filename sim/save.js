@@ -22,7 +22,7 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -50,6 +50,8 @@ const MIGRATIONS = {
   // v10 -> v11: full bunkers, new engines, the starting iron
   10: s => ({ ...s, v: 11, game: { ...s.game, wood: { ...s.game.wood, delivered: 0, bulk: [], upkeep: { iron: STORES.start.iron, stages: [] } },
     rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, coal: STOCK.locos[t.loco].bunker, wear: 0, broke: 0, limp: 0, auto: true, work: '' })) } } } }),
+  // v14 -> v15: no signals, nothing claimed yet
+  14: s => ({ ...s, v: 15, game: { ...s.game, signals: [], rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, res: [] })) } } } }),
   // v13 -> v14: the track is as new, no repair jobs
   13: s => ({ ...s, v: 14, game: { ...s.game, wear: [], rail: { ...s.game.rail, trains: { ...s.game.rail.trains,
     trains: s.game.rail.trains.trains.map(t => ({ ...t, job: [], mending: 0 })) } } } }),

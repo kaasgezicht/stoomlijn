@@ -16,6 +16,7 @@ import { Steam } from './steam.js';
 import { crowdSprites, drawPopups } from './people.js';
 import { woodSprites } from './gantry.js';
 import { bulkSprites } from './bulk.js';
+import { pieceLine } from './wearline.js';
 import { isYard } from '../sim/rail/yardplan.js';
 
 const RAIL = 1.5;                                  // model origin above the track height (world units)
@@ -105,6 +106,7 @@ export class RailOverlay {
       this.steam.draw(ctx, world, cam, dt, t => carsOf(world, t, (1 - alpha) * t.lastMove));
       drawPopups(ctx, world, cam, id => { const t = world.trains.list.get(id); return t ? carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco) : null; });
     } else this.steam.clear();
+    if (selected) this.claimed(ctx, world, cam, world.trains.list.get(selected));
     this.switches(ctx, world, cam);
     if (selected && !cam.isMap) this.mark(ctx, world, cam, alpha, selected);
     ctx.restore();
@@ -132,7 +134,7 @@ export class RailOverlay {
     }
   }
 
-  /** Each switch: a short gold stroke along the way it is set (zoomed in enough to see it). */
+  /** Each switch: a short stroke along the way it is set, gold, or red while a train has it (zoomed in enough to see it). */
   switches(ctx, world, cam) {
     if (cam.vis < 0.4) return;
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, 2.5 * cam.vis);
@@ -143,7 +145,18 @@ export class RailOverlay {
       const back = far(e, 0.45), on = far(to, 0.6);
       const path = () => { ctx.beginPath(); ctx.moveTo(...toScreen(cam, back[0], back[1], z)); ctx.lineTo(...toScreen(cam, px, py, z)); ctx.lineTo(...toScreen(cam, on[0], on[1], z)); ctx.stroke(); };
       ctx.strokeStyle = 'rgba(20, 20, 20, 0.7)'; ctx.lineWidth = Math.max(3, 4 * cam.vis); path();
-      ctx.strokeStyle = '#ffd770'; ctx.lineWidth = Math.max(2, 2.2 * cam.vis); path();
+      ctx.strokeStyle = s.node.ends.some(q => world.claims.owner(q, 0)) ? '#ff7a5a' : '#ffd770'; ctx.lineWidth = Math.max(2, 2.2 * cam.vis); path();
+    }
+  }
+
+  /** The track the selected train has claimed ahead (claims.js), a pale green line. */
+  claimed(ctx, world, cam, t) {
+    if (!t?.res.length) return;
+    ctx.lineCap = 'round';
+    for (const [style, width] of [['rgba(20, 20, 20, 0.6)', 7], ['#8cf07c', 4]]) {
+      ctx.strokeStyle = style; ctx.lineWidth = Math.max(width * 0.6, width * cam.vis); ctx.beginPath();
+      for (const k of t.res) { const [a, b] = pieceLine(world, cam, k); ctx.moveTo(...a); ctx.lineTo(...b); }
+      ctx.stroke();
     }
   }
 

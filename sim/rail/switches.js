@@ -1,0 +1,37 @@
+// Switch settings (D2, E1; the base of Trains). A switch is known by its facing end (the piece a
+// train comes from when it has a choice); its setting is the end it sends trains into. Ends are
+// keyed by tile and piece, so the setting does not depend on which side of the point the graph lists
+// first. A train's route sets a switch once it has claimed the track (claims.js); by hand it can be
+// set while no train stands on it or has claimed it.
+export class Switches {
+  constructor() { this.switches = new Map(); }     // facing end -> chosen end (endKey)
+
+  static endKey(e) { return `${e.x},${e.y},${e.p}`; }
+  /** The ways on from end i of point pt, in a fixed order. */
+  branches(pt, i) { return pt.partners[i].map(j => pt.ends[j]).sort((a, b) => (Switches.endKey(a) < Switches.endKey(b) ? -1 : 1)); }
+  /** Index of the set way among branches(pt, i). */
+  setIndex(pt, i) { const k = this.switches.get(Switches.endKey(pt.ends[i])); return Math.max(0, this.branches(pt, i).findIndex(e => Switches.endKey(e) === k)); }
+  /** The end a train leaving through end i of point pt runs into (null at a track end). */
+  way(pt, i) { const bs = this.branches(pt, i); return bs.length ? bs[bs.length > 1 ? this.setIndex(pt, i) : 0] : null; }
+  /** Set switch (node, facing end i) to its next way. Refused while a train stands on it or is coming over it. */
+  flip(node, i) {
+    if (node.ends.some(e => this.world.claims.owner(e, 0))) return false;
+    const bs = this.branches(node, i), k = (this.setIndex(node, i) + 1) % bs.length;
+    if (k) this.switches.set(Switches.endKey(node.ends[i]), Switches.endKey(bs[k])); else this.switches.delete(Switches.endKey(node.ends[i]));
+    return true;
+  }
+  /** Every switch on the map: [{ node, i (facing end), n, k (set way), to (that end) }]. */
+  switchList() {
+    const out = [];
+    for (const node of this.world.graph.nodes.values()) {
+      if (node.kind !== 'switch' && node.kind !== 'junction') continue;
+      node.partners.forEach((ps, i) => { if (ps.length > 1) { const k = this.setIndex(node, i); out.push({ node, i, n: ps.length, k, to: this.branches(node, i)[k] }); } });
+    }
+    return out;
+  }
+  /** A routed train has claimed n, coming from q: set the switch between them its way. */
+  setFor(tr, q, n) {
+    const k = Switches.endKey(q), to = Switches.endKey(n);
+    if (tr.plan?.turns.has(k)) this.switches.set(k, to);
+  }
+}

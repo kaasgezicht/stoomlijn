@@ -45,7 +45,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     if (rs) return rs;
     if (tr.wait > 0 && tr.turn) return R.state.turning;
     if (tr.wait > 0 && tr.station) return R.state.station(w.stations.list.get(tr.station)?.name ?? '');
-    if (tr.blocked > 0 && tr.v < 0.1) return R.state.waiting;
+    if (tr.behind && tr.v < 0.1) return (tr.atRed ? R.state.red : R.state.waiting)(w.trains.list.get(tr.behind)?.name ?? '');
     const tf = STOCK.locos[tr.loco].tenderFirst;
     return (tr.v < 0.1 ? R.state.starting : R.state.run) + (tr.flip && tf ? ` (${R.tenderFirst(tf)})` : '');
   }

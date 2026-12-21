@@ -93,7 +93,7 @@ test('with a route it goes on with it; other trains wait behind it; lifted track
   run(w, 200); const o = w.trains.buy(d.id, 'tank', []); assert.ok(o.id, o.why);
   let waited = 0; run(w, 5000, () => { if (tr.job.size && o.v === 0 && o.path.at(-1).x > 35) waited++; return !tr.job.size; });
   assert.ok(waited > 50, `waited ${waited}`); assert.equal(tr.depotRun, '');
-  w.trains.list.delete(o.id);
+  w.claims.release(o); w.trains.list.delete(o.id);
   run(w, 4000, () => tr.station === b.id); assert.equal(tr.station, b.id, 'calls at its stop');
   wear(30, 31, 0.6); w.repair.add(tr, key(30)); w.repair.add(tr, key(31)); w.builder.demolish(30, 20);
   run(w, 300, () => tr.job.size === 1); assert.deepEqual([...tr.job.keys()], [key(31)]);

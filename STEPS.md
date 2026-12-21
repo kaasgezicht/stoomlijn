@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next E1 and E2 (signals), then what is left of D3, D4 and D5, then E3 and phases F-M.
+**Progress (21 Dec 2026):** 18 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, E1), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next E2 (signals), then what is left of D3, D4 and D5, then E3 and phases F-M.
 
 ## Next up
-**E1 Junctions and blocks**, then **E2 Signals** (phase E below). The player wants signals to be what keeps trains running past a repair train. Ask first: how signals are placed (tap, drag along a line, automatic), which kinds, what a train does at a red signal for long.
+**E2 Signals** (phase E below). The player wants signals to be what keeps trains running past a repair train.
 
-Handover from resources, routes and track wear (21 Dec 2026, PLAN §26):
-- Done: wood, iron and coal stores and the Market; Routes (`sim/rail/orders.js`, `wayfind.js`, `ui/orders.js`); track wear (`sim/track/wear.js`) and the repair train (`sim/rail/repair.js`, `ui/repair.js`). Save v14. Tests `stores`, `routes`, `wear`; scenes `market`, `routes`, `wear`.
-- Open, each written into its step: waypoints, non-stop, preferred platform (D3); trains meeting head-on on one line (E1); trains longer than a yard station (I1); an overlay of wear without a repair train, sparks (J1); trains stepping aside, upgrades (J2).
-- Next: E1.
+Handover from E1 Junctions and blocks (21 Dec 2026, PLAN §27):
+- Done: claims (`sim/rail/claims.js`), switch settings split off (`sim/rail/switches.js`), block signals and blocks in the simulation (`sim/track/signals.js`: `add`, `remove`, `whyNot`, `parts`, `taken`), trains choose the free track at a switch (`orders.choose`), "Waiting for train N", the claimed track drawn, claimed switches red. Save v15. Tests `claims`, `collide1-3` (layouts in `tests/sim/layouts.js`); scene `junction`.
+- Open, each in its step: signals have no tool or picture yet, and undo of placing (E2); random block signals can lock trains up for good (deadlock help, E3).
+- Next: E2.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -210,19 +210,21 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ## Phase E: Junctions, signals, many trains (3 steps)
 
-**E1 Junctions and blocks.** Refs: §5.1
+**E1 Junctions and blocks.** ✅ done 21 Dec 2026 (PLAN §27). Refs: §5.1
 - Carried over (first version): trains keep apart only by sight (they stop 0.3 tiles behind another train's pieces, and turn round after 15 s); two trains facing each other on one line can shuttle forever. Switch setting by tap is in (`Trains.flip`, refused under a train).
 - Carried over (FT3, PLAN §26.5): a routed train blocked 15 s by a standing train looks for another way or goes on to its next stop; two trains head-on on a single line without a loop can still keep each other busy. The Route panel only warns that rounds share track. A repair train holds the line while it works (PLAN §26.6).
 - Carried over (C5): flat crossings are 90-degree diamonds only: a 45-degree crossing comes out as switches in the track model (a point with four ends whose straight pairs both exist counts as a diamond; otherwise it is a 'junction'). The station throat's two crossovers meet at one such 'junction' point (two switches back to back): its speed and reservations must follow the way actually taken (see D2).
 - Switches set by reservations and by hand; diamonds and crossovers; the block system; trains wait for free blocks and never run a red (they brake as hard as needed, as in Trein).
 - *Done when:* the random test (2–10 trains, random layouts with passing loops, 1 hour of game time at high speed) never has a collision.
 
-**E2 Signals.** Refs: §5.2
+**E2 Signals.** Refs: §5.2, §27
+- Carried over (E1): block signals work in the simulation (`world.signals`) but can't be placed: tool, price, undo, sprites; the kind list is `SIGNALS`. A path signal should claim its whole way to the next signal and pick a free platform.
 - Block, path and one-way path signals; platform signals placed automatically.
 - Tools: single, drag to place every N tiles, "signal this line"; sprites with moving arms and night lamps, shapes per type; the block overlay; tap a signal to see why it's red.
 - *Done when:* signal tests (path signals let crossing routes pass, one-way blocks wrong-way entry); picture of each signal type and of the block overlay.
 
 **E3 Many trains.** ⚠ Refs: §2.4 (platform choice), §5.2, §9.2, §9.3
+- Carried over (E1): trains that wait on each other in a circle (badly placed signals, single lines without loops) can stand for good: name them and show the spot. `signals.taken` looks at every train for each red signal asked: measure with many trains.
 - Platform choice at multi-track stations; deadlock detection and warnings; stuck and lost handling.
 - Train list (status, profit, running costs, go-to).
 - Simulation time budget with an automatic slowdown notice.

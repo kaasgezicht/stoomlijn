@@ -111,6 +111,6 @@ test('undo stops at track a train has run over since it was built', () => {
   assert.ok(w.trains.rodeSince(14, 10, 0));
   assert.notEqual(build(30, 4).status, 'red');           // not joined to the line: no train on it
   assert.equal(w.builder.undo(), 'build', 'untouched track can be undone');
-  w.trains.list.delete(tr.id); w.trains.refreshOcc();
+  w.claims.release(tr); w.trains.list.delete(tr.id); w.trains.refreshOcc();
   assert.equal(w.builder.undo(), 'ridden', 'track a train has used cannot');
 });

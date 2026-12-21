@@ -10,7 +10,6 @@
 import { MONEY, STOCK, STATION_CLASSES } from '../data.js';
 import { TICKS_PER_DAY, DT } from '../clock.js';
 import { catchment, stationRect } from './stationnames.js';
-import { ahead } from './path.js';
 
 const P = MONEY.passengers;
 export const SPAWN_EVERY = 30;                 // steps between new passengers (10 times a day)
@@ -118,7 +117,7 @@ export class Passengers {
 
   /** Does the track end ahead of a train standing at station id before it reaches another station? */
   lineEnds(tr, id) {
-    const w = this.world, { pieces, end } = ahead(w, tr, LOOK);
+    const w = this.world, { pieces, end } = w.claims.ahead(tr, LOOK);
     if (end === Infinity) return false;
     return !pieces.some(({ q }) => { const s = w.stations.stationAt(q.x, q.y); return s && s.id !== id; });
   }

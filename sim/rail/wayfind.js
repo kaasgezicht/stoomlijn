@@ -1,12 +1,13 @@
 // Finding a train's way over the track (PLAN §21.3, §26.5): A* over the graph's edges, each in the
 // direction it is run. A train may turn round where the track ends (its tail then leads, `len` back
 // along the way it came), and, standing still, right where it is. Costs are tiles, more on slow
-// track, plus a bit for turning round and for track another train stands on. Everything follows from
+// track, plus a bit for turning round and for track another train stands on, and a lot for track where
+// one comes the other way. Everything follows from
 // the map and the train, not from edge ids, so a loaded game finds the same ways.
 import { PIECES, otherSide } from '../track/bits.js';
 import { along, flipPiece, plen } from './path.js';
 
-const TURN_COST = 25, BUSY_COST = 40, FAST = 60;          // tiles; km/h that counts as full speed
+const TURN_COST = 25, BUSY_COST = 40, ONCOMING = 300, FAST = 60;          // tiles; km/h that counts as full speed
 export const endKey = e => `${e.x},${e.y},${e.p}`;
 
 /** A small binary heap of [cost, serial, node], cheapest first, ties in order of adding. */
@@ -56,17 +57,25 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
   if (!goalOn.size) return null;
   gx /= goals.length; gy /= goals.length;
   for (const q of goals) spread = Math.max(spread, Math.hypot(q.x - gx, q.y - gy));
+  const oncoming = new Map(), against = (e, dir, at) => { if (!oncoming.has(e.id)) oncoming.set(e.id, []); oncoming.get(e.id).push([dir, at]); };   // edge id -> [direction in which it is in the way, tiles from its a]
   const busy = new Map();                                    // edge id -> where other trains stand on it (tiles from its a)
   for (const o of trains.list.values()) if (o.id !== tr.id) for (const q of o.path) {
     const at = place(g, { ...q, s: PIECES[q.p].sides[0] }); if (!at) continue;
     if (!busy.has(at.e.id)) busy.set(at.e.id, []);
     busy.get(at.e.id).push(at.dir === 0 ? at.off : at.e.len - at.off - plen(q));
   }
+  for (const o of trains.list.values()) if (o.id !== tr.id) {
+    for (const q of o.path) { const at = place(g, q); if (at) against(at.e, 1 - at.dir, at.dir === 0 ? at.off : at.e.len - at.off); }
+    for (const k of o.res) { const e = g.edges.get(g.pieceEdge.get(k)); if (e) { against(e, 0, e.len); against(e, 1, 0); } }      // what it has claimed ahead
+  }
+  /** What a train coming the other way on this edge, beyond `off`, adds. */
+  const meets = (e, dir, off) => ((oncoming.get(e.id) || []).some(([d, at]) => d === dir && (dir === 0 ? at : e.len - at) > off + 1e-6) ? ONCOMING : 0);
   /** Tiles into the edge where another train stands in the way (Infinity: none). */
   const blockAt = (e, dir, off) => { let m = Infinity; for (const o of busy.get(e.id) || []) { const at = dir === 0 ? o : e.len - o - 1; if (at >= off - 1e-6) m = Math.min(m, at); } return m; };
   const exit = n => { const [x, y, p, s] = n.dir === 0 ? n.e.pieces[n.e.pieces.length - 1] : n.e.pieces[0]; return { x, y, p, out: n.dir === 0 ? otherSide(p, s) : s }; };
   const rate = e => Math.max(1, FAST / Math.min(FAST, e.vmax));
   const push = (e, dir, off, cost, prev, rev) => {
+    cost += meets(e, dir, off);
     const n = { e, dir, off, g: cost, prev, rev, goal: false }, x = exit(n), wall = avoid ? blockAt(e, dir, off) : Infinity;
     // a goal on this edge, ahead of where the train comes onto it
     for (const [o, L] of goalOn.get(e.id) || []) {

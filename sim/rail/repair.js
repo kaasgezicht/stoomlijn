@@ -52,7 +52,7 @@ export class Repair {
     }
     return out;
   }
-  /** Tiles ahead where the train should stop to work, or Infinity. pieces: from path.js ahead(). */
+  /** Tiles ahead where the train should stop to work, or Infinity. pieces: from claims.js ahead(). */
   target(tr, pieces, brake) {
     if (!tr.job.size) return Infinity;
     const has = ({ q }) => tr.job.has(this.world.trains.key(q.x, q.y, q.p)), rear = this.under(tr)[0], first = pieces.find(a => a.at > 0 && has(a));

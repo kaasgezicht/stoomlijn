@@ -100,6 +100,15 @@ export class Orders {
     }
   }
 
+  /** Coming to a switch: plan again with the trains as they are now, so it takes the track that is free. */
+  choose(tr) {
+    const way = findWay(this.world, tr, this.goals(tr, this.dest(tr)));
+    if (way) tr.plan = { version: this.world.graph.version, turns: way.turns };
+    return !!way;
+  }
+  /** Long before a red signal: another way on that has no train on it, if there is one. */
+  detour(tr) { const way = findWay(this.world, tr, this.goals(tr, this.dest(tr)), { avoid: true }); if (way) this.follow(tr, way); }
+
   /** The next stop where riders may get off (an id), or null. */
   nextFor(tr) {
     for (let k = 1; k <= tr.orders.length; k++) { const o = tr.orders[(tr.at + k) % tr.orders.length], s = this.world.stations.list.get(o.id); if (s && !isYard(s.cls) && o.mode !== 'none') return o.id; }

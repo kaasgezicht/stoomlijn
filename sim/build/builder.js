@@ -103,14 +103,14 @@ export class Builder {
     if (this.world.trains?.occupied(x, y)) return null;
     const sp = this.track.spanAt(x, y), pieces = sp ? [] : piecesOn(this.track, x, y);
     if (!sp && !pieces.length) return null;
-    const worn = this.world.wear?.note(sp ? spanPieces(sp).pieces : pieces) || [];
+    const worn = this.world.wear?.note(sp ? spanPieces(sp).pieces : pieces) || [], signals = this.world.signals?.note() || [];
     if (sp) this.track.removeSpan(sp.id);                 // a bridge or tunnel goes as a whole (and before the track under it)
     for (const q of pieces) this.track.remove(q.x, q.y, q.p);
     const refund = this.refundOf(pieces, sp), bill = this.billOf(pieces, sp ? [sp] : [], COSTS.refund);
     this.spend(-refund, bill, -1);
     const top = this.undoList[this.undoList.length - 1], spans = sp ? [sp] : [];
     if (group !== null && top?.kind === 'demolish' && top.group === group) { top.pieces.push(...pieces); top.spans.push(...spans); top.refund += refund; top.bills.push(bill); top.worn.push(...worn); }
-    else this.push({ kind: 'demolish', pieces, spans, refund, bills: [bill], worn, group });
+    else this.push({ kind: 'demolish', pieces, spans, refund, bills: [bill], worn, signals, group });
     return refund;
   }
 
@@ -150,7 +150,7 @@ export class Builder {
     } else {
       for (const q of a.pieces) this.track.lay(q.x, q.y, q.p, q.za, q.zb);
       for (const sp of a.spans) this.track.addSpan(sp);
-      this.world.wear?.restore(a.worn);
+      this.world.wear?.restore(a.worn); this.world.signals?.restore(a.signals);
       this.spend(a.refund); for (const b of a.bills) this.world.stores?.take(b);
     }
     return a.kind;

@@ -70,20 +70,3 @@ export function reverse(tr) {
   tr.path = rev;
   tr.flip = !tr.flip;
 }
-
-/**
- * The track ahead of the head, as far as `max` tiles: [{ q, at }] where `at` is where the piece
- * starts, measured from the head (the head's own piece first, at -d), and end: the distance to a
- * track end (Infinity if none within max).
- */
-export function ahead(world, tr, max) {
-  let q = tr.path[tr.path.length - 1], at = -tr.d;
-  const out = [{ q, at }];
-  for (;;) {
-    at += plen(q);
-    if (at > max) return { pieces: out, end: Infinity };
-    const n = nextPiece(world, q, tr);
-    if (!n) return { pieces: out, end: at };
-    q = n; out.push({ q, at });
-  }
-}
