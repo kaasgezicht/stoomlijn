@@ -1,0 +1,68 @@
+// Smoke, steam and sparks over the frame (D2; drawing only, not in the simulation, so Math.random
+// is fine here). Per loco:
+// - smoke from the chimney while it runs (more the faster it goes), a puff now and then standing;
+// - steam from the cylinder drain cocks, low at the front on both sides, while it pulls away;
+// - a thin white feather from the safety valve while it stands at a station or a track end;
+// - sparks at the wheels of every car while the train brakes hard (read from the speed falling
+//   between simulation steps).
+import { STOCK } from '../sim/data.js';
+import { DT } from '../sim/clock.js';
+import { toScreen } from './ghost.js';
+
+const SPARK_DECEL = 0.9;            // m/s² of falling speed that strike sparks
+const COLOURS = { smoke: [225, 225, 230], steam: [250, 251, 255], valve: [252, 252, 255] };
+
+export class Steam {
+  constructor() { this.parts = []; this.seen = new Map(); }
+
+  /** Note each train's speed per simulation step: is it pulling away, is it braking hard? */
+  watch(world) {
+    for (const t of world.trains.list.values()) {
+      const s = this.seen.get(t.id);
+      if (!s) { this.seen.set(t.id, { tick: world.tick, v: t.v, acc: 0 }); continue; }
+      if (s.tick !== world.tick) { s.acc = (t.v - s.v) / (DT * Math.max(1, world.tick - s.tick)); s.tick = world.tick; s.v = t.v; }
+    }
+    for (const id of this.seen.keys()) if (!world.trains.list.has(id)) this.seen.delete(id);
+  }
+
+  /** Emit for every train (cars: from render/trains.js carsOf), move and draw all particles. */
+  draw(ctx, world, cam, dt, carsFor) {
+    this.watch(world);
+    const R = Math.random, add = p => this.parts.push({ age: 0, vx: 0, vy: 0, vz: 0, ...p });
+    for (const t of world.trains.list.values()) {
+      const cars = carsFor(t), loco = cars.find(c => c.loco), spec = STOCK.locos[t.loco], acc = this.seen.get(t.id)?.acc || 0;
+      const fx = Math.cos(loco.th), fy = Math.sin(loco.th), k = spec.chimney || 12;
+      const standing = t.v < 0.3, at = (d, side = 0, z = 0) => ({ X: loco.X + fx * d - fy * side, Y: loco.Y + fy * d + fx * side, Z: loco.Z + z });
+      if (R() < dt * (standing ? 0.25 : 4 + t.v * 1.2)) add({ kind: 'smoke', ...at(k, 0, 19), vz: 9, vx: 3, life: 1.6 + R(), r: 2 + R() * 1.5, grow: 4 });
+      if (!standing && t.v < 4 && acc > 0.05 && R() < dt * 30) for (const s of [-1, 1]) {
+        add({ kind: 'steam', ...at(k * 0.75, s * 4.5, 3), vx: -fy * s * 14 + fx * 4, vy: fx * s * 14 + fy * 4, vz: 2, life: 0.45 + R() * 0.35, r: 1.2, grow: 9 });
+      }
+      if (standing && t.wait > 0 && R() < dt * 6) add({ kind: 'valve', ...at(k * 0.25, 0, 21), vz: 28, vx: 2, life: 0.5 + R() * 0.3, r: 0.8, grow: 2.5 });
+      if (acc < -SPARK_DECEL && t.v > 3) for (const c of cars) if (R() < dt * 25) {
+        const cx = Math.cos(c.th), cy = Math.sin(c.th), d = (R() - 0.5) * c.len * 10, s = R() < 0.5 ? -1 : 1;
+        add({ kind: 'spark', X: c.X + cx * d - cy * s * 3.5, Y: c.Y + cy * d + cx * s * 3.5, Z: c.Z - 0.5, vx: (R() - 0.5) * 30, vy: (R() - 0.5) * 30, vz: 6 + R() * 10, life: 0.15 + R() * 0.2, r: 0 });
+      }
+    }
+    for (const p of this.parts) {
+      p.age += dt; p.X += p.vx * dt; p.Y += p.vy * dt; p.Z += p.vz * dt; p.r += (p.grow || 0) * dt;
+      if (p.kind === 'spark') p.vz -= 60 * dt; else { p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; }
+    }
+    this.parts = this.parts.filter(p => p.age < p.life);
+    for (const p of this.parts) {
+      const [x, y] = toScreen(cam, p.X, p.Y, p.Z), f = 1 - p.age / p.life;
+      if (p.kind === 'spark') {
+        ctx.fillStyle = f > 0.5 ? '#fff2a8' : '#ff9a30';
+        const s = Math.max(1, Math.round(cam.vis));
+        ctx.fillRect(Math.round(x), Math.round(y), s, s);
+        continue;
+      }
+      const [r, g, b] = COLOURS[p.kind], a = (p.kind === 'smoke' ? 0.55 : 0.75) * f;
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), Math.max(0.6, p.r * cam.vis), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  clear() { this.parts.length = 0; }
+  /** How many particles of each kind are in the air (scenes check this). */
+  counts() { const c = {}; for (const p of this.parts) c[p.kind] = (c[p.kind] || 0) + 1; return c; }
+}

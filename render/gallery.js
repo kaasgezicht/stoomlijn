@@ -19,7 +19,7 @@ export function drawGallery(ctx, frame, atlas, ref = null) {
   if (!cells.length) layout();
   frame.clear(BG);
   for (const c of cells) {
-    const spr = c.src === 'atlas' ? atlas.models[c.name][c.k] : ref?.[c.name]?.[c.k];
+    const spr = c.src === 'atlas' ? atlas.models[c.name][c.k * (atlas.phases[c.name] || 1)] : ref?.[c.name]?.[c.k];
     if (!spr) continue;
     frame.comp(spr, c.x - (spr.ox + spr.w / 2), c.y - (spr.oy + spr.h / 2), 0);
   }

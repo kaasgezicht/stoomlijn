@@ -165,7 +165,7 @@ export class TrackGraph {
     for (const pt of points) { if (!this.pointEdges.has(pt)) this.pointEdges.set(pt, new Set()); this.pointEdges.get(pt).add(id); }
   }
 
-  /** Speed limit: bends (wide 80, tight 40 when another bend is within TIGHT_GAP) and switch branches. */
+  /** Speed limit: bends (wide 80, tight 40 when another bend is within TIGHT_GAP). */
   speed(pieces, heads, len, loop, x, y, p, sIn, last) {
     let v = Infinity;
     const bends = [];
@@ -176,7 +176,8 @@ export class TrackGraph {
       const tight = bends.some(c => c !== b && Math.min(Math.abs(c - b), loop ? len - Math.abs(c - b) : Infinity) <= TIGHT_GAP + 1e-9);
       v = Math.min(v, tight ? TIGHT_KMH : WIDE_KMH);
     }
-    for (const [ex, ey, ep, es] of [[x, y, p, sIn], [last.x, last.y, last.p, last.s]]) if (this.branchBends(ex, ey, ep, es)) v = Math.min(v, SWITCH_KMH);
+    // switches: no limit on the edge; a train is held to SWITCH_KMH where it turns off the straight
+    // (sim/rail/trains.js turnLimit), so the speed depends on the way actually taken (D2)
     return v;
   }
 

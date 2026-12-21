@@ -165,7 +165,7 @@ export function createBuild({ getWorld, getCam }) {
   function undo() {
     const w = world(); if (!w) return;
     const k = w.builder.undo();
-    if (k === 'blocked') { say(`<b class="red">${B.reasons.train}</b>`); return; }
+    if (k === 'blocked' || k === 'ridden') { say(`<b class="red">${B.reasons[k === 'ridden' ? 'ridden' : 'train']}</b>`); return; }
     st.steps = []; st.repeat = false; if (st.head && !st.head.ground) st.head = null;
     recompute(); say(k ? B.undone : B.nothingToUndo);
   }

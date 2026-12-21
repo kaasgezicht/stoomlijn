@@ -53,10 +53,11 @@ const LAYOUTS = [
   ['diagonal jog by two tiles (wide)', [[{ x: 4, y: 4, h: 1 }, '2S L S R 2S']], { end: 2 }, [[2 + 5 * H, 0, 0, WIDE_KMH]]],
   ['tight ring', [[{ x: 10, y: 10 }, 'S R R S R R S R R S R R']], { loop: 1 }, [[4 * (2 + H), 0, 0, TIGHT_KMH]]],
   ['wide ring', [[{ x: 10, y: 10 }, 'S R 2S R S R 2S R S R 2S R S R 2S R']], { loop: 1 }, [[8 + 12 * H, 0, 0, WIDE_KMH]]],
-  ['switch right', [[{ x: 4, y: 10 }, '6S'], [{ x: 6, y: 10 }, 'R 3S']], { end: 3, switch: 1 }, [[2, 0, 0, I], [4 * H, 0, 0, TIGHT_KMH], [4, 0, 0, I]]],
-  ['switch left', [[{ x: 4, y: 10 }, '6S'], [{ x: 6, y: 10 }, 'L 3S']], { end: 3, switch: 1 }, [[2, 0, 0, I], [4 * H, 0, 0, TIGHT_KMH], [4, 0, 0, I]]],
-  ['Y switch', [[{ x: 4, y: 10 }, '2S'], [{ x: 6, y: 10 }, 'R 2S'], [{ x: 6, y: 10 }, 'L 2S']], { end: 3, switch: 1 }, [[2, 0, 0, I], [3 * H, 0, 0, TIGHT_KMH], [3 * H, 0, 0, TIGHT_KMH]]],
-  ['three-way junction', [[{ x: 4, y: 10 }, '5S'], [{ x: 6, y: 10 }, 'R 2S'], [{ x: 6, y: 10 }, 'L 2S']], { end: 4, junction: 1 }, [[2, 0, 0, I], [3 * H, 0, 0, TIGHT_KMH], [3 * H, 0, 0, TIGHT_KMH], [3, 0, 0, I]]],
+  // switch branches carry no limit of their own: trains slow to 40 where they turn off the straight (D2)
+  ['switch right', [[{ x: 4, y: 10 }, '6S'], [{ x: 6, y: 10 }, 'R 3S']], { end: 3, switch: 1 }, [[2, 0, 0, I], [4 * H, 0, 0, I], [4, 0, 0, I]]],
+  ['switch left', [[{ x: 4, y: 10 }, '6S'], [{ x: 6, y: 10 }, 'L 3S']], { end: 3, switch: 1 }, [[2, 0, 0, I], [4 * H, 0, 0, I], [4, 0, 0, I]]],
+  ['Y switch', [[{ x: 4, y: 10 }, '2S'], [{ x: 6, y: 10 }, 'R 2S'], [{ x: 6, y: 10 }, 'L 2S']], { end: 3, switch: 1 }, [[2, 0, 0, I], [3 * H, 0, 0, I], [3 * H, 0, 0, I]]],
+  ['three-way junction', [[{ x: 4, y: 10 }, '5S'], [{ x: 6, y: 10 }, 'R 2S'], [{ x: 6, y: 10 }, 'L 2S']], { end: 4, junction: 1 }, [[2, 0, 0, I], [3 * H, 0, 0, I], [3 * H, 0, 0, I], [3, 0, 0, I]]],
   ['flat crossing in a tile', [[{ x: 4, y: 10 }, '8S'], [{ x: 8, y: 6, side: 3, h: 2 }, '8S']], { end: 4 }, [[8, 0, 0, I], [8, 0, 0, I]]],
   ['diagonals crossing at a point', [[{ x: 6, y: 6, h: 1 }, '8S'], [{ x: 6, y: 13, h: 7 }, '8S']], { end: 4 }, [[8 * H, 0, 0, I], [8 * H, 0, 0, I]]],
   ['easy climb', [[{ x: 4, y: 10 }, '2S 4S+ 2S']], { end: 2 }, [[8, 4, 1, I]]],
@@ -65,7 +66,7 @@ const LAYOUTS = [
   ['climb then fall back', [[{ x: 4, y: 10 }, '3S+ 3S-']], { end: 2 }, [[6, 0, 1, I]]],
   ['two separate lines', [[{ x: 4, y: 4 }, '3S'], [{ x: 4, y: 20 }, '5S']], { end: 4 }, [[3, 0, 0, I], [5, 0, 0, I]]],
   ['balloon loop', [[{ x: 8, y: 10 }, '2S'], [{ x: 10, y: 10 }, 'R S L L L L L L S']], { end: 1, switch: 1 }, [[2, 0, 0, I], [3 + 6 * H, 0, 0, TIGHT_KMH]]],
-  ['switch on a gradient line (flat switch, climb after)', [[{ x: 4, y: 10 }, '3S 4S+'], [{ x: 6, y: 10 }, 'R 3S']], { end: 3, switch: 1 }, [[2, 0, 0, I], [4 * H, 0, 0, TIGHT_KMH], [5, 4, 1, I]]],
+  ['switch on a gradient line (flat switch, climb after)', [[{ x: 4, y: 10 }, '3S 4S+'], [{ x: 6, y: 10 }, 'R 3S']], { end: 3, switch: 1 }, [[2, 0, 0, I], [4 * H, 0, 0, I], [5, 4, 1, I]]],
 ];
 
 for (const [name, paths, nodes, list] of LAYOUTS) test(`layout: ${name}`, () => expectGraph(layout(...paths), nodes, list));

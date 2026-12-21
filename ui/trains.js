@@ -1,11 +1,13 @@
-// The trains panel (D2), top right: the list of trains, a depot (buy a train: engine and coaches),
-// a train (speed, what it is doing, Stop/Go, Turn round, Follow, Whistle, Clone, Sell), a station
+// The trains panel (D2), top right: the list of trains, a depot (buy a train: an engine and its
+// coaches in the wagon editor, ui/consist.js), a train (speed, what it is doing, Stop/Go, Turn
+// round, Follow, Whistle, Clone, Sell; Change wagons while it stands in a depot), a station
 // (class, length, tracks, what it serves, Rename; its catchment is drawn while it is open).
 // Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { STOCK } from '../sim/data.js';
 import { priceOf } from '../sim/rail/trains.js';
+import { consistHtml, consistClick } from './consist.js';
 import { carsOf, switchSpots } from '../render/trains.js';
 import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
@@ -17,7 +19,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
-  const st = { mode: null, id: 0, loco: 'tank', coaches: 2, follow: 0, shown: '' };
+  const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '' };
   const world = () => getWorld();
 
   function stateOf(tr) {
@@ -26,9 +28,10 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     if (tr.wait > 0 && tr.turn) return R.state.turning;
     if (tr.wait > 0 && tr.station) return R.state.station(w.stations.list.get(tr.station)?.name ?? '');
     if (tr.blocked > 0 && tr.v < 0.1) return R.state.waiting;
-    return tr.v < 0.1 ? R.state.starting : R.state.run;
+    const tf = STOCK.locos[tr.loco].tenderFirst;
+    return (tr.v < 0.1 ? R.state.starting : R.state.run) + (tr.flip && tf ? ` (${R.tenderFirst(tf)})` : '');
   }
-  const consist = tr => `${R.locos[tr.loco]}${tr.wagons.length ? ` + ${tr.wagons.length} ${tr.wagons.length === 1 ? R.wagons.coach : R.wagons.coaches}` : ''}`;
+  const consist = tr => [R.locos[tr.loco], ...tr.wagons.map(w => R.wagonShort[w])].join(' + ');
 
   function html() {
     const w = world(); if (!w) return '';
@@ -37,16 +40,22 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       return `<h3>${R.trains}</h3>${list.length ? list.map(tr => `<button class="row" data-train="${tr.id}"><b>${R.train(tr.name)}</b> ${consist(tr)}<br><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small></button>`).join('') : `<p>${R.none}</p>`}`;
     }
     if (st.mode === 'depot') {
-      const wagons = Array(st.coaches).fill('coach');
+      st.ed.loco = st.loco;
       return `<h3>${R.depot}</h3><div class="pick">${Object.keys(STOCK.locos).map(k => `<button data-loco="${k}" class="${k === st.loco ? 'on' : ''}"><b>${R.locos[k]}</b><br><small>${R.locoInfo[k]}</small></button>`).join('')}</div>
-        <div class="count">${R.coaches}: <button data-coach="-1">−</button><b>${st.coaches}</b><button data-coach="1">+</button></div>
-        <div class="acts"><span>${R.price} ${money(priceOf(st.loco, wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`;
+        ${consistHtml(st.ed)}
+        <div class="acts"><span>${R.price} ${money(priceOf(st.loco, st.ed.wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`;
+    }
+    if (st.mode === 'edit') {
+      const tr = w.trains.list.get(st.id); if (!tr || !w.trains.inDepot(tr)) { st.mode = tr ? 'train' : null; return tr ? html() : ''; }
+      const diff = priceOf(tr.loco, st.ed.wagons) - priceOf(tr.loco, tr.wagons);
+      return `<h3>${R.train(tr.name)}: ${R.change}</h3>${consistHtml(st.ed)}
+        <div class="acts"><span>${diff > 0 ? `${R.price} +${money(diff)}` : diff < 0 ? `${R.price} −${money(-diff)}` : ''}</span><span><button data-act="editCancel">${R.cancel}</button> <button class="go" data-act="apply">${R.apply}</button></span></div>`;
     }
     if (st.mode === 'train') {
       const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
       return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
         <div class="acts wrap"><button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
-        <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button><button data-act="sell">${R.sell}</button></div>`;
+        <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button><button data-act="sell">${R.sell}</button>${w.trains.inDepot(tr) ? `<button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}</div>`;
     }
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
@@ -79,20 +88,27 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     const w = world(); if (!w) return;
     if (b.dataset.train) return open('train', Number(b.dataset.train));
     if (b.dataset.loco) { st.loco = b.dataset.loco; return show(); }
-    if (b.dataset.coach) { st.coaches = Math.max(0, Math.min(STOCK.maxWagons, st.coaches + Number(b.dataset.coach))); return show(); }
+    if (consistClick(st.ed, b)) return show();
     const tr = w.trains.list.get(st.id);
     switch (b.dataset.act) {
       case 'list': return st.mode === 'list' ? open(null) : open('list');
       case 'close': return open(null);
       case 'rename': st.renaming = true; show(); panel.querySelector('input')?.select(); return;
       case 'buy': {
-        const r = w.trains.buy(st.id, st.loco, Array(st.coaches).fill('coach'));
+        const r = w.trains.buy(st.id, st.loco, st.ed.wagons);
         if (r.why) return notice(R.why[r.why]);
         notice(R.bought(r.name)); return open('train', r.id);
       }
       case 'hold': if (tr) tr.hold = !tr.hold; return show();
       case 'turn': if (tr) w.trains.turnRound(tr.id); return show();
       case 'follow': st.follow = st.follow === st.id ? 0 : st.id; return show();
+      case 'change': if (!tr) return; st.ed = { loco: tr.loco, wagons: [...tr.wagons], sel: -1 }; st.mode = 'edit'; return show();
+      case 'editCancel': st.mode = 'train'; return show();
+      case 'apply': {
+        const r = w.trains.recompose(st.id, st.ed.wagons);
+        if (r.why) return notice(R.why[r.why]);
+        notice(R.changed(r.cost)); st.mode = 'train'; return show();
+      }
       case 'whistle': if (tr) onWhistle(tr.id); return;
       case 'clone': { if (!tr) return; const r = w.trains.clone(tr.id); if (r.why) return notice(R.why[r.why]); notice(R.bought(r.name)); return open('train', r.id); }
       case 'sell': if (tr && confirm(R.confirmSell)) { w.trains.sell(tr.id); if (st.follow === tr.id) st.follow = 0; notice(R.sold); open(null); } return;

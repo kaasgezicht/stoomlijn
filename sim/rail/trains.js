@@ -4,11 +4,16 @@
 // end, a station platform end (each station is called at once per visit, 8 s), another train.
 // At a track end a train waits and reverses. Switches are set by hand (`flip`); a train facing a
 // switch takes the way it is set, one running through it from a branch passes. Orders, routing and
-// signals come later (D3, E1-E2).
+// signals come later (D3, E1-E2). Limits besides the track's own: a loco with a tender runs at most
+// `tenderFirst` km/h tender first (after reversing); taking a switch or junction off the straight
+// is 40 km/h whatever the node (the turn actually taken). A train in a depot can be rebuilt
+// (`recompose`). Tiles trains have run over are noted with the step (`rode`): the builder's undo
+// stops at track a train has used since it was built (not saved, like the undo list).
 // odo (tiles rolled, chimney first = +) only turns the wheels and times the chuffs: not saved.
 import { STOCK } from '../data.js';
 import { DT } from '../clock.js';
-import { otherSide } from '../track/bits.js';
+import { otherSide, turn } from '../track/bits.js';
+import { SWITCH_KMH } from '../track/graph.js';
 import { plen, advance, reverse, ahead, trim } from './path.js';
 
 export const DWELL = 80, TURN_WAIT = 25, GIVE_UP = 150;   // steps: station stop, wait before reversing, blocked before reversing
@@ -32,6 +37,7 @@ export class Trains {
     this.switches = new Map();       // `${point id}:${facing end}` -> chosen branch (index into its partners)
     this.next = 1;
     this.occ = new Map();            // piece key -> train id (rebuilt every step)
+    this.rode = new Map();           // tile index -> last world tick a train stood on it
   }
 
   // ---- switches ----
@@ -66,8 +72,11 @@ export class Trains {
   occupied(x, y) { for (let p = 0; p < 12; p++) if (this.occ.has(this.key(x, y, p))) return true; return false; }
   refreshOcc() {
     this.occ.clear();
-    for (const tr of this.list.values()) for (const q of tr.path) this.occ.set(this.key(q.x, q.y, q.p), tr.id);
+    const W = this.world.map.w, tick = this.world.tick;
+    for (const tr of this.list.values()) for (const q of tr.path) { this.occ.set(this.key(q.x, q.y, q.p), tr.id); this.rode.set(q.y * W + q.x, tick); }
   }
+  /** Has a train been on tile (x, y) at or after `tick`? */
+  rodeSince(x, y, tick) { return (this.rode.get(y * this.world.map.w + x) ?? -1) >= tick; }
 
   // ---- buying and selling ----
   /** Buy a train at a depot. Returns the train or { why }. */
@@ -76,20 +85,46 @@ export class Trains {
     if (!d) return { why: 'noDepot' };
     if (!STOCK.locos[loco] || wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
     if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
-    const parts = partsOf(loco, wagons), len = lengthOf(parts);
-    const tr = { id: this.next, name: '', loco, wagons: [...wagons], depot: depotId, len, path: [{ x: d.x, y: d.y, p: d.axis, s: otherSide(d.axis, d.out) }],
-      d: 0, v: 0, flip: false, hold: false, wait: 0, turn: false, blocked: 0, station: 0, lastMove: 0, odo: 0 };
+    const tr = this.place({ id: this.next, name: `${this.next}`, loco, wagons: [...wagons], depot: depotId, hold: false }, d);
+    if (tr.why) return tr;
+    this.next++;
+    return tr;
+  }
+  /** Put train `base` on the line out of depot d (its loco on the depot tile). Returns it or { why }. */
+  place(base, d) {
+    const len = lengthOf(partsOf(base.loco, base.wagons));
+    const tr = { ...base, depot: d.id, len, path: [{ x: d.x, y: d.y, p: d.axis, s: otherSide(d.axis, d.out) }],
+      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, lastMove: 0, odo: 0 };
     this.refreshOcc();
     if (this.occ.has(this.key(d.x, d.y, d.axis))) return { why: 'depotBusy' };
     const r = advance(this.world, tr, len);
     trim(tr);
     if (r.end && r.moved < len - 1e-6) return { why: 'noRoom' };
     if (tr.path.some(q => this.occ.has(this.key(q.x, q.y, q.p)))) return { why: 'depotBusy' };
-    tr.name = `${this.next}`;
-    this.next++;
     this.list.set(tr.id, tr);
     this.refreshOcc();
     return tr;
+  }
+  /** The depot a standing train is in (a piece of it on a depot tile), or null. */
+  inDepot(tr) {
+    if (!tr || tr.v > 0.05) return null;
+    for (const q of tr.path) { const d = this.world.stations.depotAt(q.x, q.y); if (d) return d; }
+    return null;
+  }
+  /**
+   * Rebuild a train standing in a depot with other wagons (the wagon editor): it is put back on
+   * the line out of that depot, loco first. Returns { tr, cost (+ paid, - refunded) } or { why }.
+   */
+  recompose(id, wagons) {
+    const tr = this.list.get(id), d = this.inDepot(tr);
+    if (!tr) return { why: 'noTrain' };
+    if (!d) return { why: 'notInDepot' };
+    if (wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
+    if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
+    this.list.delete(id);
+    const r = this.place({ id, name: tr.name, loco: tr.loco, wagons: [...wagons], hold: tr.hold }, d);
+    if (r.why) { this.list.set(id, tr); this.refreshOcc(); return r; }
+    return { tr: r, cost: priceOf(tr.loco, wagons) - priceOf(tr.loco, tr.wagons) };
   }
   sell(id) { const ok = this.list.delete(id); this.refreshOcc(); return ok; }
   /** Buy the same train again at its depot. */
@@ -107,11 +142,24 @@ export class Trains {
     this.refreshOcc();
   }
 
+  /** The train's own top speed now (m/s): the loco's, or its tender-first limit. */
+  topSpeed(tr) {
+    const spec = STOCK.locos[tr.loco];
+    return (tr.flip && spec.tenderFirst ? Math.min(spec.vmax, spec.tenderFirst) : spec.vmax) * KMH;
+  }
   /** The speed limit (m/s) of the track under the train and the loco's own. */
   limitHere(tr) {
-    let v = STOCK.locos[tr.loco].vmax * KMH;
-    for (const q of tr.path) v = Math.min(v, this.trackLimit(q));
+    let v = this.topSpeed(tr);
+    tr.path.forEach((q, i) => { v = Math.min(v, this.trackLimit(q)); if (i) v = Math.min(v, this.turnLimit(tr.path[i - 1], q)); });
     return v;
+  }
+  /** Going from piece q into piece n through a point where more than two ends meet, off the straight: 40 km/h. */
+  turnLimit(q, n) {
+    const pt = this.world.graph.point(q.x, q.y, otherSide(q.p, q.s), q.p);
+    if (pt.ends.length <= 2) return Infinity;
+    const i = pt.ends.findIndex(e => e.x === q.x && e.y === q.y && e.p === q.p), j = pt.ends.findIndex(e => e.x === n.x && e.y === n.y && e.p === n.p);
+    if (i < 0 || j < 0) return Infinity;
+    return turn(pt.ends[i].h, (pt.ends[j].h + 4) % 8) !== 0 ? SWITCH_KMH * KMH : Infinity;
   }
   trackLimit(q) {
     const g = this.world.graph, e = g.edges.get(g.pieceEdge.get(g.pieceKey(q.x, q.y, q.p)));
@@ -124,9 +172,10 @@ export class Trains {
     const { pieces, end } = ahead(w, tr, max), out = [];
     if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: 'end' });
     let stn = null, stnEnd = 0, closed = false;      // the next station to call at: its platform end
+    let prev = null;
     for (const { q, at } of pieces) {
       if (at > 0) {
-        const lim = this.trackLimit(q);
+        const lim = Math.min(this.trackLimit(q), prev ? this.turnLimit(prev, q) : Infinity);
         if (lim < Infinity) out.push({ at, v: lim, kind: 'limit' });
         const o = this.occ.get(this.key(q.x, q.y, q.p));
         if (o !== undefined && o !== tr.id) { out.push({ at: at - 0.3, v: 0, kind: 'train', id: o }); break; }
@@ -134,6 +183,7 @@ export class Trains {
       const s = w.stations.stationAt(q.x, q.y);
       if (stn) { if (s && s.id === stn.id) stnEnd = at + plen(q); else { closed = true; break; } }
       else if (s && s.id !== tr.station) { stn = s; stnEnd = at + plen(q); }
+      prev = q;
     }
     if (stn && (closed || end < Infinity)) out.push({ at: Math.min(stnEnd, end) - 0.05, v: 0, kind: 'station', id: stn.id });
     return out;
@@ -151,7 +201,7 @@ export class Trains {
     const mass = this.massOf(tr), ts = this.targets(tr, brake);
     let allowed = tr.hold ? 0 : this.limitHere(tr), stop = null;
     for (const t of ts) {
-      const a = Math.sqrt(t.v * t.v + 2 * brake * Math.max(0, t.at) * TILE_M);
+      const a = Math.sqrt(t.v * t.v + 2 * brake * Math.max(0, t.at - tr.v * DT / TILE_M) * TILE_M);   // where it will be after this step
       if (a < allowed) allowed = a;
       if (t.v === 0 && (!stop || t.at < stop.at)) stop = t;
     }

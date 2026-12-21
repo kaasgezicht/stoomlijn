@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 16 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1). D2 has a first version (PLAN §16), its rest is open. Ahead in the order: the rest of D2, D3, D4, D5, then phases E-M (29 steps plus the D2 remainder).
+**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2). Ahead in the order: D3, D4, D5, then phases E-M (28 steps).
 
 ## Next up
-**D2 Trains run (the rest).** ⚠ Refs: §1 (carries over), §9.4, §16
+**D3 Orders and routing.** Refs: §5.2 (orders), §9.1, §9.2, §20
 
-Handover from D1 Stations: the core (21 Dec 2026):
-- Done: Halt and Station tools (PLAN §19): press on straight level track and drag for the length (a tap: halt 2, station 4; caps 4 and 8), a ghost at rail height with the catchment, the villages it serves, the name and the price, then Build. Joining: end to end (touching or 1 tile apart) lengthens, a parallel track 1 or 2 tiles away becomes the second track (side platforms, or an island platform on the tile between), the Station tool on a halt makes it a station; New station (or Shift) keeps it separate. Modular building (ends, bays, entrance under a cross gable) or a halt's shelter, behind the platform (the far side from the camera), nameboards, canopies, island tiles. Villages get names in the generator; stations are named from their village, a direction, Road/Halt/Summit, or an industry ("Ashby Colliery"); the station panel shows class, length, tracks, what it serves (its catchment is drawn), and renames it. Save v8 with a v7 migration. Classes are data (`data/stations.json`).
-- Open (each written into its step): building tiles are not protected, and a building on a bank stands at ground height (F1); on an island station the building stands beside a track whose platform faces the island, so it needs a footbridge (F2); nameboards are blank, no lettering (F2); station placing is not on the undo list (D5); station prices are shown, not spent (D4).
-- For you: try the tools on your Mac and phone (drag on the track with one finger; two fingers still move the map), and the names on a few seeds.
-- Next: D2 (the rest), then D3, D4, D5.
+Handover from D2 Trains run (21 Dec 2026):
+- Done: the wagon editor (PLAN §20) in the depot panel and for a train standing in a depot (Change wagons; the difference is paid or refunded): the train as a row of cars, add a third, brake third or first, move or take off the chosen car. Three coach models with turning wheels (4 frames). The 4-4-0 runs at most 45 km/h tender first. 40 km/h where a train turns off the straight at any switch or junction, no longer along the whole branch edge (graph tests updated, PLAN §20.4); braking looks one step ahead, so limits are not overshot. Undo stops at track a train has run over since it was built. Steam from the drain cocks when pulling away, the safety valve while standing, sparks when braking hard (`render/steam.js`, with the smoke). Tests: physics (grade, buffer stop, tender first, switch), the editor's recompose, undo. Scene `rolling`: the editor by mouse, a train round a loop at 2x, 1x, 1/2 and 1/4 at an even pace, steam, sparks, a sheet of every engine and coach at 8 headings.
+- Open (each written into its step): Sell only in a depot, with "Go to depot" (D3, your answer); steam at the whistle (L2).
+- For you: buy a train with the editor on your phone (the panel is narrow: the ✕ button wraps to a second row); watch a train pull away and brake.
+- Next: D3, then D4, D5.
 
 ## How big a step is, and how a step runs
 
@@ -150,19 +150,15 @@ Handover from D1 Stations: the core (21 Dec 2026):
 - Carried over (B3): villages get names in the generator (none yet); a station takes the name of its village; a station on an industry's track row belongs to that industry.
 - *Done when:* stations of length 2–8 in both axes look right (picture sheet); placement tests (slope, curve, obstacles, joining).
 
-**D2 Trains run.** ⚠ Refs: §1 (carries over), §9.4 · first version done 20 Dec 2026 (`sim/rail/trains.js`, `path.js`)
-- Carried over (first version): what is left of D2: the wagon editor (only coaches so far), sell only in a depot, tender-first speed limit, steam and sparks besides smoke, a picture series of a train on a loop at every zoom, the undo rule for track a train has used (now: undo stops only at track a train stands on).
-- Done in the first version: stock as data (tank engine, 4-4-0, coach), buy, clone, sell; physics; smooth movement, cars on curves; smoke; follow camera; animated detailed locos; sprites down to 1/4; train sounds (PLAN §16).
-- Rolling stock as data (the small tank engine, one bigger loco, a coach); buy at a depot with the wagon editor; clone; sell.
+**D2 Trains run.** ✅ done 21 Dec 2026 (first version 20 Dec). Refs: §1 (carries over), §9.4, §16, §20
+- Rolling stock as data (the small tank engine, the 4-4-0, three coaches); buy at a depot with the wagon editor; clone; sell.
 - Physics: pulling power, weight, gradients, curve and switch limits, braking; movement on the graph with smooth sub-pixel positions; cars placed right on curves and diagonals.
 - Smoke, steam, sparks; follow camera.
-- Carried over (locos and sound): coach wheels do not turn yet (the coach model has no phases); the tank engine and the 4-4-0 were checked in previews at 5x, a picture sheet of every loco at 8 headings would be good.
-- Carried over (C2): no building or demolishing on track a train occupies; undo only while no train has run over the built track (PLAN §4.3); `world.builder` has no such check yet.
-- Carried over (C1): edges give `vmax` (Infinity = the loco's own top speed) and `BUFFER_KMH` (15) is for the last stretch before an `end` node; trains apply both. At a 'junction' node (three-way, scissors) only branches with one partner get the 40 km/h limit: the speed for a route through a junction should depend on the turn actually taken.
 - *Done when:* physics tests (a heavy train slows on a grade, stops before a buffer stop); a train runs a loop at every zoom without jitter (picture series).
 
 **D3 Orders and routing.** Refs: §5.2 (orders), §9.1, §9.2
 - Carried over (first version): trains now call at every station they pass, once per visit, and follow the switches as set by hand; orders and routing replace that (switches then set by the route, by hand only when no train has reserved them).
+- Carried over (D2, PLAN §20): "Go to depot" as an order; then Sell only for a train standing in a depot (today Sell works anywhere at the full price). Changing wagons already needs the train in a depot (`trains.inDepot`, `recompose`).
 - Train routing over the graph (A*, cached, cleared per area on edits).
 - Orders: stops, waypoints, non-stop, full load, preferred platform. Stopping position on platforms; reversing at termini and buffer stops (9.1); "lost" status.
 - Train panel with an orders editor.
@@ -314,6 +310,7 @@ Handover from D1 Stations: the core (21 Dec 2026):
 - Carried over (locos and sound): train sounds are in (`core/audio.js`, at most 6 trains heard, silent in a hidden tab); the rest of the sound engine is open: ambience (birds, water, villages), music, a volume per kind. The chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
 - Rain, snow, fog, cloud shadows; more animals and village life; sound beyond trains (cranes, mines, signals, villages, birds, water) on the same engine; music and ambience.
 - Carried over (B3): animals are drawn at 1x only; show them at 1/2 (and maybe 1/4).
+- Carried over (D2): a puff of steam at the whistle (`render/steam.js` has smoke, drain cocks, safety valve and brake sparks; the whistle is a sound event in `core/soundmix.js`).
 - *Done when:* a picture of each weather; at most N sounds at once, silence in a hidden tab.
 
 ## Phase M: Finishing (2 steps)
@@ -333,4 +330,4 @@ Handover from D1 Stations: the core (21 Dec 2026):
 
 ---
 
-**Total:** 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 16 done, D2 half done. The steps marked ⚠ may become two.
+**Total:** 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 17 done. The steps marked ⚠ may become two.

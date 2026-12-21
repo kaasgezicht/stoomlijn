@@ -22,9 +22,11 @@ const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'o
 export const PRICES = freeze(prices);
 
 /**
- * Rolling stock (D2). Per loco and wagon: parts [{ model (atlas name), len (tiles over buffers) }],
- * mass (t), and for locos te (starting tractive effort, kN), power (kW at the rail), vmax (km/h),
- * brake (m/s², service braking); price. maxWagons per train; gap (tiles) between cars.
+ * Rolling stock (D2). Per loco and wagon: parts [{ model (atlas name), len (tiles over buffers),
+ * wheel (wagons: wheel radius, world units) }], mass (t), price; for locos te (starting tractive
+ * effort, kN), power (kW at the rail), vmax (km/h), brake (m/s², service braking), wheel (driving
+ * wheel radius), chimney (from the middle, units), tenderFirst (km/h running tender first, PLAN
+ * §20); for wagons seats and comfort (1 third, 2 first). maxWagons per train; gap (tiles) between cars.
  */
 export const STOCK = freeze(stock);
 /**

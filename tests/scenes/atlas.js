@@ -31,7 +31,7 @@ export async function run(page, { open, shot, expect }) {
 
   // compare with the atlas frames
   for (const [name, ks] of CASES) for (const k of ks) {
-    const a = await page.evaluate(([n, k]) => { const s = window.game.atlas.models[n][k]; return { w: s.w, h: s.h, ox: s.ox, oy: s.oy, col: Array.from(s.col) }; }, [name, k]);
+    const a = await page.evaluate(([n, k]) => { const a = window.game.atlas, s = a.models[n][k * (a.phases[n] || 1)]; return { w: s.w, h: s.h, ox: s.ox, oy: s.oy, col: Array.from(s.col) }; }, [name, k]);
     const r = ref[name][k];
     if (a.w !== r.w || a.h !== r.h || a.ox !== r.ox || a.oy !== r.oy) {
       expect(false, `${name}#${k}: size ${a.w}x${a.h}@${a.ox},${a.oy} vs demo ${r.w}x${r.h}@${r.ox},${r.oy}`);

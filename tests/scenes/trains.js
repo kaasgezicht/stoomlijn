@@ -52,7 +52,7 @@ export async function run(page, { shot, expect }) {
   // tap the depot: buy a 4-4-0 with three coaches
   await page.mouse.click(...await at(P.x, P.y)); await frames(page);
   expect(await page.evaluate(() => game.trains.state.mode === 'depot'), 'tapping the depot opens it');
-  await page.click('#trains [data-loco="mixed"]'); await page.click('#trains [data-coach="1"]');
+  await page.click('#trains [data-loco="mixed"]'); await page.click('#trains [data-add="coach"]');
   await page.click('#trains [data-act="buy"]'); await frames(page);
   const n = await page.evaluate(() => game.world.trains.list.size);
   expect(n === 1, 'Buy puts a train on the line');

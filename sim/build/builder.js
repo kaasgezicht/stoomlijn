@@ -4,12 +4,13 @@
 // share an undo entry). Both can be undone, newest first. The undo list is not saved.
 // Track under a train, a station or a depot can't be changed (D1-D2): demolishing a station or
 // depot tile takes the station or depot away first (the track stays), and undo stops at track a
-// train stands on.
+// train stands on or has run over since it was built (PLAN §4.3; 'blocked' / 'ridden').
 import { checkPlan, piecesOn } from './plan.js';
 import { COSTS } from './costs.js';
 import { FLAG, GROUND } from '../map.js';
 import { PIECES } from '../track/bits.js';
 import { spanCost } from './bridges.js';
+import { spanPieces } from '../track/spans.js';
 import { planTerraform } from './terraform.js';
 
 export const UNDO_DEPTH = 20;
@@ -106,7 +107,7 @@ export class Builder {
     return { pieces: sp ? sp.n : pieces.length, refund: this.refundOf(pieces, sp), span: sp ? sp.kind : null };
   }
 
-  push(a) { this.undoList.push(a); if (this.undoList.length > UNDO_DEPTH) this.undoList.shift(); }
+  push(a) { a.tick = this.world.tick ?? 0; this.undoList.push(a); if (this.undoList.length > UNDO_DEPTH) this.undoList.shift(); }
   get canUndo() { return this.undoList.length > 0; }
 
   /** Undo the newest build or demolition. Returns its kind, or null. */
@@ -115,6 +116,8 @@ export class Builder {
     if (!a) return null;
     const busy = q => this.world.trains?.occupied(q.x, q.y) || this.world.stations?.blocks(q.x, q.y);
     if (a.kind === 'build' && a.pieces.some(busy)) return 'blocked';
+    const tr = this.world.trains, spanTiles = () => a.spans.flatMap(id => { const sp = this.track.spans.get(id); return sp ? spanPieces(sp).pieces : []; });
+    if (a.kind === 'build' && tr && [...a.pieces, ...spanTiles()].some(q => tr.rodeSince(q.x, q.y, a.tick))) return 'ridden';
     this.undoList.pop();
     const m = this.world.map, vw = m.vw;
     if (a.kind === 'build') {

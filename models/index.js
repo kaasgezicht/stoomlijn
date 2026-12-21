@@ -12,7 +12,9 @@ import { bayPart, endPart, doorPart, shelter, platformBoard, island } from './st
 
 export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },
-  'wagon.coach': { recipe: coach, angles: 32 },
+  'wagon.coach': { recipe: ph => coach('third', ph), angles: 32, phases: 4 },
+  'wagon.brake': { recipe: ph => coach('brake', ph), angles: 32, phases: 4 },
+  'wagon.first': { recipe: ph => coach('first', ph), angles: 32, phases: 4 },
   'loco.tankengine': { recipe: tankEngine, angles: 32, phases: 8 },
   'loco.mixed': { recipe: mixedLoco, angles: 32, phases: 8 },
   'tender.mixed': { recipe: mixedTender, angles: 32, phases: 8 },
