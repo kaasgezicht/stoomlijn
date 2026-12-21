@@ -3,7 +3,7 @@
 // ghost go green, amber or red with the price, then Build. Draw: draw a line (ui/draw.js), it
 // becomes the same kind of plan, level or following the land. Route: tap a start and an end, the line
 // is searched (ui/route.js). Profile: the plan's heights. Halt and Station (ui/stationtool.js):
-// press on straight level track and drag. Depot: tap the last tile of a line. Demolish: tap or
+// press on straight level track and drag. Depot: tap a gold ring (a line's end). Demolish: tap or
 // drag over track (a station or depot goes first). Junctions (ui/templates.js), Land
 // (ui/terraform.js) and the station tools bring their own bar in .toolbar.
 // Everything goes through world.builder, the one pipeline (sim/build/).
@@ -59,7 +59,7 @@ export function createBuild({ getWorld, getCam }) {
   const own = () => (st.tool === 'terraform' ? terra : st.tool === 'halt' || st.tool === 'station' || st.tool === 'wood' ? stn : null);
   const extra = () => (st.tool === 'template' ? tpl : own());
   const clearPlan = () => { st.head = null; st.steps = []; st.drawErr = null; draw.forget(); route.forget(); tpl.forget(); terra.forget(); stn.forget(); };
-  const ringAt = (px, py) => { const i = st.rings.findIndex(([x, y]) => Math.hypot(x - px, y - py) < RING_PX); return i >= 0 ? st.ringHeads[i] : null; };
+  const ringAt = (px, py) => { let i = -1, near = RING_PX; st.rings.forEach(([x, y], k) => { const d = Math.hypot(x - px, y - py); if (d < near) { near = d; i = k; } }); return i >= 0 ? st.ringHeads[i] : null; };
 
   /** With nothing planned, the last built pieces are planned again: Build repeats them. */
   function prefill() {
@@ -206,7 +206,7 @@ export function createBuild({ getWorld, getCam }) {
     const w = world(), cam = getCam(); if (!w || !cam) return;
     if (st.tool === 'demolish') { st.dragSeen.clear(); demolishAt(px, py, null); return; }
     if (st.tool === 'depot') {
-      const hit = pick(w.map, cam, px, py); if (!hit) return;
+      const hit = ringAt(px, py) || pick(w.map, cam, px, py); if (!hit) return;       // a ring, or the end's tile itself
       const r = w.stations.addDepot(hit.x, hit.y);
       say(r.why ? `<b class="red">${B.placeWhy[r.why]}</b>` : B.depotBuilt);
       return;
@@ -315,6 +315,10 @@ export function createBuild({ getWorld, getCam }) {
         else route.drawMarks(ctx);
       } else if (st.tool === 'template') {
         if (st.plan?.pieces.length) drawPlan(ctx, cam, [], st.check ? st.check.status : 'red', st.check?.reasons || [], w.map);
+      } else if (st.tool === 'depot') {
+        const ends = w.stations.depotEnds();
+        st.ringHeads = ends.map(({ from: [x, y] }) => ({ x, y }));
+        st.rings = drawRings(ctx, cam, ends);
       } else if (own()) own().draw(ctx);
       else if (st.hover && st.tool === 'demolish' && w.track.bitsAt(st.hover.x, st.hover.y)) {
         ctx.save(); ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis);

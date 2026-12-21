@@ -5,7 +5,7 @@
 // island platform on the tile between them. The building (a station) or shelter (a halt) stands in
 // the building lane beside the outer platform on the station's `side`, as long as those tiles are
 // free (else it moves to the other side, or is left out). Station tracks stay ordinary track: trains
-// run through them like any other. A depot stands on the last tile of a track end (an axis piece).
+// run through them like any other. A depot stands on the last piece of a track end, in any direction.
 // The track and island tiles can't be changed until the station is taken away (`blocks`).
 // Planning (where a tap or drag puts a station, and joining) is in stationplan.js, names in
 // stationnames.js. Money (FT1): a station's price (stationCost) and a depot's are paid when built
@@ -15,6 +15,7 @@ import { PIECES, BIT, DX, DY, opposite } from '../track/bits.js';
 import { FLAG } from '../map.js';
 import { stationName, industryOf } from './stationnames.js';
 import { planStation, stationCost } from './stationplan.js';
+import { openEnds } from '../build/pieces.js';
 
 export const MIN_LEN = 2, MAX_LEN = 8, DEFAULT_LEN = 4, NAME_MAX = 28;
 export const CLASSES = ['halt', 'station'];
@@ -50,7 +51,7 @@ export class Stations {
     const m = world.map;
     this.w = m.w; this.h = m.h;
     this.list = new Map();           // id -> station { id, name, cls, axis, x, y, len, side, tracks: [offsets], ind (industry id or -1), own (renamed) }
-    this.depots = new Map();         // id -> { id, x, y, axis, out (side the trains leave through) }
+    this.depots = new Map();         // id -> { id, x, y, p (piece), out (side the trains leave through) }
     this.tileOf = new Map();         // tile index -> station id (track and island tiles)
     this.depotOf = new Map();        // tile index -> depot id
     this.next = 1; this.named = 0;
@@ -153,18 +154,26 @@ export class Stations {
     this.unput(s); this.list.delete(id); this.changed = true; return true;
   }
 
-  /** Plan a depot on tile (x, y): an axis piece at an open track end. Returns { x, y, axis, out } or { why }. */
+  /**
+   * Plan a depot on tile (x, y): the only piece there, at an open track end.
+   * Returns { x, y, p, out } or { why }.
+   */
   planDepot(x, y) {
     const tr = this.track, b = tr.bitsAt(x, y);
     if (!b) return { why: 'noTrack' };
-    if (b !== BIT.X && b !== BIT.Y) return { why: 'depotStraight' };
+    const p = PIECES.findIndex(q => q.bit === b && q.layer === 0);
+    if (p < 0) return { why: 'depotPlain' };
     if (this.blocks(x, y)) return { why: 'taken' };
-    const axis = b === BIT.Y ? 1 : 0, [sa, sb] = PIECES[axis].sides, g = this.world.graph;
-    const open = s => g.point(x, y, s, axis).kind === 'end';
+    const [sa, sb] = PIECES[p].sides, g = this.world.graph;
+    const open = s => g.point(x, y, s, p).kind === 'end';
     const ea = open(sa), eb = open(sb);
     if (ea === eb) return { why: ea ? 'depotAlone' : 'depotEnd' };
     if (this.world.money && !this.world.money.can(MONEY.depot)) return { why: 'money' };
-    return { x, y, axis, out: ea ? sb : sa };
+    return { x, y, p, out: ea ? sb : sa };
+  }
+  /** The open track ends (pieces.js openEnds) where a depot can stand, whatever the cash. */
+  depotEnds() {
+    return openEnds(this.track, this.world.graph).filter(({ from: [x, y] }) => { const { why } = this.planDepot(x, y); return !why || why === 'money'; });
   }
   addDepot(x, y) {
     const p = this.planDepot(x, y);
@@ -186,7 +195,7 @@ export class Stations {
   export() {
     return { next: this.next, named: this.named,
       stations: [...this.list.values()].map(s => [s.id, s.name, s.cls, s.axis, s.x, s.y, s.len, s.side, [...s.tracks], s.ind, s.own ? 1 : 0]),
-      depots: [...this.depots.values()].map(d => [d.id, d.x, d.y, d.axis, d.out]) };
+      depots: [...this.depots.values()].map(d => [d.id, d.x, d.y, d.p, d.out]) };
   }
   import(o) {
     if (!o) return;
@@ -195,6 +204,6 @@ export class Stations {
       if (!STATION_CLASSES[cls] || !Array.isArray(tracks) || !tracks.length) throw new Error(`station ${id} is damaged`);
       this.put({ id, name, cls, axis, x, y, len, side, tracks: [...tracks], ind, own: !!own });
     }
-    for (const [id, x, y, axis, out] of o.depots) { this.depots.set(id, { id, x, y, axis, out }); this.depotOf.set(this.t(x, y), id); }
+    for (const [id, x, y, p, out] of o.depots) { this.depots.set(id, { id, x, y, p, out }); this.depotOf.set(this.t(x, y), id); }
   }
 }

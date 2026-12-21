@@ -5,21 +5,14 @@
 import { T } from './strings.js';
 import { makeMap } from '../core/worldgen.js';
 import { flatImage } from '../render/mapview.js';
+import { placesOf, drawPlace } from '../render/places.js';
+import { legendHTML } from './maplegend.js';
 
-export const PLACES = { village: '#ff3b30', sawmill: '#ff9d1c', workshop: '#ffe93b', coalmine: '#111114', ironmine: '#c455e8', factory: '#ffffff' };
 const DELAY = 500, SIDE = 720;
 
 export const previewHTML = () => `<div class="preview" data-preview>
   <button class="map" data-act="enlarge" title="${T.preview.enlarge}" aria-label="${T.preview.label}"><canvas width="${SIDE}" height="${SIDE}"></canvas><span class="wait">${T.preview.drawing(0)}</span></button>
   <div class="legend"></div></div>`;
-
-/** Every village and industry of a map: [{ type, x, y }] at the middle of its plot (tiles). */
-export const placesOf = m => [
-  ...(m.sites.villages || []).map(v => ({ type: 'village', x: v.cx ?? v.x + v.w / 2, y: v.cy ?? v.y + v.h / 2 })),
-  ...(m.sites.industries || []).map(i => ({ type: i.type, x: i.x + i.w / 2, y: i.y + i.h / 2 }))];
-
-const legendHTML = places => Object.entries(PLACES).map(([k, c]) =>
-  `<span><i class="${k}" style="background:${c}"></i>${T.preview.places[k]}<b>${places.filter(p => p.type === k).length}</b></span>`).join('');
 
 /** Draw the land, then a mark per place (a dot for a village, a square for an industry). */
 function paint(canvas, land, places, size) {
@@ -27,12 +20,7 @@ function paint(canvas, land, places, size) {
   g.imageSmoothingEnabled = size > side; g.imageSmoothingQuality = 'high';
   g.drawImage(land, 0, 0, side, side);
   const r = side / 90;
-  for (const p of places) {
-    g.beginPath();
-    if (p.type === 'village') g.arc(p.x * k, p.y * k, r, 0, Math.PI * 2); else g.rect(p.x * k - r, p.y * k - r, 2 * r, 2 * r);
-    g.fillStyle = PLACES[p.type]; g.fill();
-    g.lineWidth = side / 360; g.strokeStyle = p.type === 'coalmine' ? '#ffffff' : '#14181c'; g.stroke();
-  }
+  for (const p of places) drawPlace(g, p.type, p.x * k, p.y * k, r, side / 360);
 }
 
 /** @param {HTMLElement} el the menu overlay */

@@ -82,16 +82,16 @@ export async function run(page, { shot, expect }) {
       const { carsOf } = await import('./render/trains.js');
       const pts = [];
       for (let i = 0; i < 40; i++) {
-        await new Promise(r => requestAnimationFrame(r));
+        const at = await new Promise(r => requestAnimationFrame(r));       // the frame's own time: what the game moves by
         const t = [...game.world.trains.list.values()][0], c = carsOf(game.world, t, (1 - game.loop.alpha) * t.lastMove).find(c => c.loco);
-        pts.push([c.X, c.Y, performance.now()]);
+        pts.push([c.X, c.Y, at]);
       }
       const v = [];
       for (let i = 1; i < pts.length; i++) { const dt = pts[i][2] - pts[i - 1][2]; if (dt > 4) v.push(Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) / dt); }
       const mean = v.reduce((s, x) => s + x, 0) / v.length, sd = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / v.length);
       return { mean, cv: sd / mean };
     });
-    expect(m.mean > 0 && m.cv < 0.35, `${name}: the train moves evenly (pace varies ${Math.round(m.cv * 100)} %)`);
+    expect(m.mean > 0 && m.cv < 0.1, `${name}: the train moves evenly (pace varies ${Math.round(m.cv * 100)} %)`);
     await settle(page);
     cells.push(name);
     await page.evaluate(([name, i]) => {

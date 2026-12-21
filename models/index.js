@@ -29,7 +29,7 @@ export const MODELS = {
   'station.shelter': { recipe: shelter, angles: 4 },
   'station.board': { recipe: platformBoard, angles: 4 },
   'station.island': { recipe: island, angles: 4 },
-  'depot.shed': { recipe: depotShed, angles: 4 },
+  'depot.shed': { recipe: depotShed, angles: 8 },
   // wood stations (PLAN §23): the gantry for a yard of 1 or 2 rows, trolley (drum turning), grab (opening), logs
   'wagon.timber': { recipe: timberWagon, angles: 32, phases: 4 },
   'load.bundle': { recipe: bundle, angles: 32 },

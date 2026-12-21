@@ -39,7 +39,31 @@ test('a station goes on straight level track, centred on the tap, with a name', 
   assert.equal(w2.stations.add(5, 10).why, 'tooShort');
 });
 
-test('a depot needs an open track end on an axis piece', () => {
+test('a depot stands at the end of a line in all eight directions, and its trains run', () => {
+  for (let h = 0; h < 8; h++) {
+    const w = flat(), dx = [1, 1, 0, -1, -1, -1, 0, 1][h], dy = [0, 1, 1, 1, 0, -1, -1, -1][h];
+    lay(w, 30 - dx * 10, 30 - dy * 10, h, '24S');
+    const ends = w.stations.depotEnds();
+    assert.equal(ends.length, 2, `heading ${h}: both ends are offered`);
+    const [x, y] = ends[0].from, d = w.stations.addDepot(x, y);
+    assert.ok(d.id, `heading ${h}: ${d.why}`);
+    assert.equal(w.stations.depotEnds().length, 1, 'the taken end is not offered again');
+    const tr = w.trains.buy(d.id, 'tank', ['coach']);
+    assert.ok(tr.id, `heading ${h}: ${tr.why}`);
+    assert.equal(w.trains.inDepot(tr)?.id, d.id);
+    run(w, 100);
+    assert.ok(tr.odo > 1, `heading ${h}: it leaves (${tr.odo})`);
+    const o = w.stations.export(), w2 = flat(); w2.stations.import(o);
+    assert.deepEqual(w2.stations.export(), o);
+  }
+});
+
+test('a depot shares its tile with no second track', () => {
+  const w = flat(); lay(w, 5, 10, 0, '10S'); lay(w, 5, 10, 2, 'S');
+  assert.equal(w.stations.addDepot(5, 10).why, 'depotPlain');
+});
+
+test('a depot needs an open track end', () => {
   const { w } = line();
   assert.equal(w.stations.addDepot(15, 10).why, 'depotEnd');
   const dz = w.stations.depots.values().next().value;

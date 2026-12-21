@@ -24,6 +24,7 @@ import { createBuild } from './ui/build.js';
 import { drawCatchment } from './ui/stationtool.js';
 import { createTrains } from './ui/trains.js';
 import { createMoney } from './ui/money.js';
+import { createMapLegend } from './ui/maplegend.js';
 import { railSprites, RailOverlay } from './render/trains.js';
 import { TrainAudio } from './core/audio.js';
 
@@ -58,7 +59,7 @@ const trains = createTrains({ getWorld: () => (session.backdrop ? null : session
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
 const audio = new TrainAudio(settings, VERSION);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
-const railOverlay = new RailOverlay();
+const railOverlay = new RailOverlay(), mapLegend = createMapLegend();
 
 // ---- the camera follows whichever game is running ----
 const controls = attachControls(screen.canvas, () => session.wv?.cam, {
@@ -151,6 +152,7 @@ function frame(now) {
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
     build.draw(screen.ctx);
+    mapLegend.update(!session.backdrop && !menu.isOpen && wv.cam.isMap ? wv.map : null);
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();

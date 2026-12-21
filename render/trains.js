@@ -6,7 +6,7 @@
 // FT1: the waiting passengers on the platforms and the fares rising over the trains (people.js).
 // Wood stations have no platforms: their gantry, piles and the wagons' logs come from gantry.js.
 import { TILE } from '../sim/map.js';
-import { MID, otherSide } from '../sim/track/bits.js';
+import { MID, PIECES, otherSide, headingOut } from '../sim/track/bits.js';
 import { pointBack } from '../sim/rail/path.js';
 import { partsOf } from '../sim/rail/trains.js';
 import { STOCK } from '../sim/data.js';
@@ -18,7 +18,6 @@ import { woodSprites } from './gantry.js';
 
 const RAIL = 1.5;                                  // model origin above the track height (world units)
 const STN_ANGLE = (axis, side) => (axis ? (side > 0 ? 3 : 1) : (side > 0 ? 0 : 2)) * Math.PI / 2;
-const DEPOT_ANGLE = out => out * Math.PI / 2;
 
 /** Every car of a train as drawn now: [{ model, X, Y, Z, th, loco, len }]. back0: how far the drawing lags the head. */
 export function carsOf(world, tr, back0 = 0) {
@@ -77,7 +76,10 @@ export function railSprites(world, atlas, cam, alpha) {
   const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
   for (const s of st.list.values()) if (s.cls !== 'wood') { stationSprites(world, s, add); crowdSprites(world, s, world.passengers.waitingAt(s.id), world.tick / 10, person); }
   woodSprites(world, alpha, add, person, t => carsOf(world, t, (1 - alpha) * t.lastMove));
-  for (const d of st.depots.values()) add('depot.shed', DEPOT_ANGLE(d.out), (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, tr.pieceZ(d.x, d.y, d.axis)[0] * 2);
+  for (const d of st.depots.values()) {            // over the middle of its piece, open where the trains leave
+    const [a, b] = PIECES[d.p].sides.map(s => MID[s]);
+    add('depot.shed', headingOut(d.p, d.out) * Math.PI / 4, (d.x + (a[0] + b[0]) / 2) * TILE, (d.y + (a[1] + b[1]) / 2) * TILE, tr.pieceZ(d.x, d.y, d.p)[0] * 2);
+  }
   for (const t of world.trains.list.values()) {
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
     for (const c of carsOf(world, t, lag)) add(c.model, c.th, c.X, c.Y, c.Z, c.wheel ? wheelPhase(t, lag, c.wheel) : ph);

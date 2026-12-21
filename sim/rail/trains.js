@@ -98,10 +98,10 @@ export class Trains {
   /** Put train `base` on the line out of depot d (its loco on the depot tile). Returns it or { why }. */
   place(base, d) {
     const len = lengthOf(partsOf(base.loco, base.wagons));
-    const tr = { ...base, depot: d.id, len, path: [{ x: d.x, y: d.y, p: d.axis, s: otherSide(d.axis, d.out) }],
+    const tr = { ...base, depot: d.id, len, path: [{ x: d.x, y: d.y, p: d.p, s: otherSide(d.p, d.out) }],
       d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, lastMove: 0, odo: 0 };
     this.refreshOcc();
-    if (this.occ.has(this.key(d.x, d.y, d.axis))) return { why: 'depotBusy' };
+    if (this.occ.has(this.key(d.x, d.y, d.p))) return { why: 'depotBusy' };
     const r = advance(this.world, tr, len);
     trim(tr);
     if (r.end && r.moved < len - 1e-6) return { why: 'noRoom' };

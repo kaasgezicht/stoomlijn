@@ -17,7 +17,7 @@ const { chromium } = require('playwright'); // createRequire honours NODE_PATH; 
 const names = process.argv.slice(2).length ? process.argv.slice(2)
   : readdirSync(join(ROOT, 'tests/scenes')).filter(f => f.endsWith('.js')).map(f => f.replace(/\.js$/, ''));
 
-const PORT = 8765;
+const PORT = Number(process.env.SHOT_PORT) || 8765;      // check.sh runs groups side by side, a port each
 const server = await serve(PORT);
 const browser = await chromium.launch();
 mkdirSync(join(ROOT, 'shots'), { recursive: true });

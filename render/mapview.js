@@ -1,8 +1,11 @@
 // The map view: one colour per tile, shaded by slope and tinted by height (`canvas`, north up),
 // and from it the picture the view draws (`iso`): every tile as a small diamond at its place on
 // the screen, raised by its height like the world itself, so the map lines up with the world while
-// the zoomed-out frame fades over it (nothing shifts). Built once, rebuilt on edits.
+// the zoomed-out frame fades over it (nothing shifts). Built once, rebuilt on edits. Villages and
+// industries get a coloured mark on top (places.js), the same size at every scale.
 import { TILE, GROUND, FLAG, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
+import { placesOf, drawPlace } from './places.js';
+import { toScreen, landAt } from './ghost.js';
 
 const TOP = (MAX_LEVEL + 1) * LEVEL_Z;              // room above level 0 for the highest land (world px)
 
@@ -35,6 +38,7 @@ export class MapView {
   constructor(map) {
     this.map = map;
     this.canvas = null;
+    this.places = placesOf(map).sort((a, b) => a.x + a.y - b.x - b.y);   // back to front
   }
 
   build() {
@@ -76,6 +80,16 @@ export class MapView {
     return [(wx + 2 * wy) / 2 / TILE, (2 * wy - wx) / 2 / TILE];
   }
 
+  /** A mark per village and industry, on the land at the middle of its plot. */
+  drawPlaces(ctx, cam) {
+    const r = Math.max(4, Math.min(cam.W, cam.H) / 130);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const p of this.places) {
+      const X = p.x * TILE, Y = p.y * TILE, [x, y] = toScreen(cam, X, Y, landAt(this.map, X, Y));
+      if (x > -r && y > -r && x < cam.W + r && y < cam.H + r) drawPlace(ctx, p.type, x, y, r, Math.max(1, r / 4));
+    }
+  }
+
   /** The map image in the camera's view (any scale); bg fills the screen first. With an outline
    *  of the 1x view the camera came from, at rest in the map view. */
   draw(ctx, cam, bg = '#1c2226') {
@@ -86,6 +100,7 @@ export class MapView {
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(k, 0, 0, k, ox, oy);
     ctx.drawImage(this.iso, 0, 0);
+    this.drawPlaces(ctx, cam);
     ctx.restore();
     if (!cam.isMap || cam.anim || !cam.back) return;
     const [bx, by] = cam.back, hw = cam.W / 2, hh = cam.H / 2;

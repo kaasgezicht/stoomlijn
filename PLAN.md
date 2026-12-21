@@ -491,7 +491,7 @@ Usage is limited, so three lean steps come first (STEPS "Fast track"): each make
 - Settled with the user: 200 passengers, the same gantry for unloading, "grows while served".
 
 ## 24. Map preview, and what to ask before FT2a (21 Dec 2026)
-1. **New game map preview** (done): the user chose the exact map, redrawn about 0.5 s after a change (a 2048 map took about 2.6 s to generate in Node here), flat and from above, a colour per kind of place with a legend and counts, tap to enlarge. Start reuses the previewed map. A new kind of place needs a colour in `PLACES` (`ui/preview.js`) and a name in `T.preview.places`.
+1. **New game map preview** (done): the user chose the exact map, redrawn about 0.5 s after a change (a 2048 map took about 2.6 s to generate in Node here), flat and from above, a colour per kind of place with a legend and counts, tap to enlarge. Start reuses the previewed map. The game's map view shows the same marks and legend. A new kind of place needs a colour in `PLACES` (`render/places.js`) and a name in `T.preview.places`.
 2. **Open questions for FT2a** (not asked yet; the user only said "afterwards we'll add the iron and coal and factories"):
    - Do coal and iron unlock too, and after what (tonnes of wood, money, passengers)?
    - How detailed is the loading? §21.2 planned simple stations without animation, but for wood the user called the animation "very important" and "very detailed". Same level for the headframe, tipple, chutes and unloading pit, or simple first?

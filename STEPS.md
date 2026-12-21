@@ -12,6 +12,7 @@ Handover from FT1b Wood stations (21 Dec 2026):
 - Open, each written into its step: separate freight book, crane-waiting status, small Wood tool fixes (FT2a); forests feeding the sawmill, load-stage sprites (H1); workshop activity, growth points for a village (H3).
 - For you: carry 200 passengers, then build a line between a sawmill and a wood workshop with a Wood station at each and a train of timber wagons; watch the crane (shots/wood-1..6).
 - Also done after it: the New game screen previews the map (`ui/preview.js`, scene `preview`): flat, a colour per kind of place, legend with counts, tap to enlarge; Start reuses the previewed map.
+- Player's reports, fixed (21 Dec): a depot can stand at a line's end in all eight directions (it was only the four that look diagonal on screen), the Depot tool marks the possible ends with gold rings to tap (scene `depots`); the map view has the preview's marks and legend.
 - Next: FT2a (coal, iron and factories), then FT2b (fuel and upkeep), then FT3.
 
 ## Fast track (PLAN §21): a playable base game first

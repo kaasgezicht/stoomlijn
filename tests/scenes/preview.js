@@ -28,4 +28,16 @@ export async function run(page, { shot, expect }) {
   await page.waitForFunction(() => document.getElementById('menu').hidden, null, { timeout: 60000 });
   const w = await page.evaluate(() => ({ seed: game.world.seed, size: game.world.map.w, shops: game.world.map.sites.industries.filter(i => i.type === 'workshop').length }));
   expect(w.seed === 'preview' && w.size === 512 && w.shops === 0, `Start plays the previewed settings (${JSON.stringify(w)})`);
+
+  // the map view in the game: the same marks and legend, gone again when zoomed in
+  const map = async () => { await page.click('#zoom [data-zoom="map"]'); await page.waitForFunction(() => !game.view.cam.anim); await page.waitForTimeout(200); };
+  const legend = () => page.evaluate(() => { const l = document.getElementById('maplegend'); return l.hidden ? null : [...l.querySelectorAll('b')].map(b => Number(b.textContent)); });
+  expect(await legend() === null, 'no legend in the world view');
+  await map(); await shot('-map-phone');
+  await page.setViewportSize({ width: 1280, height: 860 }); await page.waitForTimeout(200);
+  const l = await legend(), n = await page.evaluate(() => game.world.map.sites.villages.length);
+  expect(l?.length === 6 && l[0] === n && l[2] === 0, `the map view has its legend (${JSON.stringify(l)}, ${n} villages)`);
+  await shot('-map');
+  await map();
+  expect(await legend() === null, 'zoomed in: the legend is gone');
 }

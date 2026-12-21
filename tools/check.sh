@@ -21,7 +21,14 @@ long=$(find . -name '*.js' -not -path './demo/*' -not -path './node_modules/*' -
 if [ -n "$long" ]; then echo "FAIL files over 350 lines:"; echo "$long"; fail=1; fi
 
 if [ "$1" != "--fast" ]; then
-  node tools/shot.js || fail=1
+  # three groups side by side, each with its own server and browser
+  pids=(); logs=()
+  for g in 0 1 2; do
+    log=$(mktemp); logs+=("$log")
+    SHOT_PORT=$((8765 + g)) node tools/shot.js $(ls tests/scenes/*.js | xargs -n1 basename -s .js | awk -v g=$g 'NR % 3 == g') >"$log" 2>&1 &
+    pids+=($!)
+  done
+  for g in 0 1 2; do wait "${pids[$g]}" || fail=1; cat "${logs[$g]}"; rm -f "${logs[$g]}"; done
 fi
 
 rm -f "$out"

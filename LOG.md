@@ -31,3 +31,4 @@
 - 2026-12-21 FT1b Wood stations: unlock at 200 passengers, travelling gantry crane loading/unloading timber wagons with a detailed animation, pay by distance, sawmill and workshop grow to 3× while served, Wood workshops slider, save v10, wood tests and scene.
 - 2026-12-21 New game map preview: the exact map drawn flat as you change settings, coloured marks and legend with counts per kind of place, tap to enlarge, reused by Start; scene preview.
 - 2026-12-21 Plan: FT2 split into FT2a (coal, iron, factories) and FT2b (fuel, upkeep); H2 and H3 reduced to what FT1b left; questions for FT2a in PLAN §24.
+- 2026-12-21 Fixes: depots at line ends in all eight directions, gold rings where a depot can go; village and industry marks with a legend on the map view; check.sh runs the scenes in three groups at once; the rolling scene measures pace by frame time.
