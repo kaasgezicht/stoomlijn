@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (20 Dec 2026):** 14 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6); D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: C6b (track drawing speed, ends phase C), the rest of D1-D2, D3, D4, D5, then phases E-M (30 steps plus the D1/D2 remainders).
+**Progress (21 Dec 2026):** 15 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b): phase C is done. D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: the rest of D1-D2, D3, D4, D5, then phases E-M (30 steps plus the D1/D2 remainders).
 
 ## Next up
-**C6b Track drawing speed (the phase-C benchmark).** Refs: §6, §9.4
+**D1 Stations: the core (the rest).** ⚠ Refs: §2.1, §2.2, §2.5, §16
 
-Handover from C6 Double track, templates and terraforming (20 Dec 2026):
-- Done: double track needs no tool of its own (your answer): a second line beside the first builds with Pieces, Draw or Route, also on slopes, cuttings, banks, bridges and tunnels (tested). The Junctions tool (key J): crossover, scissors, passing loop, double-track junction, station throat, flying junction, wye; tap plain straight track, Turn (Q / E) flips or mirrors, a double layout goes to the side of the other track by itself; ghost, price, checks and undo as for the other tools (`sim/build/templates.js`, strokes of turtle tokens in the line's frame). The Land tool (key L): Raise, Lower, Level, Smooth with brush 1, 3, 5 or an area; raising water fills it, lowering beside water digs it; protected land keeps its height and the plan turns red where the slopes would have to move it (`sim/build/terraform.js`, `builder.terraform`, undo as a build). The benchmark builds 5 000 tiles of track along its flight. Fixed on the way: an overlay of an overlay saw only the real track's heights; the status line message from a build is cleared by the next tap.
-- Tested: `templates.test.js` (second line beside the first in 7 cases, anchors and the stroke frame, all 7 templates × 4 ways on flat land with the incremental graph equal to a rebuilt one, all 7 on a slope, the ways a train can go through each layout followed through the graph), `terraform.test.js` (brushes, the four modes, slopes eased, protected land, fill and dig, prices, clearing, undo, save edits). New scenes `templates` (each layout on flat and sloping ground, built and undone) and `terraform` (raise ×3, smooth, level, dig a bay, fill, red next to track). All checks pass.
-- Open: the benchmark shows track drawing is slow (chunks with track 21 ms against 8.6, at 1/4 the workers fall behind): written into C6b. C4/C5/C6 tool details: written into D5; 45-degree crossings and the throat's double switch point: E1.
-- Next: C6b.
+Handover from C6b Track drawing speed (21 Dec 2026), the end of phase C:
+- Done: track is drawn from stamps. Each piece shape (piece, grade, end directions, wear) is sampled once into a list of its pixels with depth, then copied to every tile that has that shape; colour, shade and weeds are still chosen per pixel. Banks, buffer stops and bridges are drawn as before. Level track gives the same picture to the pixel; on grades a sleeper or rail edge can move by a pixel. A chunk with track: Node 4.4 ms instead of 16 ms for the dense test chunk; along the benchmark's track band the track adds about 0.6 ms to a 6 ms chunk (it was 2.4 times the chunk). `node tools/bench.js --no-track` flies the same flight over bare land, to compare. Baseline saved.
+- Benchmark (headless, 4 cores, very noisy: the same run varies 7 to 56 % at 1/4): 1x and 1/2 miss chunks in about as many frames with track as without (1x 7-13 %, 1/2 3-5 % both). At 1/4: without track 7-17 %, with track 8-56 % (mean about 30 %). The track drawing is about 10 % of a chunk with track there; in the slow runs chunks *without* track are also 2-3 ms slower, and switching track drawing off in the workers still left runs at 11-22 %: the rest is not the track drawing.
+- Open: the 1/4 gap: written into E3 (its benchmark). Route search times on a phone: written into D5. For you: try the game on your Mac and phone zoomed out to 1/4 over a lot of track.
+- Next: D1 (the rest), then D2 (the rest), D3, D4, D5.
 ---
 
 ## How big a step is, and how a step runs
@@ -137,7 +137,7 @@ Handover from C6 Double track, templates and terraforming (20 Dec 2026):
 - Terraform tool: raise, lower, level, smooth with a brush or an area, water filled and dug, with costs (`sim/build/terraform.js`, the Land tool `ui/terraform.js`).
 - *Done when:* each template placed on flat and sloped ground (picture sheet); the graph tests pass for each.
 
-**C6b Track drawing speed (the phase-C benchmark).** Refs: §6, §9.4
+**C6b Track drawing speed (the phase-C benchmark).** Refs: §6, §9.4 · done 21 Dec 2026 (stamps per piece shape; the 1/4 rest went to E3)
 - Carried over (C6): the phase-C benchmark (`node tools/bench.js`, now with 5 000 tiles of track built along the flight) holds 60 fps, but a chunk with track takes about 21 ms to draw against 8.6 ms without (Node: 4.7 ms for a bare chunk, 21.7 ms with 64 track tiles; `render/track.js` samples about 2 500 points a tile, ballast, sleepers, rails and banks). Flying at 1/4 the workers fall behind: 99% of frames miss chunks (7% without track); at 1x 17% (10%). Make track drawing several times faster: e.g. stamp pre-drawn pieces (per piece, grade and wear, with depth) instead of sampling, fewer samples for the 1/2 and 1/4 images, skip banks where the earthworks already meet the track. Removing the colour closures alone gave only 10%. The baseline was not saved with these numbers: save it (`--save`) when they are fixed.
 - Carried over (C5): measure the Route tool's search times on a phone (Node: about 0.2 s average, the longest about 1.5 s).
 - *Done when:* the benchmark with 5 000 tiles of track misses chunks in no more frames than without track (within a few per cent) at every zoom; the track pictures (`track`, `bridges`, `templates` scenes) look the same as before.
@@ -180,6 +180,7 @@ Handover from C6 Double track, templates and terraforming (20 Dec 2026):
 **D5 Build tools: the rest.** Refs: §4.2, §4.3, §5.1
 - Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers; its picture sheet has 4 strokes (`draw` scene): add a sheet of 20 drawn strokes.
 - Carried over (C5): PLAN's "may cross other lines" switch is not on the Route bar: crossing is always allowed (your answer); add the switch if wanted. A waypoint can't be taken out except by starting a new route (tap elsewhere). A route that ends in the middle of a station's platform turns red (stations are protected); joining at its end ring works.
+- Carried over (C5, via C6b): measure the Route tool's search times on a phone (Node: about 0.2 s average, the longest about 1.5 s); only a real phone can tell.
 - Carried over (C6): templates snap only onto straight lines along the grid (not diagonal lines), and only by a tap (no ghost following the mouse before the tap). The double-track junction's branches end after a few diagonal tiles; the flying junction is big (about 26 by 15 tiles) and needs flat-ish land round it. A double-line layout put on a single line lays the second track along its length too.
 - *Done when:* the items above are done or dropped with your answer; pictures for each.
 
@@ -200,6 +201,7 @@ Handover from C6 Double track, templates and terraforming (20 Dec 2026):
 - Platform choice at multi-track stations; deadlock detection and warnings; stuck and lost handling.
 - Train list (status, profit, running costs, go-to).
 - Simulation time budget with an automatic slowdown notice.
+- Carried over (C6b): at 1/4 the benchmark flight over 5 000 tiles of track misses chunks in more frames than over bare land (headless: 8-56 % against 7-17 %, very noisy). Track drawing is only about 10 % of a chunk with track; in the slow runs chunks without track are slower too. Profile the chunk workers during the 1/4 leg (Chromium worker profiles); ideas: draw 1/4 chunks at lower resolution directly, more or fewer workers, priority of chunks near the centre.
 - *Done when:* 200 random trains run 1 game day without collisions; the benchmark with 100 trains on 2048² holds 60 fps at 1× and the target at 4×.
 
 ## Phase F: Stations grow (3 steps)
@@ -329,4 +331,4 @@ Handover from C6 Double track, templates and terraforming (20 Dec 2026):
 
 ---
 
-**Total:** 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 14 done, D1 and D2 half done. The steps marked ⚠ may become two.
+**Total:** 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 15 done, D1 and D2 half done. The steps marked ⚠ may become two.

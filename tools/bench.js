@@ -4,6 +4,8 @@
 // drawing in the workers, how often chunks were still missing, and cache memory.
 //   node tools/bench.js          run and compare with bench/baseline.json
 //   node tools/bench.js --save   run and store the result as the new baseline
+//   node tools/bench.js --no-track   the same flight over bare land, to compare (never saved)
+//   SPEED=0 node tools/bench.js  with the game paused
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -23,10 +25,11 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-await page.goto(`http://127.0.0.1:${PORT}/index.html?map=2048&seed=bench&speed=1`);
+await page.goto(`http://127.0.0.1:${PORT}/index.html?map=2048&seed=bench&speed=${process.env.SPEED ?? 1}`);
 await page.waitForFunction(() => window.game?.view);
 
-const result = await page.evaluate(async legs => {
+const NO_TRACK = process.argv.includes('--no-track');   // the same flight over bare land, to compare
+const result = await page.evaluate(async ([legs, noTrack]) => {
   const g = window.game, wv = g.view, cam = wv.cam;
   const draw = wv.draw.bind(wv);
   let drawMs = [];
@@ -37,7 +40,7 @@ const result = await page.evaluate(async legs => {
   // earthworks; a stretch that can't be built is left out): rows 296..416, x 300 to 1400
   const { planPieces, headOnGround } = await import('./sim/build/pieces.js');
   const w = g.world, t0 = performance.now();
-  for (let y = 296; y <= 416 && w.track.count < 5000; y += 10) for (let x = 300; x < 1400 && w.track.count < 5000; x += 20) {
+  if (!noTrack) for (let y = 296; y <= 416 && w.track.count < 5000; y += 10) for (let x = 300; x < 1400 && w.track.count < 5000; x += 20) {
     const p = planPieces(w.track, { ...headOnGround(w.map, x, y, 0) }, [['20S']]);
     if (!p.error) w.builder.build(p.pieces, p.spans);
   }
@@ -65,7 +68,7 @@ const result = await page.evaluate(async legs => {
   out.heapMB = performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(0) : null;
   out.workers = wv.chunks.pool.length;
   return out;
-}, LEGS);
+}, [LEGS, NO_TRACK]);
 
 await browser.close();
 server.close();
@@ -81,4 +84,4 @@ for (const [name, r] of Object.entries(result.legs)) {
   console.log(`${name.padEnd(4)} ${String(r.fps).padStart(5)} fps · frame p95 ${r.frameP95} ms · draw p50/p95 ${r.drawP50}/${r.drawP95} ms · missing ${r.missingFrames}% · ${r.chunksDrawn} chunks @ ${r.chunkMs} ms · cache ${r.cacheMB} MB${vs}`);
 }
 if (errors.length) { console.log('ERRORS\n  ' + errors.join('\n  ')); process.exit(1); }
-if (process.argv.includes('--save')) { mkdirSync(join(ROOT, 'bench'), { recursive: true }); writeFileSync(file, JSON.stringify(result, null, 1) + '\n'); console.log('saved bench/baseline.json'); }
+if (process.argv.includes('--save') && !NO_TRACK) { mkdirSync(join(ROOT, 'bench'), { recursive: true }); writeFileSync(file, JSON.stringify(result, null, 1) + '\n'); console.log('saved bench/baseline.json'); }

@@ -1,53 +1,58 @@
 {
- "genMs": 3075,
+ "genMs": 4132,
  "legs": {
   "1x": {
-   "fps": 60.2,
+   "fps": 60.6,
    "frameP50": 16.7,
    "frameP95": 16.8,
-   "drawP50": 1.9,
-   "drawP95": 3.4,
-   "missingFrames": 10.3,
+   "drawP50": 1.4,
+   "drawP95": 3.2,
+   "missingFrames": 12.5,
    "chunksDrawn": 108,
-   "chunkMs": 13.2,
-   "cacheMB": 124.4
+   "chunkMs": 15.2,
+   "cacheMB": 124.5
   },
   "1/2": {
    "fps": 60.3,
    "frameP50": 16.7,
-   "frameP95": 16.8,
+   "frameP95": 16.7,
    "drawP50": 1.9,
-   "drawP95": 2.9,
-   "missingFrames": 3.3,
+   "drawP95": 3.1,
+   "missingFrames": 3.7,
    "chunksDrawn": 289,
-   "chunkMs": 9.2,
-   "cacheMB": 157.7
+   "chunkMs": 10.3,
+   "cacheMB": 157.9
   },
   "1/4": {
-   "fps": 60,
+   "fps": 60.3,
    "frameP50": 16.7,
-   "frameP95": 16.8,
-   "drawP50": 2.6,
-   "drawP95": 6.9,
-   "missingFrames": 7.1,
-   "chunksDrawn": 863,
-   "chunkMs": 10.2,
-   "cacheMB": 147
+   "frameP95": 16.7,
+   "drawP50": 2.5,
+   "drawP95": 6.4,
+   "missingFrames": 56,
+   "chunksDrawn": 673,
+   "chunkMs": 13,
+   "cacheMB": 157.7
   },
   "map": {
-   "fps": 54.7,
+   "fps": 43.3,
    "frameP50": 16.7,
-   "frameP95": 16.8,
+   "frameP95": 16.7,
    "drawP50": 0.1,
    "drawP95": 0.2,
-   "missingFrames": 0,
+   "missingFrames": 1.5,
    "chunksDrawn": 8,
-   "chunkMs": 10.2,
-   "cacheMB": 147.6
+   "chunkMs": 13,
+   "cacheMB": 158.2
   }
  },
- "heapMB": 190,
+ "track": {
+  "tiles": 5000,
+  "edges": 141,
+  "layMs": 578
+ },
+ "heapMB": 290,
  "workers": 3,
- "date": "2026-12-20",
+ "date": "2026-12-21",
  "machine": "headless Chromium (software rendering); compare like with like"
 }
