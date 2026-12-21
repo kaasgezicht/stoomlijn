@@ -1,8 +1,8 @@
 // Where a train is on the track (D2). A train's path is the list of pieces it covers, tail first:
 // { x, y, p, s } with s the side it entered the piece through; `d` is how far the head is into the
 // last piece (tiles). Moving forward picks the next piece at each point: plain track has one way
-// on, a switch's facing end goes the way the switch is set (world.trains.way), a trailing end
-// has one way. A point with no way on is a track end. All lengths in tiles along the track.
+// on, a switch's facing end goes the way the train's route takes (tr.plan, orders.js), else the way
+// the switch is set (world.trains.way); a trailing end has one way. A point with no way on is a track end. All lengths in tiles along the track.
 import { PIECES, MID, otherSide } from '../track/bits.js';
 import { TILE } from '../map.js';
 
@@ -11,11 +11,12 @@ export const plen = q => PIECES[q.p].len;
 export const flipPiece = q => ({ x: q.x, y: q.y, p: q.p, s: otherSide(q.p, q.s) });
 
 /** The piece after q (leaving it through its far side), or null at a track end. */
-export function nextPiece(world, q) {
+export function nextPiece(world, q, tr = null) {
   const out = otherSide(q.p, q.s), pt = world.graph.point(q.x, q.y, out, q.p);
   const i = pt.ends.findIndex(e => e.x === q.x && e.y === q.y && e.p === q.p);
   if (i < 0) return null;
-  const e = world.trains.way(pt, i);
+  const k = tr?.plan?.turns.get(`${q.x},${q.y},${q.p}`), j = k ? pt.partners[i].find(j => `${pt.ends[j].x},${pt.ends[j].y},${pt.ends[j].p}` === k) : undefined;
+  const e = j === undefined ? world.trains.way(pt, i) : pt.ends[j];
   return e && { x: e.x, y: e.y, p: e.p, s: e.s };
 }
 
@@ -45,7 +46,7 @@ export function advance(world, tr, dist) {
   for (;;) {
     const head = tr.path[tr.path.length - 1], L = plen(head);
     if (tr.d <= L) break;
-    const n = nextPiece(world, head);
+    const n = nextPiece(world, head, tr);
     if (!n) { moved -= tr.d - L; tr.d = L; end = true; break; }
     tr.d -= L; tr.path.push(n);
   }
@@ -81,7 +82,7 @@ export function ahead(world, tr, max) {
   for (;;) {
     at += plen(q);
     if (at > max) return { pieces: out, end: Infinity };
-    const n = nextPiece(world, q);
+    const n = nextPiece(world, q, tr);
     if (!n) return { pieces: out, end: at };
     q = n; out.push({ q, at });
   }

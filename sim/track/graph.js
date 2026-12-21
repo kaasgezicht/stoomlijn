@@ -21,7 +21,7 @@ export class TrackGraph {
     this.edges = new Map();          // edge id -> edge (see trace)
     this.pieceEdge = new Map();      // piece key -> edge id
     this.pointEdges = new Map();     // point id -> Set of edge ids touching or passing it
-    this.nextId = 1;
+    this.nextId = 1; this.version = 0;    // version: counts changes (routes are planned again)
     track.onChange(tiles => (tiles ? this.update(tiles) : this.rebuild()));
     this.rebuild();
   }
@@ -57,6 +57,7 @@ export class TrackGraph {
   pid(x, y, p, s) { return this.point(x, y, s, p).id; }
 
   rebuild() {
+    this.version++;
     this.nodes.clear(); this.edges.clear(); this.pieceEdge.clear(); this.pointEdges.clear();
     const t = this.track, all = [];
     for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
@@ -72,6 +73,7 @@ export class TrackGraph {
   /** Tiles changed: drop the edges near them, re-classify their points, trace again. */
   update(tiles) {
     const redo = [], seen = new Set();
+    this.version++;
     for (const [x, y] of tiles) for (let s = 0; s < 4; s++) {
       const id = pointId(this.w, x, y, s);
       if (seen.has(id)) continue;

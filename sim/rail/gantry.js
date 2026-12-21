@@ -69,13 +69,17 @@ export class Gantries {
     return out;
   }
 
+  /** The timber wagons of train tr in station s that the crane has work on. */
+  work(tr, s) {
+    const loads = this.loadsOf(tr), saw = this.industryOf(s)?.type === 'sawmill';
+    return this.spots(tr, s).filter(({ wi }) => (saw ? loads[wi].t < STOCK.wagons[tr.wagons[wi]].capacity : loads[wi].t > 0));
+  }
+
   /** A train calls at wood station s: hold it if the crane has work on it. */
   arrive(tr, s) {
     const ind = this.industryOf(s); if (!ind) return false;
-    const k = this.crane(s), loads = this.loadsOf(tr), cap = wi => STOCK.wagons[tr.wagons[wi]].capacity;
-    const spots = this.spots(tr, s);
-    const work = ind.type === 'sawmill' ? spots.some(p => loads[p.wi].t < cap(p.wi)) : spots.some(p => loads[p.wi].t > 0);
-    if (!work || (k.train && k.train !== tr.id)) return false;
+    const k = this.crane(s);
+    if (!this.work(tr, s).length || (k.train && k.train !== tr.id)) return false;
     tr.load = s.id; k.train = tr.id; k.wait = 0;
     return true;
   }

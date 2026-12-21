@@ -25,6 +25,7 @@ export function yardHtml(w, s) {
     if (idle) lines.push(R.idle[idle]);
   }
   if (i.type === 'workshop' || i.type === 'factory') lines.push(R.toStores[s.cls]);
+  lines.push(R.reach(Math.max(1, Math.floor((s.len - STOCK.locos.tank.parts[0].len) / (STOCK.wagons.hopper.parts[0].len + STOCK.gap)))));
   if (t) lines.push(k.wait > WAITS ? waits : wood ? R.craneBusy(R.train(t.name)) : R.machineBusy[kind ? 'mine' : 'factory'](R.train(t.name)));
   return `<p>${info}</p><p class="live">${yard}<br><small>${lines.join('<br>')}</small></p>`;
 }

@@ -122,6 +122,6 @@ export async function run(page, { shot, expect }) {
     const w2 = World.fromSave(s, game.world.map);
     return { v: s.v, trains: w2.trains.list.size, stations: w2.stations.list.size, depots: w2.stations.depots.size, same: w2.hash() === game.world.hash() };
   });
-  expect(rt.v === 12 && rt.trains === 1 && rt.stations === 1 && rt.depots === 1 && rt.same, `save v12 keeps it all (${JSON.stringify(rt)})`);
+  expect(rt.v === 13 && rt.trains === 1 && rt.stations === 1 && rt.depots === 1 && rt.same, `save v13 keeps it all (${JSON.stringify(rt)})`);
   await page.screenshot({ path: 'shots/trains.png' });
 }

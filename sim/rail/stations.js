@@ -160,7 +160,7 @@ export class Stations {
   remove(id) {
     const s = this.list.get(id); if (!s) return false;
     this.world.money?.book('build', this.world.money.cost(stationCost(s) * MONEY.refund)); this.goods(s.cls, -MONEY.refund);
-    this.unput(s); this.list.delete(id); this.changed = true; return true;
+    this.unput(s); this.list.delete(id); this.changed = true; this.world.orders?.forget(id); return true;
   }
 
   /**

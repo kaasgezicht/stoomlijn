@@ -180,6 +180,7 @@ export const T = {
     smelts: (t, lvl) => `Works up to ${t} t of each a day · ${lvl.toFixed(2)}× (grows each month it is served, up to 3×)`,
     idle: { full: 'The bunker is full: winding has stopped.', empty: 'Out of blast: nothing in the yard.' },
     toStores: { wood: 'Logs unloaded here fill your wood store, and are paid for.', bulk: 'Coal and iron unloaded here fill your stores, and are paid for.' },
+    reach: n => `Reaches about ${n} wagons behind a tank engine: the rest of a longer train is not served.`,
     machineBusy: { mine: n => `Loading ${n}.`, factory: n => `Unloading ${n}.` }, bunkerEmpty: 'The bunker is empty: the chute waits for the next tub.', worksFull: 'The yard is full: the train waits for room.',
     // wood (PLAN §23)
     woodInfo: (len, ind, load) => `Wood station, ${len} tiles, at ${ind}. Its gantry ${load ? 'loads' : 'unloads'} timber wagons.`,
@@ -200,6 +201,17 @@ export const T = {
     net: 'Total', pace: 'Pace', paces: { normal: 'Normal', long: 'Long game' },
     paceTips: { normal: 'A train between two villages pays for itself in about 5 minutes.', long: 'Everything trains bring in, and running costs, are halved: about 10 minutes.' },
     income: 'Income', costs: 'Costs', incomeTip: 'Fares, freight pay and the goods you deliver', costsTip: 'Building, trains, repairs, running costs and coal, in money and in goods', times: f => `×${f < 1 ? f.toFixed(2) : f.toFixed(1)}`,
+  },
+  // routes (PLAN §26.5)
+  orders: {
+    title: 'Route', tip: 'The stops this train calls at, in turn', done: 'Done', clear: 'Clear', drop: 'Take this stop off', goTip: 'Go here next',
+    none: 'No stops: it runs to the end of the line and back and stops everywhere.', one: 'Tap another station to make a route.', hint: 'Tap stations to add stops, in the world or in the map view. It finds its own way and sets the switches.',
+    modes: { stop: 'Stop', auto: 'Load/unload', full: 'Until full', unload: 'Unload only', none: 'No loading' },
+    modeTips: { auto: 'Unloads and loads what fits (tap to change)', full: 'Waits here until it is full (tap to change)', unload: 'Only unloads or lets passengers off (tap to change)', none: 'Stops, but doesn\'t load or unload (tap to change)' },
+    missing: 'There is no track to the stops in red.', shared: n => `Shares track (orange) with ${n}. Trains that meet there have to turn back: give them passing loops or a line of their own.`,
+    added: (n, s) => `Stop ${n}: ${s}.`, full: 'That is already the last stop, or the list is full.',
+    lost: s => `No way to ${s}`, noDepot: 'No way to a free depot', filling: s => `Filling up at ${s}`, to: s => `To ${s}`, toDepot: 'To the depot',
+    depot: 'Go to depot', depotOff: 'Don\'t go to depot', depotTip: 'Runs to the nearest free depot and stays there; trains are sold and changed there',
   },
   // the stores and the market (PLAN §26)
   market: {

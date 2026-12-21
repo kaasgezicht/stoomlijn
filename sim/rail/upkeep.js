@@ -60,12 +60,13 @@ export class Upkeep {
   }
   /** What an overhaul takes now: { money, iron }. */
   price(tr) { const c = overhaulCost(tr), f = this.world.money.costs; return { money: Math.round(c.money * f), iron: billOf([{ iron: c.iron }, f]).iron || 0 }; }
+  /** What there is too little of for an overhaul ('money', 'iron'), or null. */
+  short(tr) { const c = this.price(tr); return this.world.money.can(c.money) ? this.world.stores.short({ iron: c.iron }) : 'money'; }
   /** Overhaul a train standing in a depot. Returns null, or why not. */
   overhaul(tr) {
     if (!this.world.trains.inDepot(tr)) return 'notInDepot';
-    const c = this.price(tr), bill = { iron: c.iron };
-    if (!this.world.money.can(c.money)) return 'money';
-    if (this.world.stores.short(bill)) return 'iron';
+    const c = this.price(tr), bill = { iron: c.iron }, why = this.short(tr);
+    if (why) return why;
     this.world.money.book('upkeep', -c.money, tr.id); this.world.stores.take(bill);
     Object.assign(tr, { wear: 0, limp: 0, broke: 0, work: 'overhaul' });
     tr.wait = Math.max(tr.wait, 0) + U.wear.steps;

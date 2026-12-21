@@ -83,15 +83,18 @@ export class Passengers {
     }
   }
 
-  /** A train calls at station `id`: riders get off and pay, the waiting board. Returns { off, on, paid }. */
-  call(tr, id) {
+  /**
+   * A train calls at station `id`: riders get off and pay, the waiting board (unless board is false).
+   * next: the next stop for passengers of a train with a route (null: none, so nobody rides on). Returns { off, on, paid }.
+   */
+  call(tr, id, { board = true, next = undefined } = {}) {
     const w = this.world, s = w.stations.list.get(id);
     if (!s) return { off: 0, on: 0, paid: 0 };
-    const end = this.lineEnds(tr, id);                     // the train turns round next: everyone gets off
+    const end = next === undefined ? this.lineEnds(tr, id) : !next || next === id;                     // the train turns round next: everyone gets off
     let off = 0, paid = 0, keep = [];
     for (const g of this.riders.get(tr.id) || []) {
       if (g.from === id) { keep.push(g); continue; }      // back where they got on (after turning round): not a stop for them
-      if (g.stops > 1 && !end) { keep.push({ ...g, stops: g.stops - 1 }); continue; }
+      if (g.stops > 1 && !end && next !== g.from) { keep.push({ ...g, stops: g.stops - 1 }); continue; }
       off += g.n; this.carried += g.n;
       const from = w.stations.list.get(g.from);
       if (!from) continue;
@@ -101,7 +104,7 @@ export class Passengers {
     if (paid > 0) w.money.earn(paid, tr.id);
     // board: up to the free seats, half for one stop and half for two
     const seats = seatsOf(tr.wagons), used = keep.reduce((a, g) => a + g.n, 0), q = this.waiting.get(id);
-    const on = Math.min(q?.n || 0, Math.max(0, seats.all - used));
+    const on = !board || next === null || next === id ? 0 : Math.min(q?.n || 0, Math.max(0, seats.all - used));
     if (on > 0) {
       q.n -= on;
       const f = seats.all ? Math.round(on * seats.first / seats.all) : 0, a = Math.ceil(on / 2), fa = Math.ceil(f / 2);

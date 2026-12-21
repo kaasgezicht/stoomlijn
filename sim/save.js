@@ -16,12 +16,13 @@
 // v11 (§25): game.wood adds delivered (t of logs), bulk (Bulk.export()), upkeep { iron, stages }; industries add ore, prog;
 //          trains add coal, wear, broke, limp, auto, work; loads add the cargo
 // v12 (§26): game.wood.stores = Stores.export() instead of upkeep; loads and yards of ore are iron; game.money.rules
+// v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
 import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -49,6 +50,9 @@ const MIGRATIONS = {
   // v10 -> v11: full bunkers, new engines, the starting iron
   10: s => ({ ...s, v: 11, game: { ...s.game, wood: { ...s.game.wood, delivered: 0, bulk: [], upkeep: { iron: STORES.start.iron, stages: [] } },
     rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, coal: STOCK.locos[t.loco].bunker, wear: 0, broke: 0, limp: 0, auto: true, work: '' })) } } } }),
+  // v12 -> v13: no train has a route yet
+  12: s => ({ ...s, v: 13, game: { ...s.game, rail: { ...s.game.rail, trains: { ...s.game.rail.trains,
+    trains: s.game.rail.trains.trains.map(t => ({ ...t, orders: [], at: 0, calling: false, depotRun: '', turns: null, lost: 0 })) } } } }),
   // v11 -> v12: the iron and the coal of the depots go into the stores; the books of coal and iron become the market's
   11: s => {
     const w = s.game.wood, up = w.upkeep, m = s.game.money, zero = () => ({ wood: 0, iron: 0, coal: 0 }), flow = () => ({ in: zero(), out: zero() });

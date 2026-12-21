@@ -4,7 +4,8 @@
 // (class, length, tracks, what it serves, Rename; its catchment is drawn while it is open).
 // FT1: prices in £ (red when the cash isn't there), passengers waiting at a station and riding a
 // train, a train's running costs and profit.
-// Goods, coal, iron and wear in these panels: ui/goods.js.
+// Goods, coal, iron and wear in these panels: ui/goods.js. A train's Route: ui/orders.js; while it is
+// open, taps on stations add stops.
 // Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
@@ -14,6 +15,8 @@ import { yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } 
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
+import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear } from './orders.js';
+import { drawRoute } from '../render/routeline.js';
 import { carsOf, switchSpots } from '../render/trains.js';
 import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
@@ -32,6 +35,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     const w = world();
     if (tr.hold) return R.state.held;
     const ail = ailState(w, tr); if (ail) return ail;
+    const rs = routeState(w, tr); if (rs) return rs;
     if (tr.wait > 0 && tr.turn) return R.state.turning;
     if (tr.wait > 0 && tr.station) return R.state.station(w.stations.list.get(tr.station)?.name ?? '');
     if (tr.blocked > 0 && tr.v < 0.1) return R.state.waiting;
@@ -63,9 +67,10 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
       return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
         <p class="live">${goodsHtml(w, tr)}${seatsOf(tr.wagons).all ? R.riders(w.passengers.onBoard(tr.id).n, seatsOf(tr.wagons).all) + '<br>' : ''}${conditionHtml(tr)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
-        <div class="acts wrap"><button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
-        <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button><button data-act="sell">${R.sell}</button>${w.trains.inDepot(tr) ? `<button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}${overhaulHtml(w, tr)}</div>`;
+        <div class="acts wrap"><button data-act="orders" class="go" title="${T.orders.tip}">${T.orders.title}${tr.orders.length ? ` (${tr.orders.length})` : ''}</button>${w.trains.inDepot(tr) ? '' : `<button data-act="toDepot" class="${tr.depotRun === 'stay' ? 'on' : ''}" title="${T.orders.depotTip}">${tr.depotRun === 'stay' ? T.orders.depotOff : T.orders.depot}</button>`}<button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
+        <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button>${w.trains.inDepot(tr) ? `<button data-act="sell">${R.sell}</button><button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}${overhaulHtml(w, tr)}</div>`;
     }
+    if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr); }
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
       const c = catchment(w, s), ind = s.ind >= 0 && w.map.sites.industries.find(i => i.id === s.ind);
@@ -102,7 +107,12 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     if (b.dataset.loco) { st.loco = b.dataset.loco; return show(); }
     if (consistClick(st.ed, b)) return show();
     const tr = w.trains.list.get(st.id);
+    if (st.mode === 'orders' && tr && ordersClick(w, tr, b)) return show();
     switch (b.dataset.act) {
+      case 'orders': return open('orders', st.id);
+      case 'ordersDone': return open('train', st.id);
+      case 'ordersClear': if (tr) w.orders.set(tr, []); return show();
+      case 'toDepot': if (tr) w.orders.toDepot(tr); return show();
       case 'list': return st.mode === 'list' ? open(null) : open('list');
       case 'close': return open(null);
       case 'rename': st.renaming = true; show(); panel.querySelector('input')?.select(); return;
@@ -129,9 +139,24 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     }
   });
 
+  /** With a train's Route open, a station tapped is its next stop. */
+  function addStop(s) {
+    const w = world(), tr = w.trains.list.get(st.id); if (!tr) return;
+    notice(w.orders.add(tr, s.id) ? T.orders.added(tr.orders.length, s.name) : T.orders.full); show();
+  }
+  /** A tap on the map view: true if it added a stop. */
+  function mapTap(px, py) { const w = world(), s = w && st.mode === 'orders' && stationNear(w, getCam(), px, py); if (s) addStop(s); return !!s; }
+  /** The open Route over the world or the map. */
+  function drawOrders(ctx) {
+    const w = world(), cam = getCam(), tr = w && st.mode === 'orders' && w.trains.list.get(st.id); if (!tr || !cam) return;
+    const at = new Map(); tr.orders.forEach((o, i) => at.set(o.id, [...(at.get(o.id) || []), i + 1]));
+    drawRoute(ctx, w, cam, roundOf(w, tr).edges, sharedWith(w, tr).edges, [...at].filter(([id]) => w.stations.list.has(id)).map(([id, ns]) => ({ at: stationMid(w, w.stations.list.get(id)), n: ns.join(' · ') })));
+  }
+
   /** A tap on the world with no build tool. Returns true if it was used. */
   function tap(px, py) {
     const w = world(), cam = getCam(); if (!w || !cam || cam.isMap) return false;
+    if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
     const near = Math.max(14, 12 * cam.vis);
     let best = null;
     for (const sp of switchSpots(w, cam)) { const d = Math.hypot(sp.x - px, sp.y - py); if (d < near && (!best || d < best.d)) best = { d, sp }; }
@@ -148,7 +173,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
 
   let lastLive = 0;
   return {
-    el, tap, open,
+    el, tap, open, mapTap, drawOrders,
     get state() { return st; },
     /** Per frame: keep the panel's live text fresh (4 times a second) and the camera on a followed train. */
     update(now, alpha) {
@@ -164,7 +189,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     },
     /** The player dragged the map: stop following. */
     stopFollow() { if (st.follow) { st.follow = 0; show(); } },
-    get selected() { return st.mode === 'train' ? st.id : st.follow || null; },
+    get selected() { return st.mode === 'train' || st.mode === 'orders' ? st.id : st.follow || null; },
     /** The station whose panel is open, or null. */
     get station() { return st.mode === 'station' ? world()?.stations.list.get(st.id) || null : null; },
   };

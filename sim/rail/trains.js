@@ -20,8 +20,12 @@ import { SWITCH_KMH } from '../track/graph.js';
 import { plen, advance, reverse, ahead, trim } from './path.js';
 import { ironOf, fresh } from './upkeep.js';
 import { billOf } from '../stores.js';
+import { MINES } from './industries.js';
+import { isYard } from './yardplan.js';
+import { freshOrders, routed, TURN_WAIT } from './orders.js';
 
-export const DWELL = 80, TURN_WAIT = 25, GIVE_UP = 150;   // steps: station stop, wait before reversing, blocked before reversing
+export { TURN_WAIT };
+export const DWELL = 80, GIVE_UP = 150;   // steps: station stop, blocked before running back (TURN_WAIT: wait before that)
 const G = 9.81, ROLL = 0.002, GRADE_PER_Q = 0.0125;        // a quarter level per tile reads as a 1.25 % grade
 const KMH = 1 / 3.6, TILE_M = 16, CREEP = 8 * KMH;
 
@@ -83,6 +87,14 @@ export class Trains {
   /** Has a train been on tile (x, y) at or after `tick`? */
   rodeSince(x, y, tick) { return (this.rode.get(y * this.world.map.w + x) ?? -1) >= tick; }
 
+  /** A routed train comes to a facing switch: set it to its way, unless another train stands on it. */
+  setFor(tr, q, n) {
+    const k = Trains.endKey(q), to = Trains.endKey(n);
+    if (!tr.plan.turns.has(k) || this.switches.get(k) === to) return;
+    const o = this.occ.get(this.key(n.x, n.y, n.p));
+    if (o === undefined || o === tr.id) this.switches.set(k, to);
+  }
+
   // ---- buying and selling ----
   /** The price of a train and the iron it takes, with the Costs slider. */
   price(loco, wagons) { return this.world.money.cost(priceOf(loco, wagons)); }
@@ -96,7 +108,7 @@ export class Trains {
     const { money, stores } = this.world, price = this.price(loco, wagons), bill = this.bill(loco, wagons);
     if (money && !money.can(price)) return { why: 'money' };
     if (stores.short(bill)) return { why: 'iron' };
-    const tr = this.place({ ...fresh(loco), id: this.next, name: `${this.next}`, loco, wagons: [...wagons], depot: depotId, hold: false }, d);
+    const tr = this.place({ ...fresh(loco), ...freshOrders(), id: this.next, name: `${this.next}`, loco, wagons: [...wagons], depot: depotId, hold: false }, d);
     if (tr.why) return tr;
     this.next++; stores.take(bill);
     money?.book('trains', -price, tr.id);
@@ -106,7 +118,7 @@ export class Trains {
   place(base, d) {
     const len = lengthOf(partsOf(base.loco, base.wagons));
     const tr = { ...base, depot: d.id, len, path: [{ x: d.x, y: d.y, p: d.p, s: otherSide(d.p, d.out) }],
-      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, lastMove: 0, odo: 0 };
+      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0 };
     this.refreshOcc();
     if (this.occ.has(this.key(d.x, d.y, d.p))) return { why: 'depotBusy' };
     const r = advance(this.world, tr, len);
@@ -147,20 +159,24 @@ export class Trains {
   }
   /** What a train sells for: its price, less what the engine lost by wear. */
   valueOf(tr) { return this.world.money.cost(priceOf(tr.loco, tr.wagons) - STOCK.locos[tr.loco].price * this.world.upkeep.lost(tr)); }
-  /** Sell a train; its iron comes back too. */
+  /** Sell a train that stands in a depot; its iron comes back too. */
   sell(id) {
-    const tr = this.list.get(id); if (!tr) return false;
+    const tr = this.list.get(id); if (!tr || !this.inDepot(tr)) return false;
     this.world.money?.book('trains', this.valueOf(tr)); this.world.stores.take(this.bill(tr.loco, tr.wagons), -1);
     this.list.delete(id); this.world.gantry?.forget(id); this.refreshOcc(); return true;
   }
-  /** Buy the same train again at its depot. */
-  clone(id) { const tr = this.list.get(id); return tr ? this.buy(tr.depot, tr.loco, tr.wagons) : { why: 'noTrain' }; }
+  /** Buy the same train again at its depot, with the same route. */
+  clone(id) {
+    const tr = this.list.get(id), r = tr ? this.buy(tr.depot, tr.loco, tr.wagons) : { why: 'noTrain' };
+    if (r.id) this.world.orders.set(r, tr.orders);
+    return r;
+  }
 
   // ---- running ----
   massOf(tr) { return (STOCK.locos[tr.loco].mass + tr.wagons.reduce((s, w) => s + STOCK.wagons[w].mass, 0) + this.world.gantry.onBoard(tr)) * 1000; }
   speedKmh(tr) { return tr.v / KMH; }
   /** Turn a train round by hand (only when it stands still). */
-  turnRound(id) { const tr = this.list.get(id); if (!tr || tr.v > 0.05) return false; reverse(tr); tr.lastMove = 0; tr.blocked = 0; this.refreshOcc(); return true; }
+  turnRound(id) { const tr = this.list.get(id); if (!tr || tr.v > 0.05) return false; reverse(tr); tr.lastMove = 0; tr.blocked = 0; this.world.orders.turned(tr); this.refreshOcc(); return true; }
 
   step() {
     this.refreshOcc();
@@ -198,9 +214,11 @@ export class Trains {
     const { pieces, end } = ahead(w, tr, max), out = [];
     if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: 'end' });
     let stn = null, stnEnd = 0, closed = false;      // the next station to call at: its platform end
+    const route = routed(tr), goal = this.world.orders.goal(tr);
     let prev = null;
     for (const { q, at } of pieces) {
       if (at > 0) {
+        if (prev && tr.plan) this.setFor(tr, prev, q);
         const lim = Math.min(this.trackLimit(q), prev ? this.turnLimit(prev, q) : Infinity);
         if (lim < Infinity) out.push({ at, v: lim, kind: 'limit' });
         const o = this.occ.get(this.key(q.x, q.y, q.p));
@@ -208,7 +226,7 @@ export class Trains {
       }
       const s = w.stations.stationAt(q.x, q.y);
       if (stn) { if (s && s.id === stn.id) stnEnd = at + plen(q); else { closed = true; break; } }
-      else if (s && s.id !== tr.station) { stn = s; stnEnd = at + plen(q); }
+      else if (s && s.id !== tr.station && (!route || s.id === goal)) { stn = s; stnEnd = at + plen(q); }
       prev = q;
     }
     if (stn && (closed || end < Infinity)) out.push({ at: Math.min(stnEnd, end) - 0.05, v: 0, kind: 'station', id: stn.id });
@@ -223,12 +241,14 @@ export class Trains {
     if (tr.wait > 0) {
       tr.v = 0; tr.lastMove = 0;
       if (--tr.wait === 0) tr.work = '';
-      if (tr.wait === 0 && tr.turn) { tr.turn = false; reverse(tr); this.refreshOcc(); }
+      if (tr.wait === 0 && tr.turn) { tr.turn = false; reverse(tr); w.orders.turned(tr); this.refreshOcc(); }
       return;
     }
     if (tr.broke > 0 && tr.v === 0) { tr.lastMove = 0; w.upkeep.mend(tr); return; }
+    const stay = !tr.hold && routed(tr) && w.orders.hold(tr);
+    if (stay && tr.v === 0) { tr.lastMove = 0; return; }
     const mass = this.massOf(tr), ts = this.targets(tr, brake);
-    let allowed = tr.hold ? 0 : this.limitHere(tr), stop = null;
+    let allowed = tr.hold || stay ? 0 : this.limitHere(tr), stop = null;
     for (const t of ts) {
       const a = Math.sqrt(t.v * t.v + 2 * brake * Math.max(0, t.at - tr.v * DT / TILE_M) * TILE_M);   // where it will be after this step
       if (a < allowed) allowed = a;
@@ -262,20 +282,39 @@ export class Trains {
     if (stop && stop.at > 0.02 && !end) return;              // still pulling away
     const kind = end ? 'end' : stop?.kind;
     if (kind === 'station') {
-      tr.station = stop.id; tr.wait = DWELL; tr.blocked = 0;
       const s = this.world.stations.list.get(stop.id);
-      if (s) this.world.upkeep.call(tr, s);
-      if (s?.cls === 'wood') this.world.gantry.arrive(tr, s); else if (s?.cls === 'bulk') this.world.bulk.arrive(tr, s); else this.world.passengers?.call(tr, stop.id);
+      tr.wait = DWELL; tr.calling = routed(tr);
+      if (s) this.callAt(tr, s);
+    } else if (kind === 'end') {
+      tr.wait = TURN_WAIT; tr.turn = true; tr.blocked = 0;
+      if (!this.inDepot(tr)) return;
+      if (tr.depotRun === 'stay') tr.hold = true;
+      tr.depotRun = '';
+      this.world.upkeep.depot(tr);
+    } else if (kind === 'train') {
+      const o = this.list.get(stop.id), busy = routed(tr) && o && (o.v > 0.1 || o.load || o.wait > 0);
+      tr.blocked += busy ? 0.1 : 1;                          // patient while the other one is getting on with it
+      if (tr.blocked <= GIVE_UP) return;
+      tr.blocked = 0;
+      if (routed(tr)) this.world.orders.giveUp(tr); else { tr.wait = 1; tr.turn = true; }
     }
-    else if (kind === 'end') { tr.wait = TURN_WAIT; tr.turn = true; tr.blocked = 0; const d = this.inDepot(tr); if (d) this.world.upkeep.depot(tr, d); }
-    else if (kind === 'train' && ++tr.blocked > GIVE_UP) { tr.blocked = 0; tr.wait = 1; tr.turn = true; }
+  }
+  /** Do what there is to do at station s, by the order's mode. */
+  callAt(tr, s) {
+    const w = this.world, mode = tr.orders[tr.at]?.mode || 'auto', ind = w.industries.get(s.ind);
+    tr.station = s.id; tr.blocked = 0;
+    w.upkeep.call(tr, s);
+    if (mode === 'none') return;
+    const loads = ind && (ind.type === 'sawmill' || MINES[ind.type]);
+    if (isYard(s.cls)) { if (!(loads && mode === 'unload')) (s.cls === 'wood' ? w.gantry : w.bulk).arrive(tr, s); }
+    else w.passengers?.call(tr, s.id, { board: mode !== 'unload', next: tr.orders.length ? w.orders.nextFor(tr) : undefined });
   }
 
   export() {
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
       flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0,
-      coal: t.coal, wear: t.wear, broke: t.broke, limp: t.limp, auto: t.auto, work: t.work })) };
+      coal: t.coal, wear: t.wear, broke: t.broke, limp: t.limp, auto: t.auto, work: t.work, ...this.world.orders.export(t) })) };
   }
   import(o) {
     if (!o) return;
@@ -283,7 +322,7 @@ export class Trains {
     this.switches = new Map(o.switches);
     for (const t of o.trains) {
       const len = lengthOf(partsOf(t.loco, t.wagons));
-      this.list.set(t.id, { ...t, len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0, odo: 0 });
+      this.list.set(t.id, { ...t, len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0, odo: 0, ...this.world.orders.import(t) });
     }
     this.refreshOcc();
   }

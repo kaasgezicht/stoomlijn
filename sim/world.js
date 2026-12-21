@@ -17,6 +17,7 @@ import { Gantries } from './rail/gantry.js';
 import { Bulk } from './rail/bulk.js';
 import { Upkeep } from './rail/upkeep.js';
 import { Stores } from './stores.js';
+import { Orders } from './rail/orders.js';
 
 export const TILE_M = 16;                     // one tile is 16 m
 export const kmhToTilesPerStep = kmh => (kmh / 3.6) * DT / TILE_M;
@@ -43,6 +44,7 @@ export class World {
     this.trains = new Trains(this);        // trains and switch settings (D2)
     this.passengers = new Passengers(this); // waiting, riding, fares (FT1)
     this.money = new Money(this, pace, rules);
+    this.orders = new Orders(this);        // routes: stops in turn, finding the way (§26.5)
     this.stores = new Stores(this);        // wood, iron, coal and the market (§26)
       // cash, loan, books (FT1)
     this.industries = new Industries(this); // sawmill stock, workshop yards, growth (wood)

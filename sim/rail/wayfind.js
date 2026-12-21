@@ -1,0 +1,123 @@
+// Finding a train's way over the track (PLAN §21.3, §26.5): A* over the graph's edges, each in the
+// direction it is run. A train may turn round where the track ends (its tail then leads, `len` back
+// along the way it came), and, standing still, right where it is. Costs are tiles, more on slow
+// track, plus a bit for turning round and for track another train stands on. Everything follows from
+// the map and the train, not from edge ids, so a loaded game finds the same ways.
+import { PIECES, otherSide } from '../track/bits.js';
+import { along, flipPiece, plen } from './path.js';
+
+const TURN_COST = 25, BUSY_COST = 40, FAST = 60;          // tiles; km/h that counts as full speed
+export const endKey = e => `${e.x},${e.y},${e.p}`;
+
+/** A small binary heap of [cost, serial, node], cheapest first, ties in order of adding. */
+class Heap {
+  constructor() { this.a = []; this.n = 0; }
+  less(i, j) { const p = this.a[i], q = this.a[j]; return p[0] < q[0] || (p[0] === q[0] && p[1] < q[1]); }
+  push(f, node) {
+    const a = this.a; a.push([f, this.n++, node]);
+    for (let i = a.length - 1; i > 0;) { const p = (i - 1) >> 1; if (!this.less(i, p)) break; [a[i], a[p]] = [a[p], a[i]]; i = p; }
+  }
+  pop() {
+    const a = this.a; if (!a.length) return null;
+    const top = a[0], last = a.pop();
+    if (a.length) { a[0] = last; for (let i = 0;;) { let k = 2 * i + 1; if (k >= a.length) break; if (k + 1 < a.length && this.less(k + 1, k)) k++; if (!this.less(k, i)) break; [a[i], a[k]] = [a[k], a[i]]; i = k; } }
+    return top[2];
+  }
+}
+
+const edgeOf = (g, q) => g.edges.get(g.pieceEdge.get(g.pieceKey(q.x, q.y, q.p)));
+
+/** Piece q (entered through q.s) on its edge: { e, dir (0: as the edge lists its pieces), off (tiles from where that direction starts to the piece) }. */
+function place(g, q) {
+  const e = edgeOf(g, q); if (!e) return null;
+  const k = e.pieces.findIndex(([x, y, p]) => x === q.x && y === q.y && p === q.p), dir = e.pieces[k][3] === q.s ? 0 : 1;
+  let off = 0;
+  if (dir === 0) for (let i = 0; i < k; i++) off += PIECES[e.pieces[i][2]].len; else for (let i = e.pieces.length - 1; i > k; i--) off += PIECES[e.pieces[i][2]].len;
+  return { e, dir, off };
+}
+
+/**
+ * The best way for train `tr` to any piece of `goals` ([{ x, y, p }]). opts: turn (may turn round where
+ * it stands), avoid (true: never over track another train stands on), from (a node this returned: go
+ * on from there).
+ * Returns null, or { turns: Map (facing end -> the end to take) up to where it first turns round,
+ * turnNow, cost, node (its last node), edges: [[edge, dir] on the whole way] }.
+ */
+export function findWay(world, tr, goals, { turn = false, avoid = false, from = null } = {}) {
+  const g = world.graph, trains = world.trains, heap = new Heap(), seen = new Set(), goalOn = new Map();
+  let gx = 0, gy = 0, spread = 0;
+  for (const q of goals) {                                   // where the goals lie on their edges
+    const at = place(g, { ...q, s: PIECES[q.p].sides[0] }); if (!at) continue;
+    const L = plen(q), off = at.dir === 0 ? at.off : at.e.len - at.off - L;
+    if (!goalOn.has(at.e.id)) goalOn.set(at.e.id, []);
+    goalOn.get(at.e.id).push([off, L]);
+    gx += q.x; gy += q.y;
+  }
+  if (!goalOn.size) return null;
+  gx /= goals.length; gy /= goals.length;
+  for (const q of goals) spread = Math.max(spread, Math.hypot(q.x - gx, q.y - gy));
+  const busy = new Map();                                    // edge id -> where other trains stand on it (tiles from its a)
+  for (const o of trains.list.values()) if (o.id !== tr.id) for (const q of o.path) {
+    const at = place(g, { ...q, s: PIECES[q.p].sides[0] }); if (!at) continue;
+    if (!busy.has(at.e.id)) busy.set(at.e.id, []);
+    busy.get(at.e.id).push(at.dir === 0 ? at.off : at.e.len - at.off - plen(q));
+  }
+  /** Tiles into the edge where another train stands in the way (Infinity: none). */
+  const blockAt = (e, dir, off) => { let m = Infinity; for (const o of busy.get(e.id) || []) { const at = dir === 0 ? o : e.len - o - 1; if (at >= off - 1e-6) m = Math.min(m, at); } return m; };
+  const exit = n => { const [x, y, p, s] = n.dir === 0 ? n.e.pieces[n.e.pieces.length - 1] : n.e.pieces[0]; return { x, y, p, out: n.dir === 0 ? otherSide(p, s) : s }; };
+  const rate = e => Math.max(1, FAST / Math.min(FAST, e.vmax));
+  const push = (e, dir, off, cost, prev, rev) => {
+    const n = { e, dir, off, g: cost, prev, rev, goal: false }, x = exit(n), wall = avoid ? blockAt(e, dir, off) : Infinity;
+    // a goal on this edge, ahead of where the train comes onto it
+    for (const [o, L] of goalOn.get(e.id) || []) {
+      const at = dir === 0 ? o : e.len - o - L;
+      if (at + L > off + 1e-6 && at < wall) heap.push(cost + Math.max(0, at - off) * rate(e), { ...n, goal: true, at: at + L, g: cost + Math.max(0, at - off) * rate(e) });
+    }
+    if (wall < Infinity) return;
+    const out = cost + (e.len - off) * rate(e) + (busy.has(e.id) ? BUSY_COST : 0);
+    heap.push(out + Math.max(0, Math.hypot(x.x - gx, x.y - gy) - spread - 2), { ...n, exit: x, out });
+  };
+  const start = (q, d, cost, rev) => { const at = place(g, q); if (at) push(at.e, at.dir, at.off + d, cost, null, rev); };
+  if (from) {
+    push(from.e, from.dir, from.at, 0, null, false);
+    back(from, tr.len, (e, dir, off) => push(e, dir, off, TURN_COST, null, true));
+  } else {
+    const head = tr.path[tr.path.length - 1];
+    start(head, tr.d, 0, false);
+    if (turn) { const { i, t } = along(tr, tr.len); start(flipPiece(tr.path[i]), plen(tr.path[i]) - t, TURN_COST, true); }
+  }
+  for (;;) {
+    const n = heap.pop();
+    if (!n) return null;
+    if (n.goal) return result(n);
+    const key = `${n.e.id},${n.dir},${n.off > 0 ? n.off.toFixed(2) : 0}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const { x, y, p, out } = n.exit, pt = g.point(x, y, out, p), i = pt.ends.findIndex(e => e.x === x && e.y === y && e.p === p);
+    const ways = i < 0 ? [] : pt.partners[i].map(j => pt.ends[j]);
+    if (!ways.length) { back({ ...n, at: n.e.len }, tr.len, (e, dir, off) => push(e, dir, off, n.out + TURN_COST + tr.len, n, true)); continue; }
+    for (const w of ways) {
+      const e = edgeOf(g, w); if (!e) continue;
+      const f = e.pieces[0], dir = f[0] === w.x && f[1] === w.y && f[2] === w.p && f[3] === w.s ? 0 : 1;
+      push(e, dir, 0, n.out, { ...n, to: w, choice: ways.length > 1 }, false);
+    }
+  }
+}
+
+/** Turned round at n.at tiles into n's edge: the head is then `len` back along the way: f(edge, dir, off). */
+function back(n, len, f) {
+  let at = n.at, m = n;
+  while (len > at + 1e-6 && m.prev && !m.rev) { len -= at; m = m.prev; at = m.e.len; }
+  f(m.e, 1 - m.dir, Math.min(m.e.len, m.e.len - at + len));
+}
+
+function result(node) {
+  const chain = []; for (let n = node; n; n = n.prev) chain.unshift(n);
+  const turns = new Map();
+  for (let k = 0; k < chain.length; k++) {
+    const n = chain[k];
+    if (n.rev && k > 0) break;                               // from here on it is planned again, after turning
+    if (n.choice) turns.set(endKey(n.exit), endKey(n.to));
+  }
+  return { turns, turnNow: chain[0].rev, cost: node.g, node, edges: chain.map(n => [n.e, n.dir]) };
+}

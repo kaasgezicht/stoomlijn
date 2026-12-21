@@ -65,7 +65,7 @@ const railOverlay = new RailOverlay(), mapLegend = createMapLegend();
 
 // ---- the camera follows whichever game is running ----
 const controls = attachControls(screen.canvas, () => session.wv?.cam, {
-  onMapClick: (x, y) => session.wv.mapClick(x, y), settings, blocked: () => menu.isOpen,
+  onMapClick: (x, y) => { if (!trains.mapTap(x, y)) session.wv.mapClick(x, y); }, settings, blocked: () => menu.isOpen,
   onTap: (x, y) => { if (build.state.tool || !trains.tap(x, y)) build.tap(x, y); }, onPan: () => trains.stopFollow(), onHover: (x, y) => build.hover(x, y), toolDrag: (x, y, ph) => build.toolDrag(x, y, ph),
   keyTaken: e => !menu.isOpen && build.key(e, true),
 });
@@ -152,6 +152,7 @@ function frame(now) {
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
     wv.draw();
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected);
+    if (w) trains.drawOrders(screen.ctx);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
     build.draw(screen.ctx);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
