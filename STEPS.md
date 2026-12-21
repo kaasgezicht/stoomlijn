@@ -2,17 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 15 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b): phase C is done. D1 and D2 have a first version (PLAN §16), the rest of them is open. Ahead in the order: the rest of D1-D2, D3, D4, D5, then phases E-M (30 steps plus the D1/D2 remainders).
+**Progress (21 Dec 2026):** 16 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1). D2 has a first version (PLAN §16), its rest is open. Ahead in the order: the rest of D2, D3, D4, D5, then phases E-M (29 steps plus the D2 remainder).
 
 ## Next up
-**D1 Stations: the core (the rest).** ⚠ Refs: §2.1, §2.2, §2.5, §16
+**D2 Trains run (the rest).** ⚠ Refs: §1 (carries over), §9.4, §16
 
-Handover from C6b Track drawing speed (21 Dec 2026), the end of phase C:
-- Done: track is drawn from stamps. Each piece shape (piece, grade, end directions, wear) is sampled once into a list of its pixels with depth, then copied to every tile that has that shape; colour, shade and weeds are still chosen per pixel. Banks, buffer stops and bridges are drawn as before. Level track gives the same picture to the pixel; on grades a sleeper or rail edge can move by a pixel. A chunk with track: Node 4.4 ms instead of 16 ms for the dense test chunk; along the benchmark's track band the track adds about 0.6 ms to a 6 ms chunk (it was 2.4 times the chunk). `node tools/bench.js --no-track` flies the same flight over bare land, to compare. Baseline saved.
-- Benchmark (headless, 4 cores, very noisy: the same run varies 7 to 56 % at 1/4): 1x and 1/2 miss chunks in about as many frames with track as without (1x 7-13 %, 1/2 3-5 % both). At 1/4: without track 7-17 %, with track 8-56 % (mean about 30 %). The track drawing is about 10 % of a chunk with track there; in the slow runs chunks *without* track are also 2-3 ms slower, and switching track drawing off in the workers still left runs at 11-22 %: the rest is not the track drawing.
-- Open: the 1/4 gap: written into E3 (its benchmark). Route search times on a phone: written into D5. For you: try the game on your Mac and phone zoomed out to 1/4 over a lot of track.
-- Next: D1 (the rest), then D2 (the rest), D3, D4, D5.
----
+Handover from D1 Stations: the core (21 Dec 2026):
+- Done: Halt and Station tools (PLAN §19): press on straight level track and drag for the length (a tap: halt 2, station 4; caps 4 and 8), a ghost at rail height with the catchment, the villages it serves, the name and the price, then Build. Joining: end to end (touching or 1 tile apart) lengthens, a parallel track 1 or 2 tiles away becomes the second track (side platforms, or an island platform on the tile between), the Station tool on a halt makes it a station; New station (or Shift) keeps it separate. Modular building (ends, bays, entrance under a cross gable) or a halt's shelter, behind the platform (the far side from the camera), nameboards, canopies, island tiles. Villages get names in the generator; stations are named from their village, a direction, Road/Halt/Summit, or an industry ("Ashby Colliery"); the station panel shows class, length, tracks, what it serves (its catchment is drawn), and renames it. Save v8 with a v7 migration. Classes are data (`data/stations.json`).
+- Open (each written into its step): building tiles are not protected, and a building on a bank stands at ground height (F1); on an island station the building stands beside a track whose platform faces the island, so it needs a footbridge (F2); nameboards are blank, no lettering (F2); station placing is not on the undo list (D5); station prices are shown, not spent (D4).
+- For you: try the tools on your Mac and phone (drag on the track with one finger; two fingers still move the map), and the names on a few seeds.
+- Next: D2 (the rest), then D3, D4, D5.
 
 ## How big a step is, and how a step runs
 
@@ -145,8 +144,7 @@ Handover from C6b Track drawing speed (21 Dec 2026), the end of phase C:
 
 ## Phase D: Trains and stations (5 steps)
 
-**D1 Stations: the core.** ⚠ Refs: §2.1, §2.2, §2.5 · first version done 20 Dec 2026 (`sim/rail/stations.js`)
-- Carried over (first version): what is left of D1: halts vs stations (classes), modular building with ends and bays, the station joining rule and separate stations, catchment preview, a ghost while placing, renaming, stations on industry track rows, the picture sheet of lengths 2-8 in both axes.
+**D1 Stations: the core.** ✅ done 21 Dec 2026 (first version 20 Dec). Refs: §2.1, §2.2, §2.5, §19
 - Station object and station tiles; placing a halt and a station on straight track; joining tiles; naming.
 - Modular building (ends, bays, entrance), platforms and canopies that never hide trains; catchment preview; depots.
 - Carried over (B3): villages get names in the generator (none yet); a station takes the name of its village; a station on an industry's track row belongs to that industry.
@@ -175,12 +173,14 @@ Handover from C6b Track drawing speed (21 Dec 2026), the end of phase C:
 - Money: cash, loans, interest, daily ledger, income pop-ups; never game over.
 - The automatic player for balance tests (builds a line between two villages, buys a train).
 - Carried over (C2): building, demolishing and undo spend and refund cash through `world.builder` (today the price is only shown; `builder.spent` counts it); a plan you can't afford is red with the reason.
+- Carried over (D1): stations and halts cost money too (`data/stations.json`: per tile of track lane, the building once; `stationCost` in `sim/rail/stationplan.js`); taking a station away refunds part of it.
 - *Done when:* the A↔B line earns money in the auto-player run; the money stays balanced (income − costs = change in cash) in a long test.
 
 **D5 Build tools: the rest.** Refs: §4.2, §4.3, §5.1
 - Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers; its picture sheet has 4 strokes (`draw` scene): add a sheet of 20 drawn strokes.
 - Carried over (C5): PLAN's "may cross other lines" switch is not on the Route bar: crossing is always allowed (your answer); add the switch if wanted. A waypoint can't be taken out except by starting a new route (tap elsewhere). A route that ends in the middle of a station's platform turns red (stations are protected); joining at its end ring works.
 - Carried over (C5, via C6b): measure the Route tool's search times on a phone (Node: about 0.2 s average, the longest about 1.5 s); only a real phone can tell.
+- Carried over (D1): placing a halt or station (and joining, upgrading) is not on the undo list; Demolish takes the whole station away at once.
 - Carried over (C6): templates snap only onto straight lines along the grid (not diagonal lines), and only by a tap (no ghost following the mouse before the tap). The double-track junction's branches end after a few diagonal tiles; the flying junction is big (about 26 by 15 tiles) and needs flat-ish land round it. A double-line layout put on a single line lays the second track along its length too.
 - *Done when:* the items above are done or dropped with your answer; pictures for each.
 
@@ -209,11 +209,13 @@ Handover from C6b Track drawing speed (21 Dec 2026), the end of phase C:
 **F1 Lengthening and shortening.** Refs: §2.3
 - Drag station ends; obstacle and grade checks with reasons; costs and refunds; the modular building and canopy update.
 - Warnings for trains longer than their platforms (wagon editor and orders).
+- Carried over (D1): the building's tiles are not protected: track or Land work there makes the building shrink or move (it is worked out from the free tiles each time). On a bank or in a cutting the building stands at ground height, not at the platform's.
 - *Done when:* tests for lengthening into obstacles, over slopes, while a train stands there; picture of a station at lengths 2, 5 and 8.
 
 **F2 More tracks and platforms.** ⚠ Refs: §2.2, §2.4, §2.5, §5.1
 - Station classes and their upgrades; "Add track" with side and island platforms; footbridge or subway; "Connect automatically" with a station throat.
 - Terminus layout with a concourse; the grand station with its see-through train shed.
+- Carried over (D1): a two-track station (`tracks`: lane offsets) and island platforms exist already (joining a parallel track); on an island station the building stands beside a track whose platform faces the island, so a footbridge is needed. Nameboards are blank: letter them with the station name (pixel font).
 - *Done when:* a picture sheet of every class (through and terminus); trains use all platforms in the auto-player run.
 
 **F3 Station ratings and life.** Refs: §2.6
@@ -331,4 +333,4 @@ Handover from C6b Track drawing speed (21 Dec 2026), the end of phase C:
 
 ---
 
-**Total:** 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 15 done, D1 and D2 half done. The steps marked ⚠ may become two.
+**Total:** 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 16 done, D2 half done. The steps marked ⚠ may become two.

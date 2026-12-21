@@ -45,7 +45,6 @@ button { font: inherit; color: inherit; background: #3a4349; border: 1px solid #
 #build button.go small { font-variant-numeric: tabular-nums; }
 #build button.go.again small::before { content: "\21bb  "; }
 #build .status:empty { display: none; }
-#build .status button.len { display: inline-flex; min-width: 30px; min-height: 30px; margin: 0 2px; padding: 0 6px; }
 #build .status { background: rgba(28, 34, 38, .9); padding: 5px 9px; border-radius: 8px; max-width: min(520px, 100%); font-size: 13px; }
 #build .status .green { color: #8be39a; } #build .status .amber { color: #f5c860; } #build .status .red { color: #ff8a7e; }
 #build .status .cost { opacity: .85; white-space: nowrap; }
@@ -131,6 +130,8 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #trains .acts button { min-height: 38px; }
 #trains .go { background: #3d7a46; border-color: #6fbf7a; }
 #trains small { opacity: .85; }
+#trains .rename { display: flex; gap: 6px; margin: 0 34px 6px 0; }
+#trains .rename input { flex: 1; min-width: 0; min-height: 34px; font: inherit; font-size: 15px; padding: 2px 6px; border-radius: 6px; border: 1px solid #6a7782; background: #11171b; color: inherit; }
 /* narrow phones: the dock wraps instead of running under the zoom buttons; tool labels go, icons stay */
 #build .dock { flex-wrap: wrap; }
 @media (max-width: 520px) {

@@ -4,6 +4,7 @@
 import prices from '../data/prices.json' with { type: 'json' };
 import stock from '../data/stock.json' with { type: 'json' };
 import names from '../data/names.json' with { type: 'json' };
+import stations from '../data/stations.json' with { type: 'json' };
 
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
@@ -26,5 +27,16 @@ export const PRICES = freeze(prices);
  * brake (m/s², service braking); price. maxWagons per train; gap (tiles) between cars.
  */
 export const STOCK = freeze(stock);
-/** Station names, handed out in order (villages get names later, G1). */
+/**
+ * Names (D1). pool: whole names, handed to villages first (shuffled per seed); heads + tails make
+ * more, sometimes with a word before. places: the words a station name adds ("Ashby Road").
+ * industries: what a station that belongs to an industry is called after its village.
+ */
 export const NAMES = freeze(names);
+
+/**
+ * Station classes (PLAN §2.2, §19): tracks (most), minLen/maxLen/defLen (tiles; defLen for a plain
+ * tap), reach (catchment, tiles round the station), perTile (price per tile of track lane),
+ * building (price of the building, built once). Junction and grand stations follow in F2.
+ */
+export const STATION_CLASSES = freeze(stations);

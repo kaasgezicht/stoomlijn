@@ -9,11 +9,12 @@
 // v4 (C1):    game.track = Track.export(): [index delta, bits, zE, zS, ...] per tile with track
 // v5 (C2):    game.edits.flags = tile flags changed by building (trees and rocks cleared), like corners
 // v6 (C3):    game.spans = Track.exportSpans(): bridges and tunnels [{ id, kind, type, x, y, side, h, n, z, g }]
+// v8 (D1): stations get a class, track lanes, an industry and a 'renamed' mark: [id, name, cls, axis, x, y, len, side, tracks, ind, own]
 // v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
 import { normGen, PRESETS } from './gen/params.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -32,6 +33,9 @@ const MIGRATIONS = {
   5: s => ({ ...s, v: 6, game: { ...s.game, spans: [] } }),
   // v6 -> v7: no stations, depots or trains yet
   6: s => ({ ...s, v: 7, game: { ...s.game, rail: { stations: { next: 1, named: 0, stations: [], depots: [] }, trains: { next: 1, switches: [], trains: [] } } } }),
+  // v7 -> v8: every station was a one-track station of class 'station', named by the game
+  7: s => ({ ...s, v: 8, game: { ...s.game, rail: { ...s.game.rail, stations: { ...s.game.rail.stations,
+    stations: s.game.rail.stations.stations.map(([id, name, axis, x, y, len, side]) => [id, name, 'station', axis, x, y, len, side, [0], -1, 0]) } } } }),
 };
 
 /** Bring any known older save up to SAVE_VERSION. */

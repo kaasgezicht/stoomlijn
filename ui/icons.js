@@ -18,6 +18,8 @@ export const ICONS = {
   ground: svg(p('M3 19c3 0 3-4 6-4s3 4 6 4 3-6 6-6') + p('M3 9c3 0 4-4 7-4')),
   profile: svg(p('M3 20V4M3 20h18') + p('M5 16l4-6 4 3 6-7')),
   station: svg(p('M3 21h18M5 21V11h14v10M3 11l9-6 9 6M10 21v-5h4v5')),
+  halt: svg(p('M3 21h18M6 21v-9M18 21v-9M4 12l8-4 8 4') + p('M10 6V3h6v3')),
+  separate: svg(p('M3 18h7M14 18h7M3 9h7M14 9h7') + p('M12 4v18')),
   depot: svg(p('M3 21V9l9-6 9 6v12') + p('M7 21v-8h10v8M7 17h10')),
   trains: svg(p('M6 3h9a3 3 0 0 1 3 3v9H6zM6 9h12M4 21l3-4M20 21l-3-4') + '<circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/>'),
   follow: svg(p('M12 3v4M12 17v4M3 12h4M17 12h4') + '<circle cx="12" cy="12" r="4"/>'),

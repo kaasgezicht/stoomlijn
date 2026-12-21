@@ -8,6 +8,7 @@ import { mixedLoco } from './locos/mixed.js';
 import { tankEngine } from './locos/tankengine.js';
 import { mixedTender } from './locos/tender.js';
 import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
+import { bayPart, endPart, doorPart, shelter, platformBoard, island } from './stations/building.js';
 
 export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },
@@ -18,6 +19,13 @@ export const MODELS = {
   'station.platform': { recipe: platform, angles: 4 },
   'station.canopy': { recipe: canopy, angles: 4 },
   'station.house': { recipe: stationHouse, angles: 4 },
+  'station.endL': { recipe: () => endPart(-1), angles: 4 },
+  'station.endR': { recipe: () => endPart(1), angles: 4 },
+  'station.bay': { recipe: bayPart, angles: 4 },
+  'station.door': { recipe: doorPart, angles: 4 },
+  'station.shelter': { recipe: shelter, angles: 4 },
+  'station.board': { recipe: platformBoard, angles: 4 },
+  'station.island': { recipe: island, angles: 4 },
   'depot.shed': { recipe: depotShed, angles: 4 },
   'station.ashby': { angles: 4, recipe: () => demoStation({ len: 48, br: 'brick', br2: 'brickB', band: 'stone', clock: true, name: 'ASHBY', colM: 'col', flower: 'flowerR' }) },
   'station.merevale': { angles: 4, recipe: () => demoStation({ len: 40, br: 'buff', br2: 'buffB', band: 'brick', clock: false, name: 'MERE VALE', colM: 'colR', flower: 'flowerY' }) },

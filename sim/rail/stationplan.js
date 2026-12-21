@@ -1,0 +1,149 @@
+// Where a tap or a drag with the Halt or Station tool puts a station (PLAN §2.1, §19; D1).
+// spec: { x, y (pressed tile), x2, y2 (where the drag ended; none for a tap), cls, separate, len (a tap's length) }.
+// - The run: the pressed tile and the straight level track at its height along its axis, towards
+//   the drag's end (a tap: the class's default length, centred). Other stations' tiles and depots
+//   end the run.
+// - Joining (unless `separate`): the run lengthens a station on the same line that it touches or
+//   that is within 1 tile of it (the tile between joins too); else a run beside a station (its lane
+//   1 or 2 tiles across) becomes that station's second track over the station's full length. The
+//   Station tool on a halt makes it a station; a halt has one track.
+// - Lengths are capped by the class; a drag past the cap stops there.
+// Returns { kind: 'new' | 'extend' | 'track' | 'upgrade', id (joined station or 0), result (the
+// station as it would be), tiles (new track tiles), cost, before (the joined station's cost) } or
+// { why, at? } (the tile that stops it).
+import { STATION_CLASSES as C } from '../data.js';
+import { BIT } from '../track/bits.js';
+import { FLAG } from '../map.js';
+import { laneTile, layoutOf } from './stations.js';
+
+const rank = cls => (cls === 'station' ? 1 : 0);
+const higher = (a, b) => (rank(a) >= rank(b) ? a : b);
+
+/** Price of a station as it stands: track lanes per tile, and the building once. */
+export function stationCost(s) {
+  const c = C[s.cls];
+  return s.len * s.tracks.length * c.perTile + (c.building || 0);
+}
+
+export function planStation(st, spec) {
+  const { x, y, cls = 'station', separate = false } = spec, tr = st.track;
+  const b = tr.bitsAt(x, y);
+  if (!b) return { why: 'noTrack', at: [x, y] };
+  const axis = b === BIT.X ? 0 : b === BIT.Y ? 1 : -1;
+  if (axis < 0) return { why: 'notStraight', at: [x, y] };
+  if (!st.straight(x, y, axis)) return { why: 'notLevel', at: [x, y] };
+  if (st.depotAt(x, y)) return { why: 'taken', at: [x, y] };
+  const z = st.zAt(x, y, axis), dx = axis ? 0 : 1, dy = axis ? 1 : 0;
+  const along = (px, py) => (axis ? py : px);
+  const tapped = st.stationAt(x, y);
+
+  // a tap on a station: the Station tool makes a halt a station; else nothing to do
+  if (tapped && spec.x2 === undefined) {
+    if (separate || tapped.axis !== axis || rank(cls) <= rank(tapped.cls)) return { why: 'taken', at: [x, y] };
+    return finish(st, 'upgrade', tapped, { ...tapped, cls }, []);
+  }
+  if (tapped && (separate || tapped.axis !== axis)) return { why: 'taken', at: [x, y] };
+  const own = tapped?.id;
+  const ok = (i, j) => st.straight(i, j, axis) && st.zAt(i, j, axis) === z && !st.depotAt(i, j) && (!st.blocks(i, j) || (own && st.stationAt(i, j)?.id === own));
+
+  // the run on the pressed line: [lo, hi] along the axis
+  let lo = along(x, y), hi = lo;
+  if (spec.x2 !== undefined) {
+    const end = along(spec.x2, spec.y2), step = Math.sign(end - lo);
+    let k = lo;
+    while (k !== end && ok(x + dx * (k + step - lo), y + dy * (k + step - lo))) k += step;
+    if (step > 0) hi = k; else lo = k;
+  } else {
+    const want = Math.min(spec.len ?? C[cls].defLen, C[cls].maxLen);
+    while (hi - lo + 1 < want) {
+      const back = ok(x - dx * (along(x, y) - lo + 1), y - dy * (along(x, y) - lo + 1)), fwd = ok(x + dx * (hi - along(x, y) + 1), y + dy * (hi - along(x, y) + 1));
+      if (!back && !fwd) break;
+      if (fwd && (hi - along(x, y) <= along(x, y) - lo || !back)) hi++; else lo--;
+    }
+  }
+  const across = axis ? x : y, at = k => (axis ? [x, k] : [k, y]);
+  const run = { axis, z, across, lo, hi, at, ok };
+
+  if (!separate) {
+    const j = own ? st.list.get(own) : joinable(st, run);
+    if (j?.how === 'track') return addTrack(st, j.s, run, cls);
+    if (j) return extend(st, j.s ?? j, run, cls);
+  }
+  const cap = C[cls].maxLen, dir = spec.x2 !== undefined && along(spec.x2, spec.y2) < along(x, y) ? -1 : 1;
+  if (hi - lo + 1 > cap) { if (dir > 0) hi = lo + cap - 1; else lo = hi - cap + 1; }
+  if (hi - lo + 1 < C[cls].minLen) return { why: 'tooShort', at: [x, y] };
+  const [sx, sy] = at(lo), len = hi - lo + 1;
+  // the platform (and building) goes on the far side from the camera (-x or -y) unless that side has track
+  const freeSide = sd => { for (let i = 0; i < len; i++) { const [ax, ay] = axis ? [sx + sd, sy + i] : [sx + i, sy + sd]; if (tr.bitsAt(ax, ay)) return false; } return true; };
+  const side = freeSide(-1) ? -1 : freeSide(1) ? 1 : -1;
+  const result = { cls, axis, x: sx, y: sy, len, side, tracks: [0] };
+  return finish(st, 'new', null, result, Array.from({ length: len }, (_, i) => at(lo + i)));
+}
+
+/** A station to join: same axis, the run on one of its lanes (touching or 1 tile apart), or beside it. */
+function joinable(st, run) {
+  const { axis, across, lo, hi } = run;
+  let beside = null;
+  for (const s of st.list.values()) {
+    if (s.axis !== axis) continue;
+    const a0 = axis ? s.y : s.x, a1 = a0 + s.len - 1, c0 = axis ? s.x : s.y;
+    const gap = Math.max(a0 - hi, lo - a1) - 1;                 // tiles between the run and the station
+    const offs = s.tracks.map(o => across - (c0 + o));
+    if (offs.includes(0) && gap <= 1) return s;
+    const near = Math.min(...offs.map(Math.abs));
+    if (!beside && gap < 0 && near >= 1 && near <= 2) beside = { how: 'track', s };
+  }
+  return beside;
+}
+
+/** Lengthen station s along its lanes to take in the run (and the tile between), up to the cap. */
+function extend(st, s, run, cls) {
+  const ncls = higher(s.cls, cls), cap = C[ncls].maxLen, a0 = run.axis ? s.y : s.x, a1 = a0 + s.len - 1;
+  let lo = Math.min(a0, run.lo), hi = Math.max(a1, run.hi);
+  if (hi - lo + 1 > cap) { if (run.lo < a0) lo = Math.max(lo, a1 - cap + 1); else hi = Math.min(hi, a0 + cap - 1); }
+  if (lo === a0 && hi === a1) return ncls !== s.cls ? finish(st, 'upgrade', s, { ...s, cls: ncls }, []) : { why: 'tooLong', at: run.at(run.lo) };
+  const c0 = run.axis ? s.x : s.y, tiles = [];
+  for (const o of s.tracks) for (let k = lo; k <= hi; k++) {
+    if (k >= a0 && k <= a1) continue;
+    const [px, py] = run.axis ? [c0 + o, k] : [k, c0 + o];
+    if (!st.straight(px, py, run.axis) || st.zAt(px, py, run.axis) !== run.z || st.blocks(px, py)) return { why: o === s.tracks[0] && s.tracks.length === 1 ? 'joinGap' : 'sideTrack', at: [px, py] };
+    tiles.push([px, py]);
+  }
+  const isl = layoutOf(s).island;                                // the island lane grows too: it must be clear
+  if (isl !== null) for (let k = lo; k <= hi; k++) {
+    if (k >= a0 && k <= a1) continue;
+    const [px, py] = run.axis ? [c0 + isl, k] : [k, c0 + isl];
+    if (!islandFree(st, px, py)) return { why: 'island', at: [px, py] };
+  }
+  const [x, y] = run.axis ? [s.x, lo] : [lo, s.y];
+  return finish(st, 'extend', s, { ...s, cls: ncls, x, y, len: hi - lo + 1 }, tiles);
+}
+
+/** The run beside station s becomes its second track, over the station's full length. */
+function addTrack(st, s, run, cls) {
+  const ncls = higher(s.cls, cls);
+  if (C[ncls].tracks <= s.tracks.length) return { why: ncls === 'halt' ? 'haltOneTrack' : 'tracksFull', at: run.at(run.lo) };
+  const c0 = run.axis ? s.x : s.y, o = run.across - c0, tiles = [];
+  for (let i = 0; i < s.len; i++) {
+    const [px, py] = laneTile(s, o, i);
+    if (!st.straight(px, py, run.axis) || st.blocks(px, py)) return { why: 'sideTrack', at: [px, py] };
+    if (st.zAt(px, py, run.axis) !== st.zAt(...laneTile(s, s.tracks[0], 0), run.axis)) return { why: 'sideHeight', at: [px, py] };
+    tiles.push([px, py]);
+  }
+  const r = { ...s, cls: ncls, tracks: [...s.tracks, o] }, l = layoutOf(r);
+  if (l.island !== null) for (let i = 0; i < s.len; i++) { const [px, py] = laneTile(s, l.island, i); if (!islandFree(st, px, py)) return { why: 'island', at: [px, py] }; }
+  // the building stays on its side unless the new track took that side
+  if (Math.sign(o - s.tracks[0]) === s.side) r.side = -s.side;
+  return finish(st, 'track', s, r, tiles);
+}
+
+/** An island platform tile: no track, water or building. */
+function islandFree(st, x, y) {
+  const m = st.world.map;
+  return m.inside(x, y) && !st.track.bitsAt(x, y) && !st.blocks(x, y) && !(m.flags[y * m.w + x] & (FLAG.water | FLAG.built));
+}
+
+function finish(st, kind, s, result, tiles) {
+  const before = s ? stationCost(s) : 0;
+  return { kind, id: s?.id ?? 0, result, tiles, before, cost: stationCost(result) - before };
+}

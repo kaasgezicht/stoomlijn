@@ -1,14 +1,46 @@
-// Stations and depots (PLAN §2.1, D1). A station is a straight run of 2..8 tiles of plain, level
-// track along one axis; the platform is drawn on one side inside the tiles, a small building on the
-// tile beside the middle when it is free. Station tracks stay ordinary track: trains run through
-// them like any other. A depot stands on the last tile of a track end (an axis piece): trains are
-// bought there and leave it into the line. Both are saved; the track under them can't be changed
-// until they are taken away (the builder asks `blocks`).
-import { NAMES } from '../data.js';
+// Stations and depots (PLAN §2.1, §2.2, §19; D1). A station is a class (halt or station), an axis,
+// a run of len tiles along it starting at (x, y), and 1-2 track lanes: offsets across the axis from
+// that line (`tracks`). Each lane is plain level straight track with a platform on one side; two
+// lanes next to each other have platforms on their outer sides, two lanes one tile apart share an
+// island platform on the tile between them. The building (a station) or shelter (a halt) stands in
+// the building lane beside the outer platform on the station's `side`, as long as those tiles are
+// free (else it moves to the other side, or is left out). Station tracks stay ordinary track: trains
+// run through them like any other. A depot stands on the last tile of a track end (an axis piece).
+// The track and island tiles can't be changed until the station is taken away (`blocks`).
+// Planning (where a tap or drag puts a station, and joining) is in stationplan.js, names in
+// stationnames.js.
+import { STATION_CLASSES } from '../data.js';
 import { PIECES, BIT, DX, DY, opposite } from '../track/bits.js';
 import { FLAG } from '../map.js';
+import { stationName, industryOf } from './stationnames.js';
+import { planStation } from './stationplan.js';
 
-export const MIN_LEN = 2, MAX_LEN = 8, DEFAULT_LEN = 4;
+export const MIN_LEN = 2, MAX_LEN = 8, DEFAULT_LEN = 4, NAME_MAX = 28;
+export const CLASSES = ['halt', 'station'];
+
+/** Tile of a station's lane at offset o, i tiles along it. */
+export const laneTile = (s, o, i) => (s.axis ? [s.x + o, s.y + i] : [s.x + i, s.y + o]);
+
+/**
+ * How a station's lanes lie: [{ o, side }] per track lane (side: +1/-1, where its platform is),
+ * island: the offset of the island lane or null, bo: the building lane's offset, bside.
+ */
+export function layoutOf(s) {
+  const t = [...s.tracks].sort((a, b) => a - b);
+  if (t.length === 1) return { lanes: [{ o: t[0], side: s.side }], island: null, bo: t[0] + s.side, bside: s.side };
+  const [lo, hi] = t, apart = hi - lo === 2;
+  const lanes = [{ o: lo, side: apart ? 1 : -1 }, { o: hi, side: apart ? -1 : 1 }];
+  return { lanes, island: apart ? lo + 1 : null, bo: s.side > 0 ? hi + 1 : lo - 1, bside: s.side };
+}
+
+/** The building's parts along the station, from its length: 'shelter', 'house', or ends, bays and a door. */
+export function buildingParts(cls, n) {
+  if (cls === 'halt') return ['shelter'];
+  if (n === 1) return ['house'];
+  if (n === 2) return ['endL', 'endR'];
+  const door = (n - 1) >> 1;
+  return Array.from({ length: n }, (_, i) => (i === 0 ? 'endL' : i === n - 1 ? 'endR' : i === door ? 'door' : 'bay'));
+}
 
 export class Stations {
   /** @param {import('../world.js').World} world */
@@ -16,9 +48,9 @@ export class Stations {
     this.world = world;
     const m = world.map;
     this.w = m.w; this.h = m.h;
-    this.list = new Map();           // id -> { id, name, axis (0: along x, 1: along y), x, y (first tile), len, side (+1/-1: platform side) }
+    this.list = new Map();           // id -> station { id, name, cls, axis, x, y, len, side, tracks: [offsets], ind (industry id or -1), own (renamed) }
     this.depots = new Map();         // id -> { id, x, y, axis, out (side the trains leave through) }
-    this.tileOf = new Map();         // tile index -> station id
+    this.tileOf = new Map();         // tile index -> station id (track and island tiles)
     this.depotOf = new Map();        // tile index -> depot id
     this.next = 1; this.named = 0;
   }
@@ -37,61 +69,81 @@ export class Stations {
     const [a, b] = tr.pieceZ(x, y, axis);
     return a === b;
   }
+  /** Track height of a straight tile (quarter levels). */
+  zAt(x, y, axis) { return this.track.pieceZ(x, y, axis)[0]; }
+
+  /** Track tiles of a station (every lane), or of one lane at offset o. */
+  tiles(s, o = null) {
+    const os = o === null ? s.tracks : [o], out = [];
+    for (const k of os) for (let i = 0; i < s.len; i++) out.push(laneTile(s, k, i));
+    return out;
+  }
+  /** Island platform tiles (none unless two lanes lie one tile apart). */
+  islandTiles(s) { const l = layoutOf(s); return l.island === null ? [] : this.tiles(s, l.island); }
+
+  /** Can a building stand on tile (x, y)? */
+  freeForBuilding(x, y) {
+    const m = this.world.map;
+    if (!m.inside(x, y) || this.track.bitsAt(x, y) || this.blocks(x, y)) return false;
+    return !(m.flags[y * m.w + x] & (FLAG.water | FLAG.built));
+  }
 
   /**
-   * Plan a station around tapped tile (x, y): the straight level run through it along its axis,
-   * up to len tiles centred on the tap. Returns { x, y, axis, len, side, z } or { why }.
+   * The building: { tiles: [[x, y, part]], side } beside the outer platform, centred on the station,
+   * as long as the free tiles allow (it shrinks, then tries the other side). null when nothing fits.
    */
-  plan(x, y, len = DEFAULT_LEN) {
-    const tr = this.track, b = tr.bitsAt(x, y);
-    if (!b) return { why: 'noTrack' };
-    const axis = b === BIT.X ? 0 : b === BIT.Y ? 1 : -1;
-    if (axis < 0) return { why: 'notStraight' };
-    if (!this.straight(x, y, axis)) return { why: 'notLevel' };
-    if (this.blocks(x, y)) return { why: 'taken' };
-    const z = tr.pieceZ(x, y, axis)[0], dx = axis ? 0 : 1, dy = axis ? 1 : 0;
-    const ok = (i, j) => this.straight(i, j, axis) && tr.pieceZ(i, j, axis)[0] === z && !this.blocks(i, j);
-    let lo = 0, hi = 0;                      // run from the tap: tiles before and after it
-    while (lo + hi + 1 < len) {
-      const back = ok(x - dx * (lo + 1), y - dy * (lo + 1)), fwd = ok(x + dx * (hi + 1), y + dy * (hi + 1));
-      if (!back && !fwd) break;
-      if (fwd && (hi <= lo || !back)) hi++; else lo++;
+  building(s) {
+    const l = layoutOf(s), want = s.cls === 'halt' ? 1 : Math.min(5, Math.max(1, s.len - 2));
+    const offs = [l.bo];                     // two lanes: the other outer side if this one is not free
+    if (s.tracks.length === 2) offs.push(s.side > 0 ? Math.min(...s.tracks) - 1 : Math.max(...s.tracks) + 1);
+    for (const bo of offs) for (let n = want; n >= 1; n--) {
+      const start = (s.len - n) >> 1;
+      for (const sh of [0, 1, -1]) {
+        const a = start + sh; if (a < 0 || a + n > s.len) continue;
+        const tiles = [];
+        for (let i = 0; i < n; i++) { const [x, y] = laneTile(s, bo, a + i); if (!this.freeForBuilding(x, y)) break; tiles.push([x, y]); }
+        if (tiles.length === n) { const parts = buildingParts(s.cls, n); return { tiles: tiles.map((t, i) => [...t, parts[i]]), side: bo === l.bo ? l.bside : -l.bside }; }
+      }
     }
-    const n = lo + hi + 1;
-    if (n < MIN_LEN) return { why: 'tooShort' };
-    const sx = x - dx * lo, sy = y - dy * lo;
-    // the platform goes on the side whose neighbour tiles have no track (else +1)
-    const free = sd => { for (let i = 0; i < n; i++) { const ax = sx + dx * i + (axis ? sd : 0), ay = sy + dy * i + (axis ? 0 : sd); if (tr.bitsAt(ax, ay)) return false; } return true; };
-    const side = free(1) ? 1 : free(-1) ? -1 : 1;
-    return { x: sx, y: sy, axis, len: n, side, z };
+    return null;
   }
 
-  /** Tiles of a station (or plan). */
-  tiles(s) { return Array.from({ length: s.len }, (_, i) => [s.x + (s.axis ? 0 : i), s.y + (s.axis ? i : 0)]); }
+  /** Plan and place in one go (tests, console): a tap at (x, y), len tiles if given. */
+  add(x, y, len, cls = 'station', separate = false) { return this.build(planStation(this, { x, y, len, cls, separate })); }
+  plan(spec) { return planStation(this, spec); }
 
-  /** The tile beside the middle of a station where its building stands, or null when it is not free. */
-  buildingTile(s) {
-    const mid = (s.len - 1) >> 1, [x, y] = this.tiles(s)[mid], bx = x + (s.axis ? s.side : 0), by = y + (s.axis ? 0 : s.side);
-    const m = this.world.map;
-    if (!m.inside(bx, by) || this.track.bitsAt(bx, by) || this.blocks(bx, by)) return null;
-    if (m.flags[by * m.w + bx] & (FLAG.water | FLAG.built)) return null;
-    return [bx, by];
-  }
-
-  /** Place a station from a tapped tile. Returns the station or { why }. */
-  add(x, y, len = DEFAULT_LEN) {
-    const p = this.plan(x, y, len);
-    if (p.why) return p;
-    const id = this.next++, name = NAMES[this.named++ % NAMES.length] + (this.named > NAMES.length ? ` ${Math.ceil(this.named / NAMES.length)}` : '');
-    const s = { id, name, axis: p.axis, x: p.x, y: p.y, len: p.len, side: p.side };
+  /** Place a station from a plan (stationplan.js). Returns the station, or { why } for a red plan. */
+  build(p) {
+    if (!p || p.why) return p || { why: 'noTrack' };
+    const r = p.result;
+    if (p.id) {
+      const s = this.list.get(p.id); this.unput(s);
+      Object.assign(s, { cls: r.cls, x: r.x, y: r.y, len: r.len, side: r.side, tracks: [...r.tracks] });
+      if (s.ind < 0) s.ind = industryOf(this.world, s);
+      this.put(s); return s;
+    }
+    const s = { id: this.next++, name: '', cls: r.cls, axis: r.axis, x: r.x, y: r.y, len: r.len, side: r.side, tracks: [...r.tracks], ind: -1, own: false };
+    s.ind = industryOf(this.world, s);
+    s.name = stationName(this.world, s, this);
     this.put(s);
     return s;
   }
-  put(s) { this.list.set(s.id, s); for (const [x, y] of this.tiles(s)) this.tileOf.set(this.t(x, y), s.id); this.changed = true; }
+  /** Rename a station (the player's own name; empty gives the name back from its place). */
+  rename(id, name) {
+    const s = this.list.get(id); if (!s) return false;
+    const n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+    s.own = !!n; s.name = ''; s.name = n || stationName(this.world, s, this);
+    this.changed = true; return true;
+  }
+  put(s) {
+    this.list.set(s.id, s);
+    for (const [x, y] of [...this.tiles(s), ...this.islandTiles(s)]) this.tileOf.set(this.t(x, y), s.id);
+    this.changed = true;
+  }
+  unput(s) { for (const [x, y] of [...this.tiles(s), ...this.islandTiles(s)]) this.tileOf.delete(this.t(x, y)); }
   remove(id) {
     const s = this.list.get(id); if (!s) return false;
-    for (const [x, y] of this.tiles(s)) this.tileOf.delete(this.t(x, y));
-    this.list.delete(id); this.changed = true; return true;
+    this.unput(s); this.list.delete(id); this.changed = true; return true;
   }
 
   /** Plan a depot on tile (x, y): an axis piece at an open track end. Returns { x, y, axis, out } or { why }. */
@@ -120,15 +172,19 @@ export class Stations {
   /** The tile a depot's trains leave into. */
   depotExit(d) { return [d.x + DX[d.out], d.y + DY[d.out], opposite(d.out)]; }
 
+  /** Save v8: stations as [id, name, cls, axis, x, y, len, side, tracks, ind, own]. */
   export() {
     return { next: this.next, named: this.named,
-      stations: [...this.list.values()].map(s => [s.id, s.name, s.axis, s.x, s.y, s.len, s.side]),
+      stations: [...this.list.values()].map(s => [s.id, s.name, s.cls, s.axis, s.x, s.y, s.len, s.side, [...s.tracks], s.ind, s.own ? 1 : 0]),
       depots: [...this.depots.values()].map(d => [d.id, d.x, d.y, d.axis, d.out]) };
   }
   import(o) {
     if (!o) return;
     this.next = o.next; this.named = o.named;
-    for (const [id, name, axis, x, y, len, side] of o.stations) this.put({ id, name, axis, x, y, len, side });
+    for (const [id, name, cls, axis, x, y, len, side, tracks, ind, own] of o.stations) {
+      if (!STATION_CLASSES[cls] || !Array.isArray(tracks) || !tracks.length) throw new Error(`station ${id} is damaged`);
+      this.put({ id, name, cls, axis, x, y, len, side, tracks: [...tracks], ind, own: !!own });
+    }
     for (const [id, x, y, axis, out] of o.depots) { this.depots.set(id, { id, x, y, axis, out }); this.depotOf.set(this.t(x, y), id); }
   }
 }

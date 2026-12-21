@@ -104,9 +104,9 @@ export function drawHead(ctx, cam, head) {
   ctx.restore();
 }
 
-/** Outline tile (x, y) on the land (demolish cursor); fill colour optional. */
+/** Outline tile (x, y) on the land (demolish cursor), or flat at height `map` when it is a number (world units); fill optional. */
 export function tileOutline(ctx, cam, x, y, fill, map = null) {
-  const z = (i, j) => (map ? map.corner(i, j) * LEVEL_Z : 0);
+  const z = (i, j) => (typeof map === 'number' ? map : map ? map.corner(i, j) * LEVEL_Z : 0);
   const p = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(([i, j]) => toScreen(cam, i * TILE, j * TILE, z(i, j) + 1));
   ctx.beginPath(); ctx.moveTo(...p[0]); for (const q of p.slice(1)) ctx.lineTo(...q); ctx.closePath();
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }

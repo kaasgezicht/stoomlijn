@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { TileMap } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { layPath } from '../../sim/track/lay.js';
-import { readSave } from '../../sim/save.js';
+import { readSave, SAVE_VERSION } from '../../sim/save.js';
 import { DWELL } from '../../sim/rail/trains.js';
 import { pointBack } from '../../sim/rail/path.js';
 
@@ -149,7 +149,7 @@ test('saves keep stations, depots, trains and switches; the run goes on the same
   w.trains.buy(d.id, 'mixed', ['coach', 'coach']);
   run(w, 230);
   const save = JSON.parse(JSON.stringify(w.toSave()));
-  assert.equal(readSave(save).v, 7);
+  assert.equal(readSave(save).v, SAVE_VERSION);
   const w2 = World.fromSave(save, (() => { const m = new TileMap(64, 64); m.heights.fill(4); return m; })());
   assert.equal(w2.hash(), w.hash());
   run(w, 500); run(w2, 500);

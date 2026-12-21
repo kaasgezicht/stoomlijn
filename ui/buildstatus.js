@@ -10,7 +10,6 @@ export const costList = c => ['track', 'joint', 'earth', 'clear', 'bridge', 'tun
 /** The status line's HTML. st: the build bar's state; w: the world; route: the Route tool. */
 export function statusHtml(st, w, route, planning) {
   if (st.msg) return st.msg;
-  if (st.tool === 'station') return `${B.hintStation} ${[2, 3, 4, 6, 8].map(n => `<button data-len="${n}" class="len${n === st.len ? ' on' : ''}" title="${B.lenTip}">${n}</button>`).join('')}`;
   if (st.tool === 'depot') return B.hintDepot;
   if (st.tool === 'demolish') {
     const h = st.hover, d = h && w ? w.builder.demolishInfo(h.x, h.y) : null;

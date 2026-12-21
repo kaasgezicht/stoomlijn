@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Stoomlijn</title>
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="03853e5d14">
+<meta name="version" content="e4387b2986">
 <script type="importmap">
 {
  "imports": {
@@ -19,11 +19,12 @@
   "./core/storage.js": "./core/storage.js?v=6ba739c3",
   "./core/version.js": "./core/version.js?v=09d1a12f",
   "./core/worldgen.js": "./core/worldgen.js?v=0ddecde5",
-  "./data/names.json": "./data/names.json?v=e976be3d",
+  "./data/names.json": "./data/names.json?v=11ec3c18",
   "./data/prices.json": "./data/prices.json?v=259a96de",
+  "./data/stations.json": "./data/stations.json?v=58541be0",
   "./data/stock.json": "./data/stock.json?v=3b944bd8",
-  "./main.js": "./main.js?v=5abc86e0",
-  "./models/index.js": "./models/index.js?v=813f3e96",
+  "./main.js": "./main.js?v=63e86fc0",
+  "./models/index.js": "./models/index.js?v=e26a214e",
   "./models/kit.js": "./models/kit.js?v=c4a1aeaf",
   "./models/locos/mixed.js": "./models/locos/mixed.js?v=b0b44104",
   "./models/locos/motion.js": "./models/locos/motion.js?v=66bed10d",
@@ -35,6 +36,7 @@
   "./models/scenery/trees.js": "./models/scenery/trees.js?v=5b807952",
   "./models/sites/houses.js": "./models/sites/houses.js?v=0107ec4c",
   "./models/sites/industry.js": "./models/sites/industry.js?v=7611fa79",
+  "./models/stations/building.js": "./models/stations/building.js?v=0fc08fb3",
   "./models/stations/demo.js": "./models/stations/demo.js?v=ad85f508",
   "./models/stations/platform.js": "./models/stations/platform.js?v=316fe434",
   "./models/wagons/coach.js": "./models/wagons/coach.js?v=8f7bd60c",
@@ -46,7 +48,7 @@
   "./render/font.js": "./render/font.js?v=304a02e5",
   "./render/frame.js": "./render/frame.js?v=e9f74b53",
   "./render/gallery.js": "./render/gallery.js?v=813a39b1",
-  "./render/ghost.js": "./render/ghost.js?v=ab1b44dd",
+  "./render/ghost.js": "./render/ghost.js?v=ebe20915",
   "./render/ghosttrack.js": "./render/ghosttrack.js?v=2b9aad23",
   "./render/mapview.js": "./render/mapview.js?v=c81cae5f",
   "./render/objects.js": "./render/objects.js?v=da159671",
@@ -55,7 +57,7 @@
   "./render/terrain.js": "./render/terrain.js?v=b7f06641",
   "./render/terrainfx.js": "./render/terrainfx.js?v=7fdf1b43",
   "./render/track.js": "./render/track.js?v=87dcdf70",
-  "./render/trains.js": "./render/trains.js?v=5ae63776",
+  "./render/trains.js": "./render/trains.js?v=3401981f",
   "./render/trees.js": "./render/trees.js?v=ec8b5412",
   "./render/voxel.js": "./render/voxel.js?v=7c9c39fc",
   "./render/water.js": "./render/water.js?v=71f5fb31",
@@ -76,12 +78,13 @@
   "./sim/build/templates.js": "./sim/build/templates.js?v=aaceffa6",
   "./sim/build/terraform.js": "./sim/build/terraform.js?v=19078891",
   "./sim/clock.js": "./sim/clock.js?v=c91b0b61",
-  "./sim/data.js": "./sim/data.js?v=616a5398",
+  "./sim/data.js": "./sim/data.js?v=f59757bc",
   "./sim/gen/carve.js": "./sim/gen/carve.js?v=a289708d",
   "./sim/gen/forest.js": "./sim/gen/forest.js?v=a853ab4d",
-  "./sim/gen/index.js": "./sim/gen/index.js?v=634329c8",
+  "./sim/gen/index.js": "./sim/gen/index.js?v=567f3cb9",
   "./sim/gen/industry.js": "./sim/gen/industry.js?v=e26db92a",
   "./sim/gen/lakes.js": "./sim/gen/lakes.js?v=f0817960",
+  "./sim/gen/names.js": "./sim/gen/names.js?v=38f7e5c8",
   "./sim/gen/params.js": "./sim/gen/params.js?v=086518b7",
   "./sim/gen/scenery.js": "./sim/gen/scenery.js?v=b0f4950e",
   "./sim/gen/shape.js": "./sim/gen/shape.js?v=ca82ca90",
@@ -92,10 +95,12 @@
   "./sim/map.js": "./sim/map.js?v=0254248b",
   "./sim/noise.js": "./sim/noise.js?v=140f973f",
   "./sim/rail/path.js": "./sim/rail/path.js?v=7a93a86d",
-  "./sim/rail/stations.js": "./sim/rail/stations.js?v=be89b2a3",
+  "./sim/rail/stationnames.js": "./sim/rail/stationnames.js?v=96cc59a9",
+  "./sim/rail/stationplan.js": "./sim/rail/stationplan.js?v=d42f1510",
+  "./sim/rail/stations.js": "./sim/rail/stations.js?v=bcb6f8d3",
   "./sim/rail/trains.js": "./sim/rail/trains.js?v=6fc05fa4",
   "./sim/rng.js": "./sim/rng.js?v=0b6d79a0",
-  "./sim/save.js": "./sim/save.js?v=af06bdd2",
+  "./sim/save.js": "./sim/save.js?v=42f19db1",
   "./sim/track/bits.js": "./sim/track/bits.js?v=96d21c30",
   "./sim/track/graph.js": "./sim/track/graph.js?v=c96ccd92",
   "./sim/track/lay.js": "./sim/track/lay.js?v=f36edddf",
@@ -103,21 +108,22 @@
   "./sim/track/track.js": "./sim/track/track.js?v=01bc5aac",
   "./sim/world.js": "./sim/world.js?v=39622337",
   "./ui/bug.js": "./ui/bug.js?v=3f5e52e1",
-  "./ui/build.js": "./ui/build.js?v=ecf77b71",
-  "./ui/buildstatus.js": "./ui/buildstatus.js?v=a272fff1",
+  "./ui/build.js": "./ui/build.js?v=9b28e7e4",
+  "./ui/buildstatus.js": "./ui/buildstatus.js?v=923cacaa",
   "./ui/controls.js": "./ui/controls.js?v=caf00773",
   "./ui/draw.js": "./ui/draw.js?v=1f7afea3",
   "./ui/hud.js": "./ui/hud.js?v=cf57dbad",
-  "./ui/icons.js": "./ui/icons.js?v=411e38a0",
+  "./ui/icons.js": "./ui/icons.js?v=1ca003fa",
   "./ui/menu.js": "./ui/menu.js?v=48c6a685",
   "./ui/newgame.js": "./ui/newgame.js?v=0d5ddf6c",
   "./ui/profile.js": "./ui/profile.js?v=5053eb3f",
   "./ui/route.js": "./ui/route.js?v=860ca9ba",
   "./ui/settings.js": "./ui/settings.js?v=478fc006",
-  "./ui/strings.js": "./ui/strings.js?v=08c8aa9b",
+  "./ui/stationtool.js": "./ui/stationtool.js?v=78c5c56e",
+  "./ui/strings.js": "./ui/strings.js?v=5f6fb629",
   "./ui/templates.js": "./ui/templates.js?v=2b42366a",
   "./ui/terraform.js": "./ui/terraform.js?v=04984a7c",
-  "./ui/trains.js": "./ui/trains.js?v=4d28d68c",
+  "./ui/trains.js": "./ui/trains.js?v=b139b43f",
   "./workers/chunk.worker.js": "./workers/chunk.worker.js?v=b25f9351",
   "./workers/gen.worker.js": "./workers/gen.worker.js?v=452ee247",
   "./workers/load.js": "./workers/load.js?v=725238d2",
@@ -126,7 +132,7 @@
 }
 </script>
 <!-- stamp:end -->
-<link rel="stylesheet" href="style.css?v=4cff4416">
+<link rel="stylesheet" href="style.css?v=b05057fe">
 </head>
 <body>
 <div id="hud"></div>

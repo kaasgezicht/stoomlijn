@@ -8,6 +8,7 @@ import { MID, otherSide } from '../sim/track/bits.js';
 import { pointBack } from '../sim/rail/path.js';
 import { partsOf } from '../sim/rail/trains.js';
 import { STOCK } from '../sim/data.js';
+import { layoutOf, laneTile as laneTileOf } from '../sim/rail/stations.js';
 import { toScreen, landAt } from './ghost.js';
 
 const RAIL = 1.5;                                  // model origin above the track height (world units)
@@ -37,17 +38,35 @@ export function wheelPhase(tr, lag = 0) {
 
 const onScreen = (cam, X, Y, Z, m = 80) => { const [x, y] = toScreen(cam, X, Y, Z); return x > -m && y > -m && x < cam.W + m && y < cam.H + m; };
 
+/**
+ * A station's sprites: per lane a platform tile (canopy over the middle third of a station, the
+ * nameboard at the ends, or the middle of a halt), the island tiles, and the building's parts.
+ * A quarter turn that runs the model's +x against the station's direction swaps the two ends.
+ */
+function stationSprites(world, s, add) {
+  const st = world.stations, tr = world.track, l = layoutOf(s), lo = Math.floor(s.len / 3), hi = s.len - lo;
+  const ends = s.cls === 'halt' ? [(s.len - 1) >> 1] : [0, s.len - 1];
+  const Z = (x, y) => tr.pieceZ(x, y, s.axis)[0] * 2, at = (x, y) => [(x + 0.5) * TILE, (y + 0.5) * TILE];
+  for (const { o, side } of l.lanes) st.tiles(s, o).forEach(([x, y], i) => {
+    const part = ends.includes(i) ? 'station.board' : s.cls === 'station' && i >= lo && i < hi ? 'station.canopy' : 'station.platform';
+    add(part, STN_ANGLE(s.axis, side), ...at(x, y), Z(x, y));
+  });
+  if (l.island !== null) st.tiles(s, l.island).forEach(([x, y], i) => { const [tx, ty] = laneTileOf(s, s.tracks[0], i); add('station.island', STN_ANGLE(s.axis, 1), ...at(x, y), Z(tx, ty)); });
+  const b = st.building(s); if (!b) return;
+  const th = STN_ANGLE(s.axis, b.side), k = Math.round(th / (Math.PI / 2)) & 3, swap = k === 2 || k === 3;
+  for (const [x, y, part] of b.tiles) {
+    const name = part === 'endL' ? (swap ? 'endR' : 'endL') : part === 'endR' ? (swap ? 'endL' : 'endR') : part;
+    const [X, Y] = at(x, y);
+    add(`station.${name}`, th, X, Y, landAt(world.map, X, Y));
+  }
+}
+
 /** Sprites for the world view's depth compositor (full-size pixels only). */
 export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
   const out = [], st = world.stations, tr = world.track;
   const add = (name, th, X, Y, Z, ph = 0) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th, ph), X, Y, Z }); };
-  for (const s of st.list.values()) {
-    const th = STN_ANGLE(s.axis, s.side), tiles = st.tiles(s), lo = Math.floor(s.len / 3), hi = s.len - lo;
-    tiles.forEach(([x, y], i) => add(i >= lo && i < hi ? 'station.canopy' : 'station.platform', th, (x + 0.5) * TILE, (y + 0.5) * TILE, tr.pieceZ(x, y, s.axis)[0] * 2));
-    const b = st.buildingTile(s);
-    if (b) { const X = (b[0] + 0.5) * TILE, Y = (b[1] + 0.5) * TILE; add('station.house', th, X, Y, landAt(world.map, X, Y)); }
-  }
+  for (const s of st.list.values()) stationSprites(world, s, add);
   for (const d of st.depots.values()) add('depot.shed', DEPOT_ANGLE(d.out), (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, tr.pieceZ(d.x, d.y, d.axis)[0] * 2);
   for (const t of world.trains.list.values()) {
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
@@ -96,8 +115,8 @@ export class RailOverlay {
     const st = world.stations, w = Math.max(2, 10 * cam.vis);
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(240, 232, 210, 0.9)'; ctx.lineWidth = w * 1.4;
-    for (const s of st.list.values()) {
-      const t = st.tiles(s), a = t[0], b = t[t.length - 1], z = world.track.pieceZ(a[0], a[1], s.axis)[0] * 2, off = s.side * 0.35;
+    for (const s of st.list.values()) for (const { o, side } of layoutOf(s).lanes) {
+      const t = st.tiles(s, o), a = t[0], b = t[t.length - 1], z = world.track.pieceZ(a[0], a[1], s.axis)[0] * 2, off = side * 0.35;
       const A = toScreen(cam, (a[0] + (s.axis ? 0.5 + off : 0.1)) * TILE, (a[1] + (s.axis ? 0.1 : 0.5 + off)) * TILE, z);
       const B = toScreen(cam, (b[0] + (s.axis ? 0.5 + off : 0.9)) * TILE, (b[1] + (s.axis ? 0.9 : 0.5 + off)) * TILE, z);
       ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.stroke();

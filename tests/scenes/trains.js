@@ -39,6 +39,7 @@ export async function run(page, { shot, expect }) {
   await look(P.x + 6, P.y + 1);
   await page.click('#build [data-tool="station"]'); await frames(page);
   await page.mouse.click(...await at(P.x + 8, P.y)); await frames(page);
+  await page.click('#build [data-act="build"]'); await frames(page);
   const stn = await page.evaluate(() => [...game.world.stations.list.values()][0]);
   expect(stn && stn.len === 4, `the Station tool puts a 4-tile station on the line (${JSON.stringify(stn)})`);
   await page.click('#build [data-tool="depot"]'); await frames(page);
@@ -121,6 +122,6 @@ export async function run(page, { shot, expect }) {
     const w2 = World.fromSave(s, game.world.map);
     return { v: s.v, trains: w2.trains.list.size, stations: w2.stations.list.size, depots: w2.stations.depots.size, same: w2.hash() === game.world.hash() };
   });
-  expect(rt.v === 7 && rt.trains === 1 && rt.stations === 1 && rt.depots === 1 && rt.same, `save v7 keeps it all (${JSON.stringify(rt)})`);
+  expect(rt.v === 8 && rt.trains === 1 && rt.stations === 1 && rt.depots === 1 && rt.same, `save v8 keeps it all (${JSON.stringify(rt)})`);
   await page.screenshot({ path: 'shots/trains.png' });
 }

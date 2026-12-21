@@ -20,6 +20,7 @@ import { loadSettings } from './ui/settings.js';
 import { installCrashHandler } from './ui/bug.js';
 import { T } from './ui/strings.js';
 import { createBuild } from './ui/build.js';
+import { drawCatchment } from './ui/stationtool.js';
 import { createTrains } from './ui/trains.js';
 import { railSprites, RailOverlay } from './render/trains.js';
 import { TrainAudio } from './core/audio.js';
@@ -144,6 +145,7 @@ function frame(now) {
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
     wv.draw();
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected);
+    if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
     build.draw(screen.ctx);
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
   }

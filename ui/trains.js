@@ -1,5 +1,6 @@
 // The trains panel (D2), top right: the list of trains, a depot (buy a train: engine and coaches),
-// a train (speed, what it is doing, Stop/Go, Turn round, Follow, Whistle, Clone, Sell), a station.
+// a train (speed, what it is doing, Stop/Go, Turn round, Follow, Whistle, Clone, Sell), a station
+// (class, length, tracks, what it serves, Rename; its catchment is drawn while it is open).
 // Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
@@ -7,6 +8,8 @@ import { STOCK } from '../sim/data.js';
 import { priceOf } from '../sim/rail/trains.js';
 import { carsOf, switchSpots } from '../render/trains.js';
 import { pick, toScreen } from '../render/ghost.js';
+import { catchment } from '../sim/rail/stationnames.js';
+import { NAME_MAX } from '../sim/rail/stations.js';
 
 const R = T.rail, money = n => Math.round(n).toLocaleString('en');
 
@@ -47,7 +50,12 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     }
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
-      return `<h3>${s.name}</h3><p>${R.stationInfo(s.name, s.len)}</p>`;
+      const c = catchment(w, s), ind = s.ind >= 0 && w.map.sites.industries.find(i => i.id === s.ind);
+      const serves = [...c.villages.map(v => v.name), ...(ind ? [R.industry[ind.type]] : [])];
+      const name = st.renaming ? `<form class="rename"><input name="n" maxlength="${NAME_MAX}" value="${s.name.replace(/"/g, '&quot;')}" aria-label="${R.rename}"><button class="go">${R.ok}</button></form>`
+        : `<h3>${s.name}</h3>`;
+      return `${name}<p>${R.stationInfo(T.build.classes[s.cls], s.len, s.tracks.length)}</p><p>${serves.length ? R.serves(serves.join(', ')) : R.servesNone}</p>
+        <div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
     }
     return '';
   }
@@ -59,7 +67,12 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     el.querySelector('.toggle').classList.toggle('on', st.mode === 'list');
     el.hidden = !world();
   }
-  const open = (mode, id = 0) => { st.mode = mode; st.id = id; show(); };
+  const open = (mode, id = 0) => { st.mode = mode; st.id = id; st.renaming = false; show(); };
+  panel.addEventListener('submit', e => {
+    e.preventDefault();
+    const w = world(); if (w) w.stations.rename(st.id, e.target.elements.n.value);
+    st.renaming = false; show();
+  });
 
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -71,6 +84,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     switch (b.dataset.act) {
       case 'list': return st.mode === 'list' ? open(null) : open('list');
       case 'close': return open(null);
+      case 'rename': st.renaming = true; show(); panel.querySelector('input')?.select(); return;
       case 'buy': {
         const r = w.trains.buy(st.id, st.loco, Array(st.coaches).fill('coach'));
         if (r.why) return notice(R.why[r.why]);
@@ -121,5 +135,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     /** The player dragged the map: stop following. */
     stopFollow() { if (st.follow) { st.follow = 0; show(); } },
     get selected() { return st.mode === 'train' ? st.id : st.follow || null; },
+    /** The station whose panel is open, or null. */
+    get station() { return st.mode === 'station' ? world()?.stations.list.get(st.id) || null : null; },
   };
 }

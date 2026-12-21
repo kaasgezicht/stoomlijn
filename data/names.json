@@ -1,1 +1,8 @@
-["Ashby", "Mere Vale", "Holloway", "Bramwick", "Fenton", "Elderby", "Coldridge", "Marsh Gibbon", "Thornbury", "Wexcombe", "Little Hadham", "Redmarley", "Oakhurst", "Barrowden", "Stokeley", "Kingsfold", "Hatherop", "Pennick", "Lydmoor", "Ravensby", "Saltcote", "Whitwell", "Brockhall", "Ullswick", "Dunmere", "Haverleigh", "Cotterstock", "Fairlop", "Gorsedale", "Netherby"]
+{
+  "pool": ["Ashby", "Mere Vale", "Holloway", "Bramwick", "Fenton", "Elderby", "Coldridge", "Marsh Gibbon", "Thornbury", "Wexcombe", "Little Hadham", "Redmarley", "Oakhurst", "Barrowden", "Stokeley", "Kingsfold", "Hatherop", "Pennick", "Lydmoor", "Ravensby", "Saltcote", "Whitwell", "Brockhall", "Ullswick", "Dunmere", "Haverleigh", "Cotterstock", "Fairlop", "Gorsedale", "Netherby"],
+  "heads": ["Ash", "Bar", "Bram", "Brock", "Cal", "Clay", "Cold", "Cot", "Dun", "Elm", "Fen", "Gil", "Gor", "Hal", "Har", "Hather", "Kel", "Kings", "Lang", "Lyd", "Mel", "Mill", "Ned", "Ox", "Pen", "Rad", "Raven", "Salt", "Shep", "Stan", "Stoke", "Thorn", "Ul", "Wex", "Whit", "Wil", "Wood", "Yar"],
+  "tails": ["by", "bury", "combe", "cote", "dale", "den", "field", "ford", "ham", "hurst", "leigh", "ley", "mere", "moor", "stead", "stow", "thorpe", "ton", "well", "wick", "worth"],
+  "before": ["Little", "Great", "Upper", "Lower", "Long", "East", "West", "Nether"],
+  "places": { "north": "North", "south": "South", "east": "East", "west": "West", "road": "Road", "halt": "Halt", "summit": "Summit", "bridge": "Bridge" },
+  "industries": { "sawmill": "Sawmill", "coalmine": "Colliery", "ironmine": "Ironstone Pits", "workshop": "Wood Yard", "factory": "Ironworks" }
+}
