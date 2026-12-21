@@ -5,19 +5,20 @@
 // bundles on the timber wagons. Drawing only: the pose comes from world.gantry (between steps by
 // alpha), the piles from the yard's stock, the wagon loads from the train's loads.
 import { TILE } from '../sim/map.js';
-import { CARGO } from '../sim/data.js';
+import { CARGO, STOCK } from '../sim/data.js';
+import { WOOD_TYPES } from '../sim/rail/industries.js';
 import { slotsOf, pileOf } from '../sim/rail/gantry.js';
 import { FRONT_Y, TROLLEY_Z, BUNDLE_H, DECK_Z, backY } from '../models/wood/gantry.js';
 import { landAt } from './ghost.js';
 import { C } from './voxel.js';
 
-const TH = axis => (axis ? 3 * Math.PI / 2 : 0);                  // the model's +y (camera side) to the station's front
+export const TH = axis => (axis ? 3 * Math.PI / 2 : 0);                  // the model's +y (camera side) to the station's front
 const ROPE_X = 1.4, ROPE_TOP = TROLLEY_Z + 0.9, ROPE_BOTTOM = BUNDLE_H + 6.6;
 const ROPE = C('#2a2622'), ROPE_LIT = C('#5a5248');                // wire rope, a glint every fourth pixel
 
 const ropes = new Map();
 /** A hoist rope h pixels long as a billboard sprite (each pixel's depth is its height). */
-function rope(h) {
+export function rope(h) {
   h = Math.max(1, Math.round(h));
   let s = ropes.get(h);
   if (!s) {
@@ -36,7 +37,7 @@ function rowOf(site) {
 }
 
 /** World point of (a along, c across towards the yard) in frame s. */
-const at = (s, a, c) => (s.axis ? [(s.x + 0.5 - c) * TILE, (s.y + a) * TILE] : [(s.x + a) * TILE, (s.y + 0.5 - c) * TILE]);
+export const at = (s, a, c) => (s.axis ? [(s.x + 0.5 - c) * TILE, (s.y + a) * TILE] : [(s.x + a) * TILE, (s.y + 0.5 - c) * TILE]);
 
 /**
  * Every wood sprite: add(name, th, X, Y, Z, phase) for atlas sprites, raw(spr, X, Y, Z) for the ropes.
@@ -46,7 +47,7 @@ export function woodSprites(world, alpha, add, raw, cars) {
   const ind = world.industries, sites = world.map.sites.industries || [], byInd = new Map();
   for (const s of world.stations.list.values()) if (s.cls === 'wood') byInd.set(s.ind, s);
   for (const site of sites) {
-    const i = ind.get(site.id); if (!i) continue;
+    const i = WOOD_TYPES.includes(site.type) && ind.get(site.id); if (!i) continue;
     const s = byInd.get(site.id), f = s || rowOf(site), th = TH(f.axis);
     const base = s ? world.track.pieceZ(s.x, s.y, s.axis)[0] * 2 : null;
     const n = ind.bundles(i), slots = slotsOf(world, f, i);
@@ -61,6 +62,7 @@ export function woodSprites(world, alpha, add, raw, cars) {
     const loads = world.gantry.loads.get(t.id); if (!loads) continue;
     const cs = cars(t), nl = cs.length - t.wagons.length;
     loads.forEach((l, wi) => {
+      if (STOCK.wagons[t.wagons[wi]].cargo !== 'wood') return;
       const c = cs[nl + wi], m = Math.round(l.t / CARGO.bundle); if (!c || !m) return;
       for (let j = 0; j < m; j++) add('load.bundle', c.th, c.X, c.Y, c.Z + DECK_Z + j * BUNDLE_H);
     });

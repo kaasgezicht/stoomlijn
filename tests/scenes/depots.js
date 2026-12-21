@@ -20,7 +20,7 @@ export async function run(page, { shot, expect }) {
     const D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], cx = best.x + 13, cy = best.y + 13;
     D.forEach(([dx, dy], h) => game.track.lay(cx + dx * 4, cy + dy * 4, h, dx && dy ? '12S' : '8S', best.L * 4));
     const c = game.view.cam; c.lookAtTile(cx, cy, 1); c.y -= best.L * 8; c.clamp(); c.moved = true;
-    game.world.money.cash = 1e6;
+    game.world.money.cash = 1e6; game.world.upkeep.iron = 1000;
   });
   await settle(page);
   await page.click('#build [data-tool="depot"]'); await settle(page);

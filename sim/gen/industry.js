@@ -20,11 +20,11 @@ const KEEP = 600, LOOK = 25000;               // per shape and rule level: quali
 /** Footprint rect of a type at rot: [w, h]. */
 export const footprint = (type, rot) => { const d = INDUSTRIES[type]; return rot ? [d.depth, d.len] : [d.len, d.depth]; };
 
-/** Place sites of every industry type: count { all, workshop } (or one number for all). Returns { placed: {type: n}, relaxed }. */
+/** Place sites of every industry type: count { type: n } (or one number for all). Returns { placed: {type: n}, relaxed }. */
 export function placeIndustries(m, sv, rng, count, objects, sites) {
   const placed = {}, W = m.w;
   let relaxed = 0;
-  const per = t => (typeof count === 'number' ? count : t === 'workshop' ? count.workshop : count.all);
+  const per = t => (typeof count === 'number' ? count : count[t]);
   if (!INDUSTRY_TYPES.some(per)) { for (const t of INDUSTRY_TYPES) placed[t] = 0; return { placed, relaxed }; }
   const flatOk = new Map();                    // "w,h" -> positions whose ground suits a site
   const shapes = (type) => [0, 1].map(rot => {

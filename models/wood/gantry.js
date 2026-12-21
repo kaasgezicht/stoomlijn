@@ -11,7 +11,7 @@ export const BUNDLE_LEN = 18, BUNDLE_H = 4.4, DECK_Z = 4.7;
 export const backY = rows => -(rows + 0.45) * 16;
 
 /** A thick line between two points as a voxel shape (radius r). */
-function bar(a, b, r, m) {
+export function bar(a, b, r, m) {
   const lo = [0, 1, 2].map(i => Math.min(a[i], b[i]) - r), hi = [0, 1, 2].map(i => Math.max(a[i], b[i]) + r);
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
   return P([...lo, ...hi], (X, Y, Z) => {

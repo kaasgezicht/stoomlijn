@@ -7,7 +7,7 @@
 // off: fare × the distance as the crow flies from where they boarded (riding back home pays
 // nothing, and nobody gets off where they got on) × a speed factor (average speed against refKmh) × 2 in first class, × the pace.
 // Seats in first class are filled in proportion to their share of the train's seats.
-import { MONEY, STOCK } from '../data.js';
+import { MONEY, STOCK, STATION_CLASSES } from '../data.js';
 import { TICKS_PER_DAY, DT } from '../clock.js';
 import { catchment, stationRect } from './stationnames.js';
 import { ahead } from './path.js';
@@ -52,7 +52,7 @@ export class Passengers {
     if (this.rates && key === this.key) return this.rates;
     const serves = new Map(), share = new Map();
     for (const s of st.list.values()) {
-      const vs = s.cls === 'wood' ? [] : catchment(this.world, s).villages;
+      const vs = STATION_CLASSES[s.cls].industries ? [] : catchment(this.world, s).villages;
       serves.set(s.id, vs);
       for (const v of vs) share.set(v.id, (share.get(v.id) || 0) + 1);
     }

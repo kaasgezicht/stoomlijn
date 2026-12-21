@@ -1,10 +1,13 @@
 // The industries' first buildings (B3): static, drawn into the terrain chunks. Their moving
-// machinery (cranes, tubs, chutes, conveyors) arrives with the station steps; the sawmill's and
-// workshop's yards are left clear for the wood station's gantry and log piles (render/gantry.js).
+// parts are drawn per frame: the wood yards' gantry and log piles (render/gantry.js), the mines'
+// wheels, cage and tubs and the factory's conveyors, stockpiles, skip and fire (render/bulk.js), at
+// the places in models/bulk/layout.js; the row next to the track stays clear for the machinery.
 // Frame: centred on the footprint, len along x, depth along y; the track row is the last
 // 16 units of +y (nearest the camera) and stays clear; machinery stands behind it.
-import { P, box, cylX, cylZ, cone, sph, prismX, hash3 } from '../../render/voxel.js';
+import { P, box, cylX, cylZ, cone, sph, prismX } from '../../render/voxel.js';
 import { brick } from '../kit.js';
+import { bar } from '../wood/gantry.js';
+import { MINE, WORKS, BUNKER_Z, TUB_Z, WHEEL_Z } from '../bulk/layout.js';
 import { roofY } from './houses.js';
 
 const T = 16;
@@ -19,22 +22,9 @@ const shed = (x0, x1, y0, y1, zt, wall, roof, rh = 7) => [
 const heap = (x, y, r, h, m) => P([x - r, y - r, -1, x + r, y + r, h], (X, Y, Z) => {
   const d = Math.hypot(X - x, Y - y) / r; return Z <= h * (1 - d) + Math.sin(X * 1.3) * Math.sin(Y * 1.7) * 0.8;
 }, m);
-/** Logs stacked along x in a pyramid: rows of logs of radius r. */
-const logPile = (x0, x1, yc, rows, r = 1.6) => {
-  const out = [];
-  for (let k = 0; k < rows; k++) for (let i = 0; i < rows - k; i++) {
-    const y = yc + (i - (rows - k - 1) / 2) * 2 * r, z = r + k * r * 1.7;
-    out.push(cylX(y, z, r, x0 + k, x1 - k, (X, Y, Z) => (Math.abs(X - x0 - k) < 0.6 || Math.abs(X - x1 + k) < 0.6 ? 'wood' : 'trunk')));
-  }
-  return out;
-};
 /** A tall round brick chimney from z0 to z1. */
 const stack = (x, y, r, z0, z1) => [cylZ(x, y, r + 1, z0, z0 + 6, 'brickB'), cone(x, y, z0 + 6, z1, r, r * 0.75, (X, Y, Z) => bk(Math.atan2(Y - y, X - x) * r, Z)),
   cylZ(x, y, r * 0.9, z1, z1 + 1.5, 'black')];
-/** A wheel standing in the x-z plane (winding wheels), centre (x, y, z). */
-const wheelXZ = (x, y, z, r) => P([x - r, y - 0.6, z - r, x + r, y + 0.6, z + r], (X, Y, Z) => (X - x) ** 2 + (Z - z) ** 2 <= r * r,
-  (X, Y, Z) => { const d = Math.hypot(X - x, Z - z), a = Math.atan2(Z - z, X - x); return d > r - 0.8 || d < 0.9 || Math.abs(((a * 6 / Math.PI) % 2 + 2) % 2 - 1) < 0.25 ? 'iron' : null; });
-
 export function sawmill() {
   // the mill shed fills the back row; the yard rows in front stay clear for the gantry's log piles (render/gantry.js)
   const hx = 4 * T, back = -2 * T;
@@ -57,53 +47,70 @@ export function workshop() {
   ];
 }
 
-export function coalmine() {
-  const hx = 4 * T, back = -2 * T, fx = -hx + 44, fy = back + 14;       // the headframe over the shaft
-  const pr = [
-    ...shed(-hx + 2, -hx + 30, back + 2, back + 22, 12, (x, y, z) => bk(x + y, z), 'slate'),        // engine house
-    ...stack(-hx + 10, back + 26, 2.6, 0, 58),
-    box(fx - 7, fx + 7, fy - 7, fy + 7, -2, 3, 'stone'),                                             // shaft collar
-  ];
-  for (const sx of [-5, 5]) for (const sy of [-5, 5]) {                                             // four legs leaning in
-    pr.push(P([fx - 7, fy - 7, 0, fx + 7, fy + 7, 40],
-      (X, Y, Z) => { const t = Z / 40, cx = fx + sx * (1.1 - 0.6 * t), cy = fy + sy * (1.1 - 0.6 * t); return Math.abs(X - cx) < 0.7 && Math.abs(Y - cy) < 0.7; }, 'timber'));
+/** A timber trestle along x with a tub track: from (x0, z0) to (x1, z1), at y. */
+function tubway(x0, z0, x1, z1, y) {
+  const zAt = x => z0 + (z1 - z0) * (x - x0) / (x1 - x0), out = [];
+  const deck = (a, b, h0, h1, m) => P([x0, y + a, Math.min(z0, z1) + h0, x1, y + b, Math.max(z0, z1) + h1], (X, Y, Z) => { const d = Z - zAt(X); return d >= h0 && d <= h1; }, m);
+  out.push(deck(-2.6, 2.6, -1.4, 0, 'timber'), deck(-1.9, -1.4, 0, 0.6, 'iron'), deck(1.4, 1.9, 0, 0.6, 'iron'));
+  for (let x = x0 + 5; x < x1 - 1; x += 9) {
+    for (const s of [-1, 1]) out.push(bar([x, y + s * 2, zAt(x) - 1], [x, y + s * 3.4, 0], 0.6, 'timber'));
+    if (zAt(x) > 14) out.push(bar([x, y - 2.8, zAt(x) * 0.5], [x, y + 2.8, zAt(x) * 0.5], 0.45, 'timber'));
   }
-  for (const z of [12, 24, 34]) pr.push(box(fx - 5.5, fx + 5.5, fy - 5.5, fy + 5.5, z, z + 0.8, (X, Y) => (Math.abs(Math.abs(X - fx) - 5) < 1 || Math.abs(Math.abs(Y - fy) - 5) < 1 ? 'timber' : null)));
-  pr.push(P([fx - 22, fy - 1, 0, fx - 2, fy + 1, 38], (X, Y, Z) => Math.abs(Z - (X - fx + 22) * 1.8) < 1.2, 'timber'));   // back stay
-  pr.push(wheelXZ(fx, fy - 2.6, 40, 5.5), wheelXZ(fx, fy + 2.6, 40, 5.5), box(fx - 1, fx + 1, fy - 3.6, fy + 3.6, 39, 41, 'iron'));
-  pr.push(box(hx - 34, hx - 12, back + 16, back + 30, 6, 18, (x, y, z) => (z < 7 ? 'timber' : 'wood')));       // the loading bunker
-  for (const [x, y] of [[hx - 33, back + 17], [hx - 13, back + 17], [hx - 33, back + 29], [hx - 13, back + 29]]) pr.push(box(x - 0.8, x + 0.8, y - 0.8, y + 0.8, 0, 6, 'timber'));
-  pr.push(heap(hx - 10, back + 6, 9, 12, 'spoil'));
+  return out;
+}
+/** The loading bunker on legs: x0..x1, y0..y1, body from BUNKER_Z to the tubs' height, open at the top. */
+function bunker(x0, x1, y0, y1, wall, fill) {
+  const out = [box(x0, x1, y0, y1, BUNKER_Z, TUB_Z - 1, (x, y, z) => (Math.min(x - x0, x1 - x, y - y0, y1 - y) < 1.2 || z < BUNKER_Z + 2 ? wall(x, y, z) : z < TUB_Z - 5 ? fill : null))];
+  for (const x of [x0 + 1, (x0 + x1) / 2, x1 - 1]) for (const y of [y0 + 1, y1 - 1]) out.push(box(x - 0.9, x + 0.9, y - 0.9, y + 0.9, 0, BUNKER_Z, 'timber'));
+  for (const y of [y0 + 1, y1 - 1]) out.push(bar([x0 + 1, y, 1], [(x0 + x1) / 2, y, BUNKER_Z], 0.45, 'timber'), bar([x1 - 1, y, 1], [(x0 + x1) / 2, y, BUNKER_Z], 0.45, 'timber'));
+  return out;
+}
+
+export function coalmine() {
+  const hx = 4 * T, back = -2 * T, { x: fx, y: fy } = MINE.coalmine.shaft, H = WHEEL_Z;   // the headframe over the shaft
+  const pr = [
+    ...shed(-hx + 2, -hx + 26, back + 2, back + 22, 13, (x, y, z) => (y > back + 21 && Math.abs(((x + 200) % 8) - 4) < 1.4 && z > 4 && z < 10 ? 'glass' : bk(x + y, z)), 'slate'),   // winding house
+    ...stack(-hx + 7, back + 27, 2.6, 0, 62),
+    box(fx - 8, fx + 8, fy - 8, fy + 8, -2, 3, (x, y, z) => (z > 1 && Math.max(Math.abs(x - fx), Math.abs(y - fy)) < 4.5 ? 'black' : 'stone')),   // shaft collar
+  ];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) pr.push(bar([fx + sx * 7, fy + sy * 7, 0], [fx + sx * 3.2, fy + sy * 3.6, H - 1], 0.8, 'timber'));   // four legs leaning in
+  for (const z of [14, 28, 42]) { const r = 7 - 3.6 * z / H; pr.push(box(fx - r, fx + r, fy - r, fy + r, z, z + 0.9, (X, Y) => (Math.max(Math.abs(X - fx), Math.abs(Y - fy)) > r - 1 ? 'timber' : null))); }
+  pr.push(bar([fx - 24, fy - 2.6, 0], [fx - 3, fy - 2.6, H - 2], 1, 'timber'), bar([fx - 24, fy + 2.6, 0], [fx - 3, fy + 2.6, H - 2], 1, 'timber'));       // back stays to the winding house
+  pr.push(box(fx - 4.4, fx + 4.4, fy - 5, fy + 5, H - 1.4, H - 0.4, (X, Y) => (Math.abs(Y - fy) > 1.4 && Math.abs(Y - fy) < 3.8 && Math.abs(X - fx) < 3 ? null : 'timber')));   // wheel platform
+  const b = MINE.coalmine.bunker;
+  pr.push(...tubway(fx + 5, TUB_Z, b.x0 + 3, TUB_Z, fy), ...bunker(b.x0, b.x1, b.y0, b.y1, x => ((Math.floor(x + 99) % 5) < 1 ? 'timber' : 'wood'), 'coal'));
+  pr.push(heap(hx - 6, back + 7, 7, 9, 'spoil'), heap(4, back + 25, 5, 3, 'spoil'));
   return pr;
 }
 
 export function ironmine() {
-  const hx = 3.5 * T, back = -2 * T, ax = -hx + 18;                      // the adit in the hillside behind
+  const hx = 3.5 * T, back = -2 * T, { x: ax, y: ay } = MINE.ironmine.shaft;      // the adit in the hillside behind
   const portal = (x, y, z) => {
-    const u = x - ax, d = u * u + (z - 7) ** 2;
-    if (Math.abs(u) < 4 && (z < 7 || d < 16)) return y > back + 4 ? null : 'black';
-    return 'stone';
+    const u = y - ay, d = u * u + (z - 8) ** 2;
+    if (Math.abs(u) < 4.2 && (z < 8 || d < 17.6)) return x < ax - 1 ? 'black' : null;
+    return (Math.floor(z / 2.5) + Math.floor((y + 99) / 4)) % 2 ? 'stone' : 'rock';
   };
-  const pr = [box(ax - 8, ax + 8, back, back + 5, -2, 15, portal), box(ax - 9, ax + 9, back, back + 6, 15, 16.5, 'stone')];
-  for (let x = ax + 2; x < hx - 22; x += 6) pr.push(box(x - 0.6, x + 0.6, back + 10, back + 11.2, 0, 10, 'timber'));   // ore tub trestle
-  pr.push(box(ax - 2, hx - 22, back + 9.5, back + 11.7, 10, 11, 'timber'), box(ax - 2, hx - 22, back + 9.8, back + 10.3, 11, 11.6, 'iron'), box(ax - 2, hx - 22, back + 10.9, back + 11.4, 11, 11.6, 'iron'));
-  pr.push(box(hx - 30, hx - 4, back + 14, back + 30, 6, 15, (x, y, z) => ((Math.floor(x + 99) % 6) < 0.8 ? 'timber' : 'rust')));  // ore bins
-  for (const [x, y] of [[hx - 29, back + 15], [hx - 5, back + 15], [hx - 29, back + 29], [hx - 5, back + 29], [hx - 17, back + 15], [hx - 17, back + 29]]) pr.push(box(x - 0.8, x + 0.8, y - 0.8, y + 0.8, 0, 6, 'timber'));
-  pr.push(...shed(-hx + 30, -hx + 52, back + 16, back + 30, 10, 'rust', 'roof', 5), heap(-hx + 10, back + 22, 8, 7, 'ore'));
+  const pr = [box(-hx + 1, ax + 3, ay - 9, ay + 9, -2, 15, portal), box(-hx, ax + 4, ay - 10, ay + 10, 15, 16.5, 'stone'),
+    P([-hx, ay - 11, 16, ax + 2, ay + 11, 23], (X, Y, Z) => (Z - 16) / 7 < 1 - ((X + hx) / (ax + hx + 2)) ** 2 * 0.7 - ((Y - ay) / 11) ** 2 * 0.6 + 0.12 * Math.sin(X * 1.1 + Y), 'rock')];
+  const b = MINE.ironmine.bunker;
+  pr.push(...tubway(ax + 3, 2, b.x0 + 3, TUB_Z, ay), ...bunker(b.x0, b.x1, b.y0, b.y1, x => ((Math.floor(x + 99) % 6) < 1 ? 'timber' : 'rust'), 'ore'));
+  pr.push(...shed(-hx + 22, -hx + 44, back + 1, back + 11, 9, 'rust', 'roof', 5), heap(-hx + 9, back + 25, 7, 6, 'ore'));                          // crusher house
+  pr.push(box(b.x1 - 6, b.x1 - 1, b.y0 - 5, b.y0 + 1, 0, TUB_Z + 7, (x, y, z) => (z > TUB_Z + 1 && z < TUB_Z + 5 ? 'glass' : 'timber')), box(b.x1 - 7, b.x1, b.y0 - 6, b.y0 + 2, TUB_Z + 7, TUB_Z + 8, 'roof'));   // the haulage hut
   return pr;
 }
 
 export function factory() {
-  const hx = 5 * T, back = -2 * T, bx = -hx + 52, by = back + 16;        // the blast furnace
+  const hx = 5 * T, back = -2 * T, { x: bx, y: by } = WORKS.furnace, k = WORKS.skip;       // the blast furnace
   const pr = [
-    cone(bx, by, 0, 14, 9, 9, 'brickB'), cone(bx, by, 14, 36, 9, 6, (X, Y, Z) => (Math.floor(Z) % 6 === 0 ? 'iron' : 'brick')), cylZ(bx, by, 5, 36, 44, 'iron'),
-    box(bx + 8, bx + 30, by - 1.2, by + 1.2, 0, 1, 'iron'),
-    P([bx + 4, by - 1.4, 0, bx + 34, by + 1.4, 40], (X, Y, Z) => Math.abs(Z - (bx + 34 - X) * 1.3) < 1.4, 'iron'),   // skip hoist incline
+    cone(bx, by, 0, 14, 9, 9, (X, Y, Z) => (Z > 3 && Z < 7 && Y > by + 5 && Math.abs(X - bx) < 2.4 ? 'black' : bk(Math.atan2(Y - by, X - bx) * 9, Z))),
+    cone(bx, by, 14, 38, 9, 6, (X, Y, Z) => (Math.floor(Z) % 6 === 0 ? 'iron' : 'brick')), cylZ(bx, by, 7.4, 38, 39.5, 'iron'),
+    P([bx - 5, by - 5, 39.5, bx + 5, by + 5, WORKS.throat], (X, Y) => { const d = Math.hypot(X - bx, Y - by); return d < 5 && d > 3.6; }, 'iron'),
+    bar([k.x0, by - 1.7, k.z0], [k.x1, by - 1.7, k.z1], 0.6, 'iron'), bar([k.x0, by + 1.7, k.z0], [k.x1, by + 1.7, k.z1], 0.6, 'iron'),                 // skip hoist incline
+    bar([k.x0 - 9, by, 0], [k.x0 - 9, by, 14], 0.8, 'iron'), bar([k.x0 - 18, by, 0], [k.x0 - 18, by, 29], 0.8, 'iron'),
   ];
-  for (let k = 0; k < 3; k++) pr.push(cylZ(-hx + 10 + k * 13, back + 10, 5, 0, 34, 'iron'), sph(-hx + 10 + k * 13, back + 10, 34, 5, 'iron'));   // hot-blast stoves
-  pr.push(...shed(bx - 14, bx + 4, back + 26, back + 32, 9, (x, y, z) => bk(x, z), 'roof', 4));                  // casting shed
-  pr.push(...stack(hx - 20, back + 6, 3, 0, 62), ...stack(hx - 8, back + 6, 2.4, 0, 52));
-  pr.push(box(bx + 26, hx - 30, back + 2, back + 14, -2, 10, (x, y, z) => bk(x + y, z)), prismX(bx + 26, hx - 30, back + 2, back + 14, 10, 15, 'slateB'));
-  pr.push(heap(bx + 36, back + 26, 8, 7, 'coal'), heap(bx + 56, back + 26, 8, 7, 'ore'));                         // the stockpiles
+  for (let n = 0; n < 3; n++) pr.push(cylZ(-hx + 9 + n * 12, back + 9, 5, 0, 34, (X, Y, Z) => (Math.floor(Z) % 8 === 0 ? 'black' : 'iron')), sph(-hx + 9 + n * 12, back + 9, 34, 5, 'iron'));   // hot-blast stoves
+  pr.push(...shed(bx - 30, bx - 6, back + 20, back + 31, 9, (x, y, z) => (y > back + 30 && Math.abs(((x + 200) % 8) - 4) < 2.4 && z < 7 ? 'black' : bk(x, z)), 'roof', 5));        // casting shed
+  pr.push(...stack(hx - 22, back + 6, 3, 0, 62), ...stack(hx - 9, back + 6, 2.4, 0, 52));
+  pr.push(...shed(hx - 34, hx - 3, back + 13, back + 29, 10, (x, y, z) => (y > back + 28 && Math.abs(((x + 200) % 7) - 3.5) < 1.3 && z > 3 && z < 8 ? 'glass' : bk(x + y, z)), 'slateB', 6));   // rolling mill
   return pr;
 }

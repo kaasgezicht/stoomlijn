@@ -14,6 +14,8 @@ import { Passengers } from './rail/passengers.js';
 import { Money } from './money.js';
 import { Industries } from './rail/industries.js';
 import { Gantries } from './rail/gantry.js';
+import { Bulk } from './rail/bulk.js';
+import { Upkeep } from './rail/upkeep.js';
 
 export const TILE_M = 16;                     // one tile is 16 m
 export const kmhToTilesPerStep = kmh => (kmh / 3.6) * DT / TILE_M;
@@ -42,8 +44,10 @@ export class World {
     this.money = new Money(this, pace);    // cash, loan, books (FT1)
     this.industries = new Industries(this); // sawmill stock, workshop yards, growth (wood)
     this.gantry = new Gantries(this);      // wood stations' cranes and timber loads (wood)
+    this.bulk = new Bulk(this);            // coal and iron stations' chutes and pits (§25)
+    this.upkeep = new Upkeep(this);        // iron, coal stages, wear (§25)
     // Systems run in this order every step: { name, step(world) }.
-    this.systems = [this.trains, this.gantry, this.passengers, this.industries, this.money];
+    this.systems = [this.trains, this.gantry, this.bulk, this.passengers, this.industries, this.money];
   }
 
   step() {
@@ -62,8 +66,8 @@ export class World {
       game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), rail: this.railSave(), money: this.money.export(), pax: this.passengers.export(), wood: this.woodSave() }, meta };
   }
 
-  /** Sawmills and workshops, cranes and timber loads (save v10). */
-  woodSave() { return { industries: this.industries.export(), gantry: this.gantry.export() };
+  /** Industries, their stations' machinery, goods on trains, iron and coal (save v11). */
+  woodSave() { return { industries: this.industries.export(), gantry: this.gantry.export(), delivered: this.industries.wood, bulk: this.bulk.export(), upkeep: this.upkeep.export() };
   }
 
   /** Stations, depots, trains and switch settings (save v7). */
@@ -85,7 +89,7 @@ export class World {
     try { w.track.import(g.track); w.track.importSpans(g.spans); } catch (e) { throw new SaveError(e.message); }
     try { w.stations.import(g.rail.stations); w.trains.import(g.rail.trains); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
     try { w.money.import(g.money); w.passengers.import(g.pax); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }
-    try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); } catch (e) { throw new SaveError(`its sawmills and wood yards are damaged (${e.message})`); }
+    try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); w.industries.wood = g.wood.delivered; w.bulk.import(g.wood.bulk); w.upkeep.import(g.wood.upkeep); } catch (e) { throw new SaveError(`its industries are damaged (${e.message})`); }
     w.meta = s.meta;
     return w;
   }

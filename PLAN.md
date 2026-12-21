@@ -492,9 +492,19 @@ Usage is limited, so three lean steps come first (STEPS "Fast track"): each make
 
 ## 24. Map preview, and what to ask before FT2a (21 Dec 2026)
 1. **New game map preview** (done): the user chose the exact map, redrawn about 0.5 s after a change (a 2048 map took about 2.6 s to generate in Node here), flat and from above, a colour per kind of place with a legend and counts, tap to enlarge. Start reuses the previewed map. The game's map view shows the same marks and legend. A new kind of place needs a colour in `PLACES` (`render/places.js`) and a name in `T.preview.places`.
-2. **Open questions for FT2a** (not asked yet; the user only said "afterwards we'll add the iron and coal and factories"):
+2. **Questions for FT2a** (answered, see §25; the user had said "afterwards we'll add the iron and coal and factories"):
    - Do coal and iron unlock too, and after what (tonnes of wood, money, passengers)?
    - How detailed is the loading? §21.2 planned simple stations without animation, but for wood the user called the animation "very important" and "very detailed". Same level for the headframe, tipple, chutes and unloading pit, or simple first?
    - Do the mines and factory grow and level off like the sawmill (up to 3× while served)?
    - Own New game sliders for mines and factories, as for the workshops?
    - Is the split into FT2a and FT2b fine, with fuel and upkeep after the factories?
+
+## 25. Coal, iron, fuel and upkeep (21 Dec 2026, steps FT2a and FT2b)
+- Settled with the user: unlock after a set amount of wood brought to workshops; animation as detailed as the wood crane; growth like the sawmill (to 3× while served, back when neglected); a New game slider each for coal mines, iron mines and factories; fuel, iron and breakdowns in the same go.
+- **Unlock:** 200 t of logs delivered (`data/stations.json` bulk.unlock). One "Coal & iron" station class for all three places, over the industry's track row.
+- **Mines:** a tub of 5 t × level comes up every 75 steps (`prog`) into a bunker of 200 t × level; a full bunker stops the winding. A chute carriage on a gallery travels to each hopper wagon (20 t of coal or ore), lowers its spout and pours 0.2 t a step. The train does not draw forward.
+- **Factory:** hoppers empty over a pit, one after another, into a yard of each kind (120 t × level); a heat takes 5 t coal + 10 t ore × level and gives 2.5 t of iron to the company. Freight is paid as it lands (`cargo.json` coal, ore), like wood.
+- **Coal as fuel:** engines burn by work done. They fill from a depot's coal stage (hoppers of coal standing in the depot fill it, 60 t), else buy there when under half; at a colliery from the bunker; at a Station they buy when under a third (not at a halt). Empty = a crawl at 10 km/h, never stuck.
+- **Iron:** the company starts with 80 t; engines take 20 or 40 t, wagons and coaches 2 t; selling gives it back; 10 t lots can be bought dear (£300 a t).
+- **Wear:** grows with distance; past half worn an engine breaks down now and then (20 s of repairs, then 25 km/h for a while or until a depot). An overhaul in a depot costs a quarter of its price and iron, by itself at 60 % wear unless switched off. A worn engine sells for less. Numbers in `data/upkeep.json`.
+- **Drawing** only reads the simulation (`render/bulk.js`): positions shared with the static buildings in `models/bulk/layout.js`.

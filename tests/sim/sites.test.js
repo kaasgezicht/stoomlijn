@@ -9,12 +9,14 @@ import { FLAG, GROUND } from '../../sim/map.js';
 const gen = o => ({ ...defaultGen(), ...o });
 const maps = ['s1', 's2', 's3'].map(s => generate(256, s));
 
+const none = { workshops: 0, coalmines: 0, ironmines: 0, factories: 0 };
+
 test('slider counts: none at 0, a minimum on small maps, more on big ones and higher values', () => {
-  assert.deepEqual(siteCounts(2048, gen({})), { villages: 40, industries: 6, workshops: 6 });
-  assert.deepEqual(siteCounts(2048, gen({ villages: 10, industries: 10 })), { villages: 80, industries: 12, workshops: 6 });
-  assert.deepEqual(siteCounts(256, gen({ villages: 1, industries: 1 })), { villages: 4, industries: 1, workshops: 1 });
-  assert.deepEqual(siteCounts(1024, gen({ villages: 0, industries: 0, workshops: 0 })), { villages: 0, industries: 0, workshops: 0 });
-  const m = generate(256, 's1', gen({ villages: 0, industries: 0, workshops: 0 }));
+  assert.deepEqual(siteCounts(2048, gen({})), { villages: 40, industries: 6, workshops: 6, coalmines: 6, ironmines: 6, factories: 6 });
+  assert.deepEqual(siteCounts(2048, gen({ villages: 10, industries: 10 })), { villages: 80, industries: 12, workshops: 6, coalmines: 6, ironmines: 6, factories: 6 });
+  assert.deepEqual(siteCounts(256, gen({ villages: 1, industries: 1 })), { villages: 4, industries: 1, workshops: 1, coalmines: 1, ironmines: 1, factories: 1 });
+  assert.deepEqual(siteCounts(1024, gen({ villages: 0, industries: 0, ...none })), { villages: 0, industries: 0, ...none });
+  const m = generate(256, 's1', gen({ villages: 0, industries: 0, ...none }));
   assert.equal(m.objects.length, 0, 'no buildings with both sliders at 0');
   assert.equal(m.sites.villages.length + m.sites.industries.length + m.sites.farms.length, 0);
   assert.equal(normGen({ ...defaultGen(), villages: undefined, industries: undefined }).villages, 5, 'older settings get the middle value');

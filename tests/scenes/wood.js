@@ -29,7 +29,7 @@ async function line(page, type) {
 export async function run(page, { shot, expect }) {
   await page.evaluate(() => { game.world.money.cash = 1e6; });
   const locked = await page.evaluate(() => { const s = game.world.map.sites.industries.find(i => i.type === 'sawmill'); return s && game.world.stations.plan({ x: s.track[0], y: s.track[1], len: 0, cls: 'wood' })?.why; });
-  expect(locked === 'locked', `the wood station is locked before 200 passengers (${locked})`);
+  expect(locked === 'woodLocked', `the wood station is locked before 200 passengers (${locked})`);
   await page.evaluate(() => { game.world.passengers.carried = 200; });
 
   const a = await line(page, 'sawmill');
@@ -62,7 +62,7 @@ export async function run(page, { shot, expect }) {
   const paid = await page.evaluate(([d, from]) => {
     const w = game.world, t = w.trains.buy(d, 'tank', ['timber', 'timber']);
     w.gantry.loads.set(t.id, t.wagons.map(() => ({ t: 20, from, tick: w.tick - 3000 })));
-    const f0 = w.money.total.fares || 0, c0 = w.money.cash;
+    const f0 = w.money.total.freight, c0 = w.money.cash;
     for (let i = 0; i < 20000 && !t.load; i++) w.step();
     for (let i = 0; i < 260; i++) w.step();
     return { held: t.load, on: w.gantry.onBoard(t), cash: w.money.cash - c0 };

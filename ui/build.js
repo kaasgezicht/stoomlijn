@@ -2,7 +2,7 @@
 // end, a point on a line to branch from, or open ground), add pieces from the palette, see the
 // ghost go green, amber or red with the price, then Build. Draw: draw a line (ui/draw.js), it
 // becomes the same kind of plan, level or following the land. Route: tap a start and an end, the line
-// is searched (ui/route.js). Profile: the plan's heights. Halt and Station (ui/stationtool.js):
+// is searched (ui/route.js). Profile: the plan's heights. Halt, Station, Wood, Coal & iron (ui/stationtool.js):
 // press on straight level track and drag. Depot: tap a gold ring (a line's end). Demolish: tap or
 // drag over track (a station or depot goes first). Junctions (ui/templates.js), Land
 // (ui/terraform.js) and the station tools bring their own bar in .toolbar.
@@ -20,6 +20,7 @@ import { statusHtml, costList, checkHtml } from './buildstatus.js';
 import { TemplateTool } from './templates.js';
 import { TerraTool } from './terraform.js';
 import { StationTool } from './stationtool.js';
+import { STATION_CLASSES } from '../sim/data.js';
 import { ROUTE_PREFS } from '../sim/build/prefs.js';
 
 const B = T.build, RING_PX = 18;
@@ -56,7 +57,7 @@ export function createBuild({ getWorld, getCam }) {
   const route = new RouteTool({ world, cam: getCam, startAt, plan: () => st.plan, onPlan, onChange: () => refresh() });
   const tpl = new TemplateTool({ world, cam: getCam }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() });
   // tools with a bar of their own; own(): those that plan and build by themselves (not through a track plan)
-  const own = () => (st.tool === 'terraform' ? terra : st.tool === 'halt' || st.tool === 'station' || st.tool === 'wood' ? stn : null);
+  const own = () => (st.tool === 'terraform' ? terra : STATION_CLASSES[st.tool] ? stn : null);
   const extra = () => (st.tool === 'template' ? tpl : own());
   const clearPlan = () => { st.head = null; st.steps = []; st.drawErr = null; draw.forget(); route.forget(); tpl.forget(); terra.forget(); stn.forget(); };
   const ringAt = (px, py) => { let i = -1, near = RING_PX; st.rings.forEach(([x, y], k) => { const d = Math.hypot(x - px, y - py); if (d < near) { near = d; i = k; } }); return i >= 0 ? st.ringHeads[i] : null; };
@@ -125,7 +126,7 @@ export function createBuild({ getWorld, getCam }) {
 
   function setTool(t) {
     st.tool = st.tool === t ? null : t;
-    if (t === 'halt' || t === 'station' || t === 'wood') stn.cls = t;
+    if (STATION_CLASSES[t]) stn.cls = t;
     clearPlan(); st.repeat = false; st.msg = '';
     $('.toolbar').innerHTML = extra()?.bar(btn) || '';
     recompute();

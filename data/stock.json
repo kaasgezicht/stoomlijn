@@ -15,7 +15,10 @@
       "vmax": 60,
       "brake": 0.7,
       "price": 3500,
-      "running": 60
+      "running": 60,
+      "iron": 20,
+      "bunker": 2,
+      "life": 5000
     },
     "mixed": {
       "parts": [
@@ -37,7 +40,10 @@
       "brake": 0.7,
       "price": 9000,
       "tenderFirst": 45,
-      "running": 120
+      "running": 120,
+      "iron": 40,
+      "bunker": 5,
+      "life": 8000
     }
   },
   "wagons": {
@@ -53,7 +59,8 @@
       "seats": 32,
       "comfort": 1,
       "price": 1200,
-      "running": 8
+      "running": 8,
+      "iron": 2
     },
     "brake": {
       "parts": [
@@ -67,7 +74,8 @@
       "seats": 20,
       "comfort": 1,
       "price": 1400,
-      "running": 8
+      "running": 8,
+      "iron": 2
     },
     "first": {
       "parts": [
@@ -81,7 +89,8 @@
       "seats": 18,
       "comfort": 2,
       "price": 2000,
-      "running": 8
+      "running": 8,
+      "iron": 2
     },
     "timber": {
       "parts": [
@@ -96,7 +105,24 @@
       "cargo": "wood",
       "capacity": 20,
       "price": 900,
-      "running": 5
+      "running": 5,
+      "iron": 2
+    },
+    "hopper": {
+      "parts": [
+        {
+          "model": "wagon.hopper",
+          "len": 1.35,
+          "wheel": 2.6
+        }
+      ],
+      "mass": 9,
+      "seats": 0,
+      "cargo": "bulk",
+      "capacity": 20,
+      "price": 1000,
+      "running": 5,
+      "iron": 2
     }
   },
   "maxWagons": 8,

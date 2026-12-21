@@ -2,18 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2), and FT1, FT1b and the New game map preview of the Fast track. Ahead: FT2a, FT2b, FT3 (PLAN §21, §24), then D3, D4, D5 with what FT left out, then phases E-M (28 steps).
+**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2), and FT1, FT1b, FT2a, FT2b and the New game map preview of the Fast track. Ahead: FT3 (PLAN §21), then D3, D4, D5 with what FT left out, then phases E-M (28 steps).
 
 ## Next up
-**FT2a Coal, iron and factories.** ⚠ (step text under "Fast track" below; ask the questions in PLAN §24.2 first)
+**FT3 Routes.** (step text under "Fast track" below; ask questions first: how stops are picked, what a train does at a yard station)
 
-Handover from FT1b Wood stations (21 Dec 2026):
-- Done (PLAN §23): after 200 passengers the Wood tool unlocks (notice); a wood station covers a sawmill's or wood workshop's track row. Its travelling gantry (`sim/rail/gantry.js`) moves to each timber wagon and loads bundles from the log piles (sawmill) or unloads them to the yard (workshop), one move per axis, the train held meanwhile; a bundle is paid when it lands (tonnes × crow-flies distance × speed × pace). Sawmill makes and workshop uses wood (`sim/rail/industries.js`); each served month +0.25× up to 3×, then a plateau, −0.1× when neglected; a full yard stops unloading. Drawn in `render/gantry.js` (runway, bridge, trolley with turning drum, ropes, opening grab, bundles on piles and wagons). Timber wagon in the editor; wood info in the station and train panels; New game slider "Wood workshops" (older maps: as many as industries). Save v10. Tests `wood.test.js`, scene `wood`.
-- Open, each written into its step: separate freight book, crane-waiting status, small Wood tool fixes (FT2a); forests feeding the sawmill, load-stage sprites (H1); workshop activity, growth points for a village (H3).
-- For you: carry 200 passengers, then build a line between a sawmill and a wood workshop with a Wood station at each and a train of timber wagons; watch the crane (shots/wood-1..6).
-- Also done after it: the New game screen previews the map (`ui/preview.js`, scene `preview`): flat, a colour per kind of place, legend with counts, tap to enlarge; Start reuses the previewed map.
-- Player's reports, fixed (21 Dec): a depot can stand at a line's end in all eight directions (it was only the four that look diagonal on screen), the Depot tool marks the possible ends with gold rings to tap (scene `depots`); the map view has the preview's marks and legend.
-- Next: FT2a (coal, iron and factories), then FT2b (fuel and upkeep), then FT3.
+Handover from FT2a + FT2b Coal, iron, fuel and upkeep (21 Dec 2026, done together at the player's wish):
+- Done (PLAN §25): "Coal & iron" stations unlock after 200 t of logs at workshops; chute loading at coal and iron mines, pit unloading at the factory (`sim/rail/bulk.js`), iron into the company's stock; engines burn coal, wear and break down, overhauls (`sim/rail/upkeep.js`); all animated from the simulation (`render/bulk.js`, `models/bulk/`); panels in `ui/goods.js`; Money panel has Fares, Freight, Coal, Overhauls, Iron; sliders per kind of industry. Save v11. Tests `bulk.test.js`, scene `bulk`. The FT1b carry-overs (freight book, why the crane waits, the Wood tool's button, the written-in 200) are done.
+- Open, each written into its step: a chain of coal and iron played by the auto-player and price balance (I3); water, engine shed, a rescue (J3); per-wagon drawing forward dropped (I1).
+- For you: see the picture strips shots/bulk-coal1..5, bulk-ore, bulk-works1-2; then play wood → 200 t → a colliery, iron mine and factory.
+- Next: FT3 (Routes).
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -28,6 +26,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 **FT1b Wood stations.** ✓ Done 21 Dec 2026 (handover above; PLAN §23), with the New game map preview (PLAN §24.1). Took over most of H2 and H3.
 
 **FT2a Coal, iron and factories.** ⚠ Refs: §21.2 (first point), §23, §24.2, §3 (coal mine, iron mine, factory) · lean H1, I1-I3
+- ✓ Done 21 Dec 2026 together with FT2b (handover above; PLAN §25).
 - Ask PLAN §24.2 first (unlock, how detailed the animations are, growth, sliders).
 - Hopper wagon (coal or ore) with load stages; stations at the colliery and the iron mine that load it, and at the factory that unload it; pay on delivery by distance like wood; the factory makes iron from both into the company stock.
 - Reuse the wood pattern: `data/cargo.json`, `sim/rail/industries.js` (stock, growth, plateau), `woodplan.js` (a station on an industry's track row), `gantry.js` (train held, state machine, amounts equal to what was put on), `render/gantry.js`. Clear the static yards in `models/sites/industry.js` where the machinery comes, as was done for the sawmill.
@@ -35,6 +34,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - *Done when:* tests (hoppers load and unload the right amounts; iron stock rises only when both inputs arrive; longer pays more; save round trip and migration); a frame strip of loading and of unloading.
 
 **FT2b The fuel loop and upkeep.** ⚠ Refs: §21.2 (coal fuels, iron builds, upkeep), §1 (fuel and breakdowns) · lean J3
+- ✓ Done 21 Dec 2026 (PLAN §25).
 - Coal bunker per loco, burnt by work; coal stages at depots filled by deliveries; refill when stopping; "Out of coal" crawl at 10 km/h.
 - New locos need iron as well as money; ageing, breakdowns, overhaul in a depot (money + iron).
 - Left for J3: water, the engine shed.
@@ -43,6 +43,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 **FT3 Routes.** Refs: §21.3, §5.2 (orders), §20.2 · lean D3
 - A list of stops per train (tap stations to add), A* over the track graph, switches set as the train reaches them; "Go to depot"; Sell only in a depot; a warning when two trains' routes share track.
 - Left for D3: waypoints, non-stop, full load, preferred platform, the "lost" status.
+- Carried over from FT2: a coal train whose line ends in a depot empties into that depot's coal stage first; an order per stop (load, unload, leave) should decide that.
 - *Done when:* routing tests (the shortest way through a junction, reversing at a terminus, a stop list run twice); a picture of the orders panel.
 
 ## How big a step is, and how a step runs
@@ -278,6 +279,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Wagon types: timber wagon, coal hopper, ore hopper, with load stages (empty → full) as sprites.
 - Payment by amount × distance (wood: done in FT1b); forests feed the sawmill.
 - Carried over from FT1b: load-stage sprites and forests feeding the sawmill (it now makes wood from nothing).
+- Done in FT2a: hopper wagon for coal and ore with four load stages.
 - *Done when:* cargo tests (stock caps, decay, partial and full loads); a picture of each wagon at each load stage.
 
 **H2 The sawmill station.** Mostly done in FT1b (PLAN §23): the crane, piles, on = off screen, frame strip. The gantry travels to each wagon, so the train does not draw forward. Left: polish from play. Refs: §3 (sawmill), §2.1
@@ -291,15 +293,15 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ## Phase I: Coal and iron to the factory (3 steps)
 
-**I1 The coal mine station.** ⚠ Refs: §3 (coal mine)
+**I1 The coal mine station.** Mostly done in FT2a (PLAN §25): the chute travels, the train does not draw forward. Left: polish from play. Refs: §3 (coal mine)
 - Headframe with turning winding wheels, tubs, tipple, bunker over the track, chute; the coal heap rising in each hopper; the train drawing forward.
 - *Done when:* a frame strip of one loading cycle; the amounts match on and off screen.
 
-**I2 The iron mine station.** Refs: §3 (iron mine)
+**I2 The iron mine station.** Mostly done in FT2a (PLAN §25). Left: a hillside site, polish from play. Refs: §3 (iron mine)
 - Adit in a hillside, ore tubs on a trestle, ore bins with pocket chutes, crusher house; reuses I1's loading logic.
 - *Done when:* a frame strip of one loading cycle; a picture on a hillside site.
 
-**I3 The factory station.** ⚠ Refs: §3 (factory)
+**I3 The factory station.** Mostly done in FT2a (PLAN §25). Left: the auto-player run and the balance of iron, coal and freight prices. Refs: §3 (factory)
 - Unloading pit with opening hopper doors, conveyor, coal and ore stockpiles that grow, blast furnace with skip hoist; better output with both inputs.
 - Industries grow when served and shrink when ignored; stock caps.
 - *Done when:* a frame strip of unloading; production tests; the full coal + iron chain in the auto-player.
@@ -316,6 +318,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - *Done when:* a worn line is repaired completely in a test while trains keep running; a picture of the crew at work.
 
 **J3 Coal, water and the engine shed.** Refs: §1 (fuel and breakdowns)
+- Coal use, coal stages at depots, breakdowns and overhauls are done (FT2b, PLAN §25). Carried over: water, the engine shed, coal stages beside the track, a rescue for a broken-down train.
 - Coal and water use; water towers and coal stages beside the track as stops in orders; the engine shed as a depot upgrade; breakdowns and ageing.
 - *Done when:* tests (a train without servicing stops and is rescued, servicing lowers breakdowns); a picture of a loco taking water.
 

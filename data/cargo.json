@@ -1,9 +1,15 @@
 {
   "wood": { "pay": 0.6, "refKmh": 25, "speedMin": 0.6, "speedMax": 1.4 },
+  "coal": { "pay": 0.45, "refKmh": 25, "speedMin": 0.6, "speedMax": 1.4 },
+  "ore": { "pay": 0.55, "refKmh": 25, "speedMin": 0.6, "speedMax": 1.4 },
   "bundle": 10,
   "pileMax": 3,
   "sawmill": { "make": 15, "cap": 160, "start": 80, "rows": 2 },
   "workshop": { "use": 15, "cap": 60, "start": 0, "rows": 1 },
+  "coalmine": { "make": 20, "skip": 5, "cap": 200, "start": 80 },
+  "ironmine": { "make": 20, "skip": 5, "cap": 200, "start": 80 },
+  "factory": { "coal": 5, "ore": 10, "iron": 2.5, "heat": 150, "cap": 120, "start": 0 },
+  "bulk": { "load": 0.2, "unload": 0.25, "travel": 0.08, "spout": 0.08 },
   "growth": { "up": 0.25, "down": 0.1, "max": 3 },
   "wait": { "load": 300, "unload": 600 }
 }

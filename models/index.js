@@ -10,6 +10,10 @@ import { mixedTender } from './locos/tender.js';
 import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
 import { bayPart, endPart, doorPart, shelter, platformBoard, island } from './stations/building.js';
 import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood/gantry.js';
+import { hopper, hopperLoad } from './bulk/hopper.js';
+import * as BULK from './bulk/machines.js';
+
+const kinds = (name, f) => Object.fromEntries(['coal', 'ore'].map(m => [`${name}.${m}`, f(m)]));
 
 export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },
@@ -39,6 +43,24 @@ export const MODELS = {
   'gantry.grab': { recipe: grab, angles: 4, phases: 4 },
   'gantry.rail': { recipe: () => runway(false), angles: 4 },
   'gantry.railEnd': { recipe: () => runway(true), angles: 4 },
+  // coal and iron (PLAN §25): hoppers and their loads, loading gallery and chute, pit, mine and factory machinery
+  'wagon.hopper': { recipe: hopper, angles: 32, phases: 4 },
+  ...kinds('load', m => ({ recipe: ph => hopperLoad(m, ph), angles: 32, phases: 4 })),
+  ...kinds('bulk.gallery', m => ({ recipe: () => BULK.gallery(m), angles: 4 })),
+  'bulk.carriage': { recipe: BULK.carriage, angles: 4 },
+  'bulk.spout': { recipe: BULK.spout, angles: 4, phases: 4 },
+  'bulk.feeder': { recipe: BULK.feeder, angles: 4 },
+  'bulk.pit': { recipe: BULK.pit, angles: 4 },
+  'mine.wheel': { recipe: BULK.windingWheel, angles: 4, phases: 4 },
+  'mine.cage': { recipe: BULK.cage, angles: 4 },
+  'mine.tub': { recipe: ph => BULK.tub(null, ph), angles: 4, phases: 4 },
+  ...kinds('mine.tub', m => ({ recipe: ph => BULK.tub(m, ph), angles: 4, phases: 4 })),
+  ...kinds('works.conveyor', m => ({ recipe: ph => BULK.conveyor(m, ph), angles: 4, phases: 4 })),
+  ...kinds('works.pile', m => ({ recipe: ph => BULK.pile(m, ph), angles: 4, phases: 8 })),
+  'works.skip': { recipe: () => BULK.skipCar(null), angles: 4 },
+  ...kinds('works.skip', m => ({ recipe: () => BULK.skipCar(m), angles: 4 })),
+  'works.flame': { recipe: BULK.flame, angles: 1, phases: 4 },
+  'works.tap': { recipe: BULK.tapping, angles: 4, phases: 2 },
   'station.ashby': { angles: 4, recipe: () => demoStation({ len: 48, br: 'brick', br2: 'brickB', band: 'stone', clock: true, name: 'ASHBY', colM: 'col', flower: 'flowerR' }) },
   'station.merevale': { angles: 4, recipe: () => demoStation({ len: 40, br: 'buff', br2: 'buffB', band: 'brick', clock: false, name: 'MERE VALE', colM: 'colR', flower: 'flowerY' }) },
 };

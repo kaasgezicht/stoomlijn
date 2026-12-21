@@ -1,0 +1,7 @@
+{
+  "iron": { "start": 80, "lot": 10, "price": 300 },
+  "coal": { "price": 400, "perMJ": 0.02, "stage": 60, "buyBelowDepot": 0.5, "buyBelowStation": 0.33, "stepsPerTonne": 4 },
+  "crawl": 10,
+  "limp": { "kmh": 25, "repair": 200, "tiles": 300 },
+  "wear": { "from": 0.5, "chance": 0.002, "max": 1.5, "auto": 0.6, "steps": 300, "price": 0.25, "iron": 0.25, "value": 0.5 }
+}

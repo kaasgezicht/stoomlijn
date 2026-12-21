@@ -21,6 +21,7 @@ export function createMoney({ getWorld, notice }) {
       <p><span>${F.loan}</span> <b>${money(m.loan)}</b> <small>${F.of(money(MONEY.loanMax))}</small></p>
       <div class="acts"><button data-act="borrow" ${m.loan >= MONEY.loanMax ? 'disabled' : ''}>${F.borrow(step)}</button><button data-act="repay" ${m.loan <= 0 || m.cash <= 0 ? 'disabled' : ''}>${F.repay(step)}</button></div>
       <p><small>${F.interest(Math.round(MONEY.interest * 100))} ${F.pace}: ${F.paces[m.pace]}.</small></p>
+      <p><span>${T.rail.ironStock(Math.floor(w.upkeep.iron))}</span></p>
       <table><tr><th></th><th>${F.thisMonth}</th><th>${F.lastMonth}</th><th>${F.allTime}</th></tr>${rows}
       <tr class="sum"><th>${F.net}</th>${cell(sum(m.month))}${cell(sum(m.last))}${cell(sum(m.total))}</tr></table>
       <button class="close" data-act="close" title="${T.rail.close}">×</button>`;

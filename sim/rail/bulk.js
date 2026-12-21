@@ -1,0 +1,122 @@
+// The machinery of the coal and iron stations (PLAN §3, §25). At a mine a loading chute travels
+// along a gallery beside the track to each hopper wagon, lowers its spout and pours; at a factory
+// each hopper opens its doors over the pit under the track, one after another, and the load lands
+// in the yard. A train that calls is held (`tr.load`) until its hoppers under the station are full
+// (mine) or empty (factory), or until it has waited CARGO.wait steps; it need not draw forward.
+// What a wagon holds is exactly what was poured: every step moves the same tonnes on both sides.
+// Machine: { ph (phase), a (tiles along the station), z (spout: 0 up, 1 down; at a factory: doors
+// open), f (1 while it pours), wi (wagon), train, wait, due (£ earned by the wagon so far) }, with
+// pa, pz the values a step ago, for drawing between steps.
+import { CARGO, STOCK } from '../data.js';
+import { MINES } from './industries.js';
+import { haulPay } from './gantry.js';
+
+const B = CARGO.bulk, RELEASE_WAIT = 15, EPS = 1e-6;
+
+export class Bulk {
+  /** @param {import('../world.js').World} world */
+  constructor(world) { this.world = world; this.machines = new Map(); }
+
+  machine(s) {
+    let m = this.machines.get(s.id);
+    if (!m) { m = { ph: 'idle', a: s.len / 2, z: 0, f: 0, wi: -1, train: 0, wait: 0, due: 0, pa: s.len / 2, pz: 0 }; this.machines.set(s.id, m); }
+    return m;
+  }
+  industryOf(s) { return this.world.industries.get(s.ind); }
+
+  /** The hoppers of train tr in station s that this place has work for: [{ wi, a }]. */
+  work(tr, s) {
+    const ind = this.industryOf(s), kind = ind && MINES[ind.type]; if (!ind) return [];
+    const loads = this.world.gantry.loadsOf(tr);
+    return this.world.gantry.spots(tr, s, 'bulk').filter(({ wi }) => {
+      const l = loads[wi];
+      return kind ? l.t < STOCK.wagons[tr.wagons[wi]].capacity - EPS && (l.t <= 0 || l.k === kind) : l.t > EPS;
+    });
+  }
+
+  /** A train calls: hold it if there is work on it. */
+  arrive(tr, s) {
+    const m = this.machine(s);
+    if ((m.train && m.train !== tr.id) || !this.work(tr, s).length) return false;
+    tr.load = s.id; m.train = tr.id; m.wait = 0;
+    return true;
+  }
+
+  step(w) {
+    for (const [id, m] of this.machines) {
+      const s = w.stations.list.get(id);
+      if (!s || s.cls !== 'bulk') { this.free(m); this.machines.delete(id); continue; }
+      m.pa = m.a; m.pz = m.z; m.f = 0;
+      this.run(s, m);
+    }
+  }
+
+  run(s, m) {
+    const w = this.world, ind = this.industryOf(s), mine = ind && MINES[ind.type];
+    const tr = m.train ? w.trains.list.get(m.train) : null;
+    if (m.train && (!tr || tr.load !== s.id)) { this.settle(m, 0); m.train = 0; if (m.ph !== 'idle') m.ph = 'raise'; }
+    const l = tr && m.train ? w.gantry.loadsOf(tr)[m.wi] : null;
+    switch (m.ph) {
+      case 'idle': {
+        if (!m.train) { this.home(s, m, mine); return; }
+        const next = this.work(tr, s).sort((p, q) => Math.abs(p.a - m.a) - Math.abs(q.a - m.a))[0];
+        if (!next) return this.free(m, tr);
+        const ready = mine ? ind.stock > EPS : w.industries.roomFor(ind, this.kind(tr, next.wi)) > EPS;
+        if (!ready) { if (++m.wait > (mine ? CARGO.wait.load : CARGO.wait.unload)) this.free(m, tr); return; }
+        m.wi = next.wi; m.to = next.a; m.ph = 'travel';
+        if (!mine) { m.a = m.pa = next.a; m.ph = 'lower'; }        // no machine to move: that wagon's own doors
+        return;
+      }
+      case 'travel': {
+        const d = m.to - m.a;
+        if (Math.abs(d) <= B.travel) { m.a = m.to; m.ph = 'lower'; } else m.a += Math.sign(d) * B.travel;
+        return;
+      }
+      case 'lower': m.z = Math.min(1, m.z + B.spout); if (m.z >= 1) m.ph = 'pour'; return;
+      case 'pour': {
+        if (!l) { m.ph = 'raise'; return; }
+        const poured = mine ? this.fill(s, m, tr, l, ind, mine) : this.empty(s, m, l, ind);
+        if (poured > 0) { m.f = 1; m.wait = 0; }
+        const done = mine ? l.t >= STOCK.wagons[tr.wagons[m.wi]].capacity - EPS : l.t <= EPS;
+        if (done) { m.ph = 'raise'; this.settle(m, tr.id); }
+        else if (poured <= 0 && ++m.wait > (mine ? CARGO.wait.load : CARGO.wait.unload)) { m.ph = 'leave'; this.settle(m, tr.id); }
+        return;
+      }
+      default:                                                    // 'raise', or 'leave': raise, then let the train go
+        m.z = Math.max(0, m.z - B.spout);
+        if (m.z <= 0) { if (m.ph === 'leave' && tr) this.free(m, tr); m.ph = 'idle'; m.wi = -1; }
+    }
+  }
+
+  kind(tr, wi) { return this.world.gantry.loadsOf(tr)[wi]?.k; }
+  fill(s, m, tr, l, ind, kind) {
+    const t = this.world.industries.draw(ind, Math.min(B.load, STOCK.wagons[tr.wagons[m.wi]].capacity - l.t));
+    if (t > 0 && l.t <= 0) { l.k = kind; l.from = s.id; l.tick = this.world.tick; }
+    l.t += t;
+    return t;
+  }
+  empty(s, m, l, ind) {
+    const w = this.world, t = Math.min(B.unload, l.t, w.industries.roomFor(ind, l.k)), from = w.stations.list.get(l.from);
+    if (t <= 0) return 0;
+    l.t -= t; w.industries.drop(ind, l.k, t);
+    if (from && from.id !== s.id) m.due += haulPay(l.k, from, s, t, w.tick - l.tick, w.money.factor);
+    if (l.t <= EPS) { l.t = 0; l.from = 0; }
+    return t;
+  }
+  /** Book what the wagon earned. */
+  settle(m, train) { if (m.due > 0) this.world.money.earn(m.due, train, 'freight'); m.due = 0; }
+
+  home(s, m, mine) {
+    const d = s.len / 2 - m.a;
+    if (mine && d) m.a = Math.abs(d) <= B.travel ? s.len / 2 : m.a + Math.sign(d) * B.travel;
+  }
+  free(m, tr = null) {
+    const t = tr || (m.train && this.world.trains.list.get(m.train));
+    this.settle(m, t ? t.id : 0);
+    if (t) { t.load = 0; t.wait = RELEASE_WAIT; }
+    m.train = 0; m.wait = 0;
+  }
+
+  export() { return [...this.machines].map(([id, m]) => [id, { ...m }]); }
+  import(o) { for (const [id, m] of o || []) this.machines.set(id, { ...m }); }
+}

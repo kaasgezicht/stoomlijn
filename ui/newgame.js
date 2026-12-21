@@ -1,4 +1,4 @@
-// The New game panel: size, seed, pace (FT1), map shape, landscape preset and nine sliders.
+// The New game panel: size, seed, pace (FT1), map shape, landscape preset and the sliders.
 // A preset sets the shape and sliders; touching any of them turns the preset into "Custom".
 import { T } from './strings.js';
 import { SIZES } from '../sim/save.js';

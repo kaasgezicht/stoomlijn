@@ -95,7 +95,7 @@ export class Stations {
    * as long as the free tiles allow (it shrinks, then tries the other side). null when nothing fits.
    */
   building(s) {
-    if (s.cls === 'wood') return null;                // the gantry is its machinery (render/gantry.js)
+    if (STATION_CLASSES[s.cls].industries) return null;      // yard machinery instead (render/gantry.js, render/bulk.js)
     const l = layoutOf(s), want = s.cls === 'halt' ? 1 : Math.min(5, Math.max(1, s.len - 2));
     const offs = [l.bo];                     // two lanes: the other outer side if this one is not free
     if (s.tracks.length === 2) offs.push(s.side > 0 ? Math.min(...s.tracks) - 1 : Math.max(...s.tracks) + 1);

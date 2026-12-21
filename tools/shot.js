@@ -26,7 +26,7 @@ let failed = 0;
 for (const name of names) {
   const scene = await import(pathToFileURL(join(ROOT, 'tests/scenes', name + '.js')));
   const page = await browser.newPage(scene.device || { viewport: { width: 1280, height: 760 }, deviceScaleFactor: 1 });
-  const errors = [];
+  const errors = [], t0 = Date.now();
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
   const ctx = {
@@ -47,7 +47,7 @@ for (const name of names) {
     await scene.run(page, ctx);
   } catch (e) { errors.push(String(e)); }
   if (errors.length) { failed++; console.log(`FAIL scene ${name}\n  ` + errors.join('\n  ')); }
-  else console.log(`ok   scene ${name}  -> shots/${name}.png`);
+  else console.log(`ok   scene ${name}  -> shots/${name}.png  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   await page.close();
 }
 

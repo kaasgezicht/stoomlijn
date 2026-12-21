@@ -36,7 +36,7 @@ export class Gantries {
   constructor(world) {
     this.world = world;
     this.cranes = new Map();       // station id -> crane
-    this.loads = new Map();        // train id -> [{ t, from, tick } per wagon] (timber wagons)
+    this.loads = new Map();        // train id -> [{ t, from, tick, k } per wagon] (k: 'coal' or 'ore' in a hopper, bulk.js)
   }
 
   crane(s) {
@@ -47,21 +47,21 @@ export class Gantries {
   /** A train's wagon loads (made on first use). */
   loadsOf(tr) {
     let l = this.loads.get(tr.id);
-    if (!l || l.length !== tr.wagons.length) { l = tr.wagons.map(() => ({ t: 0, from: 0, tick: 0 })); this.loads.set(tr.id, l); }
+    if (!l || l.length !== tr.wagons.length) { l = tr.wagons.map(() => ({ t: 0, from: 0, tick: 0, k: '' })); this.loads.set(tr.id, l); }
     return l;
   }
-  /** Tonnes of wood on a train. */
-  onBoard(tr) { return (this.loads.get(tr.id) || []).reduce((s, l) => s + l.t, 0); }
+  /** Tonnes of goods on a train (all, or of one kind of wagon: 'wood', 'bulk'). */
+  onBoard(tr, cargo = null) { return (this.loads.get(tr.id) || []).reduce((s, l, i) => s + (!cargo || STOCK.wagons[tr.wagons[i]].cargo === cargo ? l.t : 0), 0); }
   forget(id) { this.loads.delete(id); }
   industryOf(s) { return this.world.industries.get(s.ind); }
 
-  /** Timber wagons of a train standing in station s, under its runway: [{ wi, a }]. */
-  spots(tr, s) {
+  /** Wagons for a cargo of a train standing in station s, under its machinery: [{ wi, a }]. */
+  spots(tr, s, cargo = 'wood') {
     const out = [], parts = partsOf(tr.loco, tr.wagons), nl = parts.length - tr.wagons.length, gap = STOCK.gap, track = this.world.track;
     let c = 0;
     parts.forEach((p, pi) => {
       const mid = c + p.len / 2, wi = pi - nl; c += p.len + gap;
-      if (wi < 0 || !STOCK.wagons[tr.wagons[wi]].capacity) return;
+      if (wi < 0 || STOCK.wagons[tr.wagons[wi]].cargo !== cargo) return;
       const [X, Y] = pointBack(track, tr, tr.flip ? tr.len - mid : mid);
       const a = (s.axis ? Y : X) / 16 - (s.axis ? s.y : s.x), across = (s.axis ? X : Y) / 16 - (s.axis ? s.x : s.y) - 0.5;
       if (a > 0.3 && a < s.len - 0.3 && Math.abs(across) < 0.3) out.push({ wi, a });
@@ -126,7 +126,7 @@ export class Gantries {
   pay(s, carry, tr) {
     const w = this.world, from = w.stations.list.get(carry.from);
     if (!from || from.id === s.id) return;
-    w.money.earn(woodPay(from, s, CARGO.bundle, w.tick - carry.tick, w.money.factor), tr ? tr.id : 0);
+    w.money.earn(woodPay(from, s, CARGO.bundle, w.tick - carry.tick, w.money.factor), tr ? tr.id : 0, 'freight');
   }
 
   /** Idle: the next bundle, or let the train go, or go home. */
@@ -194,19 +194,20 @@ export class Gantries {
 
   export() {
     return { cranes: [...this.cranes].map(([id, k]) => [id, { ...k, moves: k.moves.map(m => ({ ...m })) }]),
-      loads: [...this.loads].map(([id, l]) => [id, l.map(x => [x.t, x.from, x.tick])]) };
+      loads: [...this.loads].map(([id, l]) => [id, l.map(x => [x.t, x.from, x.tick, x.k || ''])]) };
   }
   import(o) {
     if (!o) return;
     for (const [id, k] of o.cranes) this.cranes.set(id, { ...k, moves: k.moves.map(m => ({ ...m })) });
-    for (const [id, l] of o.loads) this.loads.set(id, l.map(([t, from, tick]) => ({ t, from, tick })));
+    for (const [id, l] of o.loads) this.loads.set(id, l.map(([t, from, tick, k]) => ({ t, from, tick, k: k || '' })));
   }
 }
 
-/** What a bundle of `t` tonnes pays from station a to b after `steps` on the way. */
-export function woodPay(a, b, t, steps, factor = 1) {
-  const W = CARGO.wood, ca = stationRect(a), cb = stationRect(b);
+/** What `t` tonnes of a cargo ('wood', 'coal', 'ore') pay from station a to b after `steps` on the way. */
+export function haulPay(kind, a, b, t, steps, factor = 1) {
+  const W = CARGO[kind], ca = stationRect(a), cb = stationRect(b);
   const dist = Math.hypot((cb[0] + cb[2] - ca[0] - ca[2]) / 2, (cb[1] + cb[3] - ca[1] - ca[3]) / 2);
   const kmh = dist * 16 / Math.max(1, steps * 0.1) * 3.6, speed = Math.min(W.speedMax, Math.max(W.speedMin, kmh / W.refKmh));
   return W.pay * t * dist * speed * factor;
 }
+export const woodPay = (...a) => haulPay('wood', ...a);

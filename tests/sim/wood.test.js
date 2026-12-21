@@ -26,7 +26,7 @@ const run = (w, n, until = () => false) => { for (let i = 0; i < n && !until(); 
 
 test('wood stations are locked until 200 passengers', () => {
   const { w } = setup(80, false);
-  assert.equal(w.stations.add(12, 20, 0, 'wood').why, 'locked');
+  assert.equal(w.stations.add(12, 20, 0, 'wood').why, 'woodLocked');
   w.passengers.carried = 200;
   const s = w.stations.add(12, 20, 0, 'wood');
   assert.ok(s.id, JSON.stringify(s));
@@ -37,7 +37,7 @@ test('placement: only on an industry row, one per industry, the whole row', () =
   assert.equal(w.stations.add(40, 20, 0, 'wood').why, 'woodRow');
   const s = w.stations.add(14, 20, 0, 'wood');
   assert.equal(s.x, 10); assert.equal(s.len, 8);
-  assert.equal(w.stations.add(12, 20, 0, 'wood').why, 'woodTaken');
+  assert.equal(w.stations.add(12, 20, 0, 'wood').why, 'yardTaken');
 });
 
 test('the gantry loads what it puts on, and the workshop pays more from further away', () => {
@@ -50,10 +50,10 @@ test('the gantry loads what it puts on, and the workshop pays more from further 
     run(w, 30000, () => w.gantry.onBoard(tr) === 40 && !tr.load);
     assert.equal(w.gantry.onBoard(tr), 40);
     assert.ok(w.industries.get(0).stock <= saw0 + 200, 'logs came from the yard');
-    const c0 = w.money.total.fares;
-    run(w, 40000, () => w.gantry.onBoard(tr) === 0 && w.money.total.fares > c0);
-    assert.ok(w.money.total.fares > c0, 'paid at the workshop');
-    pays.push(w.money.total.fares - c0);
+    const c0 = w.money.total.freight;
+    run(w, 40000, () => w.gantry.onBoard(tr) === 0 && w.money.total.freight > c0);
+    assert.ok(w.money.total.freight > c0, 'paid at the workshop');
+    pays.push(w.money.total.freight - c0);
     assert.ok(a.id && b.id);
   }
   assert.ok(pays[1] > pays[0] * 1.3, `longer pays more (${pays})`);

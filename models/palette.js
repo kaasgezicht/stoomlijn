@@ -54,5 +54,6 @@ export const PALETTE = makePalette([
   ['hay', ['#5a4614', '#856a1e', '#ad8d2c', '#cfae42', '#e6cb66'], {tex: .4}],
   ['sawdust', ['#6a5532', '#8e7448', '#b0935f', '#ccb07a', '#e0c896'], {tex: .3}],
   ['steel', ['#4f545e', '#7d838f', '#a9afba', '#d0d5dd', '#f2f4f7'], {spec: .9}],
+  ['fire', ['#c2410c', '#ea6a12', '#fb923c', '#fdc04a', '#fff3b0'], {tex: .4}],
   ['spoke', ['#5c1611', '#8c241a', '#b83826', '#d95a40', '#f08466']],
 ]);

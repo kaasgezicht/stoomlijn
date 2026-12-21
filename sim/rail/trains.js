@@ -11,16 +11,18 @@
 // stops at track a train has used since it was built (not saved, like the undo list).
 // odo (tiles rolled, chimney first = +) only turns the wheels and times the chuffs: not saved.
 // Money (FT1): buying pays the price ('money' when the cash isn't there), selling gives it back,
-// changing wagons pays or refunds the difference; at each station call the passengers get off and on.
+// (an engine for less as it wears), changing wagons pays or refunds the difference; at each station call the passengers get off and on.
+// Coal, iron, wear and breakdowns are upkeep.js's; an engine that can't hold a gradient crawls over it.
 import { STOCK } from '../data.js';
 import { DT } from '../clock.js';
 import { otherSide, turn } from '../track/bits.js';
 import { SWITCH_KMH } from '../track/graph.js';
 import { plen, advance, reverse, ahead, trim } from './path.js';
+import { ironOf, fresh } from './upkeep.js';
 
 export const DWELL = 80, TURN_WAIT = 25, GIVE_UP = 150;   // steps: station stop, wait before reversing, blocked before reversing
 const G = 9.81, ROLL = 0.002, GRADE_PER_Q = 0.0125;        // a quarter level per tile reads as a 1.25 % grade
-const KMH = 1 / 3.6, TILE_M = 16;
+const KMH = 1 / 3.6, TILE_M = 16, CREEP = 8 * KMH;
 
 /** The cars of a consist, front to back: [{ model, len, loco }]. */
 export function partsOf(loco, wagons) {
@@ -89,9 +91,11 @@ export class Trains {
     if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
     const money = this.world.money, price = priceOf(loco, wagons);
     if (money && !money.can(price)) return { why: 'money' };
-    const tr = this.place({ id: this.next, name: `${this.next}`, loco, wagons: [...wagons], depot: depotId, hold: false }, d);
+    const iron = ironOf(loco, wagons), up = this.world.upkeep;
+    if (up.iron < iron) return { why: 'iron' };
+    const tr = this.place({ ...fresh(loco), id: this.next, name: `${this.next}`, loco, wagons: [...wagons], depot: depotId, hold: false }, d);
     if (tr.why) return tr;
-    this.next++;
+    this.next++; up.iron -= iron;
     money?.book('trains', -price, tr.id);
     return tr;
   }
@@ -127,26 +131,30 @@ export class Trains {
     if (wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
     if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
     const cost = priceOf(tr.loco, wagons) - priceOf(tr.loco, tr.wagons), money = this.world.money;
+    const iron = ironOf(null, wagons) - ironOf(null, tr.wagons), up = this.world.upkeep;
     if (money && !money.can(cost)) return { why: 'money' };
+    if (iron > 0 && up.iron < iron) return { why: 'iron' };
     this.list.delete(id);
-    const r = this.place({ id, name: tr.name, loco: tr.loco, wagons: [...wagons], hold: tr.hold }, d);
+    const r = this.place({ ...tr, load: 0, wagons: [...wagons] }, d);
     if (r.why) { this.list.set(id, tr); this.refreshOcc(); return r; }
-    money?.book('trains', -cost, id);
+    money?.book('trains', -cost, id); up.iron -= iron;
     this.world.passengers?.fit(r);
     this.world.gantry?.forget(id);
     return { tr: r, cost };
   }
-  /** Sell a train (for its full price, PLAN §20.2). */
+  /** What a train sells for: its price, less what the engine lost by wear. */
+  valueOf(tr) { return Math.round(priceOf(tr.loco, tr.wagons) - STOCK.locos[tr.loco].price * this.world.upkeep.lost(tr)); }
+  /** Sell a train; its iron comes back too. */
   sell(id) {
     const tr = this.list.get(id); if (!tr) return false;
-    this.world.money?.book('trains', priceOf(tr.loco, tr.wagons));
+    this.world.money?.book('trains', this.valueOf(tr)); this.world.upkeep.iron += ironOf(tr.loco, tr.wagons);
     this.list.delete(id); this.world.gantry?.forget(id); this.refreshOcc(); return true;
   }
   /** Buy the same train again at its depot. */
   clone(id) { const tr = this.list.get(id); return tr ? this.buy(tr.depot, tr.loco, tr.wagons) : { why: 'noTrain' }; }
 
   // ---- running ----
-  massOf(tr) { return (STOCK.locos[tr.loco].mass + tr.wagons.reduce((s, w) => s + STOCK.wagons[w].mass, 0)) * 1000; }
+  massOf(tr) { return (STOCK.locos[tr.loco].mass + tr.wagons.reduce((s, w) => s + STOCK.wagons[w].mass, 0) + this.world.gantry.onBoard(tr)) * 1000; }
   speedKmh(tr) { return tr.v / KMH; }
   /** Turn a train round by hand (only when it stands still). */
   turnRound(id) { const tr = this.list.get(id); if (!tr || tr.v > 0.05) return false; reverse(tr); tr.lastMove = 0; tr.blocked = 0; this.refreshOcc(); return true; }
@@ -160,7 +168,7 @@ export class Trains {
   /** The train's own top speed now (m/s): the loco's, or its tender-first limit. */
   topSpeed(tr) {
     const spec = STOCK.locos[tr.loco];
-    return (tr.flip && spec.tenderFirst ? Math.min(spec.vmax, spec.tenderFirst) : spec.vmax) * KMH;
+    return Math.min(this.world.upkeep.limit(tr), (tr.flip && spec.tenderFirst ? Math.min(spec.vmax, spec.tenderFirst) : spec.vmax) * KMH);
   }
   /** The speed limit (m/s) of the track under the train and the loco's own. */
   limitHere(tr) {
@@ -208,12 +216,14 @@ export class Trains {
     const spec = STOCK.locos[tr.loco], brake = spec.brake, w = this.world;
     // a station it has wholly left can be called at again
     if (tr.station && !tr.path.some(q => w.stations.stationAt(q.x, q.y)?.id === tr.station)) tr.station = 0;
-    if (tr.load) { tr.v = 0; tr.lastMove = 0; return; }        // under a wood station's gantry (gantry.js)
+    if (tr.load) { tr.v = 0; tr.lastMove = 0; return; }        // held by a yard's machinery (gantry.js, bulk.js)
     if (tr.wait > 0) {
       tr.v = 0; tr.lastMove = 0;
-      if (--tr.wait === 0 && tr.turn) { tr.turn = false; reverse(tr); this.refreshOcc(); }
+      if (--tr.wait === 0) tr.work = '';
+      if (tr.wait === 0 && tr.turn) { tr.turn = false; reverse(tr); this.refreshOcc(); }
       return;
     }
+    if (tr.broke > 0 && tr.v === 0) { tr.lastMove = 0; w.upkeep.mend(tr); return; }
     const mass = this.massOf(tr), ts = this.targets(tr, brake);
     let allowed = tr.hold ? 0 : this.limitHere(tr), stop = null;
     for (const t of ts) {
@@ -227,15 +237,21 @@ export class Trains {
     const grade = rise / plen(head) * GRADE_PER_Q;
     const pull = Math.min(spec.te * 1000, spec.power * 1000 / Math.max(tr.v, 1));
     const resist = mass * G * (grade + ROLL);
-    if (tr.v < allowed) tr.v = Math.min(allowed, Math.max(0, tr.v + (pull - resist) / mass * DT));
-    else tr.v = Math.max(allowed, tr.v - brake * 2 * DT, 0);
+    let force = 0;
+    if (tr.v < allowed) {
+      const v0 = tr.v;
+      tr.v = Math.min(allowed, Math.max(0, v0 + (pull - resist) / mass * DT));
+      if (pull <= resist && tr.v < CREEP) tr.v = Math.min(allowed, CREEP, v0 + 0.3 * DT);     // slips, but gets over the hill
+      force = Math.min(pull, resist + mass * (tr.v - v0) / DT);
+    } else if (tr.v === allowed) force = resist; else tr.v = Math.max(allowed, tr.v - brake * 2 * DT, 0);
     let dist = tr.v * DT / TILE_M;
     if (stop && dist >= stop.at) { dist = Math.max(0, stop.at); tr.v = 0; }
     const r = dist > 0 ? advance(w, tr, dist) : { moved: 0, end: false };
     tr.lastMove = r.moved;
     tr.odo += tr.flip ? -r.moved : r.moved;                  // tiles the loco has rolled, + = chimney first (wheels, chuffs)
+    w.upkeep.ran(tr, force, r.moved);
     if (r.end) tr.v = 0;
-    if (tr.v === 0 && !tr.hold) this.arrive(tr, stop, r.end);
+    if (tr.v === 0 && !tr.hold && !(tr.broke > 0)) this.arrive(tr, stop, r.end);
   }
 
   /** Standing still: call at the station, turn round at a track end, or wait for the train ahead. */
@@ -245,16 +261,18 @@ export class Trains {
     if (kind === 'station') {
       tr.station = stop.id; tr.wait = DWELL; tr.blocked = 0;
       const s = this.world.stations.list.get(stop.id);
-      if (s?.cls === 'wood') this.world.gantry?.arrive(tr, s); else this.world.passengers?.call(tr, stop.id);
+      if (s) this.world.upkeep.call(tr, s);
+      if (s?.cls === 'wood') this.world.gantry.arrive(tr, s); else if (s?.cls === 'bulk') this.world.bulk.arrive(tr, s); else this.world.passengers?.call(tr, stop.id);
     }
-    else if (kind === 'end') { tr.wait = TURN_WAIT; tr.turn = true; tr.blocked = 0; }
+    else if (kind === 'end') { tr.wait = TURN_WAIT; tr.turn = true; tr.blocked = 0; const d = this.inDepot(tr); if (d) this.world.upkeep.depot(tr, d); }
     else if (kind === 'train' && ++tr.blocked > GIVE_UP) { tr.blocked = 0; tr.wait = 1; tr.turn = true; }
   }
 
   export() {
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
-      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0 })) };
+      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0,
+      coal: t.coal, wear: t.wear, broke: t.broke, limp: t.limp, auto: t.auto, work: t.work })) };
   }
   import(o) {
     if (!o) return;

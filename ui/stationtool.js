@@ -1,4 +1,5 @@
-// The Halt and Station tools (D1, PLAN §19). Press on straight level track and drag along it: the
+// The Halt, Station, Wood and Coal & iron tools (D1, PLAN §19, §23, §25: the last two go on an
+// industry's track row, sim/rail/yardplan.js). Press on straight level track and drag along it: the
 // ghost grows with the finger or mouse; a plain tap gives the class's default length. The ghost
 // shows the tiles (green, or red with the reason at the tile that stops it), the catchment and the
 // villages it would serve, the name, and the price; Build puts it down. Near a station it joins it
@@ -9,6 +10,7 @@ import { pick, tileOutline, toScreen, STATUS_FILL, STATUS_LINE } from '../render
 import { TILE } from '../sim/map.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { layoutOf } from '../sim/rail/stations.js';
+import { isYard, unlockOf, rowIndustry } from '../sim/rail/yardplan.js';
 
 const B = T.build;
 
@@ -21,7 +23,7 @@ export class StationTool {
     if (typeof window !== 'undefined') { window.addEventListener('keydown', shift); window.addEventListener('keyup', shift); }
   }
 
-  bar(btn) { return btn('data-stn="separate"', 'separate', B.separate, B.separateTip); }
+  bar(btn) { return isYard(this.cls) ? '' : btn('data-stn="separate"', 'separate', B.separate, B.separateTip); }
   sync(el) { el.querySelector('[data-stn="separate"]')?.classList.toggle('on', this.separate); }
   click(b) { if (b.dataset.stn === 'separate') { this.separate = !this.separate; this.replan(); return true; } return false; }
 
@@ -65,12 +67,13 @@ export class StationTool {
 
   status() {
     const p = this.plan;
-    const w0 = this.world(), need = 200, got = w0?.passengers?.carried ?? 0;
-    if (this.cls === 'wood' && got < need) return `<b class="red">${B.woodLocked(got, need)}</b>`;
-    if (!p) return this.cls === 'halt' ? B.hintHalt : this.cls === 'wood' ? B.hintWood : B.hintStation;
+    const w0 = this.world(), { got, need } = w0 ? unlockOf(w0, this.cls) : { got: 0, need: 0 };
+    if (got < need) return `<b class="red">${B.locked[this.cls](Math.floor(got), need)}</b>`;
+    if (!p) return B.stnHint[this.cls];
     if (p.why) return `<b class="red">${B.status.red}</b> ${B.placeWhy[p.why] || p.why}`;
     const w = this.world(), s = p.result, old = p.id && w.stations.list.get(p.id);
-    const served = catchment(w, s).villages.map(v => v.name);
+    const row = isYard(s.cls) && rowIndustry(w, this.press.x, this.press.y, s.cls);
+    const served = row ? [T.rail.industry[row.type]] : catchment(w, s).villages.map(v => v.name);
     const what = old ? B.stnJoin[p.kind](old.name, s.len) : B.stnNew(B.classes[s.cls], s.len);
     const serves = served.length ? B.serves(served.join(', ')) : B.servesNone;
     const go = this.fixed ? '' : ` <span class="cost">${B.stnPress}</span>`;
@@ -87,8 +90,8 @@ export class StationTool {
       if (p.at) { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis); tileOutline(ctx, cam, p.at[0], p.at[1], STATUS_FILL.red, m); }
       ctx.restore(); return;
     }
-    const s = p.result, c = s.cls === 'wood' ? { rect: [0, 0, -1, -1], villages: [] } : catchment(w, s), st = w.stations;
-    if (s.cls !== 'wood') drawRect(ctx, cam, m, c.rect, 'rgba(255, 240, 170, 0.9)', 'rgba(255, 240, 170, 0.08)');
+    const s = p.result, c = isYard(s.cls) ? { rect: [0, 0, -1, -1], villages: [] } : catchment(w, s), st = w.stations;
+    if (!isYard(s.cls)) drawRect(ctx, cam, m, c.rect, 'rgba(255, 240, 170, 0.9)', 'rgba(255, 240, 170, 0.08)');
     ctx.lineWidth = Math.max(1, cam.vis);
     for (const v of c.villages) drawRect(ctx, cam, m, [v.x, v.y, v.x + v.w - 1, v.y + v.h - 1], 'rgba(140, 210, 255, 0.9)', null);
     ctx.strokeStyle = STATUS_LINE.green;
@@ -107,7 +110,7 @@ export class StationTool {
 
 /** A station's catchment and the villages in it (while its panel is open). */
 export function drawCatchment(ctx, cam, w, s) {
-  if (!s || !cam || cam.isMap) return;
+  if (!s || !cam || cam.isMap || isYard(s.cls)) return;
   const c = catchment(w, s);
   ctx.save(); ctx.lineWidth = Math.max(1, cam.vis);
   drawRect(ctx, cam, w.map, c.rect, 'rgba(255, 240, 170, 0.9)', 'rgba(255, 240, 170, 0.06)');

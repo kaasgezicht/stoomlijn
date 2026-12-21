@@ -3,14 +3,17 @@
 // - smoke from the chimney while it runs (more the faster it goes), a puff now and then standing;
 // - steam from the cylinder drain cocks, low at the front on both sides, while it pulls away;
 // - a thin white feather from the safety valve while it stands at a station or a track end;
+// - dark smoke from the chimneys of a colliery that winds and a factory in blast;
 // - sparks at the wheels of every car while the train brakes hard (read from the speed falling
 //   between simulation steps).
 import { STOCK } from '../sim/data.js';
 import { DT } from '../sim/clock.js';
-import { toScreen } from './ghost.js';
+import { toScreen, landAt } from './ghost.js';
+import { STACKS } from '../models/bulk/layout.js';
+import { siteFrame } from './bulk.js';
 
 const SPARK_DECEL = 0.9;            // m/s² of falling speed that strike sparks
-const COLOURS = { smoke: [225, 225, 230], steam: [250, 251, 255], valve: [252, 252, 255] };
+const COLOURS = { smoke: [225, 225, 230], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255] };
 
 export class Steam {
   constructor() { this.parts = []; this.seen = new Map(); }
@@ -43,6 +46,12 @@ export class Steam {
         add({ kind: 'spark', X: c.X + cx * d - cy * s * 3.5, Y: c.Y + cy * d + cx * s * 3.5, Z: c.Z - 0.5, vx: (R() - 0.5) * 30, vy: (R() - 0.5) * 30, vz: 6 + R() * 10, life: 0.15 + R() * 0.2, r: 0 });
       }
     }
+    for (const site of world.map.sites.industries || []) {
+      if (!STACKS[site.type]?.length || !(world.industries.get(site.id)?.prog > 0)) continue;
+      const at = siteFrame(site), [cx, cy] = at(0, 0), Z = landAt(world.map, cx, cy), [sx, sy] = toScreen(cam, cx, cy, Z);
+      if (sx < -200 || sy < -200 || sx > cam.W + 200 || sy > cam.H + 200) continue;
+      for (const [x, y, z] of STACKS[site.type]) if (R() < dt * 4) { const [X, Y] = at(x, y); add({ kind: 'soot', X, Y, Z: Z + z, vz: 11, vx: 5, life: 2.4 + R() * 1.4, r: 2.4 + R() * 1.5, grow: 3.5 }); }
+    }
     for (const p of this.parts) {
       p.age += dt; p.X += p.vx * dt; p.Y += p.vy * dt; p.Z += p.vz * dt; p.r += (p.grow || 0) * dt;
       if (p.kind === 'spark') p.vz -= 60 * dt; else { p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; }
@@ -56,7 +65,7 @@ export class Steam {
         ctx.fillRect(Math.round(x), Math.round(y), s, s);
         continue;
       }
-      const [r, g, b] = COLOURS[p.kind], a = (p.kind === 'smoke' ? 0.55 : 0.75) * f;
+      const [r, g, b] = COLOURS[p.kind], a = (p.kind === 'smoke' || p.kind === 'soot' ? 0.55 : 0.75) * f;
       ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), Math.max(0.6, p.r * cam.vis), 0, Math.PI * 2); ctx.fill();
     }

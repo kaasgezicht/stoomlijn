@@ -2,7 +2,7 @@
 // URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long)  ?speed=0|1|2|4
 //              ?debug=1  ?steps=N  ?view=gallery  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
-import { STATION_CLASSES } from './sim/data.js';
+import { unlockOf } from './sim/rail/yardplan.js';
 import { SPEEDS } from './sim/clock.js';
 import { SIZES } from './sim/save.js';
 import { PRESETS, GEN_VERSION } from './sim/gen/params.js';
@@ -132,7 +132,7 @@ watchVersion(() => hud.banner(T.newVersion, T.reload, () => location.reload()));
 // ---- frame loop ----
 const frameTimes = [];
 let last = performance.now(), fps = 60, stepsPerSec = 0, secAcc = 0, secSteps = 0;
-let unlockSeen = true, unlockWorld = null;
+let unlockWorld = null; const unlocked = {};
 function frame(now) {
   const realDt = (now - last) / 1000;
   last = now;
@@ -157,10 +157,13 @@ function frame(now) {
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world, !session.backdrop);
-  if (session.world && !session.backdrop) {                // wood stations unlock (PLAN §23)
-    const w = session.world, on = (w.passengers.carried ?? 0) >= STATION_CLASSES.wood.unlock;
-    if (on && unlockSeen === false) hud.notice(T.build.woodUnlocked, 7000);
-    unlockSeen = w === unlockWorld ? on : (unlockWorld = w, on);
+  if (session.world && !session.backdrop) {                // the yard stations unlock (PLAN §23, §25)
+    const w = session.world, same = w === unlockWorld; unlockWorld = w;
+    for (const cls of ['wood', 'bulk']) {
+      const { got, need } = unlockOf(w, cls), on = got >= need;
+      if (same && on && !unlocked[cls]) hud.notice(T.build.unlocked[cls], 7000);
+      unlocked[cls] = on;
+    }
   }
   moneyPanel.update(now);
   hud.tickNotice();

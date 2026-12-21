@@ -8,7 +8,7 @@
 import { MONEY, STOCK } from './data.js';
 import { TICKS_PER_DAY, TICKS_PER_MONTH, TICKS_PER_YEAR, MONTHS_PER_YEAR } from './clock.js';
 
-export const KINDS = ['fares', 'running', 'interest', 'build', 'trains'];
+export const KINDS = ['fares', 'freight', 'running', 'coal', 'upkeep', 'iron', 'interest', 'build', 'trains'];
 export const PACES = Object.keys(MONEY.paces);
 const empty = () => Object.fromEntries(KINDS.map(k => [k, 0]));
 const POPUPS = 40;
@@ -49,11 +49,11 @@ export class Money {
     this.book(kind, -amount, train);
     return true;
   }
-  /** Fares paid at a station by a train's passengers. */
-  earn(amount, train) {
+  /** Fares, or pay for goods (kind 'freight'), a train earned at a station. */
+  earn(amount, train, kind = 'fares') {
     amount = Math.round(amount);
     if (amount <= 0) return;
-    this.book('fares', amount, train);
+    this.book(kind, amount, train);
     this.popups.push({ train, amount, tick: this.world.tick });
     if (this.popups.length > POPUPS) this.popups.shift();
   }
