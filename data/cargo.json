@@ -1,0 +1,9 @@
+{
+  "wood": { "pay": 0.6, "refKmh": 25, "speedMin": 0.6, "speedMax": 1.4 },
+  "bundle": 10,
+  "pileMax": 3,
+  "sawmill": { "make": 15, "cap": 160, "start": 80, "rows": 2 },
+  "workshop": { "use": 15, "cap": 60, "start": 0, "rows": 1 },
+  "growth": { "up": 0.25, "down": 0.1, "max": 3 },
+  "wait": { "load": 300, "unload": 600 }
+}

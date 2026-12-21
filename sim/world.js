@@ -12,6 +12,8 @@ import { Stations } from './rail/stations.js';
 import { Trains } from './rail/trains.js';
 import { Passengers } from './rail/passengers.js';
 import { Money } from './money.js';
+import { Industries } from './rail/industries.js';
+import { Gantries } from './rail/gantry.js';
 
 export const TILE_M = 16;                     // one tile is 16 m
 export const kmhToTilesPerStep = kmh => (kmh / 3.6) * DT / TILE_M;
@@ -38,8 +40,10 @@ export class World {
     this.trains = new Trains(this);        // trains and switch settings (D2)
     this.passengers = new Passengers(this); // waiting, riding, fares (FT1)
     this.money = new Money(this, pace);    // cash, loan, books (FT1)
+    this.industries = new Industries(this); // sawmill stock, workshop yards, growth (wood)
+    this.gantry = new Gantries(this);      // wood stations' cranes and timber loads (wood)
     // Systems run in this order every step: { name, step(world) }.
-    this.systems = [this.trains, this.passengers, this.money];
+    this.systems = [this.trains, this.gantry, this.passengers, this.industries, this.money];
   }
 
   step() {
@@ -55,7 +59,11 @@ export class World {
   /** A save: seed + changes. meta is the shell's (name, camera, ...). */
   toSave(meta = {}) {
     return { format: FORMAT, v: SAVE_VERSION,
-      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), rail: this.railSave(), money: this.money.export(), pax: this.passengers.export() }, meta };
+      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), rail: this.railSave(), money: this.money.export(), pax: this.passengers.export(), wood: this.woodSave() }, meta };
+  }
+
+  /** Sawmills and workshops, cranes and timber loads (save v10). */
+  woodSave() { return { industries: this.industries.export(), gantry: this.gantry.export() };
   }
 
   /** Stations, depots, trains and switch settings (save v7). */
@@ -77,6 +85,7 @@ export class World {
     try { w.track.import(g.track); w.track.importSpans(g.spans); } catch (e) { throw new SaveError(e.message); }
     try { w.stations.import(g.rail.stations); w.trains.import(g.rail.trains); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
     try { w.money.import(g.money); w.passengers.import(g.pax); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }
+    try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); } catch (e) { throw new SaveError(`its sawmills and wood yards are damaged (${e.message})`); }
     w.meta = s.meta;
     return w;
   }
@@ -89,7 +98,7 @@ export class World {
 
   /** Short hash of the snapshot, for tests and the debug overlay. */
   hash() {
-    const s = JSON.stringify(this.snapshot()) + this.map.hash() + this.track.hash() + JSON.stringify(this.railSave()) + JSON.stringify(this.money.export()) + JSON.stringify(this.passengers.export());
+    const s = JSON.stringify(this.snapshot()) + this.map.hash() + this.track.hash() + JSON.stringify(this.railSave()) + JSON.stringify(this.money.export()) + JSON.stringify(this.passengers.export()) + JSON.stringify(this.woodSave());
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return (h >>> 0).toString(16).padStart(8, '0');

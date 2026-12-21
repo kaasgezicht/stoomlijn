@@ -9,6 +9,7 @@ import { tankEngine } from './locos/tankengine.js';
 import { mixedTender } from './locos/tender.js';
 import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
 import { bayPart, endPart, doorPart, shelter, platformBoard, island } from './stations/building.js';
+import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood/gantry.js';
 
 export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },
@@ -29,6 +30,15 @@ export const MODELS = {
   'station.board': { recipe: platformBoard, angles: 4 },
   'station.island': { recipe: island, angles: 4 },
   'depot.shed': { recipe: depotShed, angles: 4 },
+  // wood stations (PLAN §23): the gantry for a yard of 1 or 2 rows, trolley (drum turning), grab (opening), logs
+  'wagon.timber': { recipe: timberWagon, angles: 32, phases: 4 },
+  'load.bundle': { recipe: bundle, angles: 32 },
+  'gantry.bridge1': { recipe: () => gantryBridge(1), angles: 4 },
+  'gantry.bridge2': { recipe: () => gantryBridge(2), angles: 4 },
+  'gantry.trolley': { recipe: trolley, angles: 4, phases: 4 },
+  'gantry.grab': { recipe: grab, angles: 4, phases: 4 },
+  'gantry.rail': { recipe: () => runway(false), angles: 4 },
+  'gantry.railEnd': { recipe: () => runway(true), angles: 4 },
   'station.ashby': { angles: 4, recipe: () => demoStation({ len: 48, br: 'brick', br2: 'brickB', band: 'stone', clock: true, name: 'ASHBY', colM: 'col', flower: 'flowerR' }) },
   'station.merevale': { angles: 4, recipe: () => demoStation({ len: 40, br: 'buff', br2: 'buffB', band: 'brick', clock: false, name: 'MERE VALE', colM: 'colR', flower: 'flowerY' }) },
 };

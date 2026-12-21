@@ -82,6 +82,21 @@
       "comfort": 2,
       "price": 2000,
       "running": 8
+    },
+    "timber": {
+      "parts": [
+        {
+          "model": "wagon.timber",
+          "len": 1.35,
+          "wheel": 2.6
+        }
+      ],
+      "mass": 9,
+      "seats": 0,
+      "cargo": "wood",
+      "capacity": 20,
+      "price": 900,
+      "running": 5
     }
   },
   "maxWagons": 8,

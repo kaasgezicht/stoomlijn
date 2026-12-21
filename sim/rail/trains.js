@@ -133,13 +133,14 @@ export class Trains {
     if (r.why) { this.list.set(id, tr); this.refreshOcc(); return r; }
     money?.book('trains', -cost, id);
     this.world.passengers?.fit(r);
+    this.world.gantry?.forget(id);
     return { tr: r, cost };
   }
   /** Sell a train (for its full price, PLAN §20.2). */
   sell(id) {
     const tr = this.list.get(id); if (!tr) return false;
     this.world.money?.book('trains', priceOf(tr.loco, tr.wagons));
-    this.list.delete(id); this.refreshOcc(); return true;
+    this.list.delete(id); this.world.gantry?.forget(id); this.refreshOcc(); return true;
   }
   /** Buy the same train again at its depot. */
   clone(id) { const tr = this.list.get(id); return tr ? this.buy(tr.depot, tr.loco, tr.wagons) : { why: 'noTrain' }; }
@@ -207,6 +208,7 @@ export class Trains {
     const spec = STOCK.locos[tr.loco], brake = spec.brake, w = this.world;
     // a station it has wholly left can be called at again
     if (tr.station && !tr.path.some(q => w.stations.stationAt(q.x, q.y)?.id === tr.station)) tr.station = 0;
+    if (tr.load) { tr.v = 0; tr.lastMove = 0; return; }        // under a wood station's gantry (gantry.js)
     if (tr.wait > 0) {
       tr.v = 0; tr.lastMove = 0;
       if (--tr.wait === 0 && tr.turn) { tr.turn = false; reverse(tr); this.refreshOcc(); }
@@ -240,7 +242,11 @@ export class Trains {
   arrive(tr, stop, end) {
     if (stop && stop.at > 0.02 && !end) return;              // still pulling away
     const kind = end ? 'end' : stop?.kind;
-    if (kind === 'station') { tr.station = stop.id; tr.wait = DWELL; tr.blocked = 0; this.world.passengers?.call(tr, stop.id); }
+    if (kind === 'station') {
+      tr.station = stop.id; tr.wait = DWELL; tr.blocked = 0;
+      const s = this.world.stations.list.get(stop.id);
+      if (s?.cls === 'wood') this.world.gantry?.arrive(tr, s); else this.world.passengers?.call(tr, stop.id);
+    }
     else if (kind === 'end') { tr.wait = TURN_WAIT; tr.turn = true; tr.blocked = 0; }
     else if (kind === 'train' && ++tr.blocked > GIVE_UP) { tr.blocked = 0; tr.wait = 1; tr.turn = true; }
   }
@@ -248,7 +254,7 @@ export class Trains {
   export() {
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
-      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station })) };
+      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0 })) };
   }
   import(o) {
     if (!o) return;

@@ -42,6 +42,7 @@ export class Passengers {
     this.waiting = new Map();      // station id -> { n, acc (a fraction of a passenger) }
     this.riders = new Map();       // train id -> [{ n, f (in first class), from (station id), t (tick boarded), stops (left) }]
     this.rates = null;             // station id -> passengers a day (worked out again when stations change)
+    this.carried = 0;              // passengers who got off at another station (unlocks the wood station)
     this.key = '';
   }
 
@@ -51,7 +52,7 @@ export class Passengers {
     if (this.rates && key === this.key) return this.rates;
     const serves = new Map(), share = new Map();
     for (const s of st.list.values()) {
-      const vs = catchment(this.world, s).villages;
+      const vs = s.cls === 'wood' ? [] : catchment(this.world, s).villages;
       serves.set(s.id, vs);
       for (const v of vs) share.set(v.id, (share.get(v.id) || 0) + 1);
     }
@@ -91,7 +92,7 @@ export class Passengers {
     for (const g of this.riders.get(tr.id) || []) {
       if (g.from === id) { keep.push(g); continue; }      // back where they got on (after turning round): not a stop for them
       if (g.stops > 1 && !end) { keep.push({ ...g, stops: g.stops - 1 }); continue; }
-      off += g.n;
+      off += g.n; this.carried += g.n;
       const from = w.stations.list.get(g.from);
       if (!from) continue;
       const steps = w.tick - g.t, fac = w.money.factor;
@@ -129,11 +130,12 @@ export class Passengers {
   }
 
   export() {
-    return { waiting: [...this.waiting].map(([id, q]) => [id, q.n, q.acc]),
+    return { carried: this.carried, waiting: [...this.waiting].map(([id, q]) => [id, q.n, q.acc]),
       riders: [...this.riders].map(([id, gs]) => [id, gs.map(g => [g.n, g.f, g.from, g.t, g.stops])]) };
   }
   import(o) {
     if (!o) return;
+    this.carried = o.carried || 0;
     for (const [id, n, acc] of o.waiting) this.waiting.set(id, { n, acc });
     for (const [id, gs] of o.riders) this.riders.set(id, gs.map(([n, f, from, t, stops]) => ({ n, f, from, t, stops })));
   }

@@ -15,6 +15,7 @@ import { STATION_CLASSES as C } from '../data.js';
 import { BIT } from '../track/bits.js';
 import { FLAG } from '../map.js';
 import { laneTile, layoutOf } from './stations.js';
+import { planWood } from './woodplan.js';
 
 const rank = cls => (cls === 'station' ? 1 : 0);
 const higher = (a, b) => (rank(a) >= rank(b) ? a : b);
@@ -26,6 +27,7 @@ export function stationCost(s) {
 }
 
 export function planStation(st, spec) {
+  if (spec.cls === 'wood') return planWood(st, spec);
   const { x, y, cls = 'station', separate = false } = spec, tr = st.track;
   const b = tr.bitsAt(x, y);
   if (!b) return { why: 'noTrack', at: [x, y] };
@@ -85,7 +87,7 @@ function joinable(st, run) {
   const { axis, across, lo, hi } = run;
   let beside = null;
   for (const s of st.list.values()) {
-    if (s.axis !== axis) continue;
+    if (s.axis !== axis || s.cls === 'wood') continue;
     const a0 = axis ? s.y : s.x, a1 = a0 + s.len - 1, c0 = axis ? s.x : s.y;
     const gap = Math.max(a0 - hi, lo - a1) - 1;                 // tiles between the run and the station
     const offs = s.tracks.map(o => across - (c0 + o));
@@ -143,7 +145,7 @@ function islandFree(st, x, y) {
   return m.inside(x, y) && !st.track.bitsAt(x, y) && !st.blocks(x, y) && !(m.flags[y * m.w + x] & (FLAG.water | FLAG.built));
 }
 
-function finish(st, kind, s, result, tiles) {
+export function finish(st, kind, s, result, tiles) {
   const before = s ? stationCost(s) : 0;
   return { kind, id: s?.id ?? 0, result, tiles, before, cost: stationCost(result) - before };
 }

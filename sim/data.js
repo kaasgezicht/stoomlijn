@@ -6,6 +6,7 @@ import stock from '../data/stock.json' with { type: 'json' };
 import names from '../data/names.json' with { type: 'json' };
 import stations from '../data/stations.json' with { type: 'json' };
 import money from '../data/money.json' with { type: 'json' };
+import cargo from '../data/cargo.json' with { type: 'json' };
 
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
@@ -54,3 +55,14 @@ export const STATION_CLASSES = freeze(stations);
  * firstClass (what a seat in first class pays more).
  */
 export const MONEY = freeze(money);
+
+/**
+ * Goods (wood: the sawmill and the wood workshop, PLAN §23). wood: pay (£ a tonne per tile, as the
+ * crow flies), refKmh and speedMin/speedMax (the speed factor, from loading to unloading); bundle:
+ * tonnes the gantry lifts at a time; pileMax: bundles in one yard pile; sawmill: make (t a day at
+ * level 1), cap (most stock at level 1), start, rows (yard rows of piles behind the track);
+ * workshop: use (t a day at level 1), cap (yard room at level 1); growth: a served industry's
+ * level rises by up each month, an unserved one falls by down, between 1 and max (stock, room and
+ * rates scale with the level); wait: steps a train waits for stock (load) or room (unload).
+ */
+export const CARGO = freeze(cargo);

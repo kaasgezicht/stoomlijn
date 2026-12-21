@@ -4,6 +4,7 @@
 // Zoomed out to 1/2 and 1/4 the same sprites are shrunk into the frame (worldview). Over the frame
 // (no depth): smoke, the switch settings, and on the map, trains and platforms as flat marks.
 // FT1: the waiting passengers on the platforms and the fares rising over the trains (people.js).
+// Wood stations have no platforms: their gantry, piles and the wagons' logs come from gantry.js.
 import { TILE } from '../sim/map.js';
 import { MID, otherSide } from '../sim/track/bits.js';
 import { pointBack } from '../sim/rail/path.js';
@@ -13,6 +14,7 @@ import { layoutOf, laneTile as laneTileOf } from '../sim/rail/stations.js';
 import { toScreen, landAt } from './ghost.js';
 import { Steam } from './steam.js';
 import { crowdSprites, drawPopups } from './people.js';
+import { woodSprites } from './gantry.js';
 
 const RAIL = 1.5;                                  // model origin above the track height (world units)
 const STN_ANGLE = (axis, side) => (axis ? (side > 0 ? 3 : 1) : (side > 0 ? 0 : 2)) * Math.PI / 2;
@@ -72,8 +74,9 @@ export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
   const out = [], st = world.stations, tr = world.track;
   const add = (name, th, X, Y, Z, ph = 0) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th, ph), X, Y, Z }); };
-  const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
-  for (const s of st.list.values()) { stationSprites(world, s, add); crowdSprites(world, s, world.passengers.waitingAt(s.id), world.tick / 10, person); }
+  const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
+  for (const s of st.list.values()) if (s.cls !== 'wood') { stationSprites(world, s, add); crowdSprites(world, s, world.passengers.waitingAt(s.id), world.tick / 10, person); }
+  woodSprites(world, alpha, add, person, t => carsOf(world, t, (1 - alpha) * t.lastMove));
   for (const d of st.depots.values()) add('depot.shed', DEPOT_ANGLE(d.out), (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, tr.pieceZ(d.x, d.y, d.axis)[0] * 2);
   for (const t of world.trains.list.values()) {
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
@@ -107,6 +110,7 @@ export class RailOverlay {
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(240, 232, 210, 0.9)'; ctx.lineWidth = w * 1.4;
     for (const s of st.list.values()) for (const { o, side } of layoutOf(s).lanes) {
+      ctx.strokeStyle = s.cls === 'wood' ? 'rgba(150, 96, 56, 0.9)' : 'rgba(240, 232, 210, 0.9)';
       const t = st.tiles(s, o), a = t[0], b = t[t.length - 1], z = world.track.pieceZ(a[0], a[1], s.axis)[0] * 2, off = side * 0.35;
       const A = toScreen(cam, (a[0] + (s.axis ? 0.5 + off : 0.1)) * TILE, (a[1] + (s.axis ? 0.1 : 0.5 + off)) * TILE, z);
       const B = toScreen(cam, (b[0] + (s.axis ? 0.5 + off : 0.9)) * TILE, (b[1] + (s.axis ? 0.9 : 0.5 + off)) * TILE, z);

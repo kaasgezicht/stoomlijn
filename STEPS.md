@@ -4,6 +4,17 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 
 **Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2), and FT1 of the Fast track. Ahead: FT2, FT3 (PLAN §21), then D3, D4, D5 with what FT left out, then phases E-M (28 steps).
 
+## WIP: Wood stations (in progress, NOT finished; check.sh not run)
+Done: data (cargo.json, stations.json wood, timber wagon), sim/rail/industries.js (growth to 3×), woodplan.js (unlock at 200 carried), gantry.js (crane state machine, pay by distance), trains hold while loading, save v10 + migration, models/wood/gantry.js + atlas baked, static sawmill/workshop sheds moved to back row, render/gantry.js (runway, bridge, trolley, ropes, grab, piles, wagon loads) wired into render/trains.js, tests/scenes/wood.js (passes), strings for wood in ui/strings.js.
+Still to do:
+1. ui/build.js: add 'wood' tool (own(): halt|station|wood → stn; setTool sets stn.cls); ui/icons.js icon 'wood'; stationtool status(): locked → B.woodLocked(carried, 200), no-plan hint B.hintWood; skip catchment ghost for wood.
+2. ui/trains.js station panel for wood: R.woodInfo, R.yard, R.makes/R.uses (industries.cap/rate/level); train panel: R.wood(gantry.onBoard, capacity) when it has timber wagons.
+3. Unlock notice (B.woodUnlocked) when passengers.carried reaches 200.
+4. New game slider `workshops` (sim/gen/params.js SLIDERS after industries; legacy = industries value; presets; siteCounts; placeIndustries per-type counts; strings).
+5. tests/sim/wood.test.js (unlock, placement, loading = bundles put, pay, longer pays more, growth/plateau, yard full, save/load mid-move, v9→v10 migration, slider); tests/scenes/trains.js expect save v10.
+6. PLAN §23 (rules above; note: gantry travels to each wagon, no draw-forward), LOG line, CLAUDE.md code map (industries.js, woodplan.js, gantry.js, render/gantry.js, models/wood/), then check.sh, stamp, commit.
+Then: FT2 coal, iron and factories.
+
 ## Next up
 **FT2 Goods and the fuel loop.** ⚠ Refs: §21.2, §3, §1 (fuel and breakdowns)
 
