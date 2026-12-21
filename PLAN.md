@@ -474,3 +474,10 @@ Usage is limited, so three lean steps come first (STEPS "Fast track"): each make
 - **Named locos**: name your engines; each keeps a record (miles, years, breakdowns) (K1).
 - **Coal quality**: colliery coal is cheaper but dirtier than bought coal (more smoke, a little less power) (J3).
 - **Newspaper**: front-page news when a line opens, a record run, a breakdown on the main line (G2).
+
+## 22. Answered questions (21 Dec 2026, step FT1)
+1. **Starting money**: plenty for a first line between two villages (about 200 tiles apart on a default map) with two stations and a train: £100,000 cash, and a loan of up to £100,000 in £10,000 steps at 5 % a year, paid monthly.
+2. **Pace**: New game has a Pace choice. Normal: a tank engine with two coaches between two villages pays for itself in about 5 minutes of play (measured in FT1: a full run of about 200 tiles earns about £8,000; a new station starts empty, so the first payback comes at the second arrival, about 8 minutes in, then the train earns its price every 4 minutes or so). Long game: fares and running costs halved, about 10 minutes.
+3. **Waiting passengers**: little pixel people on the platforms (the demo's passengers, up to 4 a platform tile) and the count in the station panel. Timed boarding at the doors stays in D4.
+4. **Where they get off** (first version, before routes): half at the next station, half one station later. The fare goes by the distance as the crow flies from where they got on, with a speed factor and double in first class, so riding back home pays nothing, and nobody gets off where they got on. When the track ends before another station (the train will turn round), everyone gets off.
+5. **Money rules** (decided in FT1): building and buying need the cash in hand (red ghost, "Not enough money"); running costs and interest can take cash below zero, and then nothing can be built until fares bring it back; never game over. Stations and depots give half their price back when taken away; a train sells for its full price (until D3). Villages make 2.5 passengers per house a day, shared by the stations that reach them; a platform holds 15 people per tile.

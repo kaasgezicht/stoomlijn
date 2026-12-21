@@ -78,7 +78,8 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
       else if (act === 'start') {
         const size = Number(el.querySelector('[data-f=size]').value), seed = el.querySelector('[data-f=seed]').value.trim() || randomSeed();
         const gen = readGen(el), back = view;
-        try { await withProgress(() => session.create(seed, size, gen)); } catch (err) { view = back; fail(T.cantMake, err); }
+        const pace = el.querySelector('[data-f=pace]').value;
+        try { await withProgress(() => session.create(seed, size, gen, pace)); } catch (err) { view = back; fail(T.cantMake, err); }
       } else if (act === 'load') {
         const back = view;
         try { await withProgress(() => session.load(b.dataset.id)); } catch (err) { view = back; fail(T.cantLoad, err); }

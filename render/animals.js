@@ -8,7 +8,7 @@ import { surface } from './trees.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
 
 /** A billboard sprite (origin at its feet, depth rising towards the top rows); flip mirrors it. */
-function toSprite(rows, pal, flip) {
+export function toSprite(rows, pal, flip) {
   const h = rows.length, w = rows[0].length, col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const ch = rows[y][flip ? w - 1 - x : x];

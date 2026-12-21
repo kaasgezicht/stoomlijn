@@ -14,7 +14,8 @@
       "power": 260,
       "vmax": 60,
       "brake": 0.7,
-      "price": 3500
+      "price": 3500,
+      "running": 60
     },
     "mixed": {
       "parts": [
@@ -35,7 +36,8 @@
       "vmax": 100,
       "brake": 0.7,
       "price": 9000,
-      "tenderFirst": 45
+      "tenderFirst": 45,
+      "running": 120
     }
   },
   "wagons": {
@@ -50,7 +52,8 @@
       "mass": 18,
       "seats": 32,
       "comfort": 1,
-      "price": 1200
+      "price": 1200,
+      "running": 8
     },
     "brake": {
       "parts": [
@@ -63,7 +66,8 @@
       "mass": 19,
       "seats": 20,
       "comfort": 1,
-      "price": 1400
+      "price": 1400,
+      "running": 8
     },
     "first": {
       "parts": [
@@ -76,7 +80,8 @@
       "mass": 18,
       "seats": 18,
       "comfort": 2,
-      "price": 2000
+      "price": 2000,
+      "running": 8
     }
   },
   "maxWagons": 8,

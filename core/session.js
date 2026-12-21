@@ -17,10 +17,10 @@ export class Session {
     this.onProgress = () => {};      // (fraction, stage) while a world is being made
   }
 
-  /** Make a new world in the worker and show it. */
-  async create(seed, size, gen) {
+  /** Make a new world in the worker and show it. pace: 'normal' or 'long' (money.js). */
+  async create(seed, size, gen, pace = 'normal') {
     const map = await makeMap(size, seed, gen, this.onProgress);
-    return this.start(new World(seed, { size, gen, map })).world;
+    return this.start(new World(seed, { size, gen, map, pace })).world;
   }
 
   /** Show a world. camera: { x, y, zoom } to restore, or null for the map centre. */

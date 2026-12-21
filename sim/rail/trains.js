@@ -10,6 +10,8 @@
 // (`recompose`). Tiles trains have run over are noted with the step (`rode`): the builder's undo
 // stops at track a train has used since it was built (not saved, like the undo list).
 // odo (tiles rolled, chimney first = +) only turns the wheels and times the chuffs: not saved.
+// Money (FT1): buying pays the price ('money' when the cash isn't there), selling gives it back,
+// changing wagons pays or refunds the difference; at each station call the passengers get off and on.
 import { STOCK } from '../data.js';
 import { DT } from '../clock.js';
 import { otherSide, turn } from '../track/bits.js';
@@ -85,9 +87,12 @@ export class Trains {
     if (!d) return { why: 'noDepot' };
     if (!STOCK.locos[loco] || wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
     if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
+    const money = this.world.money, price = priceOf(loco, wagons);
+    if (money && !money.can(price)) return { why: 'money' };
     const tr = this.place({ id: this.next, name: `${this.next}`, loco, wagons: [...wagons], depot: depotId, hold: false }, d);
     if (tr.why) return tr;
     this.next++;
+    money?.book('trains', -price, tr.id);
     return tr;
   }
   /** Put train `base` on the line out of depot d (its loco on the depot tile). Returns it or { why }. */
@@ -121,12 +126,21 @@ export class Trains {
     if (!d) return { why: 'notInDepot' };
     if (wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
     if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
+    const cost = priceOf(tr.loco, wagons) - priceOf(tr.loco, tr.wagons), money = this.world.money;
+    if (money && !money.can(cost)) return { why: 'money' };
     this.list.delete(id);
     const r = this.place({ id, name: tr.name, loco: tr.loco, wagons: [...wagons], hold: tr.hold }, d);
     if (r.why) { this.list.set(id, tr); this.refreshOcc(); return r; }
-    return { tr: r, cost: priceOf(tr.loco, wagons) - priceOf(tr.loco, tr.wagons) };
+    money?.book('trains', -cost, id);
+    this.world.passengers?.fit(r);
+    return { tr: r, cost };
   }
-  sell(id) { const ok = this.list.delete(id); this.refreshOcc(); return ok; }
+  /** Sell a train (for its full price, PLAN §20.2). */
+  sell(id) {
+    const tr = this.list.get(id); if (!tr) return false;
+    this.world.money?.book('trains', priceOf(tr.loco, tr.wagons));
+    this.list.delete(id); this.refreshOcc(); return true;
+  }
   /** Buy the same train again at its depot. */
   clone(id) { const tr = this.list.get(id); return tr ? this.buy(tr.depot, tr.loco, tr.wagons) : { why: 'noTrain' }; }
 
@@ -226,7 +240,7 @@ export class Trains {
   arrive(tr, stop, end) {
     if (stop && stop.at > 0.02 && !end) return;              // still pulling away
     const kind = end ? 'end' : stop?.kind;
-    if (kind === 'station') { tr.station = stop.id; tr.wait = DWELL; tr.blocked = 0; }
+    if (kind === 'station') { tr.station = stop.id; tr.wait = DWELL; tr.blocked = 0; this.world.passengers?.call(tr, stop.id); }
     else if (kind === 'end') { tr.wait = TURN_WAIT; tr.turn = true; tr.blocked = 0; }
     else if (kind === 'train' && ++tr.blocked > GIVE_UP) { tr.blocked = 0; tr.wait = 1; tr.turn = true; }
   }

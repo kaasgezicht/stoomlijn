@@ -151,5 +151,6 @@ export function planTerraform(world, { mode, tiles, level = 0 }) {
   c.earth = out.volume * COSTS.earth; c.clear = out.clear.length * COSTS.clear; c.water = (out.filled + out.dug) * COSTS.water;
   c.total = c.earth + c.clear + c.water;
   if (!why && !out.corners.length && !out.filled && !out.dug) why = 'terra-nothing';
+  if (!why && world.money && !world.money.can(c.total)) why = 'money';
   return { ...out, status: why ? 'red' : 'green', why, at };
 }

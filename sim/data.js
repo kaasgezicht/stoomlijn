@@ -5,6 +5,7 @@ import prices from '../data/prices.json' with { type: 'json' };
 import stock from '../data/stock.json' with { type: 'json' };
 import names from '../data/names.json' with { type: 'json' };
 import stations from '../data/stations.json' with { type: 'json' };
+import money from '../data/money.json' with { type: 'json' };
 
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
@@ -26,7 +27,7 @@ export const PRICES = freeze(prices);
  * wheel (wagons: wheel radius, world units) }], mass (t), price; for locos te (starting tractive
  * effort, kN), power (kW at the rail), vmax (km/h), brake (m/s², service braking), wheel (driving
  * wheel radius), chimney (from the middle, units), tenderFirst (km/h running tender first, PLAN
- * §20); for wagons seats and comfort (1 third, 2 first). maxWagons per train; gap (tiles) between cars.
+ * §20); for wagons seats and comfort (1 third, 2 first). running: running cost per day (£, FT1). maxWagons per train; gap (tiles) between cars.
  */
 export const STOCK = freeze(stock);
 /**
@@ -42,3 +43,14 @@ export const NAMES = freeze(names);
  * building (price of the building, built once). Junction and grand stations follow in F2.
  */
 export const STATION_CLASSES = freeze(stations);
+
+/**
+ * Money and passengers (FT1, PLAN §21-22). start: cash at the start; loanMax, loanStep, interest
+ * (a year, charged monthly); refund: share of a station's or depot's price back when it is taken
+ * away; depot: a depot's price; paces: what fares and running costs are multiplied by (Normal,
+ * Long game). passengers: perHouse (a day, shared by the stations that reach the village), crowd
+ * (most waiting per platform tile), fare (£ a passenger per tile, as the crow flies), refKmh (the
+ * average speed that pays the plain fare), speedMin/speedMax (the speed factor's range),
+ * firstClass (what a seat in first class pays more).
+ */
+export const MONEY = freeze(money);

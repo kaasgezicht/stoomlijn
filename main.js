@@ -1,5 +1,5 @@
 // Start-up: the screen, the frame loop, the HUD, the menu, and the game session.
-// URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine)  ?speed=0|1|2|4
+// URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long)  ?speed=0|1|2|4
 //              ?debug=1  ?steps=N  ?view=gallery  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
 import { SPEEDS } from './sim/clock.js';
@@ -22,6 +22,7 @@ import { T } from './ui/strings.js';
 import { createBuild } from './ui/build.js';
 import { drawCatchment } from './ui/stationtool.js';
 import { createTrains } from './ui/trains.js';
+import { createMoney } from './ui/money.js';
 import { railSprites, RailOverlay } from './render/trains.js';
 import { TrainAudio } from './core/audio.js';
 
@@ -38,7 +39,7 @@ function setSpeed(s) { if (s > 0) lastSpeed = s; loop.setSpeed(s); hud.setSpeed(
 function pauseFor(why) { if (loop.speed > 0 && !pausedBy) { pausedBy = why; setSpeed(0); } }
 function resumeFrom(why) { if (pausedBy === why) { pausedBy = null; setSpeed(lastSpeed); } }
 
-const hud = createHud({ onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle() });
+const hud = createHud({ onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle() });
 const menu = createMenu({
   session, settings,
   onOpen: () => pauseFor('menu'),
@@ -50,6 +51,7 @@ const menu = createMenu({
 // ---- building (the bar at the bottom; hidden on the start screen) ----
 const build = createBuild({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam });
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
+const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500) });
 const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: t => hud.notice(t, 3500),
   onWhistle: id => audio.whistle(session.world, id) });
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
@@ -98,7 +100,7 @@ if (view === 'world') {
     // straight into a world (tests, links): made in the worker like a new game
     const gen = { v: GEN_VERSION, ...(PRESETS[q.get('preset')] || PRESETS.continent) };
     menu.inGame = true;
-    ready = session.create(q.get('seed') || 'stoomlijn', sizeOf(q.get('map')), gen).then(() => {
+    ready = session.create(q.get('seed') || 'stoomlijn', sizeOf(q.get('map')), gen, q.get('pace') || 'normal').then(() => {
       genMs = performance.now() - t0;
       for (let i = Number(q.get('steps')) || 0; i > 0; i--) session.world.step();
       if (q.get('menu') === '1') menu.open('pause');
@@ -150,7 +152,8 @@ function frame(now) {
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
-  if (session.world) hud.update(session.world);
+  if (session.world) hud.update(session.world, !session.backdrop);
+  moneyPanel.update(now);
   hud.tickNotice();
   if (hud.debugOn) {
     const w = session.wv?.info(), world = session.world;

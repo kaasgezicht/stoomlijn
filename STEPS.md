@@ -2,17 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2). Ahead: the Fast track (FT1-FT3, PLAN §21), then D3, D4, D5 with what FT left out, then phases E-M (28 steps).
+**Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2), and FT1 of the Fast track. Ahead: FT2, FT3 (PLAN §21), then D3, D4, D5 with what FT left out, then phases E-M (28 steps).
 
 ## Next up
-**FT1 Money and passengers.** Refs: §21, §2.6, §1 (money)
-(The plan changed after D2: the Fast track below comes before D3. The D2 handover stays valid.)
+**FT2 Goods and the fuel loop.** ⚠ Refs: §21.2, §3, §1 (fuel and breakdowns)
 
-Handover from D2 Trains run (21 Dec 2026):
-- Done: the wagon editor (PLAN §20) in the depot panel and for a train standing in a depot (Change wagons; the difference is paid or refunded): the train as a row of cars, add a third, brake third or first, move or take off the chosen car. Three coach models with turning wheels (4 frames). The 4-4-0 runs at most 45 km/h tender first. 40 km/h where a train turns off the straight at any switch or junction, no longer along the whole branch edge (graph tests updated, PLAN §20.4); braking looks one step ahead, so limits are not overshot. Undo stops at track a train has run over since it was built. Steam from the drain cocks when pulling away, the safety valve while standing, sparks when braking hard (`render/steam.js`, with the smoke). Tests: physics (grade, buffer stop, tender first, switch), the editor's recompose, undo. Scene `rolling`: the editor by mouse, a train round a loop at 2x, 1x, 1/2 and 1/4 at an even pace, steam, sparks, a sheet of every engine and coach at 8 headings.
-- Open (each written into its step): Sell only in a depot, with "Go to depot" (D3, your answer); steam at the whistle (L2).
-- For you: buy a train with the editor on your phone (the panel is narrow: the ✕ button wraps to a second row); watch a train pull away and brake.
-- Next: D3, then D4, D5.
+Handover from FT1 Money and passengers (21 Dec 2026):
+- Done (PLAN §22): money (`sim/money.js`: cash, one loan with monthly interest, books by kind for this month, last month and all time, books per train; the Normal and Long game pace from New game) and passengers (`sim/rail/passengers.js`: villages make them at the stations that reach them, a crowd limit, boarding up to the seats, half get off at the next station and half one later, all at the end of a line, fares by crow-flies distance, speed and class). Building, demolishing, undo, stations, depots and trains pay and refund; a plan you can't afford is red. Cash in the top bar opens the Money panel (Borrow, Repay, the books); the station panel shows the waiting, the train panel riders, running costs and profit. Little people wait on the platforms (`render/people.js`), "+£" rises over a paying train (digits and £ in the pixel font). Save v9. Tests: `money.test.js` (earning, alighting, balance, broke, interest, pace, refunds, save); scene `money`.
+- Open (each written into its step): timed boarding at the doors and the automatic player (D4, as before); balance tuning with the auto-player (G3).
+- For you: start a New game (try both paces), build a line between two villages with a station at each, a depot and a train; watch the crowds and the "+£"; open the Money panel from the cash.
+- Next: FT2, then FT3.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -22,6 +21,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Cash in the top bar; building, demolishing and undo spend and refund (`builder.spent`), stations cost (`stationCost`), trains cost (`data/stock.json`); running costs per train per day; one loan with interest; a plan you can't afford is red; never game over.
 - Left for D4: the automatic player and the long balance test; boarding timed at the doors.
 - *Done when:* tests (a train between two villages earns money; income − costs = change in cash over a long run); a picture of a station with waiting passengers and a train paying out.
+- ✓ Done 21 Dec 2026 (handover above; PLAN §22).
 
 **FT2 Goods and the fuel loop.** ⚠ Refs: §21.2, §3, §1 (fuel and breakdowns) · lean H1, I1-I3, J3
 - Hopper wagon (coal or ore) with load stages; production at the colliery and ironstone pits, acceptance and pay at the ironworks; iron made from both into the company stock.
@@ -190,8 +190,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Villages make passengers (first simple model); waiting crowds; boarding and alighting timed at the doors (from the demo); fares by distance and time.
 - Money: cash, loans, interest, daily ledger, income pop-ups; never game over.
 - The automatic player for balance tests (builds a line between two villages, buys a train).
-- Carried over (C2): building, demolishing and undo spend and refund cash through `world.builder` (today the price is only shown; `builder.spent` counts it); a plan you can't afford is red with the reason.
-- Carried over (D1): stations and halts cost money too (`data/stations.json`: per tile of track lane, the building once; `stationCost` in `sim/rail/stationplan.js`); taking a station away refunds part of it.
+- Done in FT1 (PLAN §22): passengers from villages, waiting crowds (pictured, not timed), fares by distance and time, cash, loan, interest, books, pop-ups; building, stations, depots and trains pay. Left here: boarding and alighting timed at the doors, the automatic player and the long balance run with it.
 - *Done when:* the A↔B line earns money in the auto-player run; the money stays balanced (income − costs = change in cash) in a long test.
 
 **D5 Build tools: the rest.** Refs: §4.2, §4.3, §5.1
@@ -258,7 +257,8 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 **G3 Money panel and balance.** Refs: §1 (money), §9.2
 - Ledger and graphs per train, per station and for the company; company value; loans panel; difficulty setting.
 - Prices tuned with the auto-player.
-- Carried over (C2): building prices are in `sim/build/costs.js` (track 100 per tile, switch work 150, earthworks 12 per level per corner, clearing 6 per tile, refund 50 %; amber over 40 levels moved or a 4-level cut); costs are shown but nothing is spent yet (`builder.spent` only counts). D4 makes building spend cash; tune here.
+- Carried over (C2): building prices are in `sim/build/costs.js` (track 100 per tile, switch work 150, earthworks 12 per level per corner, clearing 6 per tile, refund 50 %; amber over 40 levels moved or a 4-level cut); building spends cash since FT1; tune here.
+- Carried over (FT1): fares, passengers per house, crowd limit, loan and interest are in `data/money.json`, running costs in `data/stock.json`; FT1 tuned the fare (0.6 a tile) for a 5-minute payback on a 200-tile line (PLAN §22.2). Short lines (under about 100 tiles) barely pay: check that with the auto-player. A difficulty setting would scale `data/prices.json`.
 - *Done when:* the auto-player's money curve (picture) rises steadily without a fast runaway on normal difficulty.
 
 ## Phase H: The wood chain (3 steps)

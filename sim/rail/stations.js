@@ -8,12 +8,13 @@
 // run through them like any other. A depot stands on the last tile of a track end (an axis piece).
 // The track and island tiles can't be changed until the station is taken away (`blocks`).
 // Planning (where a tap or drag puts a station, and joining) is in stationplan.js, names in
-// stationnames.js.
-import { STATION_CLASSES } from '../data.js';
+// stationnames.js. Money (FT1): a station's price (stationCost) and a depot's are paid when built
+// ('money' when the cash isn't there); taking one away gives back MONEY.refund of it.
+import { STATION_CLASSES, MONEY } from '../data.js';
 import { PIECES, BIT, DX, DY, opposite } from '../track/bits.js';
 import { FLAG } from '../map.js';
 import { stationName, industryOf } from './stationnames.js';
-import { planStation } from './stationplan.js';
+import { planStation, stationCost } from './stationplan.js';
 
 export const MIN_LEN = 2, MAX_LEN = 8, DEFAULT_LEN = 4, NAME_MAX = 28;
 export const CLASSES = ['halt', 'station'];
@@ -110,11 +111,15 @@ export class Stations {
 
   /** Plan and place in one go (tests, console): a tap at (x, y), len tiles if given. */
   add(x, y, len, cls = 'station', separate = false) { return this.build(planStation(this, { x, y, len, cls, separate })); }
-  plan(spec) { return planStation(this, spec); }
+  plan(spec) { return this.afford(planStation(this, spec)); }
+  /** A plan the company can't pay for turns red ('money'). */
+  afford(p) { const m = this.world.money; return p && !p.why && m && !m.can(p.cost) ? { ...p, why: 'money' } : p; }
 
   /** Place a station from a plan (stationplan.js). Returns the station, or { why } for a red plan. */
   build(p) {
+    p = this.afford(p);
     if (!p || p.why) return p || { why: 'noTrack' };
+    this.world.money?.book('build', -p.cost);
     const r = p.result;
     if (p.id) {
       const s = this.list.get(p.id); this.unput(s);
@@ -143,6 +148,7 @@ export class Stations {
   unput(s) { for (const [x, y] of [...this.tiles(s), ...this.islandTiles(s)]) this.tileOf.delete(this.t(x, y)); }
   remove(id) {
     const s = this.list.get(id); if (!s) return false;
+    this.world.money?.book('build', stationCost(s) * MONEY.refund);
     this.unput(s); this.list.delete(id); this.changed = true; return true;
   }
 
@@ -156,17 +162,20 @@ export class Stations {
     const open = s => g.point(x, y, s, axis).kind === 'end';
     const ea = open(sa), eb = open(sb);
     if (ea === eb) return { why: ea ? 'depotAlone' : 'depotEnd' };
+    if (this.world.money && !this.world.money.can(MONEY.depot)) return { why: 'money' };
     return { x, y, axis, out: ea ? sb : sa };
   }
   addDepot(x, y) {
     const p = this.planDepot(x, y);
     if (p.why) return p;
     const d = { id: this.next++, ...p };
+    this.world.money?.book('build', -MONEY.depot);
     this.depots.set(d.id, d); this.depotOf.set(this.t(x, y), d.id); this.changed = true;
     return d;
   }
   removeDepot(id) {
     const d = this.depots.get(id); if (!d) return false;
+    this.world.money?.book('build', MONEY.depot * MONEY.refund);
     this.depotOf.delete(this.t(d.x, d.y)); this.depots.delete(id); this.changed = true; return true;
   }
   /** The tile a depot's trains leave into. */

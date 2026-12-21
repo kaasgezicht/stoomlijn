@@ -1,7 +1,8 @@
-// The New game panel: size, seed, map shape, landscape preset and nine sliders.
+// The New game panel: size, seed, pace (FT1), map shape, landscape preset and nine sliders.
 // A preset sets the shape and sliders; touching any of them turns the preset into "Custom".
 import { T } from './strings.js';
 import { SIZES } from '../sim/save.js';
+import { PACES } from '../sim/money.js';
 import { PRESETS, SHAPES, SLIDERS, SLIDER_MAX, GEN_VERSION, DEFAULT_PRESET, presetOf } from '../sim/gen/params.js';
 
 export const DEFAULT_SIZE = 2048;
@@ -13,6 +14,7 @@ export function newGameHTML() {
   return `<h2>${T.newGame}</h2>
     <label class="row">${T.mapSize}<select data-f="size">${SIZES.map(s => `<option value="${s}" ${s === DEFAULT_SIZE ? 'selected' : ''}>${s} × ${s}${s >= 2048 ? ' ' + T.huge : ''}</option>`).join('')}</select></label>
     <label class="row">${T.seed}<input data-f="seed" value="${randomSeed()}" maxlength="24" autocomplete="off"><button data-act="dice" title="${T.randomSeed}">🎲</button></label>
+    <label class="row" title="${T.fin.paceTips.normal} ${T.fin.paceTips.long}">${T.fin.pace}<select data-f="pace">${PACES.map(k => `<option value="${k}" title="${T.fin.paceTips[k]}">${T.fin.paces[k]}</option>`).join('')}</select></label>
     <label class="row">${T.preset}${sel('preset', [...Object.keys(PRESETS).map(k => [k, T.presets[k]]), ['custom', T.custom]], DEFAULT_PRESET)}</label>
     <label class="row">${T.shape}${sel('shape', SHAPES.map(k => [k, T.shapes[k]]), p.shape)}</label>
     <div class="sliders">${SLIDERS.map(k => `<label class="slider"><span>${T.sliders[k]}</span>

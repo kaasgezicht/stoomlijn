@@ -2,18 +2,22 @@
 // coaches in the wagon editor, ui/consist.js), a train (speed, what it is doing, Stop/Go, Turn
 // round, Follow, Whistle, Clone, Sell; Change wagons while it stands in a depot), a station
 // (class, length, tracks, what it serves, Rename; its catchment is drawn while it is open).
+// FT1: prices in £ (red when the cash isn't there), passengers waiting at a station and riding a
+// train, a train's running costs and profit.
 // Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { STOCK } from '../sim/data.js';
 import { priceOf } from '../sim/rail/trains.js';
+import { runningOf } from '../sim/money.js';
+import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
 import { carsOf, switchSpots } from '../render/trains.js';
 import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { NAME_MAX } from '../sim/rail/stations.js';
 
-const R = T.rail, money = n => Math.round(n).toLocaleString('en');
+const R = T.rail, money = T.build.money;
 
 export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} }) {
   const el = document.getElementById('trains');
@@ -43,17 +47,19 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       st.ed.loco = st.loco;
       return `<h3>${R.depot}</h3><div class="pick">${Object.keys(STOCK.locos).map(k => `<button data-loco="${k}" class="${k === st.loco ? 'on' : ''}"><b>${R.locos[k]}</b><br><small>${R.locoInfo[k]}</small></button>`).join('')}</div>
         ${consistHtml(st.ed)}
-        <div class="acts"><span>${R.price} ${money(priceOf(st.loco, st.ed.wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`;
+        <div class="acts"><span class="${w.money.can(priceOf(st.loco, st.ed.wagons)) ? '' : 'red'}">${R.price} ${money(priceOf(st.loco, st.ed.wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`;
     }
     if (st.mode === 'edit') {
       const tr = w.trains.list.get(st.id); if (!tr || !w.trains.inDepot(tr)) { st.mode = tr ? 'train' : null; return tr ? html() : ''; }
       const diff = priceOf(tr.loco, st.ed.wagons) - priceOf(tr.loco, tr.wagons);
       return `<h3>${R.train(tr.name)}: ${R.change}</h3>${consistHtml(st.ed)}
-        <div class="acts"><span>${diff > 0 ? `${R.price} +${money(diff)}` : diff < 0 ? `${R.price} −${money(-diff)}` : ''}</span><span><button data-act="editCancel">${R.cancel}</button> <button class="go" data-act="apply">${R.apply}</button></span></div>`;
+        <div class="acts"><span class="${w.money.can(diff) ? '' : 'red'}">${diff > 0 ? `${R.price} +${money(diff)}` : diff < 0 ? `${R.price} −${money(-diff)}` : ''}</span><span><button data-act="editCancel">${R.cancel}</button> <button class="go" data-act="apply">${R.apply}</button></span></div>`;
     }
     if (st.mode === 'train') {
       const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
+      const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
       return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
+        <p class="live">${R.riders(w.passengers.onBoard(tr.id).n, seatsOf(tr.wagons).all)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * w.money.factor))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
         <div class="acts wrap"><button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
         <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button><button data-act="sell">${R.sell}</button>${w.trains.inDepot(tr) ? `<button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}</div>`;
     }
@@ -63,7 +69,9 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       const serves = [...c.villages.map(v => v.name), ...(ind ? [R.industry[ind.type]] : [])];
       const name = st.renaming ? `<form class="rename"><input name="n" maxlength="${NAME_MAX}" value="${s.name.replace(/"/g, '&quot;')}" aria-label="${R.rename}"><button class="go">${R.ok}</button></form>`
         : `<h3>${s.name}</h3>`;
+      const rate = w.passengers.rateAt(s.id), n = w.passengers.waitingAt(s.id);
       return `${name}<p>${R.stationInfo(T.build.classes[s.cls], s.len, s.tracks.length)}</p><p>${serves.length ? R.serves(serves.join(', ')) : R.servesNone}</p>
+        <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>
         <div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
     }
     return '';
@@ -111,7 +119,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       }
       case 'whistle': if (tr) onWhistle(tr.id); return;
       case 'clone': { if (!tr) return; const r = w.trains.clone(tr.id); if (r.why) return notice(R.why[r.why]); notice(R.bought(r.name)); return open('train', r.id); }
-      case 'sell': if (tr && confirm(R.confirmSell)) { w.trains.sell(tr.id); if (st.follow === tr.id) st.follow = 0; notice(R.sold); open(null); } return;
+      case 'sell': { if (!tr) return; const p = money(priceOf(tr.loco, tr.wagons)); if (confirm(R.confirmSell(p))) { w.trains.sell(tr.id); if (st.follow === tr.id) st.follow = 0; notice(R.sold(p)); open(null); } return; }
     }
   });
 

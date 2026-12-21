@@ -147,3 +147,19 @@ body:has(#build:not([hidden])) #ver { display: none; }
   #build .dock button:not(.go) small { display: none; }
   #build .dock button { min-width: 44px; padding: 3px 4px; }
 }
+
+/* money (ui/money.js, FT1): the cash in the top bar opens the Money panel under it, left */
+#hud .cash { font-variant-numeric: tabular-nums; font-weight: bold; color: #f3dc8a; }
+#hud .cash.neg, #money .neg { color: #ff8a7e; }
+#trains .red { color: #ff8a7e; }
+#money { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(48px + env(safe-area-inset-top)); z-index: 3;
+  width: min(330px, calc(100vw - 24px)); max-height: calc(100vh - 200px); overflow-y: auto; background: rgba(28, 34, 38, .95);
+  border: 1px solid #56616a; border-radius: 8px; padding: 8px 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
+#money h3 { margin: 0 28px 6px 0; font-size: 15px; }
+#money p { margin: 4px 0; } #money .big { font-size: 17px; }
+#money .close { position: absolute; right: 6px; top: 6px; min-width: 30px; min-height: 30px; padding: 0; }
+#money .acts { display: flex; gap: 6px; margin: 6px 0; } #money .acts button { min-height: 38px; flex: 1; }
+#money table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 6px; }
+#money th { text-align: left; font-weight: normal; opacity: .85; padding: 2px 4px 2px 0; }
+#money td { text-align: right; padding: 2px 0 2px 6px; white-space: nowrap; }
+#money tr.sum { border-top: 1px solid #56616a; } #money tr.sum th, #money tr.sum td { font-weight: bold; opacity: 1; }

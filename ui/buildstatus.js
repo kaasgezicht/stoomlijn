@@ -1,6 +1,7 @@
 // The build bar's status line (PLAN §4.3): the tool's hint, what a tap would lift, or the plan's
 // state (green, amber, red with the reasons) and its price with the breakdown.
 import { T } from './strings.js';
+import { MONEY } from '../sim/data.js';
 
 const B = T.build;
 
@@ -10,7 +11,7 @@ export const costList = c => ['track', 'joint', 'earth', 'clear', 'bridge', 'tun
 /** The status line's HTML. st: the build bar's state; w: the world; route: the Route tool. */
 export function statusHtml(st, w, route, planning) {
   if (st.msg) return st.msg;
-  if (st.tool === 'depot') return B.hintDepot;
+  if (st.tool === 'depot') return B.hintDepot(B.money(MONEY.depot));
   if (st.tool === 'demolish') {
     const h = st.hover, d = h && w ? w.builder.demolishInfo(h.x, h.y) : null;
     if (d?.station) return B.liftsStation(d.station);

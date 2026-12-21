@@ -3,6 +3,7 @@
 // and each car is turned to the line between its two bogies, so cars follow curves smoothly.
 // Zoomed out to 1/2 and 1/4 the same sprites are shrunk into the frame (worldview). Over the frame
 // (no depth): smoke, the switch settings, and on the map, trains and platforms as flat marks.
+// FT1: the waiting passengers on the platforms and the fares rising over the trains (people.js).
 import { TILE } from '../sim/map.js';
 import { MID, otherSide } from '../sim/track/bits.js';
 import { pointBack } from '../sim/rail/path.js';
@@ -11,6 +12,7 @@ import { STOCK } from '../sim/data.js';
 import { layoutOf, laneTile as laneTileOf } from '../sim/rail/stations.js';
 import { toScreen, landAt } from './ghost.js';
 import { Steam } from './steam.js';
+import { crowdSprites, drawPopups } from './people.js';
 
 const RAIL = 1.5;                                  // model origin above the track height (world units)
 const STN_ANGLE = (axis, side) => (axis ? (side > 0 ? 3 : 1) : (side > 0 ? 0 : 2)) * Math.PI / 2;
@@ -70,7 +72,8 @@ export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
   const out = [], st = world.stations, tr = world.track;
   const add = (name, th, X, Y, Z, ph = 0) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th, ph), X, Y, Z }); };
-  for (const s of st.list.values()) stationSprites(world, s, add);
+  const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
+  for (const s of st.list.values()) { stationSprites(world, s, add); crowdSprites(world, s, world.passengers.waitingAt(s.id), world.tick / 10, person); }
   for (const d of st.depots.values()) add('depot.shed', DEPOT_ANGLE(d.out), (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, tr.pieceZ(d.x, d.y, d.axis)[0] * 2);
   for (const t of world.trains.list.values()) {
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
@@ -89,8 +92,10 @@ export class RailOverlay {
     // sprites down to 1/4; on the map (and while the frame fades into it) trains are marks
     const fade = cam.isMap ? 1 : 1 - cam.frameAlpha;
     if (fade > 0) { ctx.globalAlpha = fade; this.flat(ctx, world, cam, alpha, selected); ctx.globalAlpha = 1; }
-    if (!cam.isMap) this.steam.draw(ctx, world, cam, dt, t => carsOf(world, t, (1 - alpha) * t.lastMove));
-    else this.steam.clear();
+    if (!cam.isMap) {
+      this.steam.draw(ctx, world, cam, dt, t => carsOf(world, t, (1 - alpha) * t.lastMove));
+      drawPopups(ctx, world, cam, id => { const t = world.trains.list.get(id); return t ? carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco) : null; });
+    } else this.steam.clear();
     this.switches(ctx, world, cam);
     if (selected && !cam.isMap) this.mark(ctx, world, cam, alpha, selected);
     ctx.restore();

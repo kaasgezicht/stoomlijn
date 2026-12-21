@@ -10,11 +10,14 @@
 // v5 (C2):    game.edits.flags = tile flags changed by building (trees and rocks cleared), like corners
 // v6 (C3):    game.spans = Track.exportSpans(): bridges and tunnels [{ id, kind, type, x, y, side, h, n, z, g }]
 // v8 (D1): stations get a class, track lanes, an industry and a 'renamed' mark: [id, name, cls, axis, x, y, len, side, tracks, ind, own]
+// v9 (FT1): game.money = Money.export() { pace, cash, loan, month, last, total, trains }; game.pax = Passengers.export()
+//          { waiting, riders }. Older games start with the starting cash, no loan, at the Normal pace
 // v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
 import { normGen, PRESETS } from './gen/params.js';
+import { MONEY } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -36,6 +39,8 @@ const MIGRATIONS = {
   // v7 -> v8: every station was a one-track station of class 'station', named by the game
   7: s => ({ ...s, v: 8, game: { ...s.game, rail: { ...s.game.rail, stations: { ...s.game.rail.stations,
     stations: s.game.rail.stations.stations.map(([id, name, axis, x, y, len, side]) => [id, name, 'station', axis, x, y, len, side, [0], -1, 0]) } } } }),
+  // v8 -> v9: money and passengers start now
+  8: s => ({ ...s, v: 9, game: { ...s.game, money: { pace: 'normal', cash: MONEY.start, loan: 0, month: {}, last: {}, total: {}, trains: [] }, pax: { waiting: [], riders: [] } } }),
 };
 
 /** Bring any known older save up to SAVE_VERSION. */
@@ -66,6 +71,7 @@ export function readSave(s) {
   if (!Array.isArray(g.track)) throw new SaveError('its track is damaged');
   if (!Array.isArray(g.spans)) throw new SaveError('its bridges and tunnels are damaged');
   if (!g.rail || !g.rail.stations || !g.rail.trains) throw new SaveError('its stations and trains are damaged');
+  if (!g.money || !Array.isArray(g.money.trains) || !g.pax || !Array.isArray(g.pax.waiting) || !Array.isArray(g.pax.riders)) throw new SaveError('its money or passengers are damaged');
   try { g.gen = normGen(g.gen); } catch (e) { throw new SaveError(e.message); }
   s.meta = s.meta || {};
   return s;

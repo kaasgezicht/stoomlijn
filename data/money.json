@@ -1,0 +1,10 @@
+{
+  "start": 100000,
+  "loanMax": 100000,
+  "loanStep": 10000,
+  "interest": 0.05,
+  "refund": 0.5,
+  "depot": 1000,
+  "paces": { "normal": 1, "long": 0.5 },
+  "passengers": { "perHouse": 2.5, "crowd": 15, "fare": 0.6, "refKmh": 40, "speedMin": 0.5, "speedMax": 1.5, "firstClass": 2 }
+}

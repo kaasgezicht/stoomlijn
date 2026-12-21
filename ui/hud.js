@@ -1,14 +1,15 @@
-// The top bar (date, speed buttons), the debug overlay and notices.
+// The top bar (date, speed buttons, cash: opens the Money panel), the debug overlay and notices.
 import { T } from './strings.js';
 import { dateOf, SPEEDS } from '../sim/clock.js';
 
 const $ = (sel) => document.querySelector(sel);
 
-export function createHud({ onSpeed, onZoom, onMenu }) {
+export function createHud({ onSpeed, onZoom, onMenu, onMoney }) {
   const bar = $('#hud');
   bar.innerHTML = `
     <button class="menu" data-menu title="${T.menu}">☰</button>
     <span class="date" id="date"></span>
+    <button class="cash" id="cash" data-money title="${T.fin.tip}" hidden></button>
     <span class="speeds">${SPEEDS.map(s =>
       `<button data-speed="${s}" title="${T.speedTip(s)}">${s === 0 ? '❚❚' : s + '×'}</button>`).join('')}</span>
 `;
@@ -21,6 +22,7 @@ export function createHud({ onSpeed, onZoom, onMenu }) {
     const b = e.target.closest('button[data-speed]');
     if (b) onSpeed(Number(b.dataset.speed));
     if (e.target.closest('[data-menu]') && onMenu) onMenu();
+    if (e.target.closest('[data-money]') && onMoney) onMoney();
   });
   const dbg = $('#debug'), note = $('#note');
   let noteUntil = 0;
@@ -30,7 +32,12 @@ export function createHud({ onSpeed, onZoom, onMenu }) {
       for (const b of bar.querySelectorAll('button[data-speed]'))
         b.classList.toggle('on', Number(b.dataset.speed) === s);
     },
-    update(world) {
+    update(world, show = true) {
+      const cash = $('#cash'), c = show && world.money ? world.money.cash : null;
+      if (c !== this.lastCash) {
+        this.lastCash = c; cash.hidden = c === null;
+        if (c !== null) { cash.textContent = T.build.money(c); cash.classList.toggle('neg', c < 0); }
+      }
       const d = dateOf(world.tick);
       const hh = String(d.hour).padStart(2, '0'), mm = String(d.minute).padStart(2, '0');
       const txt = `${d.day + 1} ${T.months[d.month]} ${d.year}|${hh}:${mm}|${T.seasons[d.season]}`;
