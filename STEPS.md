@@ -4,25 +4,14 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 
 **Progress (21 Dec 2026):** 17 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2), and FT1 of the Fast track. Ahead: FT2, FT3 (PLAN §21), then D3, D4, D5 with what FT left out, then phases E-M (28 steps).
 
-## WIP: Wood stations (in progress, NOT finished; check.sh not run)
-Done: data (cargo.json, stations.json wood, timber wagon), sim/rail/industries.js (growth to 3×), woodplan.js (unlock at 200 carried), gantry.js (crane state machine, pay by distance), trains hold while loading, save v10 + migration, models/wood/gantry.js + atlas baked, static sawmill/workshop sheds moved to back row, render/gantry.js (runway, bridge, trolley, ropes, grab, piles, wagon loads) wired into render/trains.js, tests/scenes/wood.js (passes), strings for wood in ui/strings.js.
-Still to do:
-1. (done) Wood tool on the build bar, locked status.
-2. (done) Wood station and train panel info.
-3. Unlock notice (B.woodUnlocked) when passengers.carried reaches 200.
-4. New game slider `workshops` (sim/gen/params.js SLIDERS after industries; legacy = industries value; presets; siteCounts; placeIndustries per-type counts; strings).
-5. tests/sim/wood.test.js (unlock, placement, loading = bundles put, pay, longer pays more, growth/plateau, yard full, save/load mid-move, v9→v10 migration, slider); tests/scenes/trains.js expect save v10.
-6. PLAN §23 (rules above; note: gantry travels to each wagon, no draw-forward), LOG line, CLAUDE.md code map (industries.js, woodplan.js, gantry.js, render/gantry.js, models/wood/), then check.sh, stamp, commit.
-Then: FT2 coal, iron and factories.
-
 ## Next up
-**FT2 Goods and the fuel loop.** ⚠ Refs: §21.2, §3, §1 (fuel and breakdowns)
+**FT2 Goods and the fuel loop: coal, iron and factories.** ⚠ Refs: §21.2, §23, §3, §1 (fuel and breakdowns). Reuse the wood pattern (industries, gantry-like loaders, cargo.json). Carried over: a separate freight book in the Money panel.
 
-Handover from FT1 Money and passengers (21 Dec 2026):
-- Done (PLAN §22): money (`sim/money.js`: cash, one loan with monthly interest, books by kind for this month, last month and all time, books per train; the Normal and Long game pace from New game) and passengers (`sim/rail/passengers.js`: villages make them at the stations that reach them, a crowd limit, boarding up to the seats, half get off at the next station and half one later, all at the end of a line, fares by crow-flies distance, speed and class). Building, demolishing, undo, stations, depots and trains pay and refund; a plan you can't afford is red. Cash in the top bar opens the Money panel (Borrow, Repay, the books); the station panel shows the waiting, the train panel riders, running costs and profit. Little people wait on the platforms (`render/people.js`), "+£" rises over a paying train (digits and £ in the pixel font). Save v9. Tests: `money.test.js` (earning, alighting, balance, broke, interest, pace, refunds, save); scene `money`.
-- Open (each written into its step): timed boarding at the doors and the automatic player (D4, as before); balance tuning with the auto-player (G3).
-- For you: start a New game (try both paces), build a line between two villages with a station at each, a depot and a train; watch the crowds and the "+£"; open the Money panel from the cash.
-- Next: FT2, then FT3.
+Handover from FT1b Wood stations (21 Dec 2026):
+- Done (PLAN §23): after 200 passengers the Wood tool unlocks (notice); a wood station covers a sawmill's or wood workshop's track row. Its travelling gantry (`sim/rail/gantry.js`) moves to each timber wagon and loads bundles from the log piles (sawmill) or unloads them to the yard (workshop), one move per axis, the train held meanwhile; a bundle is paid when it lands (tonnes × crow-flies distance × speed × pace). Sawmill makes and workshop uses wood (`sim/rail/industries.js`); each served month +0.25× up to 3×, then a plateau, −0.1× when neglected; a full yard stops unloading. Drawn in `render/gantry.js` (runway, bridge, trolley with turning drum, ropes, opening grab, bundles on piles and wagons). Timber wagon in the editor; wood info in the station and train panels; New game slider "Wood workshops" (older maps: as many as industries). Save v10. Tests `wood.test.js`, scene `wood`.
+- Open: wood pays into the "Fares and freight" book (a separate freight book with FT2); forests feeding the sawmill and load-stage sprites stay in H1.
+- For you: carry 200 passengers, then build a line between a sawmill and a wood workshop with a Wood station at each and a train of timber wagons; watch the crane (shots/wood-1..6).
+- Next: FT2 (coal, iron and factories), then FT3.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -34,7 +23,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - *Done when:* tests (a train between two villages earns money; income − costs = change in cash over a long run); a picture of a station with waiting passengers and a train paying out.
 - ✓ Done 21 Dec 2026 (handover above; PLAN §22).
 
-**FT2 Goods and the fuel loop.** ⚠ Refs: §21.2, §3, §1 (fuel and breakdowns) · lean H1, I1-I3, J3
+**FT2 Goods and the fuel loop: coal, iron and factories.** ⚠ Refs: §21.2, §23, §3, §1 (fuel and breakdowns). Reuse the wood pattern (industries, gantry-like loaders, cargo.json). Carried over: a separate freight book in the Money panel. · lean H1, I1-I3, J3
 - Hopper wagon (coal or ore) with load stages; production at the colliery and ironstone pits, acceptance and pay at the ironworks; iron made from both into the company stock.
 - Coal bunker per loco, burnt by work; coal stages at depots filled by deliveries; refill when stopping; "Out of coal" crawl at 10 km/h.
 - New locos need iron as well as money; ageing, breakdowns, overhaul in a depot (money + iron).

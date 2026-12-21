@@ -481,3 +481,10 @@ Usage is limited, so three lean steps come first (STEPS "Fast track"): each make
 3. **Waiting passengers**: little pixel people on the platforms (the demo's passengers, up to 4 a platform tile) and the count in the station panel. Timed boarding at the doors stays in D4.
 4. **Where they get off** (first version, before routes): half at the next station, half one station later. The fare goes by the distance as the crow flies from where they got on, with a speed factor and double in first class, so riding back home pays nothing, and nobody gets off where they got on. When the track ends before another station (the train will turn round), everyone gets off.
 5. **Money rules** (decided in FT1): building and buying need the cash in hand (red ghost, "Not enough money"); running costs and interest can take cash below zero, and then nothing can be built until fares bring it back; never game over. Stations and depots give half their price back when taken away; a train sells for its full price (until D3). Villages make 2.5 passengers per house a day, shared by the stations that reach them; a platform holds 15 people per tile.
+
+## 23. Wood stations (21 Dec 2026, step FT1b)
+- Unlock after 200 passengers carried (`data/stations.json` wood.unlock). One wood station per sawmill or wood workshop, over its whole track row (a drag may run it on, up to 10 tiles).
+- A travelling gantry spans the track and the yard; it moves along to each timber wagon (no draw-forward). Same gantry loads at the sawmill and unloads at the workshop. Bundles of 10 t, timber wagon 20 t.
+- Pay when a bundle lands at the workshop: `cargo.json` wood.pay × t × crow-flies tiles × speed factor × pace. Longer distances earn more.
+- Growth while served: +0.25× a served month up to 3×, then plateau; −0.1× a month when not served. Yard caps; a full workshop yard stops unloading; a train waits at most `wait` steps.
+- New game slider "Wood workshops" (0..10, default as industries).

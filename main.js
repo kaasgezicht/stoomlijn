@@ -2,6 +2,7 @@
 // URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long)  ?speed=0|1|2|4
 //              ?debug=1  ?steps=N  ?view=gallery  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
+import { STATION_CLASSES } from './sim/data.js';
 import { SPEEDS } from './sim/clock.js';
 import { SIZES } from './sim/save.js';
 import { PRESETS, GEN_VERSION } from './sim/gen/params.js';
@@ -130,6 +131,7 @@ watchVersion(() => hud.banner(T.newVersion, T.reload, () => location.reload()));
 // ---- frame loop ----
 const frameTimes = [];
 let last = performance.now(), fps = 60, stepsPerSec = 0, secAcc = 0, secSteps = 0;
+let unlockSeen = true, unlockWorld = null;
 function frame(now) {
   const realDt = (now - last) / 1000;
   last = now;
@@ -153,6 +155,11 @@ function frame(now) {
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world, !session.backdrop);
+  if (session.world && !session.backdrop) {                // wood stations unlock (PLAN §23)
+    const w = session.world, on = (w.passengers.carried ?? 0) >= STATION_CLASSES.wood.unlock;
+    if (on && unlockSeen === false) hud.notice(T.build.woodUnlocked, 7000);
+    unlockSeen = w === unlockWorld ? on : (unlockWorld = w, on);
+  }
   moneyPanel.update(now);
   hud.tickNotice();
   if (hud.debugOn) {

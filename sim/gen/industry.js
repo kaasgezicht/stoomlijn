@@ -20,11 +20,12 @@ const KEEP = 600, LOOK = 25000;               // per shape and rule level: quali
 /** Footprint rect of a type at rot: [w, h]. */
 export const footprint = (type, rot) => { const d = INDUSTRIES[type]; return rot ? [d.depth, d.len] : [d.len, d.depth]; };
 
-/** Place `count` sites of every industry type. Returns { placed: {type: n}, relaxed }. */
+/** Place sites of every industry type: count { all, workshop } (or one number for all). Returns { placed: {type: n}, relaxed }. */
 export function placeIndustries(m, sv, rng, count, objects, sites) {
   const placed = {}, W = m.w;
   let relaxed = 0;
-  if (!count) { for (const t of INDUSTRY_TYPES) placed[t] = 0; return { placed, relaxed }; }
+  const per = t => (typeof count === 'number' ? count : t === 'workshop' ? count.workshop : count.all);
+  if (!INDUSTRY_TYPES.some(per)) { for (const t of INDUSTRY_TYPES) placed[t] = 0; return { placed, relaxed }; }
   const flatOk = new Map();                    // "w,h" -> positions whose ground suits a site
   const shapes = (type) => [0, 1].map(rot => {
     const [w, h] = footprint(type, rot), key = `${w},${h}`;
@@ -42,8 +43,9 @@ export function placeIndustries(m, sv, rng, count, objects, sites) {
   const villageDist = (x, y) => sites.villages.reduce((d, v) => Math.min(d, Math.hypot(v.cx - x, v.cy - y)), 1e9);
 
   for (const type of INDUSTRY_TYPES) {
-    const def = INDUSTRIES[type];
+    const def = INDUSTRIES[type], count = per(type);
     let n = 0;
+    if (!count) { placed[type] = 0; continue; }
     const sameDist = Math.max(16, 0.5 * W / Math.sqrt(count));
     for (let lv = 0; lv < def.levels.length && n < count; lv++) {
       const thr = def.levels[lv], pool = [];

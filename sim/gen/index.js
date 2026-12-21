@@ -20,7 +20,8 @@ import { placeFarms, lakeDucks, placeRocks } from './scenery.js';
 export function siteCounts(size, g) {
   const A = (size * size) / (2048 * 2048);
   return { villages: g.villages ? Math.max(4, Math.round(g.villages * 8 * A)) : 0,
-    industries: g.industries ? Math.max(1, Math.round(g.industries * 1.2 * A)) : 0 };
+    industries: g.industries ? Math.max(1, Math.round(g.industries * 1.2 * A)) : 0,
+    workshops: (g.workshops ?? g.industries) ? Math.max(1, Math.round((g.workshops ?? g.industries) * 1.2 * A)) : 0 };
 }
 
 /** Float height (levels, 0 = coast) -> stored level: sea is 0, land starts at 1. */
@@ -77,7 +78,7 @@ export function generate(size, seed, gen = defaultGen(), progress = () => {}) {
   const sv = survey(m), rng = new Rng(`${seed}/sites`), want = siteCounts(size, g), objects = [];
   const sites = { villages: [], industries: [], farms: [], pastures: [], ponds: [] };
   const villages = placeVillages(m, sv, rng.fork('villages'), want.villages, objects, sites);
-  const ind = placeIndustries(m, sv, rng.fork('industries'), want.industries, objects, sites);
+  const ind = placeIndustries(m, sv, rng.fork('industries'), { all: want.industries, workshop: want.workshops }, objects, sites);
   const farms = placeFarms(m, sv, rng.fork('farms'), objects, sites);
   lakeDucks(m, sites);
   nameVillages(sites.villages, rng.fork('names'));
