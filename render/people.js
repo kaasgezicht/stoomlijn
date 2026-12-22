@@ -6,19 +6,20 @@ import { toSprite } from './animals.js';
 import { hash } from './voxel.js';
 import { PEOPLE_ART, PEOPLE_COLOURS as PC } from '../models/scenery/people.js';
 import { layoutOf } from '../sim/rail/stations.js';
+import { stairsOf } from './walkers.js';
 import { MONEY } from '../sim/data.js';
 import { TILE } from '../sim/map.js';
 import { textWidth, glyphAt } from './font.js';
 import { toScreen } from './ghost.js';
 
 export const PER_TILE = 4;
-const KINDS = 24, PLATFORM_TOP = 3.4, ACROSS = 6.2;      // world units: platform height and its middle from the track
+export const KINDS = 24, PLATFORM_TOP = 3.4, ACROSS = 6.2;      // world units: platform height and its middle from the track
 const EVERY_S = 0.6, WALK_S = 1.4, WALK = 12;              // at the doors: someone every so often, their walk (s, world units)
 const POP_S = 4, POP_RISE = 30;                           // pop-up: game seconds shown, world units risen
 
 const pick = (a, r) => a[Math.floor(r * a.length) % a.length];
 /** Person kind k: { stand, step } × [facing right, left]. */
-const SPR = Array.from({ length: KINDS }, (_, k) => {
+export const SPR = Array.from({ length: KINDS }, (_, k) => {
   const r = j => hash(k * 31 + 7, j), lady = r(1) < 0.5;
   const pal = lady ? { h: pick(PC.hat, r(2)), f: pick(PC.flower, r(3)), s: PC.skin, d: pick(PC.dress, r(4)), l: PC.white }
     : { h: pick(PC.hat, r(2)), s: PC.skin, c: pick(PC.coat, r(4)), w: PC.white, t: pick(PC.trousers, r(5)) };
@@ -31,11 +32,12 @@ const SPR = Array.from({ length: KINDS }, (_, k) => {
  * (now and then someone shifts their feet).
  */
 export function crowdSprites(world, s, n, t, add) {
-  const st = world.stations, lanes = layoutOf(s).lanes, show = Math.min(n, PER_TILE * s.len * lanes.length);
+  const st = world.stations, { lanes, islands } = layoutOf(s), stairs = stairsOf(s), show = Math.min(n, PER_TILE * s.len * lanes.length);
   for (let k = 0; k < show; k++) {
     const r = j => hash(s.id * 977 + k, j), lane = lanes[k % lanes.length], tiles = st.tiles(s, lane.o);
     const [x, y] = tiles[Math.floor(r(1) * tiles.length) % tiles.length];
-    const along = (r(2) - 0.5) * 13, across = lane.side * (ACROSS + (r(3) - 0.5) * 2.2);
+    const isl = islands.includes(lane.o + lane.side), along = (r(2) - 0.5) * 13, across = lane.side * (isl ? 5.2 + r(3) * 9 : ACROSS + (r(3) - 0.5) * 2.2);      // on an island up to its middle
+    if (stairs && Math.abs(across) > (isl ? 13 : 0)) { const u = (s.axis ? y - s.y : x - s.x) * TILE + 8 + along; if (u > stairs[0] && u < stairs[1]) continue; }
     const X = (x + 0.5) * TILE + (s.axis ? across : along), Y = (y + 0.5) * TILE + (s.axis ? along : across);
     const Z = world.track.pieceZ(x, y, s.axis)[0] * 2 + PLATFORM_TOP;
     const kind = SPR[Math.floor(r(4) * KINDS) % KINDS], fidget = Math.sin(t * 0.9 + r(5) * 40) > 0.97;

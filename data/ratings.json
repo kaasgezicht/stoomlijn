@@ -1,0 +1,16 @@
+{
+  "start": 50,
+  "step": 2,
+  "parts": {
+    "calls": { "weight": 30, "good": 6, "bad": 30 },
+    "wait": { "weight": 20, "good": 5, "bad": 30 },
+    "speed": { "weight": 15, "good": 45, "bad": 10 },
+    "crowd": { "weight": 15, "good": 0.4, "bad": 1 },
+    "class": { "weight": 15, "halt": 0.2, "station": 0.5, "junction": 0.8, "grand": 1, "wood": 0.5, "bulk": 0.5 },
+    "age": { "weight": 5, "good": 240, "bad": 0 }
+  },
+  "people": 0.5,
+  "goods": 0.25,
+  "words": [30, 45, 60, 80],
+  "levels": [0, 14, 35, 70]
+}

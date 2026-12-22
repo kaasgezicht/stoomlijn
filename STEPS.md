@@ -2,18 +2,17 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 25 of 47 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-E, F1 and F2 (a, b, c) are done. Next F3, then the rest of phases F-M.
+**Progress (22 Dec 2026):** 26 of 47 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-F are done. Next G1, then the rest of phases G-M.
 
 ## Next up
-**F3** (phase F below), the last step of phase F: run the benchmark at its end.
+**G1** (phase G below).
 
-Handover from F2c Terminus and grand station (22 Dec 2026, PLAN §35, §28):
-- Done: `sim/rail/terminus.js` (`s.conc`: the end with a concourse; `builder.planTerminus` / `terminus`, on and off), the building across the tracks (`site.head`), class grand in `data/stations.json`; save v21.
-- Drawing: `render/stations.js` (moved out of `render/trains.js`), `render/nameboard.js` (sprites made from the name), `models/stations/grand.js`, see-through glass (`Frame.tint`, `glass` on a sprite of `extra`), brickwork under a building up to 3 quarter levels above its ground.
-- Tested: the ladder with 8 tracks and 16 tiles, through and terminus.
+Handover from F3 Station ratings and life (22 Dec 2026, PLAN §36, §28), the end of phase F:
+- Done: `sim/rail/ratings.js` (`world.ratings`, numbers in `data/ratings.json`), its effect on passengers and on what sawmills and mines make; the rating in the station panel (`ui/rating.js`); people walking through stations (`render/walkers.js`); crowds over the whole island; a station's building by its village's level (`villageLevel`, `servedLevel` in `stationnames.js`); save v22.
+- Benchmark at the end of phase F: 60 fps at 1x, 1/2 and 1/4 (draw p95 4.2 / 5.7 / 7.7 ms; phase E 3.9 / 4.9 / 7.2), map 39 fps. 100 trains: 1/4 47-58 fps, map 38-49, the same as phase E run beside it that day (50-57, 35-61; runs differ by 10 fps). A crowded grand station of 8 tracks with 8 trains (`bench.js --grand`): 60 fps at every zoom but the map (42), draw p95 at most 10.3 ms. It found the passenger rates being worked out anew for every station (fixed: `stations.version`).
 - Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone. A repair train locked at a worn platform is written in J2.
-- Carried into F3: people on the concourse, at the subway stairs and in the hall; frame times with a grand station in view.
-- Next: F3.
+- Carried into G2: villages have 4-7 houses today, all hamlets, so the larger station buildings only show once they grow.
+- Next: G1.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -254,11 +253,8 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 **F2c Terminus and grand station.** Refs: §2.2, §2.4, §2.5, §35 · done 22 Dec 2026
 - A concourse at the end of the line, the building behind it; the grand station (8 tracks, 16 tiles) with hall, clock tower, glass train shed and subway; names on the boards; buildings level with their platforms.
 
-**F3 Station ratings and life.** Refs: §2.6
-- Rating from frequency, waiting, speed, crowding, class and age; its effect on passengers and cargo.
-- The building follows its village's level; crowds walk over footbridges.
-- Carried over (F2c): people on the concourse and at the subway stairs; the benchmark with a grand station in view (its roof is about 200 sprites).
-- *Done when:* rating tests (a well-served station rises, a neglected one drops); a picture of crowds on an island platform.
+**F3 Station ratings and life.** Refs: §2.6, §36 · done 22 Dec 2026
+- Rating from calls, waiting, speed, crowding, class and age; more or fewer passengers and goods by it. The building follows its village's level; people walk over footbridges, through subways and round concourses.
 
 ## Phase G: Villages into cities (3 steps)
 
@@ -269,6 +265,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - *Done when:* a picture sheet of one village at all 4 levels on the same footprint (it gets denser and taller, not wider).
 
 **G2 Growth and passenger destinations.** Refs: §1 (village growth), §9.1
+- Carried over (F3): station buildings follow `villageLevel` (houses, `data/ratings.json` levels 0, 14, 35, 70): tie it to the real growth levels; let a good rating help a village grow.
 - Growth points from transport → levels; plots rebuilt bigger and taller; demand grows with level.
 - Passengers with destination villages and changes at shared stations (the second stage of 9.1).
 - News messages.

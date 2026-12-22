@@ -12,6 +12,7 @@ import { partsOf } from '../sim/rail/trains.js';
 import { STOCK } from '../sim/data.js';
 import { layoutOf } from '../sim/rail/stations.js';
 import { stationSprites } from './stations.js';
+import { walkerSprites } from './walkers.js';
 import { toScreen, landAt } from './ghost.js';
 import { Steam } from './steam.js';
 import { crowdSprites, doorSprites, drawPopups } from './people.js';
@@ -62,7 +63,7 @@ export function railSprites(world, atlas, cam, alpha) {
   // things far off the screen are left out before their parts are worked out
   const near = (X, Y, Z, tiles) => onScreen(cam, X, Y, Z, 120 + tiles * TILE * 1.5 * Math.max(1, cam.vis));
   const stnNear = s => near((s.x + 0.5) * TILE, (s.y + 0.5) * TILE, tr.pieceZ(...st.tiles(s)[0], s.axis)[0] * 2, s.len + 6);
-  for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, put, cam.vis < 0.75); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); }
+  for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, put, cam.vis < 0.75); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); walkerSprites(world, s, (world.tick - 1 + alpha) / 10, person); }
   signalSprites(world, add, (X, Y, Z) => onScreen(cam, X, Y, Z));
   const cars = t => carsOf(world, t, (1 - alpha) * t.lastMove);
   woodSprites(world, alpha, add, person, cars);

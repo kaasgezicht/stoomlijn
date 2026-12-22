@@ -601,6 +601,12 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **F2c: a grand station has a subway instead of a footbridge**, as the roof is in the way (§2.4 allows both).
 - **F2c: the roof is always see-through glass**, not cut away when close: trains stay in view at every zoom.
 - **F2c: one nameboard a platform**, two on long ones; a name too long for the platform is shortened by whole words.
+- **F3: ratings start at 50 % and wait for the first train.** At 50 % as many passengers come as before, so a normal single line (measured: 55-60 %) earns about the same as it did.
+- **F3: the effect is ±50 % on passengers and ±25 % on what a sawmill or mine makes.** Industries already grow when served, so there it is smaller.
+- **F3: "age" counts in favour**: a station is better known the longer it is served (full after 2 years, 5 % of the rating). Counting it against a station would need a renovation button.
+- **F3: a rating moves at most 2 points a day**, so one late train does no harm.
+- **F3: a small station's building follows its village** in three looks (hamlet, village, town and city); junction and grand stations keep their own. Villages don't grow until G2, so today all are hamlets.
+- **F3: people who walk through a station are only drawn**; they don't count as passengers.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -640,3 +646,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Grand station**: up to 8 tracks and 16 tiles, serves villages 7 tiles away. A tall hall with arched windows, a clock tower at its end, arches of iron and glass over every platform and the concourse, columns on the islands, a subway.
 - **Nameboards** carry the station's name in the pixel font; zoomed out they are blank.
 - **Height**: a station a few quarter levels above its ground has its building and concourse level with the platform, on brickwork.
+
+## 36. Ratings and life at the station (22 Dec 2026, step F3)
+- **Rating** (0-100 %, in the station panel; tap it for the parts): how often trains call (30 % of it; full marks up to 6 days apart, none from 30), how long people wait (20; 5 to 30 days), average speed as the crow flies (15; 45 to 10 km/h), how full the platforms or a yard are (15), the class (15), how long it has been served (5). Numbers in `data/ratings.json`.
+- Works stations have one too, without the waiting; it changes what a sawmill or mine makes, not what a workshop or factory takes.
+- The panel names what costs most ("People wait long: 12 days") and shows whether it is rising or falling.
+- **People** walk from the building over the footbridge, down the subway or round by the concourse to a place on a platform, stand a while and walk back; the more passengers a day, the more of them (at most 36). The waiting crowd stands over the whole width of an island platform, clear of the stairs.
+- **Building**: a small station in a hamlet is of buff brick, in a village of red brick with a clock, in a town two floors high.

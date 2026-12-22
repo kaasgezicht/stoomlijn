@@ -8,7 +8,7 @@ import { mixedLoco } from './locos/mixed.js';
 import { tankEngine } from './locos/tankengine.js';
 import { mixedTender } from './locos/tender.js';
 import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
-import { bayPart, endPart, doorPart, shelter, island, islandBare, islandCanopy, JUNCTION } from './stations/building.js';
+import { bayPart, endPart, doorPart, shelter, island, islandBare, islandCanopy, JUNCTION, VILLAGE, TOWN } from './stations/building.js';
 import { deck, sideStairs, islandStairs, groundStairs } from './stations/footbridge.js';
 import * as GRAND from './stations/grand.js';
 import { works } from './wagons/works.js';
@@ -39,6 +39,7 @@ export const MODELS = {
   'station.islandBare': { recipe: islandBare, angles: 4 },
   'station.islandCanopy': { recipe: islandCanopy, angles: 4 },
   'station.bare': { recipe: () => platform().slice(0, 2), angles: 4 },
+  ...Object.fromEntries([['village', VILLAGE], ['town', TOWN]].flatMap(([k, S]) => [['endL', () => endPart(-1, S)], ['endR', () => endPart(1, S)], ['bay', () => bayPart(S)], ['door', () => doorPart(S)]].map(([p, recipe]) => [`station.${k}.${p}`, { recipe, angles: 4 }]))),
   'station.junction.endL': { recipe: () => endPart(-1, JUNCTION), angles: 4 },
   'station.junction.endR': { recipe: () => endPart(1, JUNCTION), angles: 4 },
   'station.junction.bay': { recipe: () => bayPart(JUNCTION), angles: 4 },

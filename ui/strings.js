@@ -1,4 +1,5 @@
 // All text the player sees, in one place, so a Dutch version can follow.
+const days = d => (d < 1.5 ? 'day' : `${Math.round(d)} days`);
 export const T = {
   title: 'Stoomlijn',
   months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -189,6 +190,12 @@ export const T = {
     becomes: (c, t, l, r) => `Becomes a ${c.toLowerCase()}: up to ${t} tracks and ${l} tiles long, and it serves villages ${r} tiles away.`,
     locked: (c, got, need) => `A ${c.toLowerCase()} unlocks after ${need.toLocaleString('en')} passengers (now ${got.toLocaleString('en')}).`,
     build: 'Build', cancel: 'Cancel', done: (n, k) => `${n} has ${k} tracks now.`, upgraded: (n, c) => `${n} is a ${c.toLowerCase()} now.`,
+  },
+  rating: {
+    title: (r, word) => `Rating ${r}% · ${word}`, words: ['very poor', 'poor', 'fair', 'good', 'excellent'], tip: 'How people and industries think of this station: tap for the details',
+    none: 'No rating yet: it starts when the first train calls.', up: 'Rising', down: 'Falling',
+    parts: { calls: d => `Train every ${days(d)}`, wait: d => `Wait ${d < 0.5 ? 'under a day' : d < 1.5 ? '1 day' : days(d)}`, speed: v => `Speed ${Math.round(v)} km/h`, crowd: v => `${Math.round(v * 100)}% full`, class: c => ({ halt: 'Halt', station: 'Station', junction: 'Junction', grand: 'Grand station' }[c] || 'Works station'), age: d => (d < 240 ? `Known for ${d < 1.5 ? 'a day' : days(d)}` : 'Well known') },
+    weak: { calls: d => `Trains come seldom: every ${days(d)}.`, wait: d => `People wait long: ${days(d)}.`, speed: v => `Slow journeys: ${Math.round(v)} km/h on average.`, crowd: v => (v >= 1 ? 'Full: more or longer trains would help.' : `Crowded: ${Math.round(v * 100)}% full.`), class: () => 'A grander station would be liked better.' },
   },
   rail: {
     trains: 'Trains', trainsTip: 'Your trains', none: 'No trains yet. Build a depot at the end of a line and tap it.',

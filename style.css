@@ -146,6 +146,10 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #trains p { margin: 4px 0; }
 #trains .close { position: absolute; right: 6px; top: 6px; min-width: 30px; min-height: 30px; padding: 0; }
 #trains .row, #trains .pick button { display: block; width: 100%; text-align: left; margin: 4px 0; padding: 6px 8px; }
+#trains button.rating { display: block; width: 100%; text-align: left; margin: 4px 0; padding: 6px 8px; }
+#trains .rating small { display: block; margin-top: 3px; line-height: 1.3; } #trains .rating .red { color: #ff8a7a; }
+#trains .bar { display: block; height: 6px; margin-top: 4px; border-radius: 3px; background: rgba(0, 0, 0, .45); overflow: hidden; } #trains .bar i { display: block; height: 100%; }
+#trains .rating .parts { display: grid; grid-template-columns: auto 76px; gap: 3px 8px; align-items: center; margin-top: 6px; font-size: 12.5px; } #trains .parts .bar { margin: 0; }
 #trains .toggle { position: relative; }
 #trains .badge { position: absolute; right: -5px; top: -5px; min-width: 18px; padding: 1px 4px; border-radius: 9px; background: #ff4a3a; color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
 #trains .train { display: flex; gap: 4px; align-items: stretch; margin: 4px 0; }

@@ -6,6 +6,7 @@ import { layoutOf, laneTile } from '../sim/rail/stations.js';
 import { bridgeOf } from '../sim/rail/footbridge.js';
 import { concTiles, across } from '../sim/rail/terminus.js';
 import { past } from '../sim/rail/stationthroat.js';
+import { servedLevel } from '../sim/rail/stationnames.js';
 import { landAt } from './ghost.js';
 import { boardSprite, boardText } from './nameboard.js';
 
@@ -61,7 +62,9 @@ function footing(world, x, y, Z, part, th, add) {
 function building(world, s, Z, add) {
   const b = world.stations.building(s); if (!b) return;
   const th = b.head ? headAngle(s.axis, b.head) : angle(s.axis, b.side), k = Math.round(th / Q) & 3, swap = k === 2 || k === 3;
-  for (const [x, y, part] of b.tiles) {
+  const grown = s.cls === 'station' ? ['', 'village.', 'town.'][Math.min(2, servedLevel(world, s))] : '';      // it follows its village (§36)
+  for (const [x, y, own] of b.tiles) {
+    const part = own === 'house' ? own : grown + own;
     const name = part.endsWith('endL') ? (swap ? part.replace('endL', 'endR') : part) : part.endsWith('endR') ? (swap ? part.replace('endR', 'endL') : part) : part;
     add(`station.${name}`, th, x, y, footing(world, x, y, Z, 'station.plinth', th, add));
   }

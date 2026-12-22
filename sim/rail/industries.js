@@ -4,7 +4,8 @@
 // - Sawmill: logs grow by `make` × level tonnes a day up to `cap` × level. Workshop: its yard is
 //   used up at `use` × level a day.
 // - Coal and iron mine: a skip of `skip` × level tonnes comes up every skip/make days and is tipped
-//   into the bunker; a full bunker stops the winding.
+//   into the bunker; a full bunker stops the winding. Sawmill and mines make more or less by their
+//   best station's rating (ratings.js).
 // - Factory: takes coal and iron, each into its own yard; the delivery itself fills the company's
 //   stores (stores.js). While there is anything in the yards the furnace works it up, at most `use` × level
 //   tonnes of each a heat, so there is room again.
@@ -36,7 +37,7 @@ export class Industries {
   /** Tonnes a day made (sawmill, mines) or worked up (workshop; a factory: of each kind). */
   rate(ind) {
     const c = CARGO[ind.type];
-    return (c.heat ? c.use * TICKS_PER_DAY / c.heat : c.make ?? c.use) * ind.level;
+    return (c.heat ? c.use * TICKS_PER_DAY / c.heat : c.make ?? c.use) * ind.level * (c.make ? this.world.ratings.industry(ind.id) : 1);
   }
   /** Whole bundles in a wood yard. */
   bundles(ind) { return Math.floor(ind.stock / CARGO.bundle + EPS); }
@@ -73,7 +74,7 @@ export class Industries {
       if (this.idleWhy(ind)) return;
       if (!mine) for (const k of ['stock', 'iron']) ind[k] = Math.max(0, ind[k] - c.use * ind.level);
     }
-    ind.prog += mine ? c.make / c.skip / TICKS_PER_DAY : 1 / c.heat;
+    ind.prog += mine ? c.make / c.skip / TICKS_PER_DAY * this.world.ratings.industry(ind.id) : 1 / c.heat;
     if (ind.prog < 1 - EPS) return;
     ind.prog = 0;
     if (mine) ind.stock += c.skip * ind.level;

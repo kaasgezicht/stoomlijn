@@ -13,6 +13,7 @@ import { CARGO, STOCK } from '../data.js';
 import { partsOf } from './trains.js';
 import { pointBack } from './path.js';
 import { stationRect } from './stationnames.js';
+import { kmhOf } from './passengers.js';
 
 export const GEO = { carryZ: 27, restZ: 31, deckZ: 6.2, bundleH: 4.4 };
 const SPEED = { a: 0.24, c: 0.12, z: 2.4 }, GRAB = 7, SETTLE = 2;   // per step: tiles, tiles, units; grab steps; pause after a move
@@ -80,7 +81,7 @@ export class Gantries {
     const ind = this.industryOf(s); if (!ind) return false;
     const k = this.crane(s);
     if (!this.work(tr, s).length || (k.train && k.train !== tr.id)) return false;
-    tr.load = s.id; k.train = tr.id; k.wait = 0;
+    tr.load = s.id; k.train = tr.id; k.wait = 0; this.world.ratings.call(s.id);
     return true;
   }
 
@@ -130,6 +131,7 @@ export class Gantries {
   pay(s, carry, tr) {
     const w = this.world, from = w.stations.list.get(carry.from);
     if (from?.id === s.id) return;
+    if (from) w.ratings.trip(from.id, s.id, kmhOf(from, s, w.tick - carry.tick));
     const got = w.stores.deliver('wood', CARGO.bundle), pay = from ? woodPay(from, s, CARGO.bundle, w.tick - carry.tick, w.money.factor) : 0;
     w.money.earn(pay, tr ? tr.id : 0, 'freight', ['wood', got]);
   }

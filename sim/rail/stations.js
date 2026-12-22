@@ -60,6 +60,7 @@ export class Stations {
     this.tileOf = new Map();         // tile index -> station id (track, island and concourse tiles)
     this.depotOf = new Map();        // tile index -> depot id
     this.next = 1; this.named = 0;
+    this.version = 0;                // goes up with every station that comes, goes or changes
   }
 
   get track() { return this.world.track; }
@@ -152,11 +153,12 @@ export class Stations {
   /** The building looks for its place again (tests: another side). */
   resite(s) { this.unput(s); this.settle(s); this.put(s); }
   put(s) {
+    this.version++;
     this.list.set(s.id, s);
     for (const [x, y] of this.held(s)) this.tileOf.set(this.t(x, y), s.id);
     claimSite(this, s, true); this.changed = true;
   }
-  unput(s) { for (const [x, y] of this.held(s)) this.tileOf.delete(this.t(x, y)); claimSite(this, s, false); }
+  unput(s) { this.version++; for (const [x, y] of this.held(s)) this.tileOf.delete(this.t(x, y)); claimSite(this, s, false); }
   remove(id) {
     const s = this.list.get(id); if (!s) return false;
     this.world.money?.book('build', this.world.money.cost(stationCost(s) * MONEY.refund)); this.goods(s.cls, -MONEY.refund);

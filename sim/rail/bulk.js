@@ -10,6 +10,7 @@
 import { CARGO, STOCK } from '../data.js';
 import { MINES } from './industries.js';
 import { haulPay } from './gantry.js';
+import { kmhOf } from './passengers.js';
 
 const B = CARGO.bulk, RELEASE_WAIT = 15, EPS = 1e-6;
 
@@ -38,7 +39,7 @@ export class Bulk {
   arrive(tr, s) {
     const m = this.machine(s);
     if ((m.train && m.train !== tr.id) || !this.work(tr, s).length) return false;
-    tr.load = s.id; m.train = tr.id; m.wait = 0;
+    tr.load = s.id; m.train = tr.id; m.wait = 0; this.world.ratings.call(s.id);
     return true;
   }
 
@@ -101,7 +102,7 @@ export class Bulk {
     l.t -= t; w.industries.drop(ind, l.k, t);
     if (from?.id !== s.id) { m.got += w.stores.deliver(l.k, t); m.kind = l.k; }
     if (from && from.id !== s.id) m.due += haulPay(l.k, from, s, t, w.tick - l.tick, w.money.factor);
-    if (l.t <= EPS) { l.t = 0; l.from = 0; }
+    if (l.t <= EPS) { if (from && from.id !== s.id) w.ratings.trip(from.id, s.id, kmhOf(from, s, w.tick - l.tick)); l.t = 0; l.from = 0; }
     return t;
   }
   /** Book what the wagon earned. */

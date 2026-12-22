@@ -11,6 +11,8 @@ const D = 5;                  // half depth of the building (y)
 const RIDGE = 5.8;            // roof rise
 // the small station: one floor of buff brick; the junction station: two floors of red brick, a stone band between, a clock
 export const SMALL = { H: 10, a: 'buff', b: 'buffB', floors: [0] }, JUNCTION = { H: 17.5, a: 'brick', b: 'brickB', floors: [0, 7.6], clock: true };
+// a small station whose village has grown (F3): one floor of red brick with a clock; in a town two floors of buff brick
+export const VILLAGE = { H: 11.5, a: 'brick', b: 'brickB', floors: [0], clock: true }, TOWN = { H: 17.5, a: 'buff', b: 'buffB', floors: [0, 7.6], clock: true };
 
 /** Wall material: buff brick, stone plinth and cornice, sash windows at the x centres in `wins` (both long faces). */
 function wall(wins, S) {

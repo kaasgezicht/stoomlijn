@@ -10,6 +10,7 @@ import cargo from '../data/cargo.json' with { type: 'json' };
 import upkeep from '../data/upkeep.json' with { type: 'json' };
 import stores from '../data/stores.json' with { type: 'json' };
 import track from '../data/track.json' with { type: 'json' };
+import ratings from '../data/ratings.json' with { type: 'json' };
 
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
@@ -97,3 +98,12 @@ export const TRACK = freeze(track);
  * price); build: goods per tile of track or span, per station by class, per depot.
  */
 export const STORES = freeze(stores);
+
+/**
+ * Station ratings (PLAN §36; sim/rail/ratings.js). start; step: most points a day; parts: weight, and
+ * the values that count fully (good) or not at all (bad): days between calls, days waited, km/h, share
+ * of the platforms or yard that is full, days since the first call; people, goods: how much more or less
+ * comes at 100 % or 0 %; words: where the names of the ratings change; levels: the houses from which a
+ * village counts as a hamlet, village, town and city (its station building follows).
+ */
+export const RATINGS = freeze(ratings);

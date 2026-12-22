@@ -1,6 +1,6 @@
 // Passengers (FT1, PLAN §2.6, §21.1, §22). Villages make passengers at the stations whose catchment
 // touches them: houses × perHouse a day, shared equally by those stations, up to a crowd limit per
-// platform tile (more simply don't come). A train that calls at a station first lets its riders
+// platform tile (more simply don't come), more or fewer by the station's rating (ratings.js). A train that calls at a station first lets its riders
 // off, then boards the waiting up to its free seats. Riders travel in groups: half of those who
 // board get off at the next station, the other half one station later; at the end of a line (the
 // track ends before another station, so the train will turn round) everyone gets off. Each pays at the station where they get
@@ -30,11 +30,14 @@ export function seatsOf(wagons) {
 export const crowdCap = s => P.crowd * s.len * s.tracks.length;
 const centre = s => { const [x0, y0, x1, y1] = stationRect(s); return [(x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2]; };
 
+/** The average speed from station a to b after `steps` on the way, as the crow flies. */
+export function kmhOf(a, b, steps) { const [ax, ay] = centre(a), [bx, by] = centre(b); return Math.hypot(bx - ax, by - ay) * 16 / Math.max(1, steps * DT) * 3.6; }
+
 /** The fare of one passenger: from station a to b after `steps` on the way, in first class or not. */
 export function fareOf(a, b, steps, first, factor = 1) {
   const [ax, ay] = centre(a), [bx, by] = centre(b), dist = Math.hypot(bx - ax, by - ay);
   if (dist < 1) return 0;
-  const kmh = dist * 16 / Math.max(1, steps * DT) * 3.6;
+  const kmh = kmhOf(a, b, steps);
   const speed = Math.min(P.speedMax, Math.max(P.speedMin, kmh / P.refKmh));
   return P.fare * dist * speed * (first ? P.firstClass : 1) * factor;
 }
@@ -43,18 +46,18 @@ export class Passengers {
   /** @param {import('../world.js').World} world */
   constructor(world) {
     this.world = world;
-    this.waiting = new Map();      // station id -> { n, acc (a fraction of a passenger) }
+    this.waiting = new Map();      // station id -> { n, acc (a fraction of a passenger), wait (days they have waited, on average) }
     this.riders = new Map();       // train id -> [{ n, f (in first class), from (station id), t (tick boarded), stops (left) }]
     this.boarding = new Map();     // train id -> { id (station), off, on, t (tick it began), doors (cars at the platform, 0 = the engine) }
     this.rates = null;             // station id -> passengers a day (worked out again when stations change)
     this.carried = 0;              // passengers who got off at another station (unlocks the wood station)
-    this.key = '';
+    this.version = -1;              // stations.js version the rates were worked out for
   }
 
   /** Passengers a day at each station, from the villages its catchment touches. */
   ratesNow() {
-    const st = this.world.stations, key = [...st.list.values()].map(s => `${s.id}:${s.x},${s.y},${s.len},${s.tracks}`).join('|');
-    if (this.rates && key === this.key) return this.rates;
+    const st = this.world.stations;
+    if (this.rates && st.version === this.version) return this.rates;
     const serves = new Map(), share = new Map();
     for (const s of st.list.values()) {
       const vs = STATION_CLASSES[s.cls].industries ? [] : catchment(this.world, s).villages;
@@ -63,10 +66,12 @@ export class Passengers {
     }
     this.rates = new Map();
     for (const [id, vs] of serves) this.rates.set(id, vs.reduce((r, v) => r + v.built * P.perHouse / share.get(v.id), 0));
-    this.key = key;
+    this.version = st.version;
     return this.rates;
   }
-  rateAt(id) { return this.ratesNow().get(id) || 0; }
+  /** Passengers a day that come now: the village's, by the station's rating. */
+  rateAt(id) { return (this.ratesNow().get(id) || 0) * this.world.ratings.factor(id); }
+  waitAt(id) { return this.waiting.get(id)?.wait || 0; }
   waitingAt(id) { return this.waiting.get(id)?.n || 0; }
   /** Riders on a train: { n, first }. */
   onBoard(id) { let n = 0, f = 0; for (const g of this.riders.get(id) || []) { n += g.n; f += g.f; } return { n, first: f }; }
@@ -103,13 +108,13 @@ export class Passengers {
     for (const id of this.riders.keys()) if (!w.trains.list.has(id)) this.riders.delete(id);
     for (const id of this.boarding.keys()) if (!w.trains.list.has(id) || !this.exchange(id)) this.boarding.delete(id);
     const per = SPAWN_EVERY / TICKS_PER_DAY;
-    for (const [id, rate] of this.ratesNow()) {
-      if (!rate) continue;
-      const s = st.list.get(id), q = this.waiting.get(id) || { n: 0, acc: 0 };
+    for (const id of this.ratesNow().keys()) {
+      const rate = this.rateAt(id); if (!rate) continue;
+      const s = st.list.get(id), q = this.waiting.get(id) || { n: 0, acc: 0, wait: 0 };
       q.acc += rate * per;
       const k = Math.floor(q.acc);
       q.acc -= k;
-      q.n = Math.min(crowdCap(s), q.n + k);
+      const n = Math.min(crowdCap(s), q.n + k); q.wait = n ? ((q.wait || 0) + per) * Math.min(q.n, n) / n : 0; q.n = n;
       this.waiting.set(id, q);
     }
   }
@@ -122,6 +127,7 @@ export class Passengers {
     const w = this.world, s = w.stations.list.get(id);
     if (!s) return { off: 0, on: 0, paid: 0, time: 0 };
     const end = next === undefined ? this.lineEnds(tr, id) : !next || next === id;                     // the train turns round next: everyone gets off
+    if (seatsOf(tr.wagons).all) w.ratings.call(id);
     let off = 0, paid = 0, keep = [];
     for (const g of this.riders.get(tr.id) || []) {
       if (g.from === id) { keep.push(g); continue; }      // back where they got on (after turning round): not a stop for them
@@ -129,7 +135,7 @@ export class Passengers {
       off += g.n; this.carried += g.n;
       const from = w.stations.list.get(g.from);
       if (!from) continue;
-      const steps = w.tick - g.t, fac = w.money.factor;
+      const steps = w.tick - g.t, fac = w.money.factor; w.ratings.trip(from.id, id, kmhOf(from, s, steps));
       paid += (g.n - g.f) * fareOf(from, s, steps, false, fac) + g.f * fareOf(from, s, steps, true, fac);
     }
     if (paid > 0) w.money.earn(paid, tr.id);
@@ -167,14 +173,14 @@ export class Passengers {
   }
 
   export() {
-    return { carried: this.carried, waiting: [...this.waiting].map(([id, q]) => [id, q.n, q.acc]),
+    return { carried: this.carried, waiting: [...this.waiting].map(([id, q]) => [id, q.n, q.acc, q.wait]),
       riders: [...this.riders].map(([id, gs]) => [id, gs.map(g => [g.n, g.f, g.from, g.t, g.stops])]),
       boarding: [...this.boarding].map(([id, b]) => [id, b.id, b.off, b.on, b.t, b.doors]) };
   }
   import(o) {
     if (!o) return;
     this.carried = o.carried || 0;
-    for (const [id, n, acc] of o.waiting) this.waiting.set(id, { n, acc });
+    for (const [id, n, acc, wait] of o.waiting) this.waiting.set(id, { n, acc, wait });
     for (const [id, gs] of o.riders) this.riders.set(id, gs.map(([n, f, from, t, stops]) => ({ n, f, from, t, stops })));
     for (const [id, stn, off, on, t, doors] of o.boarding) this.boarding.set(id, { id: stn, off, on, t, doors: [...doors] });
   }

@@ -25,6 +25,7 @@ import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repa
 import { carsLen } from '../sim/rail/trains.js';
 import { canRepair } from '../sim/rail/repair.js';
 import { signalHtml } from './signaltool.js';
+import { ratingHtml } from './rating.js';
 import { signalSpots } from '../render/signals.js';
 import { drawRoute } from '../render/routeline.js';
 import { drawWear } from '../render/wearline.js';
@@ -100,12 +101,12 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const serves = [...c.villages.map(v => v.name), ...(ind ? [R.industry[ind.type]] : [])];
       const name = st.renaming ? `<form class="rename"><input name="n" maxlength="${NAME_MAX}" value="${s.name.replace(/"/g, '&quot;')}" aria-label="${R.rename}"><button class="go">${R.ok}</button></form>`
         : `<h3>${s.name}</h3>`;
-      if (isYard(s.cls)) return `${name}${yardHtml(w, s)}<div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
+      if (isYard(s.cls)) return `${name}${yardHtml(w, s)}${ratingHtml(w, s, st.rated)}<div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
       if (tracks.plan) return `${name}${tracks.html()}`;
       const length = ends.html(); if (ends.plan) return `${name}${length}`;                       // a new length: only that, so the station stays in view
       const rate = w.passengers.rateAt(s.id), n = w.passengers.standingAt(s.id);
       return `${name}<p>${R.stationInfo(T.build.classes[s.cls], s.len, s.tracks.length)}</p><p>${serves.length ? R.serves(serves.join(', ')) : R.servesNone}</p>
-        <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>${length}
+        <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>${rate || n ? ratingHtml(w, s, st.rated) : ''}${length}
         <div class="acts wrap"><button data-act="rename">${R.rename}</button>${tracks.buttons()}</div>`;
     }
     return '';
@@ -159,6 +160,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'addTrack': case 'upgrade': case 'joinTracks': case 'terminus': unplan(); tracks.start({ addTrack: 'tracks', joinTracks: 'join', terminus: 'terminus', upgrade: 'upgrade' }[b.dataset.act]); show(); return ends.reveal(panel);
       case 'tracksBuild': { const { what } = tracks, r = tracks.build(); notice(r.why ? whyText(r.why) : what === 'upgrade' ? T.stationTracks.upgraded(r.name, T.build.classes[r.cls]) : what === 'join' ? T.stationTracks.connected(r.name) : what === 'terminus' ? T.stationTracks[r.conc ? 'closed' : 'opened'](r.name) : T.stationTracks.done(r.name, r.tracks.length)); onBuilt(); show(); return ends.reveal(panel); }
       case 'endsBuild': { const r = ends.build(); notice(r.why ? whyText(r.why) : T.stationEnds.done(r.name, r.len)); onBuilt(); show(); return ends.reveal(panel); }
+      case 'rating': st.rated = !st.rated; show(); return;
       case 'rename': st.renaming = true; show(); panel.querySelector('input')?.select(); return;
       case 'buy': {
         const r = w.trains.buy(st.id, st.loco, st.ed.wagons);
