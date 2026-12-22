@@ -29,6 +29,7 @@ export function yardHtml(w, s) {
     yard = kind ? R.bunker[kind](Math.round(i.stock), cap) : R.works(Math.round(i.stock), Math.round(i.iron), cap);
     lines.push((kind ? R.winds : R.smelts)(r1(w.industries.rate(i)), i.level)); waits = kind ? R.bunkerEmpty : R.worksFull;
     if (idle) lines.push(R.idle[idle]);
+    if (!kind && !idle) { const p = Math.round((C.both - 1) * 100), only = i.stock < 0.01 ? 'coal' : i.iron < 0.01 ? 'iron' : ''; lines.push(only ? R.onePay(only, p) : R.bothPay(p)); }
   }
   if (w.industries.neglected(i)) lines.push(R.neglected(i.idle));
   if (i.type === 'workshop' || i.type === 'factory') lines.push(R.toStores[s.cls]);

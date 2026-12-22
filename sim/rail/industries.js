@@ -79,6 +79,8 @@ export class Industries {
   draw(ind, t) { t = Math.min(t, ind.stock); if (t > 0) { ind.stock -= t; ind.served = true; ind.idle = 0; } return t; }
   /** Room (t) in a factory's yard for coal or iron. */
   roomFor(ind, kind) { return Math.max(0, this.cap(ind) - (kind === 'iron' ? ind.iron : ind.stock)); }
+  /** What a factory pays for a kind, times the freight: more while it has the other kind too (it works best with both, PLAN §46). */
+  worth(ind, kind) { return ind.type === 'factory' && (kind === 'iron' ? ind.stock : ind.iron) > EPS ? CARGO.factory.both : 1; }
   /** Put t tonnes of coal or iron into a factory's yard. */
   drop(ind, kind, t) { if (kind === 'iron') ind.iron += t; else ind.stock += t; ind.served = true; this.world.villages.goods(ind.id, t); }
   /** Is a mine winding or a factory in blast now? What stops it: 'full', 'empty', or null. */

@@ -47,6 +47,14 @@ export function pit() {
   return [grate(-2.2, 2.2), grate(-6.4, -3.9), grate(3.9, 6.4), box(-8, 8, -7.6, -6.4, -0.6, 1.3, 'stone'), box(-8, 8, 6.4, 7.6, -0.6, 1.3, 'stone')];
 }
 
+/** The side doors of a hopper over the pit, hinged at the top, on the camera's side; ph 0 (just ajar) .. 0.75 (wide open). */
+export function doors(ph = 0) {
+  const a = 0.25 + ph * 1.1, dy = Math.sin(a), dz = Math.cos(a), y0 = 4.9, z0 = 7.4, len = 3.8;
+  const flap = (x0, x1) => P([x0, y0 - 0.8, z0 - len - 1, x1, y0 + len + 1, z0 + 1], (X, Y, Z) => { const u = (Y - y0) * dy - (Z - z0) * dz, v = (Y - y0) * dz + (Z - z0) * dy; return u >= 0 && u <= len && Math.abs(v) < 0.6; },
+    X => (Math.abs(X - x0) < 0.9 || Math.abs(X - x1) < 0.9 ? 'iron' : 'rust'));
+  return [flap(-5, -0.5), flap(0.5, 5), cylX(y0, z0, 0.7, -5.4, 5.4, 'iron')];
+}
+
 /** A winding wheel in the x-z plane, centre at the origin; ph turns it one spoke (60 degrees). */
 export function windingWheel(ph = 0) {
   const r = 5.6, ro = ph * Math.PI / 3;

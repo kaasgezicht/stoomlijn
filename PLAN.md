@@ -647,6 +647,9 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **I1: longer goods trains now earn more, prices unchanged.** Eight wagons used to earn less than four; see §44 for the numbers. The market and the works' size keep a long train from running away with it.
 - **I2: the hillside is part of the mine's picture, not of the land.** The rock cutting around the adit stands on the mine's own tiles. Raising the land itself would change the maps of saves already made.
 - **I2: iron mines keep their places.** They already look for rising ground behind them; on flat maps the rock bank makes the hill.
+- **I3: "works best with both" is money, not iron.** §3 wants a reason to serve both mines; §26 says a delivery gives 1 t for 1 t. So the factory pays 20 % more freight for a kind while the other lies in its yard, and the stores get what was brought.
+- **I3: coal and iron freight up, to about what wood pays** (coal £0.70 → 0.85, iron 0.80 → 0.95; wood stays 0.90). It is a small step: the same automatic player ends £17,000 to £47,000 richer after six (long game: eight) years. The two lines remain a big investment that pays off late. Iron still pays more than coal.
+- **I3: the two lines share one factory track, a signal at each end.** That is what the automatic player builds: without signals the trains meet head-on in the station and are stuck. The game doesn't place them for the player; the message about stuck trains does its work (§31).
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -760,3 +763,12 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Pocket chutes** hang on the front of the ore bin.
 - **The cycle**: a tub climbs out of the adit, tips into the bin and goes back; the chute carriage goes to a hopper, comes down, pours, and the iron rises in the wagon. Longer trains draw forward (§44). The same tonnes at the same moment whether you look or not.
 - Drawing only: nothing new in the save, income unchanged.
+
+## 46. The factory and the whole chain (22 Dec 2026, step I3)
+- **Unloading**: the wagon over the pit opens its side doors, the coal or iron runs out over them, the conveyor of that kind runs, its pile grows and the furnace works it up. One wagon after another.
+- **Both kinds**: a factory pays 20 % more for coal while it has iron in its yard, and the other way round. The station panel says so, or what to bring.
+- **Freight** (`data/cargo.json`, £ per tonne): wood 0.90, coal 0.85, iron 0.95.
+- **A whole run** (automatic player, small maps, seed d1): wood after 4 months; the coal line in the second year, the iron line in the third. Cash less the loan at the end of each year, with the chain: £65k, 44k, 48k, 133k, 228k, 373k; passengers and wood alone: £65k, 121k, 169k, 224k, 254k, 318k. So the chain costs about £150k, has caught up in the sixth year and then brings over £100k a year against about £60k. In a long game the lines come in the third and sixth year and the yearly gain goes from about £25k to £50k; after eight years it has not caught up yet (£123k against £220k).
+- **Other maps** (normal game, sixth year, with the chain against without): b2 gains £92k against £39k a year, with £237k in hand against £287k; g7 £106k against £82k, £215k against £425k (its iron line came only in the fourth year).
+- **What went wrong on the way**: both trains head-on in the factory without signals; an engine that ran dry while mending track, because stopping and starting for every piece burns a lot of coal (carried to J3).
+- Nothing new in the save (v28).

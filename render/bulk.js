@@ -55,7 +55,7 @@ export function bulkSprites(world, alpha, add, raw, cars, near) {
     if (mine) {
       winding(MINE[site.type], site.type, mine, p, put, (spr, x, y, z) => raw(spr, ...pos(x, y), Z + z));
       if (s) loading(world, s, m, mine, alpha, t, base, th, add, raw, pos, MINE[site.type].bunker);
-    } else works(world, s, m, ind, p, t, put, base, th, add);
+    } else works(world, s, m, ind, p, t, put, base, th, add, alpha, raw);
   }
   for (const tr of world.trains.list.values()) {
     const loads = world.gantry.loads.get(tr.id); if (!loads?.some(l => l.k)) continue;
@@ -102,10 +102,13 @@ function loading(world, s, m, kind, alpha, t, base, th, add, raw, pos, bunker) {
 }
 
 /** A factory: pit and conveyors (with a station), stockpiles, and the furnace at p (0..1) of its heat. */
-function works(world, s, m, ind, p, t, put, base, th, add) {
+function works(world, s, m, ind, p, t, put, base, th, add, alpha, raw) {
   const cap = world.industries.cap(ind), f = WORKS.furnace, k = WORKS.skip;
   const tr = m?.f && world.trains.list.get(m.train), now = tr ? world.gantry.loadsOf(tr)[m.wi]?.k : null;
   if (s) for (let i = 0; i < s.len; i++) add('bulk.pit', th, ...at(s, i + 0.5, 0), base);
+  const open = s && m?.train && m.wi >= 0 ? lerp(m.pz, m.z, alpha) : 0;                          // the doors of the wagon over the pit, and what runs out
+  if (open > 0.05) add('bulk.doors', th, ...at(s, m.a, 0), base, Math.min(3, Math.floor(open * 4)) / 4);
+  if (now) for (const d of [-2.8, 2.8]) raw(stream(now, 5, Math.floor(t * 0.8) & 3), ...at(s, m.a + d / TILE, -8 / TILE), base);
   for (const [kind, have] of [['coal', ind.stock], ['iron', ind.iron]]) {
     const q = WORKS.piles[kind];
     if (s) put(`works.conveyor.${kind}`, q.x, PIT_Y, 0, now === kind ? Math.floor(frac(t * 0.12) * 4) / 4 : 0);

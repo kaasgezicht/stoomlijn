@@ -85,7 +85,7 @@ export const MODELS = {
   'bulk.carriage': { recipe: BULK.carriage, angles: 4 },
   'bulk.spout': { recipe: BULK.spout, angles: 4, phases: 4 },
   'bulk.feeder': { recipe: BULK.feeder, angles: 4 },
-  'bulk.pit': { recipe: BULK.pit, angles: 4 },
+  'bulk.pit': { recipe: BULK.pit, angles: 4 }, 'bulk.doors': { recipe: BULK.doors, angles: 4, phases: 4 },
   'mine.wheel': { recipe: BULK.windingWheel, angles: 4, phases: 4 },
   'mine.cage': { recipe: BULK.cage, angles: 4 },
   'mine.tub': { recipe: ph => BULK.tub(null, ph), angles: 4, phases: 4 },

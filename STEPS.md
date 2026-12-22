@@ -2,15 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 35 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-H are done. I1 and I2 too. Next I3, then the rest of phases I-M.
+**Progress (22 Dec 2026):** 36 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-I are done. Next J3, then phases K-M.
 
 ## Next up
-**I3 The factory station** (phase I below), the end of phase I.
+**J3 Coal, water and the engine shed** (phase J below; J1 and J2 are done).
 
-Handover from I2 The iron mine station (22 Dec 2026, PLAN §45, §28):
-- Done: the adit in a rock cutting that joins the hill behind, crusher house in front of it, pocket chutes on the bin (`models/sites/industry.js`). No new state: save stays v28. Tests ironmine, scene ironmine (on a mountain site, strip of one loading cycle).
+Handover from I3 The factory station (22 Dec 2026, PLAN §46, §28), the end of phase I:
+- Done: wagon doors that open over the pit with the load running out (`bulk.doors`), 20 % more freight with both kinds in the yard (`industries.worth`), coal and iron freight up to wood's, panel texts. The automatic player builds the whole chain (`AutoPlayer.works`, with signals at the factory). No new state: save stays v28. Tests factory, scene factory.
+- Measured: PLAN §46. Benchmark at the end of phase I: 60 fps at 1x, ½ and ¼, map 41; draw p95 4.0/4.4/7.3 ms (end of phase H: 3.7/3.6/7.8); 100 trains 59-60 (map 43; 55 at ¼ and 4× speed), grand 60 (map 43), cities 60 (map 43). The same as phase H. Baseline not replaced.
 - Open, for the player: Route search times on a real phone.
-- Next: I3, mostly done in FT2a. Left: the full coal and iron chain in the automatic player, the balance of iron, coal and freight prices, a strip of unloading. Then the benchmark (end of phase I; last numbers in LOG.md).
+- Next: J3. It has a carried-over item: a repair train can run out of coal while it mends.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -307,7 +308,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Adit in a hillside, ore tubs on a trestle, ore bins with pocket chutes, crusher house; reuses I1's loading logic.
 - *Done when:* a frame strip of one loading cycle; a picture on a hillside site.
 
-**I3 The factory station.** Mostly done in FT2a (PLAN §25). Left: the auto-player run and the balance of iron, coal and freight prices. Refs: §3 (factory)
+**I3 The factory station.** Mostly done in FT2a (PLAN §25). Left: the auto-player run and the balance of iron, coal and freight prices. Refs: §3 (factory), §46 · done 22 Dec 2026
 - Unloading pit with opening hopper doors, conveyor, coal and ore stockpiles that grow, blast furnace with skip hoist; better output with both inputs.
 - Industries grow when served and shrink when ignored; stock caps.
 - *Done when:* a frame strip of unloading; production tests; the full coal + iron chain in the auto-player.
@@ -322,6 +323,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Carried over (F2b): a repair train can lock with a train that stands on the worn platform track and waits for the line; the crew should leave that piece for later.
 
 **J3 Coal, water and the engine shed.** Refs: §1 (fuel and breakdowns)
+- Carried over (I3, §46): stopping and starting for every piece of track burns much coal, so a repair train on a long line can run dry and then crawls at 10 km/h for a third of a year. Let it fill up first, or break off in time.
 - Coal use, coal stages at depots, breakdowns and overhauls are done (FT2b, PLAN §25). Carried over: water, the engine shed, coal stages beside the track, a rescue for a broken-down train.
 - Coal and water use; water towers and coal stages beside the track as stops in orders; the engine shed as a depot upgrade; breakdowns and ageing.
 - *Done when:* tests (a train without servicing stops and is rescued, servicing lowers breakdowns); a picture of a loco taking water.

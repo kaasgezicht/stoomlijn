@@ -249,6 +249,7 @@ export const T = {
     idle: { full: 'The bunker is full: winding has stopped.', empty: 'Out of blast: nothing in the yard.' },
     toStores: { wood: 'Logs unloaded here fill your wood store, are paid for, and help a village nearby grow.', bulk: 'Coal and iron unloaded here fill your stores, are paid for, and help a village nearby grow.' },
     reach: n => `Reaches about ${n} wagons behind a tank engine: a longer train draws forward for the rest, if there is track beyond the station.`,
+    bothPay: p => `It has coal and iron: it pays ${p}% more for both.`, onePay: (kind, p) => `Bring ${kind} too: with both in the yard it pays ${p}% more.`,
     machineBusy: { mine: n => `Loading ${n}.`, factory: n => `Unloading ${n}.` }, bunkerEmpty: 'The bunker is empty: the chute waits for the next tub.', worksFull: 'The yard is full: the train waits for room.',
     // wood (PLAN §23)
     woodInfo: (len, ind, load) => `Wood station, ${len} tiles, at ${ind}. Its gantry ${load ? 'loads' : 'unloads'} timber wagons.`,
