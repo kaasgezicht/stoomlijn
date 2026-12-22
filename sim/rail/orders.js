@@ -31,7 +31,7 @@ export class Orders {
   set(tr, orders) {
     const st = this.world.stations.list;
     tr.orders = orders.filter(o => o.via || st.has(o.id)).slice(0, MAX_ORDERS).map(o => (o.via ? { id: 0, mode: 'pass', via: [...o.via] } : { id: o.id, mode: MODES.includes(o.mode) ? o.mode : 'auto', lane: o.lane ?? null }));
-    tr.at = tr.orders.length ? tr.at % tr.orders.length : 0; tr.calling = tr.any = false; this.replan(tr);
+    tr.at = tr.orders.length ? tr.at % tr.orders.length : 0; tr.calling = tr.any = false; this.replan(tr); this.world.passengers.journeys.touch();
   }
   /** Add a stop at the end (not twice in a row). */
   add(tr, id) { if (tr.orders.length >= MAX_ORDERS || tr.orders.at(-1)?.id === id) return false; this.set(tr, [...tr.orders, { id, mode: 'auto' }]); return true; }
@@ -52,7 +52,7 @@ export class Orders {
   remove(tr, i) { if (i < tr.at) tr.at--; this.set(tr, tr.orders.filter((_, k) => k !== i)); }
   cycle(tr, i) {
     const o = tr.orders[i]; if (!o || o.via) return;
-    o.mode = MODES[(MODES.indexOf(o.mode) + 1) % MODES.length];
+    this.world.passengers.journeys.touch(); o.mode = MODES[(MODES.indexOf(o.mode) + 1) % MODES.length];
     if (!stops(o) && !tr.orders.some(stops)) o.mode = MODES[0];               // one stop must be left
     if (i === tr.at) this.replan(tr);
   }

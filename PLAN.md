@@ -622,6 +622,11 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **G2a: goods brought to a wood workshop or factory give 0.2 point a tonne** to the nearest village within 120 tiles.
 - **G2a: news is a message with a list under the date** in the top bar, not a panel of its own.
 - **G2a: the junction and grand station still unlock by passengers**, not by a Town or City (§2.2): that belongs with the store upgrades in K2.
+- **G2b: people only turn up for villages they can get to.** The station panel names the places no train goes to, but nobody waits in vain for them, so platforms don't fill up with people you can't help and income stays the same.
+- **G2b: how many people travel doesn't depend on how many places they can reach**, only where they go does (big places more, far ones less). More lines pay by longer trips and changes.
+- **G2b: everyone pays for each ride when getting off**, so each train earns its own part. A change counts as 40 tiles of detour: a direct train is preferred if it isn't much further.
+- **G2b: a train without a route takes everybody, as before**; so do stations where no route leads to another village.
+- **G2b: a train the player has stopped doesn't count**: nobody waits for it.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -685,3 +690,11 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Map view**: a village's dot gets bigger as it grows.
 - **Setback**: houses taken down for track cost points; undo gives them back.
 - **Saves** (v24) keep points and news.
+
+## 39. Where passengers go (22 Dec 2026, step G2b)
+- **Destination**: every passenger wants to go to a village: one that trains with a route can bring them to, big ones more often and far ones less. They wait for a train that is good for it.
+- **Which train**: one that goes there, or to a station where they can change. On a route there and back (A, B, C, B) people at B wait for the train in their direction.
+- **Changing**: they get off at a station both trains call at, wait on the platform and take the next one. They pay for each ride; as a passenger carried they count once.
+- **When routes change**: people on the way look again at the next stop; if no train goes on, their trip ends there. People waiting for a train that no longer goes there take any train.
+- **Panels**: a station and a train show "Going to" with numbers per village, where people change, and which places no train takes people to.
+- **Saves** (v25) keep everyone's destination; people in older games go anywhere, new ones choose.

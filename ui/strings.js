@@ -309,9 +309,12 @@ export const T = {
     levels: ['hamlet', 'village', 'town', 'city'], info: (l, n) => `A ${l} with ${n} homes.`,
     next: (l, p) => `${p}% of the way to a ${l}`, top: 'It has grown as far as it can.',
     how: 'It grows with every passenger on or off here, faster when its stations are rated well, and with goods brought to a wood workshop or factory nearby.', none: 'No station serves it yet. It grows once passengers come and go.',
-    newsTitle: 'News', newsTip: 'News', noNews: 'Nothing yet. Bring a train to a village.',
+    more: n => `(and ${n} more)`, newsTitle: 'News', newsTip: 'News', noNews: 'Nothing yet. Bring a train to a village.',
     news: { first: n => `The first train serves ${n}!`, grew: (n, l) => `${n} has grown into a ${l}!` },
   },
+  // where passengers are going (PLAN §39)
+  going: { title: 'Going to', anywhere: 'anywhere', others: 'other places', change: s => `change at ${s}`,
+    none: (names, more) => `No train takes people to ${names.join(more > 0 ? ', ' : ' or ')}${more > 0 ? ` or ${more} more ${more > 1 ? 'places' : 'place'}` : ''}.` },
   // bugs and crashes
   reportBug: 'Report a bug', saveReport: 'Save bug report', reportSaved: 'Bug report downloaded: send that file along with your message.',
   bugText: 'This downloads one file with the game, the view, a picture of the screen and your note, so the exact moment can be loaded again.',

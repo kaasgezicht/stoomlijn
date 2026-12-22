@@ -14,6 +14,7 @@ import { ICONS } from './icons.js';
 import { STOCK, MONEY } from '../sim/data.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } from './goods.js';
+import { stationGoing, trainGoing } from './going.js';
 import { villageAt, villageHtml, newsHtml, NewsWatch } from './village.js';
 import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { runningOf } from '../sim/money.js';
@@ -89,7 +90,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
       const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
       return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
-        <p class="live">${goodsHtml(w, tr)}${seatsOf(tr.wagons).all ? R.riders(w.passengers.inside(tr.id), seatsOf(tr.wagons).all) + doorsText(w, tr) + '<br>' : ''}${conditionHtml(tr)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
+        <p class="live">${goodsHtml(w, tr)}${seatsOf(tr.wagons).all ? R.riders(w.passengers.inside(tr.id), seatsOf(tr.wagons).all) + doorsText(w, tr) + '<br>' : ''}${conditionHtml(tr)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>${trainGoing(w, tr)}
         <div class="acts wrap"><button data-act="orders" class="go" title="${T.orders.tip}">${T.orders.title}${tr.orders.length ? ` (${tr.orders.length})` : ''}</button>${w.trains.inDepot(tr) ? '' : `<button data-act="toDepot" class="${tr.depotRun === 'stay' ? 'on' : ''}" title="${T.orders.depotTip}">${tr.depotRun === 'stay' ? T.orders.depotOff : T.orders.depot}</button>`}${canRepair(tr) ? `<button data-act="repair" class="go" title="${T.repair.tip}">${T.repair.button}${tr.job.size ? ` (${tr.job.size})` : ''}</button>` : ''}<button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
         <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button>${w.trains.inDepot(tr) ? `<button data-act="sell">${R.sell}</button><button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}${overhaulHtml(w, tr)}</div>`;
     }
@@ -109,7 +110,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const length = ends.html(); if (ends.plan) return `${name}${length}`;                       // a new length: only that, so the station stays in view
       const rate = w.passengers.rateAt(s.id), n = w.passengers.standingAt(s.id);
       return `${name}<p>${R.stationInfo(T.build.classes[s.cls], s.len, s.tracks.length)}</p><p>${serves.length ? R.serves(serves.join(', ')) : R.servesNone}</p>
-        <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>${rate || n ? ratingHtml(w, s, st.rated) : ''}${length}
+        <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>${rate || n ? stationGoing(w, s) + ratingHtml(w, s, st.rated) : ''}${length}
         <div class="acts wrap"><button data-act="rename">${R.rename}</button>${tracks.buttons()}</div>`;
     }
     return '';
@@ -132,13 +133,15 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
 
   // a button pressed must still be there when it is let go: no fresh text in between
   el.addEventListener('pointerdown', () => { st.down = true; });
+  // a tap on the world that opens a panel under the finger must not press what is there: only presses that began here count (detail 0: the keyboard)
+  let mine = true; addEventListener('pointerdown', e => { mine = el.contains(e.target); }, true);
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setTimeout(() => { st.down = false; }, 0));
   /** Show a tile, closer when zoomed far out. */
   const place = at => { st.follow = 0; if (innerWidth < 600 && (st.mode === 'list' || st.mode === 'news')) open(null); goTo(...at); };       // on a phone the list would hide it
   const show1 = id => { const tr = world().trains.list.get(id), h = tr?.path.at(-1); if (h) place([h.x, h.y]); };
 
   el.addEventListener('click', e => {
-    st.down = false;
+    st.down = false; if (!mine && e.detail) return;
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const w = world(); if (!w) return;
     if (b.dataset.goto) { return show1(Number(b.dataset.goto)); }

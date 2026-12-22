@@ -34,6 +34,6 @@ export class NewsWatch {
     if (this.w !== w) { this.w = w; this.seen = w.news.count; return null; }
     if (w.news.count <= this.seen) return null;
     const fresh = w.news.list.filter(e => e.n > this.seen), e = fresh.filter(q => q.kind === 'grew').at(-1) || fresh.at(-1); this.seen = w.news.count;
-    return { text: newsText(e) + (fresh.length > 1 ? ' ' + T.trainList.more(fresh.length - 1) : ''), at: e.at };
+    return { text: newsText(e) + (fresh.length > 1 ? ' ' + V.more(fresh.length - 1) : ''), at: e.at };
   }
 }

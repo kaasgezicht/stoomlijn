@@ -2,17 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 28 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-F are done, G1 and G2a. Next G2b, then the rest of phases G-M.
+**Progress (22 Dec 2026):** 29 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-F are done, G1 and G2. Next G3, then the rest of phases G-M.
 
 ## Next up
-**G2b** (phase G below).
+**G3** (phase G below).
 
-Handover from G2a Growth and news (22 Dec 2026, PLAN §38, §28):
-- Done: growth points and levels in `sim/villages.js` (`gain`, `served`, `goods`, `day`, `progress`); `sim/news.js` (`world.news`); village panel and news list in `ui/village.js`; travel per home by level (`VILLAGES.travel`); `bench.js --cities`; save v24.
-- Measured: a village served for a year is a Town (day 97-115), a City after five to six years; one line keeps earning £37-41k a year (long game half). A map of 40 cities: 60 fps, growing one takes at most 5 ms.
-- `passengers.serves` (station id -> its villages) is there for destinations.
+Handover from G2b Passenger destinations (22 Dec 2026, PLAN §39, §28):
+- Done: `sim/rail/journeys.js` (`world.passengers.journeys`: network of routes, `pick`, `reach`, `good`, `changeAt`); queues and riders with a village (`passengers.queue`, `take`, `goingFrom`, `goingIn`); `ui/going.js`; save v25. A tap that opens a panel no longer presses the button that appears under the finger; on a phone a panel makes room for a message.
+- Measured: income of the automatic player's games unchanged (one and two separate lines); the network of 200 trains takes 0.3 ms to work out, a call 0.26 ms.
 - Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone. A repair train locked at a worn platform is written in J2; unlocking stations by Town and City in K2.
-- Next: G2b.
+- Next: G3, the end of phase G (benchmark).
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -267,15 +266,14 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Growth points from passengers (by rating) and goods → levels; demand grows with level; houses taken down set a village back; village panel, news messages and list.
 - *Done when:* growth tests; a village served for 1 game year in the auto-player reaches Town.
 
-**G2b Passenger destinations.** Refs: §9.1, §38
-- Passengers with a destination village (`passengers.serves` knows each station's villages): they board any train whose route reaches it, and change trains at shared stations (the second stage of 9.1). A train without a route keeps the simple rule.
-- Show at a station and in a train where people are going; say in the station panel when nobody can reach a place they want.
-- Keep income steady (the balance tests) and `call` fast with hundreds of trains.
+**G2b Passenger destinations.** Refs: §9.1, §39 · done 22 Dec 2026
+- Passengers with a destination village; they take trains that go there and change at shared stations, paying per ride; "Going to" in the station and train panels.
 - *Done when:* tests for boarding by destination, a change at a shared station and the fare over both legs; the balance tests pass.
 
 **G3 Money panel and balance.** Refs: §1 (money), §9.2
 - Ledger and graphs per train, per station and for the company; company value; loans panel; difficulty setting.
 - Prices tuned with the auto-player.
+- Carried over (G2b): with seed d1 and two lines the automatic player ends with a train that has no way (`play('d1', 3, { lines: 2 })`, `tr.lost`; it did before G2b too): find out why, then use lines that share a station to balance changes.
 - Carried over (C2): building prices are in `sim/build/costs.js` (track 100 per tile, switch work 150, earthworks 12 per level per corner, clearing 6 per tile, refund 50 %; amber over 40 levels moved or a 4-level cut); building spends cash since FT1; tune here.
 - Carried over (FT1): fares, passengers per house, crowd limit, loan and interest are in `data/money.json`, running costs in `data/stock.json`; FT1 tuned the fare (0.6 a tile) for a 5-minute payback on a 200-tile line (PLAN §22.2). Short lines (under about 100 tiles) barely pay: check that with the auto-player. A difficulty setting would scale `data/prices.json`.
 - *Done when:* the auto-player's money curve (picture) rises steadily without a fast runaway on normal difficulty.

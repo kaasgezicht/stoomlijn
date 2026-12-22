@@ -20,13 +20,14 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v25 (§39): game.pax: waiting [id, n, acc, wait, seq, [[village, n]]], riders [n, f, from, t, stops, village or null]
 // v24 (§38): game.villages = { list (as v23), points: [[id, growth points]] }; game.news = News.export()
 // v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
 import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -54,6 +55,8 @@ const MIGRATIONS = {
   // v10 -> v11: full bunkers, new engines, the starting iron
   10: s => ({ ...s, v: 11, game: { ...s.game, wood: { ...s.game.wood, delivered: 0, bulk: [], upkeep: { iron: STORES.start.iron, stages: [] } },
     rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, coal: STOCK.locos[t.loco].bunker, wear: 0, broke: 0, limp: 0, auto: true, work: '' })) } } } }),
+  // v24 -> v25: the people of older games go anywhere
+  24: s => ({ ...s, v: 25, game: { ...s.game, pax: { ...s.game.pax, waiting: s.game.pax.waiting.map(q => [...q.slice(0, 4), 0, []]), riders: s.game.pax.riders.map(([id, gs]) => [id, gs.map(g => [...g.slice(0, 5), null])]) } } }),
   // v23 -> v24: no village has earned growth points yet, no news
   23: s => ({ ...s, v: 24, game: { ...s.game, villages: { list: s.game.villages, points: [] }, news: [] } }),
   // v22 -> v23: every village is as the generator made it

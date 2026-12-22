@@ -24,6 +24,7 @@ button { font: inherit; color: inherit; background: #3a4349; border: 1px solid #
 #note, #banner { position: fixed; left: 50%; transform: translateX(-50%); padding: 7px 14px; border-radius: 6px; z-index: 3;
   background: rgba(28, 34, 38, .92); border: 1px solid #b5852e; max-width: 80vw; }
 #note.tap { cursor: pointer; bottom: auto; top: calc(52px + env(safe-area-inset-top)); width: max-content; max-width: min(460px, calc(100vw - 190px)); border-color: #ff7a6a; } #note.tap::after { content: ' ›'; font-weight: bold; }
+@media (max-width: 640px) { body:has(#note.tap:not([hidden])) #trains .panel { margin-top: 44px; } }      /* a message on a phone: the panel makes room */
 #note.good { border-color: #6fbf7a; }
 #note { bottom: calc(18px + env(safe-area-inset-bottom)); }
 @media (max-width: 640px) { #note.tap { top: calc(100px + env(safe-area-inset-top)); max-width: calc(100vw - 20px); } }
@@ -157,6 +158,7 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #trains .train { display: flex; gap: 4px; align-items: stretch; margin: 4px 0; }
 #trains .train .row { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; flex: 1; min-width: 0; margin: 0; }
 #trains .train .row.bad { border-color: #ff7a6a; }
+#trains .going { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; margin: 4px 0; } #trains .going > small { grid-column: 1 / -1; }
 #trains .sum { text-align: right; white-space: nowrap; } #trains .green { color: #8cf07c; }
 #trains .goto { min-width: 44px; padding: 0; display: grid; place-items: center; } #trains .goto svg { width: 20px; height: 20px; }
 #trains .alert { font-size: 13px; line-height: 1.35; } #trains .alert.red { color: #ffd9d4; background: #5a2622; border-color: #ff7a6a; } #trains .alert.warn { color: #ffe2b0; background: #4b3a1c; border-color: #b5852e; }
