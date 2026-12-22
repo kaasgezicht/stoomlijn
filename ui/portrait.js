@@ -8,12 +8,13 @@ export const LEFT = 3 * Math.PI / 4;
 const W = 420, H = 200, OX = 210, OY = 150, FOOT = 7;
 let atlas = null, sheet = null; const made = new Map();
 export function setAtlas(a) { atlas = a; }
+export const theAtlas = () => atlas;
 
-/** An engine or a wagon (kind of data/stock.json) as parts on one line, its front to the left. */
-export function stockParts(kind) {
+/** An engine or a wagon (kind of data/stock.json) as parts on one line with heading th; its front to the left if not given. */
+export function stockParts(kind, th = LEFT) {
   const parts = (STOCK.locos[kind] || STOCK.wagons[kind]).parts, all = parts.reduce((s, p) => s + p.len, 0) + STOCK.gap * (parts.length - 1);
   let at = all / 2;
-  return parts.map(p => { const d = (at - p.len / 2) * 16; at -= p.len + STOCK.gap; return { name: p.model, th: LEFT, X: d * Math.cos(LEFT), Y: d * Math.sin(LEFT) }; });
+  return parts.map(p => { const d = (at - p.len / 2) * 16; at -= p.len + STOCK.gap; return { name: p.model, th, X: d * Math.cos(th), Y: d * Math.sin(th) }; });
 }
 
 function paint(parts) {

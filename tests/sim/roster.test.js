@@ -39,10 +39,10 @@ test('saved; an older save has none', () => {
 
 test('uphill with eight full hoppers: the 2-8-0 is fastest, the tank engine slowest; every engine gets over', () => {
   const up = Object.fromEntries(Object.keys(STOCK.locos).map(k => {
-    const { w, d } = setup('24S 62S++'); w.roster.owned.add('goods').add('heavy'); const mass = w.trains.massOf.bind(w.trains); w.trains.massOf = t => mass(t) + 160000;
+    const { w, d } = setup('24S 62S++'); for (const q of Object.keys(STOCK.locos)) w.roster.owned.add(q); const mass = w.trains.massOf.bind(w.trains); w.trains.massOf = t => mass(t) + 160000;
     const t = w.trains.buy(d, k, Array(8).fill('hopper')); assert.ok(t.id, t.why); let v = 0; for (let i = 0; i < 4000; i++) { w.step(); if (t.path.at(-1).x === 72) { v = w.trains.speedKmh(t); break; } } return [k, v];
   }));
-  assert.ok(up.tank > 0 && up.tank < up.goods && up.tank < up.mixed && up.heavy > up.goods && up.heavy > up.mixed, JSON.stringify(up));
+  assert.ok(up.tank > 0 && up.tank < up.goods && up.tank < up.mixed && up.heavy > up.goods && up.heavy > up.mixed && up.express > up.mixed, JSON.stringify(up));
 });
 
 test('every engine has its models, its texts and a place in the store; a locked one asks for its plans', () => {

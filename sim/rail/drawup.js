@@ -5,6 +5,7 @@
 // even one more wagon it stays where it is.
 import { CARGO, STOCK } from '../data.js';
 import { partsOf } from './trains.js';
+import { bayReach } from './bays.js';
 import { plen } from './path.js';
 import { routed } from './orders.js';
 
@@ -33,9 +34,9 @@ export function drawFor(w, tr, s, wants) {
   let back = tr.d, far = null;                               // tiles from the head to where the station begins
   for (let i = tr.path.length - 1; i >= 0; i--) { const q = tr.path[i]; if (w.stations.stationAt(q.x, q.y)?.id === s.id) far = back; else if (far !== null) break; if (i) back += plen(tr.path[i - 1]); }
   if (far === null) return no;
-  const rest = wagonsBack(tr).filter(q => q.back >= far - EDGE && wants(q.wi)).map(q => q.back); if (!rest.length) return no;
-  const first = Math.min(...rest), last = Math.max(...rest), least = first - far + IN;
-  const full = Math.min(last - far + IN, first - (far - s.len) - 2 * EDGE), plan = wayOn(w, tr, s), was = tr.plan;     // all of them, or as many as the station takes
+  const rest = wagonsBack(tr).map(q => ({ ...q, r: bayReach(STOCK.wagons[tr.wagons[q.wi]]) })).filter(q => q.back >= far - EDGE - q.r && wants(q.wi)).sort((p, q) => p.back - q.back); if (!rest.length) return no;     // r: its bays must be inside too
+  const [first, last] = [rest[0], rest[rest.length - 1]], least = first.back + first.r - far + IN;
+  const full = Math.min(last.back + last.r - far + IN, first.back - first.r - (far - s.len) - 2 * EDGE), plan = wayOn(w, tr, s), was = tr.plan;     // all of them, or as many as the station takes
   if (plan) tr.plan = plan; const { end } = w.claims.ahead(tr, full + 1); tr.plan = was;
   const d = Math.min(full, end - SPARE);
   return d >= least ? { d, plan } : no;

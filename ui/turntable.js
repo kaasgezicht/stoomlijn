@@ -1,0 +1,60 @@
+// The turning preview in the store (PLAN §55): an engine with its tender, or a wagon, on a turntable, from the atlas's 32
+// headings. It turns slowly by itself; drag sideways (mouse or finger) to turn it by hand, after which it waits a while.
+// turnHtml() puts a canvas in a panel; turnTick() draws the canvases that are there, only when the heading changed. The
+// heading is shared, so a panel written afresh goes on where it was. Someone who asked for less motion turns it by hand only.
+import { Frame } from '../render/frame.js';
+import { C } from '../render/voxel.js';
+import { STOCK } from '../sim/data.js';
+import { T } from './strings.js';
+import { stockParts, theAtlas } from './portrait.js';
+
+const N = 32, STEP = Math.PI * 2 / N, PACE = 260, REST = 4000, PX_STEP = 7;       // ms a heading; ms it waits after a drag; screen pixels a heading
+const COL = Object.fromEntries(Object.entries({ grass: '#5f9a48', tuft: '#74ac52', dark: '#4c8240', stone: '#8d8a86', edge: '#5c5a5c', pit: '#3a3330', pitlit: '#4a423c', plank: '#7a5a3a', gap: '#5b4028', rail: '#c9ced6', side: '#2a2622' }).map(([k, h]) => [k, C(h)]));
+const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const still = { k: 14, next: 0, x: null };                        // heading (of 32), when it goes on, the drag
+
+/** Half the length of an engine or wagon with its tender (world units). */
+export const halfOf = kind => { const p = (STOCK.locos[kind] || STOCK.wagons[kind]).parts; return (p.reduce((s, q) => s + q.len, 0) + STOCK.gap * (p.length - 1)) * 8; };
+/** The size of a kind's picture (sprite pixels): engines all the same, wagons all the same. */
+export const sizeOf = kind => (STOCK.locos[kind] ? { W: 128, H: 80, r: 38 } : { W: 82, H: 56, r: 24 });
+
+export function turnHtml(kind) {
+  const { W, H } = sizeOf(kind);
+  return `<canvas class="turn" data-turn="${kind}" width="${W}" height="${H}" style="width:${W * 2}px;height:${H * 2}px" role="img" aria-label="${T.rail.locos[kind] || T.rail.wagonNames[kind]}" title="${T.depot.turnTip}"></canvas>`;
+}
+
+/** The table under it: a stone ring, a pit, and a deck with rails at heading th. */
+function table(f, cx, cy, r, th) {
+  const c = Math.cos(th), s = Math.sin(th);
+  for (let y = 0; y < f.H; y++) for (let x = 0; x < f.W; x++) {
+    const a = x - cx, b = (y - cy) * 2, X = (a + b) / 2, Y = (b - a) / 2, d = Math.hypot(X, Y), u = X * c + Y * s, v = Math.abs(Y * c - X * s);
+    let col = d < r + 3 ? 'stone' : ((x * 7 + y * 13 + ((x * y) >> 2)) % 23 === 0 ? 'tuft' : (x * 5 + y * 11) % 31 === 0 ? 'dark' : 'grass');
+    if (d >= r + 2.2 && d < r + 3) col = 'edge';
+    if (d < r) col = v < 6 ? (Math.abs(v - 3) < 0.6 ? 'rail' : ((u % 3) + 3) % 3 < 0.8 ? 'gap' : 'plank') : v < 7 ? 'side' : (x * 7 + y * 13 + ((x * y) >> 2)) % 19 ? 'pit' : 'pitlit';
+    f.FB[y * f.W + x] = COL[col];
+  }
+}
+const frames = new Map();
+function draw(canvas, k) {
+  const kind = canvas.dataset.turn, { W, H, r } = sizeOf(kind), th = k * STEP, atlas = theAtlas(); if (!atlas) return;
+  if (!frames.has(W)) frames.set(W, new Frame(W, H));
+  const f = frames.get(W), cx = W >> 1, cy = H - Math.ceil(r * 0.71) - 4; f.clear(0); table(f, cx, cy, r, th);
+  for (const { name, X, Y } of stockParts(kind, th)) f.comp(atlas.sprite(name, th), cx + X - Y, cy + (X + Y) / 2 - 1, X + Y);
+  f.present(canvas.getContext('2d')); canvas.dataset.k = k;
+}
+
+/** Draw the turning pictures in `root`; now: ms. */
+export function turnTick(root, now) {
+  const list = root.querySelectorAll('canvas.turn'); if (!list.length) return;
+  if (still.x === null && now >= still.next && !calm?.matches) { still.k = (still.k + 1) % N; still.next = now + PACE; }
+  for (const c of list) if (c.dataset.k !== String(still.k)) draw(c, still.k);
+}
+/** Drags on the turning pictures in `root`. */
+export function turnDrags(root) {
+  root.addEventListener('pointerdown', e => { if (e.target.matches?.('canvas.turn')) { still.x = e.clientX; e.target.setPointerCapture(e.pointerId); } });
+  root.addEventListener('pointermove', e => {
+    if (still.x === null) return; const n = Math.trunc((e.clientX - still.x) / PX_STEP); if (!n) return;
+    still.k = (((still.k - n) % N) + N) % N; still.x += n * PX_STEP; for (const c of root.querySelectorAll('canvas.turn')) draw(c, still.k);
+  });
+  for (const ev of ['pointerup', 'pointercancel']) root.addEventListener(ev, e => { if (still.x !== null) { still.x = null; still.next = e.timeStamp + REST; } });
+}

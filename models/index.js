@@ -13,6 +13,8 @@ import { platform, canopy, stationHouse, depotShed, engineShed } from './station
 import { bayPart, endPart, doorPart, shelter, island, islandBare, islandCanopy, JUNCTION, VILLAGE, TOWN } from './stations/building.js';
 import { deck, sideStairs, islandStairs, groundStairs } from './stations/footbridge.js';
 import * as GRAND from './stations/grand.js';
+import { expressLoco, expressTender } from './locos/express.js';
+import { longCoach, longTimber, bigHopper, bigLoad } from './wagons/bogie.js';
 import { works } from './wagons/works.js';
 import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood/gantry.js';
 import { carriage as millCarriage, trunk, saw } from './wood/mill.js';
@@ -35,6 +37,10 @@ export const MODELS = {
   'tender.mixed': { recipe: mixedTender, angles: 32, phases: 8 },
   'loco.goods': { recipe: goodsLoco, angles: 32, phases: 8 }, 'tender.goods': { recipe: goodsTender, angles: 32, phases: 8 },      // the goods engines (§54)
   'loco.heavy': { recipe: heavyLoco, angles: 32, phases: 8 }, 'tender.heavy': { recipe: heavyTender, angles: 32, phases: 8 },
+  'loco.express': { recipe: expressLoco, angles: 32, phases: 8 }, 'tender.express': { recipe: expressTender, angles: 32, phases: 8 },      // §55, and the long wagons
+  'wagon.longCoach': { recipe: ph => longCoach('third', ph), angles: 32, phases: 4 }, 'wagon.longFirst': { recipe: ph => longCoach('first', ph), angles: 32, phases: 4 },
+  'wagon.longTimber': { recipe: longTimber, angles: 32, phases: 4 }, 'wagon.bigHopper': { recipe: bigHopper, angles: 32, phases: 4 },
+  ...kinds('load.big', m => ({ recipe: ph => bigLoad(m, ph), angles: 32, phases: 4 })),
   'station.platform': { recipe: platform, angles: 4 },
   'station.canopy': { recipe: canopy, angles: 4 },
   'station.house': { recipe: stationHouse, angles: 4 },

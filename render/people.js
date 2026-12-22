@@ -54,12 +54,12 @@ export function doorSprites(world, tr, cars, alpha, add) {
   const head = tr.path[tr.path.length - 1], lane = layoutOf(s).lanes.find(l => (s.axis ? s.x + l.o === head.x : s.y + l.o === head.y)); if (!lane) return;
   const per = MONEY.passengers.door / b.doors.length / 10, offT = b.off * per, endT = offT + b.on * per, now = (world.tick - 1 + alpha - b.t) / 10;
   const lo = (s.axis ? s.y : s.x) * TILE + 2, hi = lo + s.len * TILE - 4, Z = world.track.pieceZ(head.x, head.y, s.axis)[0] * 2 + PLATFORM_TOP;
-  for (const i of b.doors) {
-    const c = cars[i]; if (!c) continue;
+  for (const [k, i] of b.doors.entries()) {
+    const c = cars[i]; if (!c) continue; const end = b.doors[k - 1] === i ? 11 : b.doors[k + 1] === i ? -11 : 0;     // a long coach: a stream at each end
     for (let j = Math.max(0, Math.floor((now - WALK_S) / EVERY_S) - 1); j * EVERY_S < Math.min(endT, now + WALK_S); j++) {
-      const r = n => hash(b.t * 31 + i * 7 + j * 131, tr.id * 17 + n), at = j * EVERY_S + r(1) * 0.3, out = at < offT;     // when this one is in the doorway
+      const r = n => hash(b.t * 31 + i * 7 + j * 131 + (end > 0 ? 57 : 0), tr.id * 17 + n), at = j * EVERY_S + r(1) * 0.3, out = at < offT;     // when this one is in the doorway
       const f = (out ? now - at : at - now) / WALK_S; if (f < 0 || f > 1 || at > endT) continue;                             // 0 in the doorway, 1 out on the platform
-      const door = (s.axis ? c.Y : c.X) + (Math.floor(r(2) * 4) - 1.5) * 5.3, way = r(3) < 0.5 ? -1 : 1, along = Math.min(hi, Math.max(lo, door + way * WALK * f)), across = lane.side * (5.4 + 2 * Math.min(1, f * 3));
+      const door = (s.axis ? c.Y : c.X) + end + (Math.floor(r(2) * 4) - 1.5) * 5.3, way = r(3) < 0.5 ? -1 : 1, along = Math.min(hi, Math.max(lo, door + way * WALK * f)), across = lane.side * (5.4 + 2 * Math.min(1, f * 3));
       const right = (way > 0) === out ? !s.axis : !!s.axis, kind = SPR[Math.floor(r(4) * KINDS) % KINDS];
       add((Math.floor(now * 5 + r(5) * 2) % 2 ? kind.step : kind.stand)[right ? 0 : 1], s.axis ? (head.x + 0.5) * TILE + across : along, s.axis ? along : (head.y + 0.5) * TILE + across, Z);
     }

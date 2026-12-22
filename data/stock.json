@@ -100,6 +100,33 @@
       "bunker": 40,
       "water": 24,
       "life": 11000
+    },
+    "express": {
+      "parts": [
+        {
+          "model": "loco.express",
+          "len": 2.6
+        },
+        {
+          "model": "tender.express",
+          "len": 1.65
+        }
+      ],
+      "wheel": 4.4,
+      "chimney": 15.8,
+      "mass": 150,
+      "te": 170,
+      "power": 1650,
+      "vmax": 130,
+      "brake": 0.8,
+      "price": 26000,
+      "plans": 30000,
+      "tenderFirst": 50,
+      "running": 240,
+      "iron": 190,
+      "bunker": 45,
+      "water": 34,
+      "life": 12000
     }
   },
   "wagons": {
@@ -118,20 +145,21 @@
       "running": 8,
       "iron": 4
     },
-    "brake": {
+    "longCoach": {
       "parts": [
         {
-          "model": "wagon.brake",
-          "len": 1.85,
-          "wheel": 2.6
+          "model": "wagon.longCoach",
+          "len": 2.7,
+          "wheel": 2.2
         }
       ],
-      "mass": 19,
-      "seats": 20,
+      "mass": 33,
+      "seats": 62,
       "comfort": 1,
-      "price": 1400,
-      "running": 8,
-      "iron": 4
+      "doors": 2,
+      "price": 2500,
+      "running": 15,
+      "iron": 8
     },
     "first": {
       "parts": [
@@ -147,6 +175,22 @@
       "price": 2000,
       "running": 8,
       "iron": 4
+    },
+    "longFirst": {
+      "parts": [
+        {
+          "model": "wagon.longFirst",
+          "len": 2.7,
+          "wheel": 2.2
+        }
+      ],
+      "mass": 34,
+      "seats": 36,
+      "comfort": 2,
+      "doors": 2,
+      "price": 4200,
+      "running": 15,
+      "iron": 8
     },
     "timber": {
       "parts": [
@@ -164,6 +208,26 @@
       "running": 5,
       "iron": 4
     },
+    "longTimber": {
+      "parts": [
+        {
+          "model": "wagon.longTimber",
+          "len": 2.55,
+          "wheel": 2.1
+        }
+      ],
+      "mass": 18,
+      "seats": 0,
+      "cargo": "wood",
+      "capacity": 40,
+      "bays": [
+        0.6,
+        -0.6
+      ],
+      "price": 2000,
+      "running": 9,
+      "iron": 8
+    },
     "hopper": {
       "parts": [
         {
@@ -178,6 +242,42 @@
       "capacity": 20,
       "price": 1000,
       "running": 5,
+      "iron": 4
+    },
+    "bigHopper": {
+      "parts": [
+        {
+          "model": "wagon.bigHopper",
+          "len": 2.05,
+          "wheel": 2.1
+        }
+      ],
+      "mass": 18,
+      "seats": 0,
+      "cargo": "bulk",
+      "capacity": 40,
+      "bays": [
+        0.45,
+        -0.45
+      ],
+      "price": 2200,
+      "running": 9,
+      "iron": 8,
+      "flow": 2.5
+    },
+    "brake": {
+      "parts": [
+        {
+          "model": "wagon.brake",
+          "len": 1.85,
+          "wheel": 2.6
+        }
+      ],
+      "mass": 19,
+      "seats": 20,
+      "comfort": 1,
+      "price": 1400,
+      "running": 8,
       "iron": 4
     },
     "works": {

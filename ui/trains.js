@@ -22,6 +22,7 @@ import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { keepStrip, consistClick } from './consist.js';
+import { turnTick, turnDrags } from './turntable.js';
 import { depotHtml, storeHtml, editHtml, officeHtml, storeClick } from './store.js';
 import { StationEnds, whyText } from './stationends.js';
 import { StationTracks } from './stationtracks.js';
@@ -48,6 +49,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
   const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '', sort: 'number', tab: 'trains', down: false };
+  turnDrags(panel);
   const watch = new Watch(), newsWatch = new NewsWatch();
   const world = () => getWorld();
   const picker = new RepairPick(world, getCam, () => world()?.trains.list.get(st.id));
@@ -123,7 +125,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   function show() {
     // the title and the × stay in view while the rest scrolls
     const h = st.mode ? html().replace(/^\s*(<h3[^]*?<\/h3>|<form[^]*?<\/form>)?/, (_, t = '') => `<header>${t}<button class="close" data-act="close" title="${R.close}">${ICONS.cancel}</button></header>`) : '';
-    if (h !== st.shown && !(st.down && st.shown && h)) { keepStrip(panel, () => { panel.innerHTML = h; }); st.shown = h; }
+    if (h !== st.shown && !(st.down && st.shown && h)) { keepStrip(panel, () => { panel.innerHTML = h; }); st.shown = h; turnTick(panel, performance.now()); }
     panel.classList.toggle('shop', st.mode === 'store' || st.mode === 'edit');
     panel.hidden = !st.mode;
     el.querySelector('.toggle').classList.toggle('on', st.mode === 'list');
@@ -261,6 +263,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
         const n = watch.news(w); if (n && st.mode !== 'list') alert(n.text, () => place(n.at));
         const e = newsWatch.news(w); if (e && st.mode !== 'news') alert(e.text, () => place(e.at), true);
       }
+      if (st.mode) turnTick(panel, performance.now());
       const tr = st.follow && w.trains.list.get(st.follow);
       if (st.follow && !tr) st.follow = 0;
       if (tr && cam && !cam.isMap) {

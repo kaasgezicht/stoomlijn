@@ -11,6 +11,7 @@
 import { TILE } from '../sim/map.js';
 import { CARGO, STOCK } from '../sim/data.js';
 import { TICKS_PER_DAY } from '../sim/clock.js';
+import { baysOf, bayCap, bayFill } from '../sim/rail/bays.js';
 import { MINES } from '../sim/rail/industries.js';
 import { MINE, WORKS, GALLERY, TUB_Z, WHEEL_Z, TRACK_Y } from '../models/bulk/layout.js';
 import { TH, at, rope } from './gantry.js';
@@ -62,7 +63,8 @@ export function bulkSprites(world, alpha, add, raw, cars, near) {
     const cs = cars(tr), nl = cs.length - tr.wagons.length;
     loads.forEach((l, wi) => {
       const spec = STOCK.wagons[tr.wagons[wi]], q = cs[nl + wi];
-      if (spec.cargo === 'bulk' && q && l.t > 0.3) add(`load.${l.k}`, q.th, q.X, q.Y, q.Z, Math.min(3, Math.floor(l.t / spec.capacity * 3.999)) / 4);
+      if (spec.cargo !== 'bulk' || !q) return; const bays = baysOf(spec);
+      bays.forEach((o, b) => { const f = bayFill(spec, l.t, b); if (f * bayCap(spec) > 0.3) add(`load.${bays.length > 1 ? 'big.' : ''}${l.k}`, q.th, q.X + Math.cos(q.th) * o * TILE, q.Y + Math.sin(q.th) * o * TILE, q.Z, Math.min(3, Math.floor(f * 3.999)) / 4); });
     });
   }
 }
@@ -97,7 +99,7 @@ function loading(world, s, m, kind, alpha, t, base, th, add, raw, pos, bunker) {
   add('bulk.spout', th, X, Y, base, Math.round(z * 3) / 4);
   if (!m?.f) return;
   const tr = world.trains.list.get(m.train), l = tr && world.gantry.loadsOf(tr)[m.wi]; if (!l) return;
-  const top = 9 + 6 * l.t / STOCK.wagons[tr.wagons[m.wi]].capacity;       // the heap rises to meet it
+  const top = 9 + 6 * bayFill(STOCK.wagons[tr.wagons[m.wi]], l.t, m.bay);       // the heap rises to meet it
   if (GALLERY.spoutDown - top > 1) raw(stream(kind, GALLERY.spoutDown - top + 1, Math.floor(t * 0.8) & 3), X, Y, base + top);
 }
 

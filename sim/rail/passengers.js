@@ -99,7 +99,7 @@ export class Passengers {
       const mid = c + p.len / 2, back = tr.flip ? tr.len - mid : mid;
       if (kind?.seats) {
         const [X, Y] = pointBack(w.track, tr, back);
-        if (w.stations.stationAt(Math.floor(X / TILE), Math.floor(Y / TILE))?.id === s.id) out.push(i);
+        if (w.stations.stationAt(Math.floor(X / TILE), Math.floor(Y / TILE))?.id === s.id) for (let n = 0; n < (kind.doors || 1); n++) out.push(i);     // a long coach has doors at both ends
         if (back < best) { best = back; near = i; }
       }
       c += p.len + STOCK.gap; i++;

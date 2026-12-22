@@ -11,6 +11,7 @@
 // (workshop), or until it has waited CARGO.wait steps for logs or yard room; then it goes on. A longer train draws forward
 // for its next wagons (drawup.js).
 import { CARGO, STOCK } from '../data.js';
+import { baysOf, bayReach, bundleAt, bundlesOn } from './bays.js';
 import { drawFor, drawUp, drawing, wagonsBack } from './drawup.js';
 import { pointBack } from './path.js';
 import { stationRect } from './stationnames.js';
@@ -57,14 +58,14 @@ export class Gantries {
   forget(id) { this.loads.delete(id); }
   industryOf(s) { return this.world.industries.get(s.ind); }
 
-  /** Wagons for a cargo of a train standing in station s, under its machinery: [{ wi, a }]. */
+  /** Wagons for a cargo of a train standing in station s, under its machinery: [{ wi, a (its middle), at: [of each bay] }]. */
   spots(tr, s, cargo = 'wood') {
     const out = [], track = this.world.track;
     wagonsBack(tr).forEach(({ wi, back }) => {
       if (STOCK.wagons[tr.wagons[wi]].cargo !== cargo) return;
-      const [X, Y] = pointBack(track, tr, back);
-      const a = (s.axis ? Y : X) / 16 - (s.axis ? s.y : s.x), across = (s.axis ? X : Y) / 16 - (s.axis ? s.x : s.y) - 0.5;
-      if (a > 0.3 && a < s.len - 0.3 && Math.abs(across) < 0.3) out.push({ wi, a });
+      const spec = STOCK.wagons[tr.wagons[wi]], edge = 0.3 + bayReach(spec), along = b => { const [X, Y] = pointBack(track, tr, b); return [(s.axis ? Y : X) / 16 - (s.axis ? s.y : s.x), (s.axis ? X : Y) / 16 - (s.axis ? s.x : s.y) - 0.5]; };
+      const [a, across] = along(back);
+      if (a > edge && a < s.len - edge && Math.abs(across) < 0.3) out.push({ wi, a, at: baysOf(spec).map(o => (o ? along(back + (tr.flip ? o : -o))[0] : a)) });
     });
     return out;
   }
@@ -151,17 +152,17 @@ export class Gantries {
       const open = spots.filter(p => loads[p.wi].t + CARGO.bundle <= cap(p.wi));
       if (!open.length) return this.next(s, k, tr);
       if (n < 1) { if (++k.wait > CARGO.wait.load) this.release(k, tr); return; }
-      const slot = Math.min(slots.length - 1, Math.ceil(n / CARGO.pileMax) - 1), p = near(open), top = pileOf(n, slot);
+      const slot = Math.min(slots.length - 1, Math.ceil(n / CARGO.pileMax) - 1), p = near(open), { bay, level } = bundleAt(STOCK.wagons[tr.wagons[p.wi]], bundlesOn(loads[p.wi].t)), top = pileOf(n, slot);
       k.wait = 0;
       this.job(k, { a: slots[slot].a, c: slots[slot].c, z: (top - 1) * GEO.bundleH, ev: { what: 'take', from: 'pile' } },
-        { a: p.a, c: 0, z: GEO.deckZ + loads[p.wi].t / CARGO.bundle * GEO.bundleH, ev: { what: 'put', to: 'wagon', wi: p.wi } });
+        { a: p.at[bay], c: 0, z: GEO.deckZ + level * GEO.bundleH, ev: { what: 'put', to: 'wagon', wi: p.wi } });
     } else {
       const full = spots.filter(p => loads[p.wi].t >= CARGO.bundle);
       if (!full.length) return this.next(s, k, tr);
       if (!w.industries.room(ind)) { if (++k.wait > CARGO.wait.unload) this.release(k, tr); return; }
-      const slot = Math.min(slots.length - 1, Math.floor(n / CARGO.pileMax)), p = near(full), top = pileOf(n, slot);
+      const slot = Math.min(slots.length - 1, Math.floor(n / CARGO.pileMax)), p = near(full), { bay, level } = bundleAt(STOCK.wagons[tr.wagons[p.wi]], bundlesOn(loads[p.wi].t) - 1), top = pileOf(n, slot);
       k.wait = 0;
-      this.job(k, { a: p.a, c: 0, z: GEO.deckZ + (loads[p.wi].t / CARGO.bundle - 1) * GEO.bundleH, ev: { what: 'take', from: 'wagon', wi: p.wi } },
+      this.job(k, { a: p.at[bay], c: 0, z: GEO.deckZ + level * GEO.bundleH, ev: { what: 'take', from: 'wagon', wi: p.wi } },
         { a: slots[slot].a, c: slots[slot].c, z: top * GEO.bundleH, ev: { what: 'put', to: 'pile' } });
     }
   }

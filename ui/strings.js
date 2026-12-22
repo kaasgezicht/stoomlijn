@@ -210,13 +210,13 @@ export const T = {
   rail: {
     trains: 'Trains', trainsTip: 'Your trains', none: 'No trains yet. Build a depot at the end of a line, tap it and open the Store.',
     depot: 'Depot', buy: 'Buy', loco: 'Engine', coaches: 'Coaches', price: 'Price', close: 'Close',
-    locos: { tank: 'Tank engine', mixed: '4-4-0 express', goods: '0-6-0 goods', heavy: '2-8-0 heavy' },
-    locoInfo: { tank: 'Small and strong at the start; 60 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.', goods: 'Six driving wheels: pulls a loaded goods train uphill; 70 km/h.', heavy: 'Eight driving wheels: the strongest, for long heavy trains in the hills; 80 km/h.' },
+    locos: { tank: 'Tank engine', mixed: '4-4-0 express', goods: '0-6-0 goods', heavy: '2-8-0 heavy', express: '01 express' },
+    locoInfo: { tank: 'Small and strong at the start; 60 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.', goods: 'Six driving wheels: pulls a loaded goods train uphill; 70 km/h.', heavy: 'Eight driving wheels: the strongest, for long heavy trains in the hills; 80 km/h.', express: 'Six wheels as tall as a man: a full express of long coaches at 130 km/h.' },
     wagons: { coach: 'coach', coaches: 'coaches' },
     // the wagon editor (D2)
-    wagonNames: { coach: 'Third', brake: 'Brake third', first: 'First', timber: 'Timber wagon', hopper: 'Hopper wagon', works: 'Works wagon' },
-    wagonShort: { coach: '3rd', brake: 'Brake', first: '1st', timber: 'Logs', hopper: 'Hopper', works: 'Works' },
-    wagonInfo: { coach: '32 seats, third class.', brake: '20 seats and the guard\'s compartment.', first: '18 seats in comfort; dearer to buy.', timber: '20 t of logs, two bundles. Loaded and unloaded by the gantry at a wood station.', hopper: '20 t of coal or iron. Filled by the chute at a mine, emptied over the pit at a factory.', works: 'Makes a repair train: mends worn track with iron from the stores.' },
+    wagonNames: { coach: 'Third', brake: 'Brake third', first: 'First', longCoach: 'Long third', longFirst: 'Long first', timber: 'Timber wagon', longTimber: 'Long timber', hopper: 'Hopper wagon', bigHopper: 'Big hopper', works: 'Works wagon' },
+    wagonShort: { coach: '3rd', brake: 'Brake', first: '1st', longCoach: 'Long 3rd', longFirst: 'Long 1st', timber: 'Logs', longTimber: 'Long logs', hopper: 'Hopper', bigHopper: 'Big hopper', works: 'Works' },
+    wagonInfo: { coach: '32 seats, third class.', brake: '20 seats and the guard\'s compartment.', first: '18 seats in comfort; dearer to buy.', longCoach: '62 seats on two bogies, doors at both ends.', longFirst: '36 seats in comfort on two bogies, doors at both ends.', longTimber: '40 t of logs: four bundles, two end to end. Needs a strong engine.', bigHopper: '40 t of coal or iron in two hoppers. Needs a strong engine.', timber: '20 t of logs, two bundles. Loaded and unloaded by the gantry at a wood station.', hopper: '20 t of coal or iron. Filled by the chute at a mine, emptied over the pit at a factory.', works: 'Makes a repair train: mends worn track with iron from the stores.' },
     cars: n => `${n} car${n === 1 ? '' : 's'}`, addTip: n => `Add at the end: ${n}`,
     carLeft: 'Move the chosen car towards the engine', carRight: 'Move the chosen car back', carRemove: 'Take the chosen car off',
     pickCar: 'Tap a coach to move it or take it off.',

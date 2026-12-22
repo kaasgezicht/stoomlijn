@@ -6,6 +6,7 @@
 // alpha), the piles from the yard's stock, the wagon loads from the train's loads.
 import { TILE } from '../sim/map.js';
 import { CARGO, STOCK } from '../sim/data.js';
+import { baysOf, bundleAt, bundlesOn } from '../sim/rail/bays.js';
 import { WOOD_TYPES } from '../sim/rail/industries.js';
 import { slotsOf, pileOf } from '../sim/rail/gantry.js';
 import { FRONT_Y, TROLLEY_Z, BUNDLE_H, DECK_Z, backY } from '../models/wood/gantry.js';
@@ -64,9 +65,9 @@ export function woodSprites(world, alpha, add, raw, cars, near = () => true) {
     const loads = world.gantry.loads.get(t.id); if (!loads) continue;
     const cs = cars(t), nl = cs.length - t.wagons.length;
     loads.forEach((l, wi) => {
-      if (STOCK.wagons[t.wagons[wi]].cargo !== 'wood') return;
-      const c = cs[nl + wi], m = Math.round(l.t / CARGO.bundle); if (!c || !m) return;
-      for (let j = 0; j < m; j++) add('load.bundle', c.th, c.X, c.Y, c.Z + DECK_Z + j * BUNDLE_H);
+      const spec = STOCK.wagons[t.wagons[wi]]; if (spec.cargo !== 'wood') return;
+      const c = cs[nl + wi], m = bundlesOn(l.t); if (!c || !m) return;
+      for (let j = 0; j < m; j++) { const { bay, level } = bundleAt(spec, j), o = baysOf(spec)[bay] * TILE; add('load.bundle', c.th, c.X + Math.cos(c.th) * o, c.Y + Math.sin(c.th) * o, c.Z + DECK_Z + level * BUNDLE_H); }
     });
   }
 }

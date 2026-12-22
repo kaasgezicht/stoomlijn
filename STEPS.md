@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 42 of 53 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) is done; then phases K-M.
+**Progress (22 Dec 2026):** 43 of 53 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) is done; then phases K-M.
 
 ## Next up
-**K1b The express, bigger wagons and turning previews** (phase K below).
+**K2 Upgrades and milestones** (phase K below).
 
-Handover from K1a The goods engines (22 Dec 2026, PLAN §54, §28):
-- Done: the 0-6-0 (blue) and the 2-8-0 (black, red wheels) with their tenders, 32 headings and 8 phases; plans bought once in a depot's store, then built in every depot (`world.roster`, undo, save v31); silhouettes with a lock in the store; their own whistle and chuff pitch. Tests roster; scene roster; the sheet in scene rolling.
-- Carried over to K1b: the 2-8-0 earns little more than the 0-6-0 as long as a train has at most 8 wagons of 20 t; it needs the bigger wagons.
+Handover from K1b The express, bigger wagons and turning previews (22 Dec 2026, PLAN §55, §28):
+- Done: the 01 express with its tender; long third, long first, long timber (4 bundles) and big hopper (two hoppers), each with its bays for the crane, the chute and the pit; a turntable in the store for the chosen engine and the chosen wagon (turns by itself, by mouse, by finger); compact engine cards; save v32. Tests longwagons, roster; scenes rollingstock (with a sheet of all stock), roster, shop.
+- Checked: with 8 big hoppers in the hills the 2-8-0 brings £184k a year against £58k with the 0-6-0; on the flat £216k against £187k.
 - Open, for the player: Route search times on a real phone; whether the letters read well on their phone; 60 fps at 2048² on their Mac.
-- Next: K1b, then K2. The last benchmark is at the end of PLAN §53.
+- Next: K2, the end of phase K, so with the benchmark. The last one is at the end of PLAN §53.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -358,7 +358,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 **K1a The goods engines. DONE 22 Dec 2026** (PLAN §54). Refs: §1 (store, locos)
 - The 0-6-0 and the 2-8-0 as data and recipes, animated, each with its own whistle and chuff pitch; engines unlocked by buying their plans in the depot's store.
 
-**K1b The express, bigger wagons and turning previews.** Refs: §1 (store, locos), §51, §54
+**K1b The express, bigger wagons and turning previews. DONE 22 Dec 2026** (PLAN §55). Refs: §1 (store, locos), §51, §54
 - The DB 01-style express (a 4-6-2) made the same way (`models/locos/motion.js`, `tender()` in `models/locos/tender.js`, `phases: 8` in `models/index.js`, `plans`, `wheel` and `chimney` in `data/stock.json`, `ENGINE` in `core/audio.js`).
 - Bigger wagons: longer coaches, bogie timber wagons and hoppers; look at `maxWagons`, platform lengths, the crane, the chute and the pit (`models/bulk/layout.js`).
 - Turning previews in the store from the atlas (32 headings; `ui/portrait.js` draws one heading now).

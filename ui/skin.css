@@ -120,7 +120,7 @@ button.card.on::after { content: ''; position: absolute; right: 2px; top: 2px; w
 button.card:disabled { --face: var(--paper); color: #6f5b45; } button.card:disabled .art { filter: grayscale(1) opacity(.5); }
 .card b { font-weight: 400; } #trains .card small { font: 12.5px/1.25 system-ui, sans-serif; opacity: 1; color: #5b4028; }
 .card .scene { width: 100%; }
-.shelf { display: grid; gap: 6px; } .shelf.engines { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .shelf.wagons { grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); } .shelf.upgrades { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
+.shelf { display: grid; gap: 6px; } .shelf.engines { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); } .shelf.engines .scene { justify-content: flex-start; padding-left: 4px; } .shelf.wagons { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); } .shelf.upgrades { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
 .shelf.wagons .card { justify-content: flex-end; padding: 4px 0 2px; }
 /* figures */
 .fig { display: grid; grid-template-columns: 44px 1fr 58px; gap: 6px; align-items: center; width: 100%; } .fig small:first-child { text-align: left; } .fig small:last-child { text-align: right; }
@@ -143,7 +143,7 @@ button.card:disabled { --face: var(--paper); color: #6f5b45; } button.card:disab
 .lack { flex-basis: 100%; }
 /* the depot */
 #trains .card.in { width: 100%; margin: 6px 0; } #trains button.main[data-act="store"], button.ico2 { display: flex; align-items: center; gap: 8px; min-height: 44px; } button.main svg { width: 32px; height: 32px; } button.ico2 svg { width: 16px; height: 16px; }
-@media (max-width: 480px) { .shelf.engines { grid-template-columns: 1fr 1fr; } .shelf.engines .fig { grid-template-columns: 38px 1fr; } .shelf.engines .fig small:last-child { display: none; } .shelf.engines .scene { justify-content: flex-start; padding-left: 4px; } .shop .shelf.wagons { grid-template-columns: repeat(3, 1fr); } .shelf.wagons .card { padding: 4px 0 2px; } }
+@media (max-width: 480px) { .shelf.engines { grid-template-columns: 1fr 1fr; } .showroom:not(.small) { flex-direction: column; align-items: stretch; } .showroom:not(.small) canvas { align-self: center; } .shop .shelf.wagons { grid-template-columns: 1fr 1fr; } .shelf.wagons .card { padding: 4px 0 2px; } }
 
 /* ---- the menus (PLAN §52) ---- */
 #menu { --backdrop: none; background: rgba(16, 12, 16, .55); } #menu.title { background: var(--backdrop) center bottom / 1440px 800px repeat-x #6f9cc8; image-rendering: pixelated; }
@@ -203,3 +203,6 @@ select, #menu select { appearance: none; -webkit-appearance: none; border-image:
 #build .profile { border: 6px solid transparent; border-image: var(--tray) 24 / 6px; background: #0f0a0a padding-box; }
 @media (max-width: 640px) { #trains .sorts button { min-height: 44px; } }
 .card.engine.locked .scene { position: relative; } .card.engine .scene .lock { position: absolute; left: 6px; top: 6px; } .engine i.art.shade { opacity: .92; }
+/* the turntable (PLAN §55) */
+.showroom { display: flex; align-items: center; gap: 10px; margin: 8px 0; } .showroom > div { flex: 1; min-width: 0; } .showroom h4 { margin: 0 0 2px; font-size: 22px; } .showroom p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.35; } .showroom .fig { margin: 2px 0; } #trains .showroom .bar { margin: 0; } #trains .showroom .bar i { background: #ddb954; }
+canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; cursor: ew-resize; box-shadow: 0 0 0 2px #100c10, 0 0 0 4px #b38a33, 0 0 0 6px #100c10; margin: 6px; }

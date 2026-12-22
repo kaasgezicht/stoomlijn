@@ -702,6 +702,12 @@ U3a, menus, Money and Market:
 - K1a: the plans need only money, no milestone. Reason: milestones are step K2, which can add one.
 - K1a: colours: 0-6-0 dark blue with cream lines, 2-8-0 black with red wheels. Reason: four engines you can tell apart when zoomed out, and the black and red leads to the DB 01.
 
+- K1b: the express is called "01 express", after the DB class 01 (black, red wheels, smoke deflectors): £26,000, plans £30,000. Reason: §1 names it; it is the last engine, so the dearest.
+- K1b: the long wagons need no plans. Reason: their price, their weight and the length of platforms already keep them for later, and the engines that can pull them are locked.
+- K1b: still at most 8 wagons a train. Reason: eight long ones already are 21 tiles, longer than the longest station (16).
+- K1b: a big hopper is filled and emptied 2.5 times as fast as a small one. Reason: at the old pace a train of eight stood still half its time and brought in less than small ones.
+- K1b: the engine cards lost their figures; those stand beside the turntable, for the engine you chose. Reason: five cards with figures were a long scroll on a phone.
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -891,3 +897,12 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Sound:** `tone` in `ENGINE` pitches the whistle itself.
 - **Save v31:** `rail.roster`, the kinds bought; older saves have none.
 - **Measured** (coal to a factory 175 tiles away, freight of one year, 8 hoppers; flat / over a hill of 60 tiles up and down): tank £83k / £43k, 4-4-0 £140k / £146k, 0-6-0 £155k / £141k, 2-8-0 £161k / £158k; coal burnt on the hill 31, 87, 73, 114 t. With 3 hoppers all bring the same, so the tank engine is then the cheapest.
+
+## 55. The express, the long wagons and the turntable (22 Dec 2026, step K1b)
+- **01 express** (`models/locos/express.js`, 4-6-2): 170 kN, 1,650 kW, 130 km/h, £26,000, 190 t iron, £240 a day, 50 km/h tender first, plans £30,000. On a line of 370 tiles it moves 8 long coaches a third faster than the 4-4-0; on short lines the difference is small.
+- **Long wagons** (`models/wagons/bogie.js`, two bogies): long third (62 seats) and long first (36), 2.7 tiles, `doors: 2` (two streams of people); long timber, 40 t, 2.55 tiles; big hopper, 40 t, 2.05 tiles, `flow: 2.5`.
+- **Bays** (`sim/rail/bays.js`): `bays` in `data/stock.json` are the places along a wagon (tiles from its middle, towards its front) where the machinery works. What lies where follows from the tonnes alone, so loads are saved as before. Hoppers: front one first, emptied from the back one. Bundles: a layer at a time. `gantry.spots()` gives the place of every bay and only counts wagons whose bays are all inside the station; `drawup.js` draws forward that much further.
+- **Turntable** (`ui/turntable.js`): a canvas a panel holds (`turnHtml`), drawn from the atlas's 32 headings when the heading changes (`turnTick`); drag to turn. Not by itself when the system asks for less motion.
+- **Save v32:** a mine's or factory's machine has `bay`.
+- **Measured** (as in §54, but the factory always has room; 8 big hoppers, flat / hill): 0-6-0 £187k / £58k, 2-8-0 £216k / £184k. With 8 small ones on the hill: £141k and £158k. With 4 big ones on the flat both bring £200k, so there the 0-6-0 is the better buy. The automatic player's games are unchanged (£388k, £229k, £195k).
+- **Atlas:** 5,044 frames, 1024 x 6421, 1.0 MB + 2.2 MB depth.

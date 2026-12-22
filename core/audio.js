@@ -14,7 +14,7 @@ const VOICES = 6;                                  // the nearest trains only
 const LEVEL = { idle: 0.35, roll: 0.5, brake: 0.3, chuff: 0.8, whistle: 0.7, pip: 0.6, hiss: 0.35 };
 // each engine's voice: its whistle, and how its exhaust is pitched (the small tank engine barks higher)
 const ENGINE = { tank: { whistle: 'whistle2', pitch: 1.12 }, mixed: { whistle: 'whistle', pitch: 0.94 },
-  goods: { whistle: 'whistle2', pitch: 1, tone: 0.86 }, heavy: { whistle: 'whistle', pitch: 0.8, tone: 0.76 } };     // tone: the whistle's own pitch
+  goods: { whistle: 'whistle2', pitch: 1, tone: 0.86 }, heavy: { whistle: 'whistle', pitch: 0.8, tone: 0.76 }, express: { whistle: 'whistle', pitch: 0.9, tone: 0.68 } };     // tone: the whistle's own pitch
 
 /** A loop with no click where it wraps: trim the codec's padding and cross-fade the end into the start. */
 function makeLoop(ctx, buf, fade = 0.5) {

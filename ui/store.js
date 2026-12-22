@@ -10,6 +10,7 @@ import { carsLen } from '../sim/rail/trains.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { consistHtml } from './consist.js';
 import { shortHtml } from './orders.js';
+import { turnHtml } from './turntable.js';
 import { art, stockArt } from './portrait.js';
 import { tag, tags, lackOf, lackHtml, buyButton, fig, change } from './shopparts.js';
 
@@ -27,18 +28,22 @@ export function depotHtml(w, id, stateOf) {
 
 const best = k => Math.max(...Object.values(STOCK.locos).map(l => l[k]));
 function engineCard(w, k, on) {
-  const l = STOCK.locos[k], F = D.figs, own = w.roster.has(k), p = own ? w.money.cost(l.price) : w.roster.price(k);
+  const l = STOCK.locos[k], own = w.roster.has(k), p = own ? w.money.cost(l.price) : w.roster.price(k);
   return `<button class="card engine${on ? ' on' : ''}${own ? '' : ' locked'}" data-loco="${k}" aria-pressed="${on}" title="${R.locoInfo[k]}"><span class="scene">${stockArt(k, own ? '' : 'shade')}${own ? '' : '<i class="ico lock"></i>'}</span><b>${R.locos[k]}</b>
-    ${fig(F.speed, l.vmax, best('vmax'), D.kmh(l.vmax))}${fig(F.pull, l.te, best('te'), D.kn(l.te))}${fig(F.power, l.power, best('power'), D.kw(l.power))}${fig(F.range, l.bunker, best('bunker'), D.coal(l.bunker))}
     ${tag(`${own ? '' : `${D.plans} `}${money(p)}`, !w.money.can(p))}</button>`;
+}
+/** The chosen engine on the turntable, what it is and what it can do, beside the best of each. */
+function showroom(k) {
+  const l = STOCK.locos[k], F = D.figs;
+  return `<div class="showroom">${turnHtml(k)}<div><h4>${R.locos[k]}</h4><p>${R.locoInfo[k]}</p>${fig(F.speed, l.vmax, best('vmax'), D.kmh(l.vmax))}${fig(F.pull, l.te, best('te'), D.kn(l.te))}${fig(F.power, l.power, best('power'), D.kw(l.power))}${fig(F.range, l.bunker, best('bunker'), D.coal(l.bunker))}</div></div>`;
 }
 /** The first counter: an engine, its wagons, and the till. */
 function trainsHtml(w, st) {
   st.ed.loco = st.loco;
-  const shelf = `<h4>${D.engines}</h4><div class="shelf engines">${Object.keys(STOCK.locos).map(k => engineCard(w, k, k === st.loco)).join('')}</div>`;
+  const shelf = `${showroom(st.loco)}<h4>${D.engines}</h4><div class="shelf engines">${Object.keys(STOCK.locos).map(k => engineCard(w, k, k === st.loco)).join('')}</div>`;
   if (!w.roster.has(st.loco)) {                          // its plans first: what it is, and the till for those
     const p = w.roster.price(st.loco), lack = lackOf(w, p);
-    return `${shelf}<h4>${R.locos[st.loco]}</h4><p>${R.locoInfo[st.loco]}</p>
+    return `${shelf}
       <div class="till"><button data-act="depot">${D.back}</button><span class="tags">${tag(`${D.plans} ${money(p)}`, !w.money.can(p))}${lackHtml(lack) || `<small class="lack">${D.plansFirst(money(w.money.cost(STOCK.locos[st.loco].price)))}</small>`}</span>${buyButton('buyPlans', D.buyPlans, lack)}</div>`;
   }
   const price = w.trains.price(st.loco, st.ed.wagons), bill = w.trains.bill(st.loco, st.ed.wagons), lack = lackOf(w, price, bill), len = carsLen(st.loco, st.ed.wagons);

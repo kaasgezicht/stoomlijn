@@ -66,3 +66,4 @@
 - 2026-12-22 U3a Menus, Money and Market (PLAN §52): start screen with a landscape and a train, menus with icons, saves as cards, New game in groups, graphs and tables in pixel style, market with trend arrows and too-dear plates, legend, crash notice; scene menus.
 - 2026-12-22 U3b: every panel of trains, stations, villages, news, signals and depots in the pixel style (sticky titles, train pictures, gauges, icons, selling asks in the panel), all marks in the world and the height profile in square pixels (render/marks.js), panels leave a phone's build bar free, scene panels.
 - 2026-12-22 K1a: 0-6-0 goods engine and 2-8-0 heavy engine with tenders (animated, own whistle), plans bought once in the store unlock them (world.roster, undo), save v31, scene roster.
+- 2026-12-22 K1b: 01 express, long coaches, long timber wagon and big hopper with two bays each (crane, chute, pit), turntable previews in the store, save v32, scene rollingstock.
