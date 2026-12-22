@@ -75,3 +75,4 @@
 - 2026-12-22 Plan: phase V, the player's wishes (faster trains, turning loops, driving by hand, a far more detailed 01, all stock and the world looking better), before L1b.
 - 2026-12-22 Plan: phase V now 12 steps (added: installable, style study, four real engines, all buildings, farms at work, experimental lighting).
 - 2026-12-22 V1: trains cover the ground 4 times as fast, balance set right for it; the ring round a followed train is gone (PLAN §63). Planned: V1b, the top of the screen tighter.
+- 2026-12-22 V1b: the top bar is one low row at every size, with the Trains button in it (phone 114 → 52 px) (PLAN §64).

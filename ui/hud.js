@@ -4,10 +4,10 @@ import { dateOf, lightHour, SPEEDS } from '../sim/clock.js';
 import { storesHtml } from './market.js';
 import { ICONS } from './icons.js';
 
-const $ = (sel) => document.querySelector(sel);
+const $ = (sel) => document.querySelector(sel), FAST = SPEEDS.filter(s => s > 0);
 
 export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
-  const bar = $('#hud');
+  const bar = $('#hud'); let speed = 1, pace = 1;              // now, and when it runs
   bar.innerHTML = `
     <button class="menu" data-menu title="${T.menu}">${ICONS.menu}</button>
     <button class="date" id="date" data-news title="${T.village.newsTip}"></button>
@@ -15,12 +15,10 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
     <span class="stores" id="stores" hidden></span>
     <span class="speeds">${SPEEDS.map(s =>
       `<button data-speed="${s}" title="${T.speedTip(s)}">${s === 0 ? ICONS.pause : s + '×'}</button>`).join('')}</span>
+    <span class="speeds two"><button data-play title="${T.playTip}"></button><button data-pace title="${T.paceTip}"></button></span>
 `;
-  // what hangs under the bar (panels, messages) starts where the bar and its brass edge end; on a phone it has two rows
-  new ResizeObserver(() => {
-    const h = Math.round(bar.getBoundingClientRect().height) + 8;
-    document.documentElement.style.setProperty('--hud', `${h}px`); document.body.classList.toggle('rows2', h > 90);
-  }).observe(bar);
+  // what hangs under the bar (panels, messages) starts where the bar and its brass edge end
+  new ResizeObserver(() => document.documentElement.style.setProperty('--hud', `${Math.round(bar.getBoundingClientRect().height) + 4}px`)).observe(bar, { box: 'border-box' });
   new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${$('#build').offsetHeight}px`)).observe($('#build'));
   // zoom buttons for touch screens (and mice): bottom right
   const zb = $('#zoom');
@@ -30,6 +28,8 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
   bar.addEventListener('click', e => {
     const b = e.target.closest('button[data-speed]');
     if (b) onSpeed(Number(b.dataset.speed));
+    if (e.target.closest('[data-play]')) onSpeed(speed ? 0 : pace);                 // a narrow phone has two buttons for the four
+    if (e.target.closest('[data-pace]')) onSpeed(speed ? FAST[(FAST.indexOf(pace) + 1) % FAST.length] : pace);
     if (e.target.closest('[data-menu]') && onMenu) onMenu();
     if (e.target.closest('[data-money]') && onMoney) onMoney();
     if (e.target.closest('[data-news]') && onNews) onNews();
@@ -40,6 +40,9 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
 
   return {
     setSpeed(s) {
+      speed = s; if (s) pace = s;
+      const play = bar.querySelector('[data-play]'), fast = bar.querySelector('[data-pace]');
+      play.innerHTML = s ? ICONS.pause : ICONS.play; play.classList.toggle('on', !s); fast.textContent = `${pace}×`; fast.classList.toggle('on', !!s);
       for (const b of bar.querySelectorAll('button[data-speed]'))
         b.classList.toggle('on', Number(b.dataset.speed) === s);
     },
@@ -47,7 +50,7 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
       const cash = $('#cash'), c = show && world.money ? world.money.cash : null;
       if (c !== this.lastCash) {
         this.lastCash = c; cash.hidden = c === null;
-        if (c !== null) { cash.textContent = T.build.money(c); cash.classList.toggle('neg', c < 0); }
+        if (c !== null) { const brief = T.moneyBrief(c); cash.innerHTML = brief ? `<span class="full">${T.build.money(c)}</span><span class="brief">${brief}</span>` : T.build.money(c); cash.classList.toggle('neg', c < 0); }
       }
       const st = $('#stores'), goods = c === null ? '' : storesHtml(world);
       if (goods !== this.lastGoods) { this.lastGoods = goods; st.hidden = !goods; st.innerHTML = goods; }
@@ -57,7 +60,7 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
       if (txt !== this.lastDate) {
         this.lastDate = txt;
         const [a, b, c] = txt.split('|');
-        $('#date').innerHTML = `${a} <span class="time">· ${b}</span> <span class="season">· ${c}</span>`;
+        $('#date').innerHTML = `<span>${a}</span><span>${b}<span class="season"> · ${c}</span></span>`;
       }
     },
     /** A line at the bottom for a while; onTap: what a tap on it does; good: news, not a warning. A short note doesn't push away one that can be tapped. */

@@ -6,10 +6,11 @@ html, body { margin: 0; height: 100%; background: #1c2226; color: #f1ead8; font:
   -webkit-tap-highlight-color: transparent; }
 #game { position: fixed; left: 0; top: 0; display: block; touch-action: none;
   image-rendering: pixelated; image-rendering: crisp-edges; }
-#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
-  padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));
+#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 10px; align-items: center;
+  padding: calc(2px + env(safe-area-inset-top)) calc(66px + env(safe-area-inset-right)) 2px calc(6px + env(safe-area-inset-left));
   z-index: 2; }
-#hud .date { font-variant-numeric: tabular-nums; white-space: nowrap; background: none; border-color: transparent; padding: 3px 4px; }
+#hud .date { display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; white-space: nowrap; background: none; }
+#hud .speeds.two, #hud .brief { display: none; }
 @media (hover: hover) { #hud .date:hover { border-color: #56616a; } }
 #hud .speeds { display: flex; gap: 4px; }
 button { font: inherit; color: inherit;
@@ -19,12 +20,13 @@ button { font: inherit; color: inherit;
   display: flex; flex-direction: column; gap: 6px; z-index: 2; }
 #debug { position: fixed; left: 8px; top: calc(var(--hud) + 6px); margin: 0; padding: 6px 8px; background: rgba(0, 0, 0, .6);
   font: 12px/1.35 ui-monospace, monospace; z-index: 2; pointer-events: none; }
-#note, #banner { position: fixed; left: 50%; transform: translateX(-50%); padding: 7px 14px; z-index: 3;
+#note, #banner { box-sizing: border-box; position: fixed; left: 50%; transform: translateX(-50%); padding: 7px 14px; z-index: 3;
   border: 1px solid #b5852e; max-width: 80vw; }
-#note.tap { cursor: pointer; bottom: auto; top: calc(var(--hud) + 8px); width: max-content; max-width: min(460px, calc(100vw - 190px)); } #note.tap::after { content: ' ›'; font-weight: bold; }
-@media (max-width: 640px) { body:has(#note.tap:not([hidden])) #trains .panel { margin-top: calc(var(--note) + 8px); } }      /* a message on a phone: the panel makes room */
+#note.tap { cursor: pointer; bottom: auto; top: calc(var(--hud) + 8px); width: max-content; max-width: min(480px, calc(100vw - 20px)); } #note.tap::after { content: ' ›'; font-weight: bold; }
+@media (max-width: 1240px) { body:has(#note.tap:not([hidden])) :is(#trains .panel, #money, #market, #maplegend) { margin-top: calc(var(--note) + 8px); } }      /* a message: what hangs beside it makes room */
+@media (max-height: 480px) { #note.tap { left: calc(10px + env(safe-area-inset-left)); transform: none; max-width: min(480px, calc(100vw - 356px)); }      /* a phone on its side: beside the panel, not above it */
+  body:has(#note.tap:not([hidden])) #trains .panel { margin-top: 0; } }
 #note { bottom: calc(var(--bar, 0px) + 22px + env(safe-area-inset-bottom)); }
-@media (max-width: 640px) { #note.tap { max-width: calc(100vw - 20px); } }
 #banner { top: calc(var(--hud) + 8px); }
 #ver { position: fixed; left: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); font-size: 11px; opacity: .5; pointer-events: none; }
 #crash { position: fixed; inset: 20% 8% auto; padding: 14px; white-space: pre-wrap; z-index: 9; }
@@ -58,7 +60,8 @@ button { font: inherit; color: inherit;
   #hud button { min-width: 44px; min-height: 36px; }
 }
 @media (max-width: 640px) {
-  #hud { font-size: 13px; gap: 6px 10px; }
+  #hud { gap: 4px; padding-right: calc(60px + env(safe-area-inset-right)); padding-left: calc(4px + env(safe-area-inset-left)); }
+  #hud .speeds:not(.two), #hud .full { display: none; } #hud .speeds.two { display: flex; margin-left: auto; } #hud .brief { display: inline; }
   #hud .demo { display: none; }
   #build .status { font-size: 12px; }
   #build .status .cost { display: none; }
@@ -66,6 +69,8 @@ button { font: inherit; color: inherit;
 @media (max-width: 430px) {
   #hud .season { display: none; }
 }
+@media (min-width: 1000px) { #hud { padding-right: calc(130px + env(safe-area-inset-right)); } #trains .toggle { grid-auto-flow: column; gap: 8px; padding: 0 10px 0 6px; } }
+@media (max-width: 380px) { #hud .cash::before { display: none; } }
 
 /* menu overlay */
 #menu { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
@@ -127,10 +132,10 @@ body:has(#menu:not([hidden])) #zoom { display: none; }
 @media (max-width: 430px) { #menu .slider { grid-template-columns: 6em 1fr; } #menu .slider small { display: none; } }
 body:has(#build:not([hidden])) #ver { display: none; }
 
-/* the trains panel (ui/trains.js): a button under the top bar, right; the panel below it */
+/* the trains panel (ui/trains.js): its button stands in the top bar, right; the panel hangs under the bar and reaches down to the build bar */
 #trains { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(var(--hud) + 6px); z-index: 2;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-height: calc(var(--vh) - 200px); }
-#trains .toggle { display: flex; flex-direction: column; align-items: center; min-width: 48px; min-height: 44px; padding: 3px 6px; }
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-height: max(170px, calc(var(--vh) - var(--hud) - var(--bar) - 28px)); }
+#trains .toggle { position: fixed; right: calc(6px + env(safe-area-inset-right)); top: calc(2px + env(safe-area-inset-top)); display: grid; place-items: center; box-sizing: border-box; min-width: 48px; height: calc(var(--hud) - 8px - env(safe-area-inset-top)); padding: 0 4px; }
 #trains .toggle small { font-size: 10.5px; }
 #trains .panel { position: relative; box-sizing: border-box; width: min(326px, calc(100vw - 20px)); overflow-y: auto;
   padding: 8px 10px; }
@@ -142,8 +147,7 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #trains .rating small { display: block; margin-top: 3px; line-height: 1.3; } #trains .rating .red { color: #ff8a7a; }
 #trains .bar { display: block; margin-top: 4px; }
 #trains .rating .parts { display: grid; grid-template-columns: auto 76px; gap: 3px 8px; align-items: center; margin-top: 6px; font-size: 12.5px; } #trains .parts .bar { margin: 0; }
-#trains .toggle { position: relative; }
-#trains .badge { position: absolute; right: -5px; top: -5px; min-width: 18px; padding: 1px 4px; text-align: center; }
+#trains .badge { position: absolute; right: -4px; top: 0; min-width: 18px; padding: 1px 4px; text-align: center; }
 #trains .train { display: flex; gap: 4px; align-items: stretch; margin: 4px 0; }
 #trains .train .row { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; flex: 1; min-width: 0; margin: 0; }
 #trains .going { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; margin: 4px 0; } #trains .going > small { grid-column: 1 / -1; }
@@ -163,6 +167,8 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #trains .adds button { min-height: 36px; min-width: 40px; padding: 2px 6px; }
 #trains .rename { display: flex; gap: 6px; margin: 0 34px 6px 0; }
 #trains .rename input { flex: 1; min-width: 0; min-height: 34px; font: inherit; font-size: 15px; padding: 2px 6px; color: inherit; }
+/* a phone on its side: what the train does and its buttons first, its picture stands on the map */
+@media (max-height: 480px) { #trains .panel:has(> .strip):not(.shop) { display: flex; flex-direction: column; } #trains .panel:not(.shop) > .strip { display: none; } #trains .panel:has(> .strip) > .state { margin: 0; } #trains .panel:has(> .strip) > .gauges, #trains .panel > .gauges ~ :not(.acts, .sure) { order: 1; } }
 /* narrow phones: the dock wraps instead of running under the zoom buttons; tool labels go, icons stay */
 #build .dock { flex-wrap: wrap; }
 @media (max-width: 520px) {

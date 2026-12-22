@@ -8,6 +8,8 @@ export const T = {
   months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
   pause: 'Pause', play: 'Play',
+  playTip: 'Pause or go on (Space)', paceTip: 'Faster: 1×, 2×, 4×, and back to 1×',
+  moneyBrief: n => (Math.abs(n) < 1e6 ? '' : `${n < 0 ? '−' : ''}£${(Math.trunc(Math.abs(n) / 1e4) / 100).toFixed(2)}M`),        // millions on a narrow phone
   speedTip: s => (s === 0 ? 'Pause (Space)' : `${s}x speed (${s === 4 ? 3 : s})`),
   slowed: 'Too much to simulate: the game has slowed down',
   newVersion: 'A new version is available.',

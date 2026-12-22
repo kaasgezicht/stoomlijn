@@ -1,6 +1,7 @@
 // The interface's pixel art (PLAN §49): icons, plates and the style sheets' rules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { T as TEXT } from '../../ui/strings.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { ART, ICONS } from '../../ui/icons.js';
 import { paint, rim, mirror, toSvg, INK } from '../../ui/pixelart.js';
@@ -53,4 +54,8 @@ test('buttons keep their size when pressed or chosen: the frame moves, its heigh
   const rule = css.match(/border-width: 8px 6px 4px/g);
   assert.ok(rule.length >= 2);
   assert.ok(!/(^|\n)button[^{]*\{[^}]*border-radius: [1-9]/.test(css), 'no round buttons');
+});
+
+test('the brief amount for a narrow phone: millions only, never rounded up', () => {
+  assert.deepEqual([0, 999999, 1e6, 98765432, 1999999, -2500000].map(TEXT.moneyBrief), ['', '', '£1.00M', '£98.76M', '£1.99M', '−£2.50M']);
 });

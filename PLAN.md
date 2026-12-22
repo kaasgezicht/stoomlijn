@@ -730,6 +730,10 @@ U3a, menus, Money and Market:
 - V1: coal, water and wear go by running time, not by distance. Reason: otherwise trains would fill up and break down 4 times as often.
 - V1: trains stand half as long at a platform (4 s) and people get in twice as fast. Reason: standing would have become most of the trip.
 - V1: the green line of claimed track shows only with the train's panel open, no longer while just following it. Reason: you asked for a clear view when following.
+- V1b: a narrow phone has two speed buttons instead of four: pause or play, and one that steps through 1×, 2× and 4×. Reason: four took a second row; every speed is still at most two taps away.
+- V1b: the date and the time stand above each other, and from a million on a narrow phone shows £98.76M; the Money panel has the whole amount. Reason: room for one row.
+- V1b: the Trains button stands in the top bar, with its name only on a wide screen. Reason: it hung in the world and pushed every panel down.
+- V1b: on a phone on its side a train's panel shows its buttons first and leaves out its picture. Reason: only 240 pixels are free there, and the train itself is on the map.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -994,3 +998,17 @@ Nothing of it is built yet.
 - **Waits:** platform 40 steps (was 80), turning round 10 (25), held up 40 (150), filling up 25 (50), a passenger at a door half a step.
 - **Balance** (automatic player, 6 years, cash less loan in thousands; before → now): d1 260 → 281, s1 230 → 249, d1 Long 171 → 178. Wood line with 4 wagons £60,000 → £65,000 a year, coal £76,000 → £98,000. People carried 4 times as many, so milestones and villages come sooner.
 - Busy lines fill up sooner, because waiting is now a larger part of a trip; three trains round one loop with a single platform at one end can lock, as they could before.
+
+## 64. The top of the screen (22 Dec 2026, step V1b)
+Height of the top bar with its edge, before → now, in CSS pixels:
+
+| Screen | Before | Now |
+|---|---|---|
+| 390 x 844 (phone) | 114, two rows | 52 |
+| 844 x 390 (phone on its side) | 64 | 48 |
+| 768 x 1024 (tablet) | 114, two rows | 52 |
+| 1440 x 900 | 64 | 52 |
+
+- The Trains button (another 65 px below the bar on wide screens) moved into the bar, so panels begin right under it. On a phone on its side a panel has 240 px instead of 125.
+- 40 px for a button is the floor, so on its side the bar itself saves a quarter, not a third; with the Trains button it is well over a third.
+- A message that can be tapped: beside the panel on a phone on its side, above it elsewhere; it no longer runs off a narrow screen.

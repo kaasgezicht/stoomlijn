@@ -40,7 +40,7 @@ svg.px { display: block; flex: none; image-rendering: pixelated; }
 #build .dock, #build .palette .row, #build .pop, #build .status, #build .profile, #maplegend { border: 6px solid transparent; border-image: var(--tray) 24 / 6px; background: var(--boards) padding-box; }
 #note, #banner { border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); }
 #hud .date, #hud .cash, #hud .stores { border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; padding: 2px 6px; }
-#hud { background: var(--boards) 0 0 / 96px 48px; box-shadow: 0 2px 0 #fbeaa2, 0 4px 0 #b38a33, 0 6px 0 #4d3510, 0 8px 0 #100c10; }
+#hud { background: var(--boards) 0 0 / 96px 48px; box-shadow: 0 2px 0 #b38a33, 0 4px 0 #100c10; }
 
 /* ---- small parts ---- */
 .badge, #trains .badge { font-size: var(--px-small); line-height: 14px; min-width: 14px; padding: 1px 3px 2px; background: #962424; color: #fff; border: 2px solid #100c10; box-shadow: inset 0 2px 0 #dd6450; border-radius: 0; }
@@ -81,14 +81,17 @@ i.good { background-image: var(--i-good); } i.warn { background-image: var(--i-w
 #hud .date:active, #hud .cash:active { border-image-source: var(--inset); border-width: 4px; }
 #build .dock, #build .palette .row, #build .pop { padding: 0; gap: 2px; }
 #build button { padding: 0 2px; gap: 2px; min-width: 48px; min-height: 48px; } #build button svg { width: 32px; height: 32px; }
-#build button small, #trains .toggle small { font: var(--px-small)/1 var(--px-font); opacity: 1; }
+#hud .date { font: var(--px-small)/1 var(--px-font); gap: 2px; text-align: left; } #trains .toggle small { display: none; font: var(--px)/1 var(--px-font); }
+@media (min-width: 1000px) { #trains .toggle small { display: block; } }
+#build button small { font: var(--px-small)/1 var(--px-font); opacity: 1; }
 #build .status { padding: 0 4px; }
-#trains .toggle { padding: 0 4px; min-width: 52px; } #trains .toggle svg { width: 32px; height: 32px; }
+#trains .toggle svg { width: 32px; height: 32px; margin: -2px 0; }
 #zoom button { display: grid; place-items: center; padding: 0; min-width: 48px; min-height: 48px; } #zoom button svg { width: 32px; height: 32px; }
 #note { display: flex; align-items: center; gap: 8px; padding: 2px 8px; line-height: 1.1; } #note::before { content: ''; flex: none; width: 16px; height: 16px; background: var(--i-info) center / 16px no-repeat; }
 #note.tap::before { background-image: var(--i-warn); } #note.good::before { background-image: var(--i-good); }
 #banner button { margin-left: 8px; }
 @media (pointer: coarse) { #hud button, #hud .date, #hud .cash { min-height: 44px; box-sizing: border-box; } #hud .speeds button { min-width: 44px; } }
+@media (max-height: 480px) { #hud button, #hud .date, #hud .cash { min-height: 40px; padding-top: 0; padding-bottom: 0; } }          /* a phone on its side: every pixel of height counts */
 @media (max-width: 520px) { #build .dock button { padding: 0; min-width: 46px; min-height: 46px; } }
 /* the guided start (PLAN §57): a sign on top of the build bar; what to press next shines */
 #build .guide { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: min(560px, 100%); padding: 2px 4px; border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); } #build .guide[hidden] { display: none; }
@@ -97,16 +100,14 @@ i.good { background-image: var(--i-good); } i.warn { background-image: var(--i-w
 #build .guide .side { display: flex; gap: 2px; } #build .guide button { font: 400 var(--px)/1 var(--px-font); padding: 0 8px; min-height: 40px; }
 @keyframes shine { 50% { box-shadow: 0 0 0 4px var(--gold); } }
 body[data-guide=route] #build [data-tool=route], body[data-guide=station] #build [data-tool=station], body[data-guide=depot] #build [data-tool=depot], body[data-guide=build] #build [data-act=build], body[data-guide=cancel] #build [data-act=cancel],
-body[data-guide=store] #trains [data-act=store], body[data-guide=buy] #trains [data-act=buy], body[data-guide=speed] #hud [data-speed="4"] { box-shadow: 0 0 0 2px var(--gold); animation: shine 1s steps(2) infinite; }
+body[data-guide=store] #trains [data-act=store], body[data-guide=buy] #trains [data-act=buy], body[data-guide=speed] #hud [data-speed="4"], body[data-guide=speed] #hud [data-pace] { box-shadow: 0 0 0 2px var(--gold); animation: shine 1s steps(2) infinite; }
 @media (max-width: 520px) { #build .guide p { font-size: 13px; } #build .guide .pips { margin-left: 5px; gap: 1px; } #build .guide .pips i { width: 6px; height: 6px; } #build .guide .side { flex-direction: column; } }
-body.rows2 #trains { top: calc(var(--hud) - 65px); }       /* phones: the Trains button sits in the bar's second row */
 
 /* ---- the depot and its store (PLAN §51): a shop front, catalogue cards of paper, price tags ---- */
 #trains .panel.shop { width: min(720px, calc(100vw - 20px)); box-sizing: border-box; padding: 6px 8px 0; }
 
 #trains:has(.shop) { max-height: calc(var(--vh) - var(--hud) - var(--bar) - 28px); }       /* the build bar stays in reach; not on a phone or a low screen */
 @media (max-width: 640px), (max-height: 560px) { #trains:has(.shop) { max-height: calc(var(--vh) - var(--hud) - 14px); z-index: 3; } }
- body.rows2 #trains:has(.shop) { max-height: calc(var(--vh) - var(--hud) + 57px); } #trains .toggle { flex: none; }
 #trains .shop .tabs { margin-top: 0; } #trains .shop .tabs button { min-height: 42px; } 
 .awning { height: 26px; margin: 0 -8px 8px; background: var(--awning) 0 0 / 32px 26px repeat-x; image-rendering: pixelated; }
 .shop h4 { margin: 10px 2px 4px; color: var(--gold); }
@@ -195,7 +196,7 @@ select, #menu select { appearance: none; -webkit-appearance: none; border-image:
 #trains header { position: sticky; top: -8px; z-index: 3; min-height: 38px; margin: -8px -10px 6px; padding: 8px 10px 4px; background: var(--boards); } #trains .shop header { top: -6px; margin: -6px -8px 0; }
 #trains header h3 { margin: 6px 48px 4px 0; font-size: 28.05px; } #trains header .close { min-width: 42px; min-height: 42px; top: 4px; right: 6px; } #trains header .rename { margin: 0 48px 0 0; } #trains .rename button { min-height: 40px; }
 #trains h3.sign { display: inline-block; margin: 0 48px 0 0; padding: 3px 12px 5px; border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); font-size: 24px; line-height: 1; }
-@media (max-width: 640px) { #trains { max-height: calc(var(--vh) - var(--hud) - var(--bar) - 28px); } body.rows2 #trains { max-height: calc(var(--vh) - var(--hud) - var(--bar) + 43px); } }
+
 #trains .live { margin: 8px 0; padding: 5px 8px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; } #trains .live b { font: var(--px)/1 var(--px-font); }
 #trains .state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } #trains .state b { color: var(--gold); } #trains .state b.green { color: #8cf07c; } #trains .state b.red { color: #ff8a7e; }
 .lamp { flex: none; width: 16px; height: 16px; margin-right: 4px; background: #962424; box-shadow: inset 4px 4px 0 #dd6450, inset -2px -2px 0 #5a1414; clip-path: polygon(4px 0, 12px 0, 12px 2px, 14px 2px, 14px 4px, 16px 4px, 16px 12px, 14px 12px, 14px 14px, 12px 14px, 12px 16px, 4px 16px, 4px 14px, 2px 14px, 2px 12px, 0 12px, 0 4px, 2px 4px, 2px 2px, 4px 2px); } .lamp.go { background: #2a6430; box-shadow: inset 4px 4px 0 #7dbd5a, inset -2px -2px 0 #143a1a; } #trains .state:has(.lamp) { flex-wrap: nowrap; }
