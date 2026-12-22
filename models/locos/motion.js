@@ -23,14 +23,9 @@ export function rod(x0, z0, x1, z1, y0, y1, r, m) {
  * A spoked wheel at (x, y) of radius r, turned by angle a (radians, forward rolling). spokes: count;
  * cw: the counterweight's centre angle (radians, before turning) or null; tyre and rim in iron, spokes in `paint`.
  */
-export function spoked(x, y, r, a, { spokes = 12, cw = null, paint = 'red', half = 0.6, fine = false } = {}) {
+export function spoked(x, y, r, a, { spokes = 12, cw = null, paint = 'red', half = 0.6 } = {}) {
   return P([x - r, y - half, 0, x + r, y + half, 2 * r], (X, Y, Z) => (X - x) ** 2 + (Z - r) ** 2 <= r * r, (X, Y, Z) => {
     const dx = X - x, dz = Z - r, d = Math.hypot(dx, dz), th = Math.atan2(dz, dx) + a;
-    if (fine) {                                                   // double density: a thin tyre, a painted rim, spokes on a dark ground (else the far wheels show between them)
-      if (d > r - 0.4) return 'steel'; if (d > r - 0.8) return paint; if (d < 0.4) return 'ash'; if (d < r * 0.24) return paint;
-      if (cw !== null && Math.abs(((th - cw) % TAU + TAU + Math.PI) % TAU - Math.PI) < 0.62 && d > r * 0.5) return paint;
-      return Math.abs(((th * spokes / TAU) % 1 + 1) % 1 - 0.5) * TAU / spokes * d < 0.3 ? paint : 'black';
-    }
     if (d > r - 0.6) return 'steel';                              // tyre
     if (d > r - 1.05) return 'black';                             // rim
     if (d < 0.75) return 'brass';                                 // axle end
@@ -54,31 +49,31 @@ export function smallTurn(R, r, spokes) {
  * Both sides' motion. o: { drivers: [x...] (coupled axles, the first driven by the connecting rod, the others in any order),
  * R (driver radius), rc (crank throw), cyl: [x0, x1] (cylinder, front of the engine), cz (cylinder
  * centre height), L (connecting rod length), yw (wheel centre plane), yr (rod plane), paint, small:
- * [[x, r], ...] other wheels (turned to match), yc, rcyl (cylinder centre across, radius), cylinder (its colour, else paint), phase, fine (double density: thinner rods) }.
+ * [[x, r], ...] other wheels (turned to match), yc, rcyl (cylinder centre across, radius), cylinder (its colour, else paint), phase }.
  */
 export function motion(o) {
-  const out = [], fine = !!o.fine, thin = fine ? 0.62 : 1, a0 = o.phase * TAU, { R, rc, L, cz } = o;
+  const out = [], a0 = o.phase * TAU, { R, rc, L, cz } = o;
   for (const side of [1, -1]) {
     const a = a0 + (side > 0 ? 0 : Math.PI / 2), yw = side * o.yw, yr = side * o.yr, y1 = Math.min(yr, yr + side * 0.9), y2 = Math.max(yr, yr + side * 0.9);
     const pinAt = x => [x + rc * Math.cos(-a), R + rc * Math.sin(-a)];
-    for (const x of o.drivers) out.push(spoked(x, yw, R, a, { spokes: o.spokes || 14, cw: Math.PI, paint: o.paint, fine }));
+    for (const x of o.drivers) out.push(spoked(x, yw, R, a, { spokes: o.spokes || 14, cw: Math.PI, paint: o.paint }));
     // smaller wheels turn faster
-    for (const [x, r] of o.small || []) out.push(spoked(x, yw, r, a * smallTurn(R, r, fine ? 6 : 10), { spokes: fine ? 6 : 10, paint: o.paint, half: 0.5, fine }));
+    for (const [x, r] of o.small || []) out.push(spoked(x, yw, r, a * smallTurn(R, r, 10), { spokes: 10, paint: o.paint, half: 0.5 }));
     // coupling rod through the crankpins (they all move together)
     const pins = o.drivers.map(pinAt);
-    for (const [px, pz] of pins) out.push(cylY(px, pz, fine ? 0.65 : 0.55, Math.min(yw, yr), Math.max(yw, yr) + 0.4 * side, fine ? 'steel' : 'brass'));
+    for (const [px, pz] of pins) out.push(cylY(px, pz, 0.55, Math.min(yw, yr), Math.max(yw, yr) + 0.4 * side, 'brass'));
     const ends = [...pins].sort((p, q) => p[0] - q[0]), [p0, p1] = [ends[0], ends[ends.length - 1]];
-    out.push(rod(p0[0], p0[1], p1[0], p1[1], y1, y2, 0.6 * thin, fine ? 'band' : 'steel'));
+    out.push(rod(p0[0], p0[1], p1[0], p1[1], y1, y2, 0.6, 'steel'));
     // crosshead on the slide bars, connecting rod to the main crankpin, piston rod into the cylinder
     const [mx, mz] = pins[0], hx = mx + Math.sqrt(L * L - (mz - cz) ** 2), [c0, c1] = o.cyl;
     const yo1 = Math.min(yr + side * 0.9, yr + side * 1.9), yo2 = Math.max(yr + side * 0.9, yr + side * 1.9);
-    out.push(rod(mx, mz, hx, cz, yo1, yo2, 0.65 * thin, 'steel'));                                    // connecting rod
-    out.push(box(hx - 0.9, hx + 0.9, yo1, yo2, cz - 0.8, cz + 0.8, fine ? 'steel' : 'brass'));                // crosshead
+    out.push(rod(mx, mz, hx, cz, yo1, yo2, 0.65, 'steel'));                                    // connecting rod
+    out.push(box(hx - 0.9, hx + 0.9, yo1, yo2, cz - 0.8, cz + 0.8, 'brass'));                // crosshead
     out.push(rod(hx, cz, c0 + 0.5, cz, yo1 + 0.2, yo2 - 0.2, 0.3, 'iron'));                 // piston rod
     const sb0 = o.drivers[0] + L - rc - 1.2;                                                // fixed, whatever the phase
     for (const dz of [-1.15, 1.15]) out.push(box(sb0, c0, yo1, yo2, cz + dz - 0.2, cz + dz + 0.2, 'iron'));   // slide bars
     const yc = side * o.yc, rcy = o.rcyl, cp = o.cylinder || o.paint;
-    out.push(cylX(yc, cz, rcy, c0, c1, cp), cylX(yc, cz, rcy + 0.2, c0, c0 + 0.5, 'iron'), cylX(yc, cz, rcy + 0.2, c1 - 0.5, c1, 'iron'), cylX(yc, cz, 0.6, c1, c1 + 0.4, fine ? 'iron' : 'brass'));
+    out.push(cylX(yc, cz, rcy, c0, c1, cp), cylX(yc, cz, rcy + 0.2, c0, c0 + 0.5, 'iron'), cylX(yc, cz, rcy + 0.2, c1 - 0.5, c1, 'iron'), cylX(yc, cz, 0.6, c1, c1 + 0.4, 'brass'));
     out.push(box(c0 + 0.3, c1 - 0.3, yc - 1.1, yc + 1.1, cz + rcy - 0.3, cz + rcy + 1.3, cp), box(c0 + 0.1, c1 - 0.1, yc - 1.2, yc + 1.2, cz + rcy + 1.3, cz + rcy + 1.6, 'black'));   // valve chest
     // Walschaerts: return crank 90 degrees ahead of the pin, eccentric rod to the foot of the
     // expansion link; the link rocks, the radius rod carries its swing to the combination lever,

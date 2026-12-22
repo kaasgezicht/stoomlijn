@@ -2,6 +2,10 @@
 // the world), cropped, and kept as a CSS class each, so that a panel's HTML stays short. One sprite pixel is 2 px, one of a
 // double-density sprite (PLAN §59) 1 px.
 import { Frame, doubled } from '../render/frame.js';
+import { drawLive } from '../render/live.js';
+import { darkOf } from '../render/finemake.js';
+import { DETAILED } from '../models/detailed.js';
+import { PALETTE } from '../models/palette.js';
 import { STOCK } from '../sim/data.js';
 
 /** Broadside, facing left: trains read from the engine on. */
@@ -19,12 +23,13 @@ export function stockParts(kind, th = LEFT) {
 }
 
 /** Are all these parts here at double density? */
-export const fineParts = parts => !!atlas && parts.every(p => atlas.fine(p.name, p.th, p.ph));
-/** Draw parts into a frame with their middle at (cx, cy); m: 2 for a frame of double density. */
+export const fineParts = parts => !!atlas && parts.every(p => atlas.fine(p.name, p.th));
+/** Draw parts into a frame with their middle at (cx, cy); m: 2 for a frame of double density, where the wheels have rolled `dist`. */
 export function putParts(f, parts, cx, cy, m = 1) {
-  for (const { name, th = 0, X = 0, Y = 0, Z = 0, ph = 0 } of parts) {
+  for (const { name, th = 0, X = 0, Y = 0, Z = 0, ph = 0, dist = 0 } of parts) {
     const s = atlas.sprite(name, th, ph), at = [(cx + X - Y) * m, (cy + (X + Y) / 2 - Z) * m, X + Y + Z];
-    if (m === 1) f.comp(s, ...at); else f.comp(atlas.fine(name, th, ph) || doubled(s), ...at);
+    if (m === 1) { f.comp(s, ...at); continue; }
+    const q = atlas.fine(name, th); f.comp(q || doubled(s), ...at); if (q) drawLive(f, DETAILED[name].gear(dist), q.th, ...at, m, PALETTE, darkOf(q.shade));
   }
 }
 /** The picture `key` made of parts: `<i class="art artN">`. feet: keep the same ground line under every picture. */

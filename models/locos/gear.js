@@ -52,8 +52,9 @@ function bar(p, q, y0, y1, { h = 0.3, r = 0.55, r1 = r, m = 'steel', flute = nul
   const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, R = Math.max(r, r1, h);
   const near = (x, z) => { const s = (x - p[0]) * ux + (z - p[1]) * uz; return [s, (z - p[1]) * ux - (x - p[0]) * uz]; };
   return part(Math.min(p[0], q[0]) - R, Math.min(p[1], q[1]) - R, Math.max(p[0], q[0]) + R, Math.max(p[1], q[1]) + R, y0, y1, (x, z) => {
-    const [s, t] = near(x, z), a = Math.hypot(s, t), b = Math.hypot(s - l, t);
-    if (a < r) return a < r * 0.42 ? bush : m; if (b < r1) return b < r1 * 0.42 ? bush : m;
+    const X = x - p[0], Z = z - p[1], t = Z * ux - X * uz; if (t > R || t < -R) return null;             // (asked for every pixel: no arrays, no roots)
+    const s = X * ux + Z * uz, a = s * s + t * t, b = (s - l) * (s - l) + t * t;
+    if (a < r * r) return a < r * r * 0.18 ? bush : m; if (b < r1 * r1) return b < r1 * r1 * 0.18 ? bush : m;
     if (s < 0 || s > l || Math.abs(t) > h) return null;
     return flute && Math.abs(t) < h * 0.42 && s > r * 1.5 && s < l - r1 * 1.5 ? flute : m;
   }, (x, z) => { const [s, t] = near(x, z), a = Math.hypot(s, t), b = Math.hypot(s - l, t); return a < r + 0.1 && Math.abs(t) > h ? [x - p[0], z - p[1]] : b < r1 + 0.1 && Math.abs(t) > h ? [x - q[0], z - q[1]] : [-uz * Math.sign(t), ux * Math.sign(t)]; });
@@ -61,19 +62,23 @@ function bar(p, q, y0, y1, { h = 0.3, r = 0.55, r1 = r, m = 'steel', flute = nul
 const block = (x0, x1, z0, z1, y0, y1, m) => part(x0, z0, x1, z1, y0, y1, () => m, (x, z) => (z > z1 - 0.15 ? [0, 1] : z < z0 + 0.15 ? [0, -1] : [x > (x0 + x1) / 2 ? 1 : -1, 0]));
 const pinOf = (p, r, y0, y1, m = 'steel') => part(p[0] - r, p[1] - r, p[0] + r, p[1] + r, y0, y1, (x, z) => (Math.hypot(x - p[0], z - p[1]) < r ? m : null), (x, z) => [x - p[0], z - p[1]]);
 
-/** A spoked wheel turned by a: tyre, painted rim, tapering spokes you can see through, boss, crank boss and counterweight. */
+/** A spoked wheel turned by a, two parts: tyre, painted rim, boss, crank boss and counterweight; and inside them the thinner, tapering spokes. */
 function wheel(x0, r, a, y0, y1, { spokes = 13, rc = 0, weight = 0, paint = 'verm' }) {
   const step = TAU / spokes;
-  return part(x0 - r, 0, x0 + r, 2 * r, y0, y1, (x, z) => {
-    const dx = x - x0, dz = z - r, d = Math.hypot(dx, dz); if (d > r) return null;
+  const mid = (y0 + y1) / 2, thin = 0.17, edge = (x, z) => { const d = Math.hypot(x - x0, z - r), k = d > r - 0.6 ? 1 : -1; return [(x - x0) * k, (z - r) * k]; };
+  return [part(x0 - r, 0, x0 + r, 2 * r, y0, y1, (x, z) => {
+    const dx = x - x0, dz = z - r, d = Math.sqrt(dx * dx + dz * dz); if (d > r) return null;
     if (d > r - 0.34) return 'rodC'; if (d > r - 0.5) return 'coal'; if (d > r - 0.95) return paint;
     if (d < 0.42) return 'iron'; if (d < Math.max(0.6, r * 0.21)) return paint;
     const th = wrap(Math.atan2(dz, dx) + a);                                              // 0 is where the crank is
     if (rc && Math.hypot(d * Math.cos(th) - rc, d * Math.sin(th)) < 0.85) return paint;
     if (rc && Math.abs(d * Math.sin(th)) < 0.6 && Math.cos(th) > 0 && d < rc) return paint;
     if (weight) { const back = -d * Math.cos(th); if (back > r * (1 - weight)) return back < r * (1 - weight) + 0.22 ? 'coal' : paint; }
-    return Math.abs(wrap(th * spokes) / spokes) * d < 0.3 - 0.1 * d / r && step ? paint : null;
-  }, (x, z) => { const d = Math.hypot(x - x0, z - r), k = d > r - 0.6 ? 1 : -1; return [(x - x0) * k, (z - r) * k]; });
+    return null;
+  }, edge), part(x0 - r + 0.9, 0.9, x0 + r - 0.9, 2 * r - 0.9, mid - thin, mid + thin, (x, z) => {
+    const dx = x - x0, dz = z - r, d = Math.sqrt(dx * dx + dz * dz); if (d > r - 0.9) return null;
+    const th = wrap(Math.atan2(dz, dx) + a); return Math.abs(th - Math.round(th / step) * step) * d < 0.3 - 0.1 * d / r ? paint : null;
+  }, edge)];
 }
 
 /**
@@ -84,14 +89,14 @@ export function liveGear(o, dist) {
   const out = [], half = 0.45, { paint = 'verm' } = o;
   for (const s of [1, -1]) {
     const yw = s * o.yw, y = (a, b) => [s * a, s * b];
-    for (const [x, r, n = 9] of o.small || []) out.push(wheel(x, r, dist / r + x, yw - half, yw + half, { spokes: n, paint }));
+    for (const [x, r, n = 9] of o.small || []) out.push(...wheel(x, r, dist / r + x, yw - half, yw + half, { spokes: n, paint }));
     if (!o.drivers) continue;
     const a = wrap(dist / o.R + (s > 0 ? 0 : Math.PI / 2)), k = linkage(o, a), { m } = k, Y = o.yw + half;
-    o.drivers.forEach((x, i) => out.push(wheel(x, o.R, a, yw - half, yw + half, { spokes: o.spokes || 15, rc: o.rc, weight: i ? 0.3 : 0.42, paint })));
+    o.drivers.forEach((x, i) => out.push(...wheel(x, o.R, a, yw - half, yw + half, { spokes: o.spokes || 15, rc: o.rc, weight: i ? 0.3 : 0.42, paint })));
     const pins = o.drivers.map(x => [x + k.pin[0] - m.x, k.pin[1]]).sort((p, q) => p[0] - q[0]);
     for (const p of pins) out.push(pinOf(p, 0.34, ...y(Y - 0.2, Y + 0.75), 'steel'));
-    for (let i = 1; i < pins.length; i++) out.push(bar(pins[i - 1], pins[i], ...y(Y + 0.08, Y + 0.5), { h: 0.4, r: 0.75, m: 'rodC', flute: 'castI', bush: 'brass' }));      // coupling rods
-    out.push(bar(k.pin, k.cross, ...y(Y + 0.58, Y + 1), { h: 0.42, r: 0.85, r1: 0.55, m: 'rodS', flute: 'iron', bush: 'brass' }));       // connecting rod
+    for (let i = 1; i < pins.length; i++) out.push(bar(pins[i - 1], pins[i], ...y(Y + 0.08, Y + 0.5), { h: 0.4, r: 0.75, m: 'rodC', flute: 'verm', bush: 'brass' }));      // coupling rods
+    out.push(bar(k.pin, k.cross, ...y(Y + 0.58, Y + 1), { h: 0.42, r: 0.85, r1: 0.55, m: 'rodS', flute: 'verm', bush: 'brass' }));       // connecting rod
     out.push(bar(k.cross, [o.cyl[0] + 0.4, m.cz], ...y(Y + 0.7, Y + 1), { h: 0.2, r: 0.2 }));                            // piston rod
     out.push(block(k.cross[0] - 1, k.cross[0] + 0.9, m.cz - 0.95, m.cz + 0.95, ...y(Y + 0.42, Y + 1.12), 'rodC'), pinOf(k.cross, 0.42, ...y(Y + 1, Y + 1.25), 'iron'));   // crosshead
     out.push(bar([k.cross[0], m.cz - 0.6], k.arm, ...y(Y + 1.1, Y + 1.35), { h: 0.22, r: 0.3, m: 'rodV' }));                          // its arm
@@ -112,7 +117,7 @@ export function fixedGear(o) {
   const out = [], m = measures(o), Y = o.yw + 0.45, [c0, c1] = o.cyl, { cz, rcyl: r } = o, cp = o.cylinder || 'soot', mid = m.x + o.L;
   for (const s of [1, -1]) {
     const y = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)], yc = s * o.yc, vz = m.vz + 0.1;
-    for (const dz of [-1.2, 0.95]) out.push(box(mid - o.rc - 1.4, c0, ...y(Y + 0.5, Y + 1.05), cz + dz, cz + dz + 0.25, 'steel'));          // slide bars, and what holds them behind
+    for (const dz of [-1.2, 0.95]) out.push(box(mid - o.rc - 1.4, c0, ...y(Y + 0.5, Y + 1.05), cz + dz, cz + dz + 0.25, 'iron'));          // slide bars, and what holds them behind
     out.push(box(mid - o.rc - 1.7, mid - o.rc - 1.3, ...y(2.4, Y + 1.1), cz - 1.4, 8.6, 'soot'));
     out.push(cylX(yc, cz, r, c0, c1, cp), cylX(yc, cz, r + 0.2, c0, c0 + 0.45, 'ash'), cylX(yc, cz, r + 0.2, c1 - 0.45, c1, 'ash'), cylX(yc, cz, r * 0.62, c1, c1 + 0.35, 'soot'), cylX(yc, cz, 0.4, c1 + 0.3, c1 + 0.7, 'steel'), cylX(yc, cz, 0.5, c0 - 0.4, c0, 'brass'));
     out.push(cylX(yc, vz, 1, c0 - 0.2, c1 + 0.2, cp), cylX(yc, vz, 1.12, c0 - 0.2, c0 + 0.15, 'ash'), cylX(yc, vz, 1.12, c1 - 0.15, c1 + 0.2, 'ash'), box(c0 + 0.2, c1 - 0.2, ...y(o.yc - 1.2, o.yc + 0.95), cz + r * 0.4, vz + 0.2, cp));       // the piston valve above it

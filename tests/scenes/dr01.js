@@ -21,6 +21,9 @@ export async function run(page, { shot, expect }) {
   await page.tap('#trains [data-loco="express"]'); if (await page.$('#trains [data-act="buyPlans"]')) await page.tap('#trains [data-act="buyPlans"]');
   await page.waitForFunction(() => { const c = document.querySelector('#trains canvas[data-turn="express"]'); return c && c.width === 256; });
   expect(asked.length === 3, `fetched once (${asked.length})`); await page.evaluate(() => { document.querySelector('#trains .panel').scrollTop = 0; }); await page.waitForTimeout(400); await shot('-store');
+  // its wheels turn on the turntable, also between two headings
+  const turning = await page.evaluate(async () => { const c = document.querySelector('#trains canvas[data-turn="express"]'), g = c.getContext('2d'), wait = () => new Promise(r => requestAnimationFrame(r)); let n = 0, k = c.dataset.k, last = g.getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < 60; i++) { await wait(); const d = g.getImageData(0, 0, c.width, c.height).data; if (c.dataset.k === k && d.some((v, q) => v !== last[q])) n++; k = c.dataset.k; last = d; } return n; });
+  expect(turning > 3, `the wheels turn on the turntable (${turning})`);
   await page.setViewportSize({ width: 1280, height: 800 });
   const at = await page.evaluate(() => { game.trains.open(null); const w = game.world, a = w.trains.buy(D[0], 'express', ['longFirst', 'longCoach']), b = w.trains.buy(D[1], 'mixed', ['coach', 'coach']), t = w.trains.list.get(a.id); for (let i = 0; i < 4000 && t.path.at(-1).x < 62; i++) w.step(); const h = t.path.at(-1); look(h.x - 3, h.y - 3, 0); return { a, b, x: h.x }; });
   await settle(page); await shot();

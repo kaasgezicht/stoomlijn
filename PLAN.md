@@ -753,6 +753,9 @@ U3a, menus, Money and Market:
 - V6: 4x is the closest zoom, with four pixels a unit. Reason: settled in the style study (§68).
 - V6: 128 headings, not 32. Reason: the ends of an engine then move two pixels at most from one to the next.
 - V6: smoke is now clouds of square pixels from 2x on. Reason: at 4x the old blur did not fit the engine.
+- V6b: the store shows the 2x picture with turning wheels, not the 4x one. Reason: turning needs a new heading every tenth of a second, which the worker can't make in time and which would fill its cache.
+- V6b: the 2x sprites are now baked from the new recipe. Reason: they look better, are the same engine, and the download shrinks by half a megabyte.
+- V6b: the cab carries a driver and a fireman, both in blue. Reason: at this size other colours were lost against the cab.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1089,3 +1092,12 @@ A new zoom step of 4x, four pixels a world unit. The DR Class 01 is the first mo
 - **Smoke** from 2x on is clouds in three flat tones with square pixels, which shrink away; it was a blur of see-through discs.
 - **Measured** in Chromium on the test machine, 1280 x 800: a frame at 4x 7 ms with one 01 and its tender in view, 13 ms with four of each (16 at night), 1.7 ms at 2x; the running gear of one engine about 2 ms; a heading made in 75 ms, 187 KB. Nothing added to the download but about 35 KB of code. A phone's game screen has about a quarter of those pixels; not measured on a real one.
 - **Still coarse at 4x:** coaches, other engines, buildings, people, trees, land, buffer stops, bridges.
+
+## 70. The 01, every detail (22 Dec 2026, step V6b)
+- **Two recipes, one engine.** `models/locos/dr01.js` and `dr01tender.js` are the 01 for 2x, 4x and the store; `express.js` is only the small one for 1x and further out, with the same outline (a test compares them). A recipe gets S, the pixels a unit, and leaves out at 2 what would be thinner than a pixel.
+- **Drawn after** a photograph of 01 118 at Königstein (commons.wikimedia.org "File:01118 Koenigstein.jpg"), looked at only, nothing copied, and the description on en.wikipedia.org "DRG Class 01". Taken from it: low domes, the grey sheen on the upper deflectors, dished smokebox door with clamps, hinges and handwheel, grab irons round the lamps, sand and feed pipes over the boiler, reversing rod on its stand, washout plugs, red air tank with straps, brake blocks and hangers, a bunker with ribs and a rack of fire irons, bogies with leaf and coil springs.
+- **Shared parts** for the engines to come (`models/locos/plates.js`): letters of 5 pixels, rivets, pipes along the boiler, domes, a heap of coal with lumps, a bust for the crew.
+- **Three rounds of looking:** 1. domes like pillows, gauges that made a face, a handwheel like a skull, glaring rails, pale slabs of roof and deck, ladder over the number; 2. crew in front of their number, wheels like solid discs from an angle (the spokes are now a thinner part inside the rim), flat coal; 3. slide bars lost among the rods, lower lamps too thin to shine at 2x.
+- **2x and the store** use bodies baked from the same recipe (`tools/bake-atlas.js`, `render/finemake.js` at S 2), 64 headings, with the gear drawn live, so eight wheel phases are no longer stored: `atlas/fine.*` went from 1.27 MB to 0.75 MB. The body's shade on the gear is in `fine.json` as bits. On the turntable the wheels turn (not for someone who asked for less motion).
+- **The gear faster:** nearest parts first, no arrays or roots in the shapes.
+- **Measured** as in §69: a frame at 4x 6 ms with one 01, 15 ms with four and their tenders, 17 ms at night; 2.4 ms at 2x (1.6 before, the gear is drawn now). So four at night at 4x is just over the 16.7 ms of 60 frames a second on the test machine at 1280 x 800; three fit. A heading made in 80 ms, 24 of them 4.5 MB.

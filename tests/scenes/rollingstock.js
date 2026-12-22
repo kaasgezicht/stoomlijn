@@ -25,7 +25,7 @@ export async function run(page, { shot, expect }) {
   const k0 = await at(big); await page.waitForFunction(([s, k]) => document.querySelector(s).dataset.k !== k, [big, k0]); expect(true, 'it turns by itself');
   const box = await page.locator(big).boundingBox(), k1 = Number(await at(big)), h1 = await pixels(big);
   await page.mouse.move(box.x + 60, box.y + 80); await page.mouse.down(); await page.mouse.move(box.x + 60 + 70, box.y + 84, { steps: 7 }); const k2 = Number(await at(big)); await page.mouse.up();
-  expect(((k1 - k2 + 64) % 32) >= 9 && ((k1 - k2 + 64) % 32) <= 11 && h1 !== await pixels(big), `a drag turns it (${k1} to ${k2})`);
+  expect(((k1 - k2 + 128) % 64) >= 18 && ((k1 - k2 + 128) % 64) <= 22 && h1 !== await pixels(big), `a drag turns it (${k1} to ${k2})`);
   await page.waitForTimeout(600); expect(Number(await at(big)) === k2, 'and it stays there a while'); await shot('-store');
   await page.click('#trains [data-act="buyPlans"]'); await frames(page); expect(await page.evaluate(() => game.world.roster.has('express')), 'the plans of the express');
   await page.click('#trains [data-carmove="0"]', { force: true, timeout: 500 }).catch(() => {}); await page.click('#trains [data-add="bigHopper"]'); await frames(page);

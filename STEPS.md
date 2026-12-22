@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 47 of 56 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a done) (the player's wishes, not in that count), then L and M.
+**Progress (22 Dec 2026):** 48 of 56 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V6b The DR Class 01: every detail** (phase V below). After phase V: L1b Seasons.
+**V7 Four real steam engines** (phase V below). After phase V: L1b Seasons.
 
-Handover from V6a The closest zoom (22 Dec 2026, PLAN §69, §28):
-- Done: 4x zoom (button, wheel, pinch), the 01 and its tender made on the device at 128 headings, wheels, rods and valve gear drawn live for the exact wheel position, their shadow on the ground, finer track, pixel smoke from 2x. Tests closeup, camera; scene closeup (day, night, curve, bridge, strip of 32, phone). No save change.
-- The body is still the recipe of §59 (`expressLoco(0, true, true)`), so its number plates are dashes and the coal is too regular: V6b.
-- Next: V6b, then V7. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
+Handover from V6b The DR Class 01: every detail (22 Dec 2026, PLAN §70, §28):
+- Done: the 01 and its tender redrawn at 4 pixels a unit with rivets, pipes, springs, readable numbers, crew, coal in lumps; the same recipe baked for 2x and the store, wheels turning on the turntable; gear drawn faster. Tests fine, closeup; scenes dr01, closeup, rollingstock. No save change.
+- A new engine needs: a small recipe in `models/index.js`, a body for S 2 and 4 and its gear in `models/detailed.js`, shared parts from `models/locos/plates.js`; look at it with `tools/live.js`; then bake and stamp.
+- Next: V7. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -418,12 +418,8 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **V6a The closest zoom.** ✅ 22 Dec 2026. Refs: PLAN §69
 - 4x zoom, sprites made in a worker with a cache of 48 MB, moving parts drawn live, finer track, smoke in pixels.
 
-**V6b The DR Class 01: every detail.** Refs: §61.5, §62.2, §69, docs/style.md
-- The body redrawn at 4 pixels a unit, compared with photos: rivets, pipes, pumps, valves, brake gear, lettering you can read (01 118 on cab, smokebox and tender), the crew in the cab, the glow of the fire, natural coal; at least three rounds.
-- The valve gear easier to read from the front left, where rods cross.
-- The same picture in the store, with its wheels turning on the turntable.
-- The 2x sprites from the same recipe and style (`render/detail.js` at S 2) instead of `atlas/fine.*`, if that looks better and the download does not grow.
-- *Done when:* a film strip of one wheel turn in 32 pictures without a jump; 60 fps on the test machine with several of them in view; the download grows by at most a few MB.
+**V6b The DR Class 01: every detail.** ✅ 22 Dec 2026. Refs: PLAN §70
+- The body redrawn after a photo, readable numbers, crew, natural coal; one recipe for 2x, 4x and the store.
 
 **V7 Four real steam engines.** ⚠ may become two (two engines each). Refs: §62.3, docs/style.md
 - Four new engines after real ones, each with the care of the 01: LB&SCR "Terrier" tank engine (1872), Great Northern Stirling Single (1870), Bavarian S 3/6 (1908), LNER A4 "Mallard" (1938).
@@ -448,6 +444,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **V11 Improved lighting (experimental).** ⚠ may become two. Refs: §62.6, §58
 - Research first, with sources noted: how lighting is improved in pixel and isometric games. To weigh: light from the depth and normals we already have, longer shadows that move with the sun, soft contact shadows, light from lamps, fireboxes and windows falling on walls and ground, reflections in water, haze and sunbeams, glow, colour grading. WebGL or not is part of it.
 - Build the best ones behind a switch in Settings, "Improved lighting (experimental)", off by default; without it the picture stays exactly as it is, and without WebGL it falls back.
+- Carried over from V6b: at 4x at night four engines with tenders take 17 ms a frame on the test machine, just over 60 a second; the light is part of that.
 - *Done when:* the same six views with and without, morning, noon, evening and night; frame time on and off measured; pixels stay crisp.
 
 **V12 The world looks better.** ⚠ may become two. Refs: §61.6

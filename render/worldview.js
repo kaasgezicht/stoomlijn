@@ -104,7 +104,8 @@ export class WorldView {
   }
 
   /** 2x and 4x: the land enlarged to the pixels of the screen, then every sprite as fine as there is one, to the pixel
-   *  (PLAN §59, §69): at 4x with finer track, and engines made by a worker with their running gear drawn for this very moment. */
+   *  (PLAN §59, §69): engines with their running gear drawn for this very moment; at 4x
+   *  with bodies made by a worker, and finer track. */
   close(f, r, lit) {
     const m = r.scale, out = this.frameFor(r.fw * m, r.fh * m), { frame } = out, ox = r.ox * m, oy = r.oy * m, G = this.ghost;
     const at = s => [(s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - s.Z) * m - oy, s.X + s.Y + s.Z], ghost = () => frame.compUp(G.spr, -ox, -oy, 0, m, G.xray);
@@ -117,8 +118,9 @@ export class WorldView {
     for (const s of this.sprites.concat(this.extra)) {
       if (s.glass) continue;
       const [x, y, d] = at(s);
-      if (m === 4 && s.made) { frame.comp(s.made.spr, x, y, d); drawLive(frame, s.gear(), s.made.th, x, y, d, m, PALETTE, darkOf(s.made.shade)); }
-      else if (s.fine) frame.compUp(s.fine, x, y, d, m / 2); else frame.compUp(s.spr, x, y, d, m, s.xray ? XRAY : null);
+      const q = s.made || s.fine;
+      if (s.made) frame.comp(s.made.spr, x, y, d); else if (s.fine) frame.compUp(s.fine, x, y, d, m / 2);
+      if (q) drawLive(frame, s.gear(), q.th, x, y, d, m, PALETTE, darkOf(q.shade)); else frame.compUp(s.spr, x, y, d, m, s.xray ? XRAY : null);
     }
     for (const s of this.extra) if (s.glass) frame.tintUp(s.spr, ...at(s), s.glass, m);
     this.light.grade(frame, lit, ox, oy, m === 4 ? -2 : -1);

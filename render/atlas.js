@@ -14,7 +14,11 @@ const load = (base, v) => Promise.all([fetch(`${base}.json${v}`).then(r => r.jso
 /** Which baked frame shows a heading (radians) and a phase (0..1). */
 const frameAt = (count, p, th, phase) => { const n = count / p, k = ((Math.round(th / (2 * Math.PI) * n) % n) + n) % n; return k * p + (p > 1 ? ((Math.floor(phase * p) % p) + p) % p : 0); };
 
-/** The double-density sprites (atlas/fine.*, 2 pixels a world unit): fetched when one is first asked for, each unpacked when first shown. */
+/** Bits packed as base64 by the bake -> a byte each. */
+export const unpack = (text, n) => { const b = atob(text), on = new Uint8Array(n); for (let i = 0; i < n; i++) on[i] = b.charCodeAt(i >> 3) >> (i & 7) & 1; return on; };
+
+/** The double-density sprites (atlas/fine.*, 2 pixels a world unit): fetched when one is first asked for, each unpacked when first shown.
+ *  They are bodies without what moves (models/detailed.js): th is their exact heading, shade how they darken their gear (darkOf). */
 class FineSprites {
   constructor(base, v, names) { this.base = base; this.v = v; this.names = new Set(names); this.made = new Map(); this.data = null; this.asked = false; }
   async fetch() {
@@ -23,13 +27,13 @@ class FineSprites {
       this.data = { meta, col: new Uint32Array(col.buffer, col.byteOffset, col.length / 4), dep };
     } catch { setTimeout(() => { this.asked = false; }, 20000); }      // no network just now: the plain sprites do
   }
-  sprite(name, th, phase) {
+  sprite(name, th) {
     if (!this.names.has(name)) return null;
     if (!this.asked) { this.asked = true; this.fetch(); }
     if (!this.data) return null;
-    const { meta, col, dep } = this.data, md = meta.models[name], i = frameAt(md.frames.length, md.phases, th, phase), key = `${name} ${i}`;
+    const { meta, col, dep } = this.data, md = meta.models[name], n = md.frames.length, i = frameAt(n, 1, th, 0), key = `${name} ${i}`;
     if (this.made.has(key)) return this.made.get(key);
-    const [x, y, w, h, ox, oy, dmin] = md.frames[i], s = { w, h, ox, oy, col: new Uint32Array(w * h), dep: new Float32Array(w * h).fill(-Infinity) };
+    const [x, y, w, h, ox, oy, dmin] = md.frames[i], s = { w, h, ox, oy, th: i * 2 * Math.PI / n, shade: { ...md.shade, on: unpack(md.on[i], md.shade.nx * md.shade.nz * 2) }, col: new Uint32Array(w * h), dep: new Float32Array(w * h).fill(-Infinity) };
     for (let j = 0; j < h; j++) for (let q = 0; q < w; q++) { const a = (y + j) * meta.w + x + q; if (col[a] >>> 24) { s.col[j * w + q] = col[a]; s.dep[j * w + q] = dmin + dep[a] / meta.depthQ; } }
     this.made.set(key, s); return s;
   }
@@ -63,7 +67,7 @@ export async function loadAtlas(base = 'atlas/main', stamp = '') {
       return fr[frameAt(fr.length, phases[name], th, phase)];
     },
     /** The same at double density, or null: it has none, or they aren't here yet. */
-    fine: (name, th = 0, phase = 0) => fine.sprite(name, th, phase),
+    fine: (name, th = 0) => fine.sprite(name, th),
     /** The sprites for the closest zoom, made on the device. */
     close: new FineSprites4(),
   };

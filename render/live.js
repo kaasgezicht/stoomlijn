@@ -18,7 +18,7 @@ export function drawLive(frame, parts, th, sx, sy, dOff, S, pal, dark = null) {
   const lift = 1.1;                                                                                  // so far behind a nearer part: a dark line round that one
   const step = 0.7 / S / Math.max(Math.abs(dx), Math.abs(dy), 0.7);
   const mark = frame.LV && frame.LV.length === W * H ? frame.LV : (frame.LV = new Uint8Array(W * H)), own = []; let part = 0;      // which part a pixel shows
-  for (const p of parts) {
+  for (const p of [...parts].sort((a, b) => front * (b.y0 + b.y1 - a.y0 - a.y1))) {                  // nearest first: what it hides is skipped
     part = part % 250 + 1; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
     for (const x of [p.x0, p.x1]) for (const y of [p.y0, p.y1]) for (const z of [p.z0, p.z1]) { const X = x * c - y * s, Y = x * s + y * c, u = X - Y, v = (X + Y) / 2 - z; a0 = Math.min(a0, u); a1 = Math.max(a1, u); b0 = Math.min(b0, v); b1 = Math.max(b1, v); }
     const px0 = Math.max(0, bx + Math.floor(a0 * S)), px1 = Math.min(W - 1, bx + Math.ceil(a1 * S)), py0 = Math.max(0, by + Math.floor(b0 * S)), py1 = Math.min(H - 1, by + Math.ceil(b1 * S));

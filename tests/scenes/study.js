@@ -52,7 +52,7 @@ export async function run(page, { shot, expect }) {
       const k = zoom / d, mx = f.W / 2, my = f.H / 2;
       g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(mx - W / k / 2), Math.round(my - H / k / 2), W / k, H / k, x0, y0, W, H);
     };
-    const ENGINE = d => { let s = game.atlas.fine('loco.express', 0, 0.08); if (!s) return null; for (let k = 2; k < d; k *= 2) s = double(s); return s; }; ENGINE(2);
+    const ENGINE = d => { let s = game.atlas.sprite('loco.express', 0, 0.08); for (let k = 1; k < d; k *= 2) s = double(s); return s; };
     const double = s => { const w = s.w * 2, h = s.h * 2, o = { w, h, ox: s.ox * 2, oy: s.oy * 2, col: new Uint32Array(w * h), dep: new Float32Array(w * h) }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y >> 1) * s.w + (x >> 1); o.col[y * w + x] = s.col[k]; o.dep[y * w + x] = s.dep[k]; } return o; };
     const c = document.createElement('canvas'); c.id = 'sheet'; c.width = 1280; c.height = 800; c.style.cssText = 'position:fixed;left:0;top:0;z-index:999;background:#222'; document.body.append(c);
     window.S.sheet = (cols, rows, list) => { const g = c.getContext('2d'), W = 1280 / cols, H = 800 / rows; g.fillStyle = '#222'; g.fillRect(0, 0, 1280, 800); list.forEach(([label, o], i) => { const x = i % cols * W, y = Math.floor(i / cols) * H; window.S.cell(g, x, y, W - 4, H - 4, o); g.fillStyle = '#000b'; g.fillRect(x, y, g.measureText(label).width + 12, 20); g.font = '13px sans-serif'; g.fillStyle = '#fff'; g.fillText(label, x + 6, y + 14); }); };

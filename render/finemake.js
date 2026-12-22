@@ -14,10 +14,10 @@ const grids = new Map();
 export const thOf = k => k * 2 * Math.PI / HEADINGS;
 export const headingOf = th => ((Math.round(th / (2 * Math.PI) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
 
-function gridOf(name) {
-  let g = grids.get(name); grids.delete(name);
-  if (!g) { g = solid(DETAILED[name].body(), PALETTE, S); if (grids.size >= KEEP) grids.delete(grids.keys().next().value); }
-  grids.set(name, g); return g;
+function gridOf(name, S) {
+  const key = `${name} ${S}`; let g = grids.get(key); grids.delete(key);
+  if (!g) { g = solid(DETAILED[name].body(S), PALETTE, S); if (grids.size >= KEEP) grids.delete(grids.keys().next().value); }
+  grids.set(key, g); return g;
 }
 
 /** Cut away what is empty all round. */
@@ -45,8 +45,9 @@ export const darkOf = t => (side, x, z) => {
   return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
 };
 
-export function makeSprite(name, k) {
-  const g = gridOf(name), th = thOf(k);
+/** The body of a model at heading k of n, s pixels a unit (the bake makes those for 2x with it: tools/bake-atlas.js). */
+export function makeSprite(name, k, s = S, n = HEADINGS) {
+  const g = gridOf(name, s), th = k * 2 * Math.PI / n;
   return { spr: crop(draw(g, th, PALETTE)), ground: shadowOf(g, th), shade: shadeOf(g, th), th };
 }
 export const bytesOf = m => m.spr.w * m.spr.h * 8 + m.ground.on.length + m.shade.on.length;

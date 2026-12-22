@@ -81,3 +81,4 @@
 - 2026-12-22 V4: drive a train by hand from a cab with levers, dial and switches, by touch or keys; save v35 (PLAN §67).
 - 2026-12-22 V5: the style study: 4 pixels a world unit, shadows and soft outlines, a new style guide with pictures (PLAN §68).
 - 2026-12-22 V6a: a closer zoom, 4x: the DR Class 01 with wheels, rods and valve gear drawn live, finer track, smoke in pixels (PLAN §69).
+- 2026-12-22 V6b: the DR Class 01 in every detail: rivets, pipes, 01 118 to read, crew, coal; the same at 2x and in the store with turning wheels (PLAN §70).

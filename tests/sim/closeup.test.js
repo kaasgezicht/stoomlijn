@@ -35,7 +35,7 @@ test('live parts: hidden behind what is nearer, moved a little by a little turn,
   const pic = (d, depth = -Infinity) => { const f = new Frame(240, 200); f.clear(0, depth); drawLive(f, liveGear(GEAR, d), 0, 110, 90, 0, 4, PALETTE); return f.FB.slice(); }, off = (a, b) => a.reduce((n, c, i) => n + (c !== b[i]), 0), all = 2 * Math.PI * GEAR.R;
   const a = pic(0); assert.ok(off(a, new Uint32Array(a.length)) > 3000); assert.ok(off(a, pic(0, 1e6)) > 3000 && pic(0, 1e6).every(c => c === 0), 'all hidden');
   assert.ok(off(a, pic(0.05)) < off(a, pic(0.8)), 'a little, then more'); const small = { ...GEAR, small: [] }, turn = d => { const f = new Frame(240, 200); f.clear(0); drawLive(f, liveGear(small, d), 0, 110, 90, 0, 4, PALETTE); return f.FB.slice(); };
-  assert.ok(off(turn(0), turn(all)) < 40, 'back where it was'); assert.ok(liveGear(TENDER_GEAR, 1).length === 8);
+  assert.ok(off(turn(0), turn(all)) < 40, 'back where it was'); assert.ok(liveGear(TENDER_GEAR, 1).length === 16, 'eight wheels, each a rim and its spokes');
 });
 
 test('sprites are made for the headings needed, the nearest shows meanwhile, the cache keeps to its budget', () => {

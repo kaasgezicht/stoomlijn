@@ -55,7 +55,8 @@ export async function run(page, { shot, expect }) {
   await drag([6, 16], [36, 16]); await settle(page);
   const plan = await page.evaluate(() => ({ text: document.querySelector('#build .status').textContent, n: game.world.signals.size, go: !document.querySelector('#build [data-act="build"]').hidden }));
   expect(plan.go && plan.n === 0 && /signals/.test(plan.text) && /path signal/.test(plan.text), `a plan with its price, nothing built yet (${JSON.stringify(plan)})`); await shot('-plan');
-  await page.tap('#build [data-act="build"]'); await frames(page); s = await sigs();
+  // the browser may turn a touch into a click later than two frames when it is busy: wait for the row itself
+  await page.tap('#build [data-act="build"]'); await page.waitForFunction(() => game.world.signals.size > 0, null, { timeout: 5000 }).catch(async () => console.log('signals: nothing built;', await page.textContent('#build .status'))); await frames(page); s = await sigs();
   expect(s.length >= 4 && s.every(g => g.split(',')[2] === '0') && s.some(g => g.endsWith('path')) && s.some(g => g.endsWith('block')), `a row one way, a path signal before the switch (${s})`);
   await page.tap('#build [data-act="undo"]'); await frames(page); expect((await sigs()).length === 0, 'undone as one');
   await page.tap('#build [data-act="build"]', { timeout: 300 }).catch(() => {});
