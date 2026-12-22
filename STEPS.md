@@ -2,16 +2,18 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 24 of 46 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-E, F1 and F2a are done. Next F2b, then the rest of phases F-M.
+**Progress (22 Dec 2026):** 24 of 47 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-E, F1, F2a and F2b are done. Next F2c, then the rest of phases F-M.
 
 ## Next up
-**F2b** (phase F below).
+**F2c** (phase F below).
 
-Handover from F2a More tracks (22 Dec 2026, PLAN §33, §28):
-- Done: `sim/rail/stationtracks.js` (`planTracks`, `planUpgrade`), `sim/build/stationbuild.js` (length, tracks and class through the builder, one undo entry 'works'), `layoutOf` for any number of lanes (`islands` is a list, `lanesFit`), `sim/rail/footbridge.js` (`bridgeOf`: worked out, only drawn), `ui/stationtracks.js` (Add track and Upgrade in the station panel), class `junction` (4 tracks, 12 tiles, 1,000 passengers) with its two-floor building, footbridge models. Save v20 (`s.site.stair`). Tests `stationtracks`; scene `stationtracks` (touch, then mouse; sheets of halt, station and junction along both axes).
-- The new tracks' ends are not joined to the line yet: the panel says to use the Track tool. "Connect automatically" is the first point of F2b.
+Handover from F2b Connect automatically (22 Dec 2026, PLAN §34, §28):
+- Done: `sim/rail/stationthroat.js` (`planThroat`, `planJoin`: ladders into the line and their signals), `builder.addTracks(id, dir, n, join)`, `planJoin` / `join`, undo entry 'works' with any number of parts; `ui/stationtracks.js` (Connect automatically, Connect tracks). No new saved state (save v20).
+- Trains: one that stands at a station past its path signal (longer than the platform) needs its whole way before it leaves (`claims.astride`); one that gave up before a full platform and turned round keeps to the free way it found instead of turning straight back (`orders.turned`).
+- The automatic player can grow a line (`grow`: second tracks, second train); `balance3` checks that every platform is used. Two villages fill one train, so there a second train earns no more than it costs.
+- Seen, not changed: on a line with two trains a repair train can lock with a train that stands on the worn platform; the message names it, cancelling the job frees it. Written in J2.
 - Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone.
-- Next: F2b.
+- Next: F2c.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -235,7 +237,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Carried over (E3a): `parts()` in `sim/track/signals.js` works all blocks out again after every change: measure while building on a big network.
 - *Done when:* the three-train lock is named with its spot in a test and in a scene; the list shows every train's state and profit; end of phase E: benchmark compared.
 
-## Phase F: Stations grow (4 steps)
+## Phase F: Stations grow (5 steps)
 
 **F1 Lengthening and shortening.** Refs: §2.3, §32 · done 22 Dec 2026
 - Drag station ends; obstacle and grade checks with reasons; costs and refunds; the modular building and canopy update.
@@ -246,13 +248,15 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 **F2a More tracks and the junction station.** Refs: §2.2, §2.4, §2.5, §33 · done 22 Dec 2026
 - Upgrade and Add track (one or two tracks, side or island platform, either side), the building moving out of the way, the footbridge, the junction class.
 
-**F2b Connected throats, terminus and grand station.** ⚠ Refs: §2.2, §2.4, §2.5, §5.1, §33
-- "Connect automatically": a station throat with switches from the new tracks back to the line, and path signals. Until then the station panel tells the player to use the Track tool (`T.stationTracks.join`).
+**F2b Connect automatically.** Refs: §2.4, §5.1, §34 · done 22 Dec 2026
+- New tracks led into the line by a ladder of switches with path signals; tracks laid before joined later; the automatic player uses all platforms.
+
+**F2c Terminus and grand station.** ⚠ Refs: §2.2, §2.4, §2.5, §33, §34
 - Terminus layout with a concourse; the grand station (8 tracks, 16 tiles, hall, clock tower) with its see-through train shed.
 - Carried over (D1): nameboards are blank: letter them with the station name (pixel font).
 - Carried over (F1): a station at a quarter height (after a gentle grade) has its building up to 6 px lower than the platform.
-- Carried over (F2a): the automatic player doesn't use Add track yet; only a small test sends trains to two platforms of a junction station.
-- *Done when:* a picture sheet of every class (through and terminus); trains use all platforms in the auto-player run.
+- Carried over (F2b): try the ladder with 8 tracks (it gets 7 tiles long and more).
+- *Done when:* a picture sheet of every class (through and terminus).
 
 **F3 Station ratings and life.** Refs: §2.6
 - Rating from frequency, waiting, speed, crowding, class and age; its effect on passengers and cargo.
@@ -322,6 +326,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 **J2 Maintenance crews.** ✓ Mostly done 21 Dec 2026 (PLAN §26.6): the repair train with a works wagon, track selected by dragging.
 - Left: the crane and gang moving while they work; trains or the crew stepping aside; upgrades (stronger track).
+- Carried over (F2b): a repair train can lock with a train that stands on the worn platform track and waits for the line; the crew should leave that piece for later.
 
 **J3 Coal, water and the engine shed.** Refs: §1 (fuel and breakdowns)
 - Coal use, coal stages at depots, breakdowns and overhauls are done (FT2b, PLAN §25). Carried over: water, the engine shed, coal stages beside the track, a rescue for a broken-down train.

@@ -33,6 +33,14 @@ export class Claims {
   release(tr) { for (const k of tr.res) if (this.res.get(k) === tr.id) this.res.delete(k); tr.res = []; }
   hold(tr, k) { this.res.set(k, tr.id); tr.res.push(k); const s = this.world.signals; if (s.use && this.world.trains.stepping) s.uses(tr, k); }
 
+  /** Does tr stand at a station with a path signal for its way under it (it is longer than the platform)? Then it needs the way that signal guards before it leaves. */
+  astride(tr) {
+    const sig = this.world.signals; if (!sig.size || tr.v > 0 || !tr.station) return false;
+    let back = tr.d;                                       // from the head to where piece i + 1 starts
+    for (let i = tr.path.length - 2; i >= 0 && back < tr.len - 0.05; i--) { const g = sig.at(tr.path[i]); if (g) return g.kind !== 'block'; back += plen(tr.path[i]); }
+    return false;
+  }
+
   /**
    * The track ahead of the head: [{ q, at (where it starts, tiles from the head) }], the head's own
    * piece first, as far as `max` tiles, then on until it is over any switch or crossing, and past a
@@ -41,7 +49,7 @@ export class Claims {
    */
   ahead(tr, max, had = NONE) {
     const sig = this.world.signals;
-    let q = tr.path[tr.path.length - 1], at = -tr.d, way = false;
+    let q = tr.path[tr.path.length - 1], at = -tr.d, way = this.astride(tr);
     const out = [{ q, at }];
     for (let n = 0; n < 4000; n++) {
       at += plen(q);
@@ -63,18 +71,19 @@ export class Claims {
    */
   take(tr, pieces, limit, was, had = new Set(was)) {
     const w = this.world, sig = w.signals;
-    let i = 1, stop = null, gate = 0;                      // gate: the first piece past a path signal not cleared yet
+    const held = this.astride(tr);
+    let i = 1, stop = null, gate = held ? 1 : 0;                      // gate: the first piece past a path signal not cleared yet
     for (; i < pieces.length && pieces[i].at < limit; i++) {
       const { q, at } = pieces[i], fresh = !had.has(this.key(q)), g = sig.size ? sig.at(pieces[i - 1].q) : null;
       if (g) gate = g.kind !== 'block' && fresh ? i : 0;
       const red = g && fresh && g.kind === 'block' ? sig.taken(q, tr.id) : 0, o = red || this.owner(q, tr.id);
       if (!o) continue;
-      if (gate) i = gate;
-      stop = { at, v: 0, kind: red || gate ? 'signal' : 'train', id: o }; break;
+      const here = held && gate === 1; if (gate) i = gate;
+      stop = { at, v: 0, kind: red || gate ? 'signal' : 'train', id: o, here }; break;
     }
     if (stop) {                                            // not halfway over a switch or crossing
       if (!gate) while (i > 1 && this.crossing(pieces[i - 1].q).length && !had.has(this.key(pieces[i - 1].q))) i--;
-      stop.at = Math.max(0, pieces[i].at - (stop.kind === 'signal' ? AT_SIGNAL : GAP));
+      stop.at = stop.here ? 0 : Math.max(0, pieces[i].at - (stop.kind === 'signal' ? AT_SIGNAL : GAP));
     }
     for (let j = 1; j < i; j++) { this.hold(tr, this.key(pieces[j].q)); w.trains.setFor(tr, pieces[j - 1].q, pieces[j].q); }
     if (!stop && i === pieces.length) {                    // the rest of a way it has cleared stays its own

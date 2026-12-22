@@ -19,7 +19,7 @@ export const whyText = k => E.why[k] || B.placeWhy[k] || B.reasons[k] || k;
 /** A plan's price: money and goods (red when they aren't there) or what comes back, and the part that is new track. */
 export function priceHtml(p) {
   const price = p.cost < 0 ? E.back(B.money(-p.cost)) : [B.money(p.cost), goodsList(p.bill)].filter(Boolean).join(' · ');
-  return `<b class="${['money', 'wood', 'iron'].includes(p.why) ? 'red' : ''}">${price}</b>${p.track ? `<br><small>${E.track(p.pieces.length, B.money(p.track.cost.total))}</small>` : ''}`;
+  return `<b class="${['money', 'wood', 'iron'].includes(p.why) ? 'red' : ''}">${price}</b>${p.track ? `<br><small>${E.track(p.pieces.length, B.money(p.track.cost.total))}${p.signalCost > 0 ? T.stationTracks.signals(B.money(p.signalCost)) : ''}</small>` : ''}`;
 }
 
 export class StationEnds {

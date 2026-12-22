@@ -8,6 +8,7 @@ import { laneTile, layoutOf } from './stations.js';
 import { islandFree, finish, CLASS_ORDER } from './stationplan.js';
 import { laneStop } from './stationsize.js';
 import { withoutSite } from './stationsite.js';
+import { planThroat } from './stationthroat.js';
 import { isYard, unlockOf } from './yardplan.js';
 
 /** The offsets of n new lanes on side dir (+1/-1) of station s. */
@@ -21,11 +22,11 @@ export function newLanes(s, dir, n) {
 }
 
 /**
- * n more tracks on side dir. Returns { kind: 'tracks', id, result, tiles, pieces (track to lay), before, cost,
+ * n more tracks on side dir; join: led into the line as well (stationthroat.js: throat, signals). Returns { kind: 'tracks', id, result, tiles, pieces (track to lay), before, cost,
  * islands (offsets of the new island platforms), bad: [{ why, at }] (every tile in the way), why (the first, or
  * 'tracksFull') } or null for a yard station.
  */
-export function planTracks(st, s, dir, n) {
+export function planTracks(st, s, dir, n, join = false) {
   if (isYard(s.cls)) return null;
   const add = newLanes(s, dir, n), r = { ...s, tracks: [...s.tracks, ...add] }, l = layoutOf(r), z = st.zAt(...laneTile(s, s.tracks[0], 0), s.axis);
   const islands = l.islands.filter(o => !layoutOf(s).islands.includes(o)), tiles = [], pieces = [], bad = [];
@@ -39,7 +40,8 @@ export function planTracks(st, s, dir, n) {
     for (const o of islands) for (let i = 0; i < s.len; i++) { const at = laneTile(s, o, i); if (!islandFree(st, ...at)) bad.push({ why: 'island', at }); }
     if (!bad.length && pieces.length) for (const q of checkPlan(st.track, pieces).reasons) bad.push({ why: q.code, at: [q.x, q.y] });
   });
-  return { ...finish(st, 'tracks', s, r, tiles), pieces, islands, bad, why: bad[0]?.why || null };
+  const throat = join && !bad.length ? withoutSite(st, s, () => planThroat(st, r, pieces)) : null;
+  return { ...finish(st, 'tracks', s, r, tiles), pieces: throat ? [...pieces, ...throat.pieces] : pieces, throat, signals: throat?.signals || [], islands, bad, why: bad[0]?.why || null };
 }
 
 /** The next class up for station s: { kind: 'upgrade', result, cost, got, need (passengers carried), why } or null at the top. */

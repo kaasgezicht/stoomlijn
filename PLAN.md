@@ -590,6 +590,11 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **F2a: a new track shares an island when the outer track has its platform on that side, else it gets its own side platform.** So every track always has a platform, and one or two tracks is the only choice to make.
 - **F2a: a footbridge comes by itself, free, at every station with more than one platform**; no subway, since nothing of it would be seen. It is only drawn: passengers don't need it to reach a train.
 - **F2a: F2 is split.** Joining the new tracks to the line by itself, the terminus and the grand station are F2b.
+- **F2b: "Connect automatically" is on by default**, as most players want tracks that work at once; one tap turns it off.
+- **F2b: the ladder is made for the station, not taken from the station throat template**, because that needs a double line and gives exactly four tracks.
+- **F2b: no signal before the switches on single track.** §2.4 asks for one at the entrance, but a train waiting there shuts in the trains at the platforms. Without it a train sets off only when a platform is free. Where two or more tracks run on, it does come.
+- **F2b: the switches start past the longest train that calls there**, at least one tile from the platform. If there is no room for that, the panel says so.
+- **F2b: a train too long for its platform asks for its whole way before it leaves**, as it stands past its signal already.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -615,3 +620,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Platforms**: tracks two tiles apart share the island between them; the outer tracks else have theirs outside. Three tracks side by side don't join: the middle one would have no platform.
 - **Footbridge** (`footbridge.js`): joins all platforms near one end; stairs down beside the building when the track there has its platform on the far side (the building leaves room for them if it can).
 - **Undo** takes a change back in one go: track, platforms, building and its ground.
+
+## 34. Connected station tracks (22 Dec 2026, step F2b)
+- **Connect automatically** (in Add track, on by default): at each end where a line runs on, every new track slants over into the nearest track of that line, each a bit further out than the one before, so they never cross. An end where nothing runs on (a terminus) stays as it is.
+- **Connect tracks** in the station panel does the same for tracks laid without it, or before there was a line.
+- **Signals**: a path signal where each track leaves the station; where two or more tracks run on, also one before the first switch for trains that come. When a ladder grows, that one moves out with it.
+- **What it needs**: straight, level line past the platforms, and free land for the slanting tracks. An end that can't be joined is named with its reason; the other end is still built.
+- **Undo** takes tracks, switches, signals and platforms back in one go.

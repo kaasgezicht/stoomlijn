@@ -1,9 +1,12 @@
 // "Add track" in a station's panel (F2a, PLAN §2.4, §33): one new track or two, on either side; the ghost
 // shows the new tracks (green), island platforms, where the building goes and every tile in the way (red);
-// the panel says what comes, the reasons and the price, with Build and Cancel. "Upgrade" makes it the next class.
+// the panel says what comes, the reasons and the price, with Build and Cancel. "Connect automatically" (on to
+// begin with) leads the new tracks into the line; "Connect tracks" does that for tracks laid before (F2b, §34).
+// "Upgrade" makes it the next class.
 import { T } from './strings.js';
-import { tileOutline, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
+import { tileOutline, toScreen, pointWorld, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
 import { laneTile } from '../sim/rail/stations.js';
+import { PIECES } from '../sim/track/bits.js';
 import { siteTiles } from '../sim/rail/stationsite.js';
 import { STATION_CLASSES } from '../sim/data.js';
 import { priceHtml, whyText } from './stationends.js';
@@ -11,28 +14,28 @@ import { priceHtml, whyText } from './stationends.js';
 const S = T.stationTracks, B = T.build;
 
 export class StationTracks {
-  constructor(world, station) { this.world = world; this.station = station; this.forget(); }
+  constructor(world, station) { this.world = world; this.station = station; this.join = true; this.forget(); }
   forget() { this.id = 0; this.what = ''; this.dir = -1; this.n = 1; this.plan = null; }
-  /** Open one of the two: 'tracks' (away from the building to begin with) or 'upgrade'. */
+  /** Open one of them: 'tracks' (away from the building to begin with), 'join' or 'upgrade'. */
   start(what) { const s = this.station(); if (!s) return; this.forget(); this.id = s.id; this.what = what; this.dir = -(s.site?.side || s.side); this.replan(); }
   replan() {
     const s = this.station(), b = this.world()?.builder; if (!this.id) return;
     if (!s || s.id !== this.id) { this.forget(); return; }
-    this.plan = this.what === 'upgrade' ? b.planUpgrade(this.id) : b.planTracks(this.id, this.dir, this.n);
+    this.plan = this.what === 'upgrade' ? b.planUpgrade(this.id) : this.what === 'join' ? b.planJoin(this.id) : b.planTracks(this.id, this.dir, this.n, this.join);
     if (!this.plan) this.forget();
   }
   click(b) {
-    if (b.dataset.tracks) this.n = Number(b.dataset.tracks); else if (b.dataset.side) this.dir = Number(b.dataset.side); else return false;
+    if (b.dataset.tracks) this.n = Number(b.dataset.tracks); else if (b.dataset.side) this.dir = Number(b.dataset.side); else if (b.dataset.join) this.join = !this.join; else return false;
     this.replan(); return true;
   }
   /** Build it: the station or { why }. */
-  build() { const { id, what, dir, n } = this, b = this.world().builder; this.forget(); return what === 'upgrade' ? b.upgrade(id) : b.addTracks(id, dir, n); }
+  build() { const { id, what, dir, n } = this, b = this.world().builder; this.forget(); return what === 'upgrade' ? b.upgrade(id) : what === 'join' ? b.join(id) : b.addTracks(id, dir, n, this.join); }
 
   /** The buttons in the station's panel. */
   buttons() {
     const w = this.world(), s = this.station(), up = w.builder.planUpgrade(s.id);
     const full = s.tracks.length >= STATION_CLASSES[s.cls].tracks;
-    return `<button data-act="addTrack" ${full ? `disabled title="${S.full}"` : `title="${S.addTip}"`}>${S.add}</button>${up ? `<button data-act="upgrade" title="${S.upgradeTip}">${S.upgrade}</button>` : ''}`;
+    return `<button data-act="addTrack" ${full ? `disabled title="${S.full}"` : `title="${S.addTip}"`}>${S.add}</button>${s.tracks.length > 1 && w.builder.planJoin(s.id) ? `<button data-act="joinTracks" title="${S.connectTip}">${S.connect}</button>` : ''}${up ? `<button data-act="upgrade" title="${S.upgradeTip}">${S.upgrade}</button>` : ''}`;
   }
   /** The panel while it is open. */
   html() {
@@ -40,20 +43,44 @@ export class StationTracks {
     const acts = `<div class="acts"><button data-act="tracksCancel">${S.cancel}</button><button class="go" data-act="tracksBuild" ${p.why ? 'disabled' : ''}>${S.build}</button></div>`;
     const why = p.why ? `<p class="red"><small>${p.why === `${p.result.cls}Locked` ? S.locked(B.classes[p.result.cls], Math.floor(p.got), p.need) : whyText(p.why)}</small></p>` : '';
     if (this.what === 'upgrade') { const c = STATION_CLASSES[p.result.cls]; return `<p>${S.becomes(B.classes[p.result.cls], c.tracks, c.maxLen, c.reach)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`; }
+    if (this.what === 'join') return `<p>${this.joins(p)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
     const side = d => S.sides[s.axis][d], on = (a, b) => (a === b ? 'on' : '');
     return `<div class="acts wrap">${[1, 2].map(n => `<button data-tracks="${n}" class="${on(n, this.n)}">${S.count(n)}</button>`).join('')}${[-1, 1].map(d => `<button data-side="${d}" class="${on(d, this.dir)}">${side(d)}</button>`).join('')}</div>
-      <p>${p.why === 'tracksFull' || p.why === 'haltOneTrack' ? '' : `${S.gives(this.n, p.islands.length)} `}<small>${S.join}</small></p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
+      <p>${!this.fits(p) ? '' : S.gives(this.n, p.islands.length)}</p><div class="acts wrap"><button data-join="1" class="${on(true, this.join)}" aria-pressed="${this.join}">${this.join ? '✓ ' : ''}${S.auto}</button></div><p>${this.join && !p.bad.length && this.fits(p) ? this.joins(p) : `<small>${this.join ? '' : S.join}</small>`}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
+  }
+
+  /** Does its class allow the tracks of plan p? */
+  fits(p) { return p.why !== 'tracksFull' && p.why !== 'haltOneTrack'; }
+  /** What the connections of plan p do, and what they can't. */
+  joins({ throat: t }) {
+    if (!t) return `<small>${S.noLine}</small>`;
+    const bad = [...new Set(t.bad.map(b => whyText(b.why)))].map(b => `<br><span class="warn">${S.notJoined} ${b}</span>`).join('');
+    return `<small>${t.joined ? S.joined(t.pieces.length, t.signals.filter(g => g.kind).length) : ''}${bad}${t.short ? `<br><span class="warn">${S.short}</span>` : ''}</small>`;
   }
 
   draw(ctx, cam) {
-    const p = this.plan, w = this.world(), s = this.station(); if (!p || !w || !s || !cam || cam.isMap || this.what !== 'tracks') return;
+    const p = this.plan, w = this.world(), s = this.station(); if (!p || !w || !s || !cam || cam.isMap || this.what === 'upgrade') return;
     const Z = w.stations.zAt(...laneTile(s, s.tracks[0], 0), s.axis) * 2, r = p.result, look = p.why ? 'red' : 'green';
     ctx.save(); ctx.lineWidth = Math.max(1, cam.vis); ctx.strokeStyle = STATUS_LINE[look];
     for (const [x, y] of p.tiles) tileOutline(ctx, cam, x, y, STATUS_FILL[look].replace(/[\d.]+\)$/, '0.35)'), Z);
     for (const o of p.islands) for (let i = 0; i < r.len; i++) tileOutline(ctx, cam, ...laneTile(r, o, i), 'rgba(230, 220, 200, 0.4)', Z);
-    for (const [x, y] of siteTiles(r, r.site)) tileOutline(ctx, cam, x, y, 'rgba(200, 120, 80, 0.4)', Z);
+    if (p.throat) this.drawThroat(ctx, cam, p.throat, look);
+    if (this.what === 'tracks') for (const [x, y] of siteTiles(r, r.site)) tileOutline(ctx, cam, x, y, 'rgba(200, 120, 80, 0.4)', Z);
     ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis);
-    for (const { at } of p.bad) tileOutline(ctx, cam, ...at, STATUS_FILL.red, Z);
+    for (const { at } of [...p.bad, ...(p.throat?.bad || [])]) tileOutline(ctx, cam, ...at, STATUS_FILL.red, Z);
+    ctx.restore();
+  }
+  /** The new switches' tracks as lines, and a dot where a signal comes. */
+  drawThroat(ctx, cam, t, look) {
+    const at = (x, y, s, z) => toScreen(cam, ...pointWorld(x, y, s, z)), w = Math.max(3, 4 * cam.vis);
+    ctx.save(); ctx.lineCap = 'round';
+    for (const [style, width] of [['rgba(20, 20, 20, 0.6)', w + 3], [STATUS_LINE[look], w]]) {
+      ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath();
+      for (const q of t.pieces) { const [a, b] = PIECES[q.p].sides; ctx.moveTo(...at(q.x, q.y, a, q.za)); ctx.lineTo(...at(q.x, q.y, b, q.zb)); }
+      ctx.stroke();
+    }
+    const z = t.pieces[0]?.za ?? 0; ctx.fillStyle = '#ff5a44'; ctx.strokeStyle = '#1c2226'; ctx.lineWidth = 2;
+    for (const g of t.signals) if (g.kind) { ctx.beginPath(); ctx.arc(...at(g.x, g.y, g.s, z), Math.max(4, 2.5 * cam.vis), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     ctx.restore();
   }
 }

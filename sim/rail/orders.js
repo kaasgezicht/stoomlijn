@@ -152,8 +152,12 @@ export class Orders {
     tr.wait = TURN_WAIT; tr.turn = true;
     return true;
   }
-  /** Turned round: plan again from here. */
-  turned(tr) { if (routed(tr)) this.replan(tr); }
+  /** Turned round: plan again from here. One that gave up keeps clear of the trains it gave up for, or it would turn straight back. */
+  turned(tr) {
+    if (!routed(tr)) return;
+    this.replan(tr); const way = tr.any && this.way(tr, { avoid: true });
+    if (way) this.follow(tr, way);
+  }
 
   /** Blocked for long by a train that isn't going on: another way round, else on to the next stop, else wait. */
   giveUp(tr) {

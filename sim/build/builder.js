@@ -134,11 +134,13 @@ export class Builder {
     if (!s.why) this.push({ kind: 'station', id: s.id, old, land: st.landed, ...b });
     return s;
   }
-  // changes to a station that stands (stationbuild.js): one end moved to make it n tiles long; n more tracks on side dir; the next class
+  // changes to a station that stands (stationbuild.js): one end moved to make it n tiles long; n more tracks on side dir (join: led into the line); its loose tracks led into the line; the next class
   planResize(id, end, n) { return planWorks(this, id, 'resize', end, n); }
   resize(id, end, n) { return doWorks(this, id, 'resize', end, n); }
-  planTracks(id, dir, n) { return planWorks(this, id, 'tracks', dir, n); }
-  addTracks(id, dir, n) { return doWorks(this, id, 'tracks', dir, n); }
+  planTracks(id, dir, n, join = false) { return planWorks(this, id, 'tracks', dir, n, join); }
+  addTracks(id, dir, n, join = false) { return doWorks(this, id, 'tracks', dir, n, join); }
+  planJoin(id) { return planWorks(this, id, 'join'); }
+  join(id) { return doWorks(this, id, 'join'); }
   planUpgrade(id) { return planWorks(this, id, 'upgrade'); }
   upgrade(id) { return doWorks(this, id, 'upgrade'); }
   /** Put a depot at a line's end, undone like track. Returns it or { why }. */
@@ -191,7 +193,7 @@ export class Builder {
 
   /** Undo the newest build or demolition. Returns its kind, or null. */
   undo() {
-    const st0 = this.world.stations, gone = a => (a?.kind === 'works' && !st0.list.has(a.parts[1].id)) || (a?.kind === 'station' && !st0.list.has(a.id)) || (a?.kind === 'depot' && !st0.depots.has(a.id));
+    const st0 = this.world.stations, gone = a => (a?.kind === 'works' && !st0.list.has(a.id)) || (a?.kind === 'station' && !st0.list.has(a.id)) || (a?.kind === 'depot' && !st0.depots.has(a.id));
     while (gone(this.undoList.at(-1))) this.undoList.pop();                 // taken away some other way: nothing left to undo
     const a = this.undoList[this.undoList.length - 1];
     if (!a) return null;

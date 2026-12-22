@@ -2,6 +2,7 @@
 // Add track with two tracks (the ghost), a house in the way (red), built. Then with the mouse at a wider
 // window. Pictures: -upgrade, -ghost, -blocked, main (four tracks on the phone), and sheets of every class
 // with its tracks along x (-sheetx) and y (-sheety).
+// Connect automatically (F2b, §34): the ladders in the ghost and built, tracks connected later (-join: the ghost), the whole of it (-ladder).
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 
@@ -25,6 +26,8 @@ export async function run(page, { shot, expect }) {
   expect(/up to 4 tracks and 12 tiles/.test(await panel()) && /£7,800|£/.test(await panel()), `then with its price (${await panel()})`);
   await shot('-upgrade'); await tap('[data-act="tracksBuild"]'); expect((await st()).cls === 'junction', JSON.stringify(await st()));
   await settle(page); await tap('[data-act="addTrack"]'); await tap('[data-tracks="2"]');
+  await page.tap('#trains [data-join]'); await page.waitForTimeout(300); expect(/Join its ends to the line with the Track tool/.test(await panel()) && !/path signals/.test(await panel()), `off (${await panel()})`);
+  await page.tap('#trains [data-join]'); await page.waitForTimeout(300); expect(/Switches lead into the line: \d+ pieces of track and \d path signals/.test(await panel()), `on (${await panel()})`);
   expect(/Two new tracks with an island platform/.test(await panel()) && /new pieces of track/.test(await panel()), `two tracks (${await panel()})`);
   await shot('-ghost');
   await page.evaluate(() => { const p = game.trains.tracks.plan.tiles[2]; window.house = p; game.world.map.setFlags(...p, 0x8000); }); await page.waitForTimeout(400);
@@ -34,11 +37,16 @@ export async function run(page, { shot, expect }) {
   expect((await st()).n === 3 && (await st()).cash < before.cash, `built (${JSON.stringify(await st())})`);
   // the last one with the mouse
   const click = async q => { const [x, y] = await page.evaluate(q => { const r = document.querySelector(`#trains ${q}`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, q); await page.mouse.click(x, y); await page.waitForTimeout(300); };
-  await click('[data-act="addTrack"]'); await click('[data-act="tracksBuild"]'); expect((await st()).n === 4, `four tracks (${JSON.stringify(await st())})`);
+  await click('[data-act="addTrack"]'); await click('[data-join]'); await click('[data-act="tracksBuild"]'); await settle(page); await click('[data-act="joinTracks"]');
+  expect(/Switches lead into the line/.test(await panel()), `connect later (${await panel()})`); await shot('-join'); await click('[data-act="tracksBuild"]');
+  const net = await page.evaluate(() => { const w = game.world, n = [...w.graph.nodes.values()]; return { ends: n.filter(q => q.kind === 'end').length, all: n.length, signals: w.signals.size, left: w.builder.planJoin(1) }; });
+  expect(net.ends === 2 && net.all === 8 && net.signals === 8 && net.left === null, `all connected (${JSON.stringify(net)})`);
+  expect((await st()).n === 4, `four tracks (${JSON.stringify(await st())})`);
   await click('[data-act="close"]'); await settle(page); await shot();
 
   // ---- every class with its tracks, along both axes ----
   await page.setViewportSize({ width: 1500, height: 1000 });
+  await page.evaluate(() => { const c = game.view.cam; c.lookAtTile(54, 41, 1); c.y -= 48; c.clamp(); c.moved = true; }); await settle(page); await shot('-ladder');
   for (const axis of [0, 1]) {
     const made = await page.evaluate(axis => {
       const w = game.world, st = w.stations, x0 = axis ? 200 : 40, y0 = 200; flat(x0 - 15, y0 - 15, x0 + 75, y0 + 75);

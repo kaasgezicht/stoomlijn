@@ -2,7 +2,8 @@
 // calls as the tools and panels. It joins two villages with the Route tool, builds a station at each
 // and a depot, buys a train with a works wagon and gives it a route; every month it pays back the
 // loan, buys iron or wood when short, sends worn track to be mended, and with cash to spare builds
-// the next line. `cheap`: the shortest line, without the works wagon. Deterministic.
+// the next line. `grow`: once a line pays, both its stations get a second track, joined to the line by
+// itself, and it a second train (used: the platforms trains stopped at, by station). `cheap`: the shortest line, without the works wagon. Deterministic.
 import { headOnGround, planPieces } from '../../sim/build/pieces.js';
 import { routeSteps } from '../../sim/build/routesteps.js';
 import { FLAG } from '../../sim/map.js';
@@ -13,12 +14,12 @@ import { KINDS } from '../../sim/money.js';
 import assert from 'node:assert/strict';
 import { MONEY } from '../../sim/data.js';
 
-const LONG = 9, PLAT = 4;                     // a terminus: straight track, platform
+const SMALL = [9, 4, 4], ROOM = [20, 8, 7];     // a terminus: straight track, platform, the tile it is put at; ROOM: with space for more tracks
 export const TRAIN = ['tank', ['coach', 'coach', 'works']];
 
 export class AutoPlayer {
-  constructor(world, { near = 50, far = 170, lines = 1, reserve = 15000, cheap = false } = {}) {
-    Object.assign(this, { w: world, near, far, max: lines, reserve, cheap, lines: [], tried: new Set(), log: [] });
+  constructor(world, { near = 50, far = 170, lines = 1, reserve = 15000, cheap = false, grow = false } = {}) {
+    Object.assign(this, { w: world, near, far, max: lines, reserve, cheap, grow, used: new Map(), size: grow ? ROOM : SMALL, lines: [], tried: new Set(), log: [] });
   }
 
   /** Pairs of villages it may join, the ones nearest to `near`..`far` apart, big ones first. */
@@ -32,7 +33,7 @@ export class AutoPlayer {
   }
   /** Places beside village v for a straight terminus whose open end looks towards `to`: flattest first. */
   spots(v, to) {
-    const m = this.w.map, out = [], sx = to.cx > v.cx ? 1 : -1, sy = to.cy > v.cy ? 1 : -1;
+    const LONG = this.size[0], m = this.w.map, out = [], sx = to.cx > v.cx ? 1 : -1, sy = to.cy > v.cy ? 1 : -1;
     for (const h of [sx > 0 ? 0 : 4, sy > 0 ? 2 : 6]) for (const side of [-1, 1]) for (let off = 1; off <= 2; off++) for (let sh = -4; sh <= 4; sh += 2) {
       const ax = h % 4 === 0, dir = h === 0 || h === 2 ? 1 : -1;
       const c0 = (ax ? v.cx : v.cy) + sh - dir * Math.floor(LONG / 2), row = ax ? (side < 0 ? v.y - off : v.y + v.h - 1 + off) : (side < 0 ? v.x - off : v.x + v.w - 1 + off);
@@ -63,7 +64,7 @@ export class AutoPlayer {
     for (const [v, to] of [[a, b], [b, a]]) {
       let done = null;
       for (const s of this.spots(v, to)) {
-        const p = planPieces(w.track, headOnGround(w.map, s.x, s.y, s.h), [Array(LONG).fill('S')]);
+        const p = planPieces(w.track, headOnGround(w.map, s.x, s.y, s.h), [Array(this.size[0]).fill('S')]);
         if (!p.error && !this.build(p).why) { done = { ...s, head: p.head }; break; }
       }
       if (!done) return this.back(u);
@@ -76,7 +77,7 @@ export class AutoPlayer {
     const at = (e, k) => (e.ax ? [e.x + e.dir * k, e.y] : [e.x, e.y + e.dir * k]);
     const c = m => m * w.money.costs;
     if (!this.borrowFor(c(20000)) || !this.stock({ wood: c(60), iron: c(80) }) || !this.borrowFor(c(14000))) return this.back(u);
-    const st = ends.map(e => w.stations.add(...at(e, 4), PLAT, 'station', true)), d = w.stations.addDepot(A.x, A.y), tr = d.id && w.trains.buy(d.id, ...(this.cheap ? ['tank', ['coach', 'coach']] : TRAIN));
+    const st = ends.map(e => w.stations.add(...at(e, this.size[2]), this.size[1], 'station', true)), d = w.stations.addDepot(A.x, A.y), tr = d.id && w.trains.buy(d.id, ...(this.cheap ? ['tank', ['coach', 'coach']] : TRAIN));
     if (!tr?.id || st.some(s => s.why)) throw new Error(`line not finished: ${JSON.stringify([st.map(s => s.why), d.why, tr?.why])}`);
     w.orders.set(tr, st.map(s => ({ id: s.id })));
     const line = { villages: [a.id, b.id], stations: st.map(s => s.id), depot: d.id, train: tr.id, serves: st.map((s, i) => catchment(w, s).villages.some(v => v.id === [a, b][i].id)) };
@@ -100,13 +101,31 @@ export class AutoPlayer {
       if (own.some(k => w.wear.stage(k))) for (const k of own) if (w.wear.of(k) >= 0.2) w.repair.add(tr, k);
     }
     while (m.loan && m.cash > this.reserve + MONEY.loanStep) m.repay();
+    if (this.grow) for (const l of this.lines) if (!l.grown && !m.loan && m.cash > this.reserve + 12000) this.widen(l);
     if (this.lines.length < this.max && !m.loan && m.cash > this.reserve + 40000) this.expand();
     this.log.push({ cash: m.cash, loan: m.loan, lines: this.lines.length });
   }
+  /** A second track at both stations of a line and a second train; tried again next month if something is in the way. */
+  widen(l) {
+    const w = this.w, b = w.builder;
+    for (const id of l.stations) {
+      const s = w.stations.list.get(id); if (s.tracks.length > 1) continue;
+      const p = [-1, 1].flatMap(d => [1, 2].map(n => ({ d, n, p: b.planTracks(id, d, n, true) }))).filter(q => q.p.result.tracks.length === 2 && (!q.p.why || q.p.why === 'wood' || q.p.why === 'iron') && q.p.throat?.joined).sort((x, y) => y.p.throat.joined - x.p.throat.joined || x.p.cost - y.p.cost)[0];
+      if (!p || !this.stock(p.p.bill) || b.addTracks(id, p.d, p.n, true).why) return;
+    }
+    this.stock({ iron: 60 }); const tr = w.trains.clone(l.train); if (!tr.id) return;
+    tr.at = 1; l.grown = true; l.second = tr.id;
+  }
+  /** Which platforms trains stand at; and as the message about locked trains asks: a repair train in such a circle gives up its work (next month again). */
+  look() {
+    for (const s of this.w.stuck.list) if (s.kind === 'circle') { this.jams = (this.jams || 0) + 1; for (const id of s.ids) this.w.repair.clear(this.w.trains.list.get(id)); }
+    for (const t of this.w.trains.list.values()) if (t.station && t.v === 0) { const s = this.w.stations.list.get(t.station), q = t.path.at(-1); if (!this.used.has(s.id)) this.used.set(s.id, new Set()); this.used.get(s.id).add(s.axis ? q.x : q.y); }
+  }
+
   /** The pieces of the line a train runs on. */
   keysOf(tr) { const out = new Set(); for (const e of this.w.orders.round(tr).edges.values()) for (const [x, y, p] of e.pieces) out.add(this.w.trains.key(x, y, p)); return out; }
 
-  play(ticks) { for (let i = 0; i < ticks; i++) { this.w.step(); if (this.w.tick % TICKS_PER_MONTH === 0) this.month(); } }
+  play(ticks) { for (let i = 0; i < ticks; i++) { this.w.step(); if (this.grow && i % 10 === 0) this.look(); if (this.w.tick % TICKS_PER_MONTH === 0) this.month(); } }
 }
 
 const books = m => KINDS.reduce((s, k) => s + m.total[k], 0);
