@@ -714,6 +714,11 @@ U3a, menus, Money and Market:
 - K2a: path signals are not an upgrade. Reason: the signal tool and new station tracks already place them, and older games use them.
 - K2a: rewards are small (£1,000 to £12,000, or 40 to 60 t of goods). Reason: with double the money one test game ended half as rich again.
 - K2a: an older game counts what it has reached without the reward, and keeps the right to junction (1,000 passengers) and grand stations (6,000).
+- K2b: the guided start is a switch in New game, on until you finished or skipped it once; then off, and you can switch it on again. Reason: skippable, and never in the way of someone who knows the game.
+- K2b: the game picks the two villages and marks where the line begins and ends, after trying that very line itself. Reason: villages stand about 200 tiles apart, so a first line of your own choice can turn out too dear or leave no room for a station.
+- K2b: it ends when the first passengers get on, not when they arrive. Reason: arriving can take a quarter of an hour at 1x.
+- K2b: no step for a train's route. Reason: without one it stops at every station, which is right for a first line.
+- K2b: on a small map with no easy pair of villages it only tells what to do, without rings. Reason: better than a proposal you can't pay for.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -922,3 +927,11 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Interface** (`ui/upgrades.js`): cards in the store (locked ones as silhouettes with their milestone), the Milestones tab of the Money panel.
 - **Save v33:** `goals`, `upgrades`, and `rewards` in the books.
 - **Balance** (automatic player, six years, cash less loan): d1 £423k, b2 £230k, g7 £208k; before £388k, £229k, £195k. d1 in a long game £158k after eight years, before £124k.
+
+## 57. The guided start (22 Dec 2026, step K2b)
+- **Five steps** (`sim/guide.js`, `world.guide`): the line, two stations, a depot, a train, the first passengers on board; then the card opens the milestones. The step is read from the world (track that hangs together, what its stations serve), so another order, another place or an undo is fine. It changes nothing in the simulation and is not in the hash.
+- **The proposal:** pairs of villages 20 to 330 tiles apart, nearest first, at most 8. For each the Route tool's own search from a straight row past one village to one past the other (two waypoints keep both ends straight). Taken if it costs no house, leaves £25,000 and iron for the rest, and has a level platform length at both ends. `search()` is a generator that hands out the searches, so the page runs them in the Route worker (0.2 to 4 s); `find()` does it at once for tests.
+- **Interface** (`ui/guide.js`): a sign on top of the build bar with pips, Show me and Skip; the next button shines (`body[data-guide]`); rings and name plates in the world. A tap within 30 px of a ring counts as on it (`near` in the Route and Station tools). On a phone Show me centres the place in what the bars leave free.
+- **Save v34:** `guide` { on, plan }; older games: off. The switch is a player setting (`guide`).
+- Checked: 15 of the 18 worlds tried (all 6 of 2048²) give a line that can be built without a loan, with £46,000 to £74,000 left after the train.
+- **Benchmark at the end of phase K** (draw p95 at 1x, ½, ¼): 60 fps, 3.7-4.9/3.9-4.2/7.1-8.3 ms, map 37-39 fps. Higher than in §53 (3.0/3.2/5.5, map 44), but that version run again on the same machine gives 3.6-5.3/3.6-4.1/7.2-7.6, map 37-40: the machine, not the game. 100 trains: 58-60 fps, 57 at ¼, a step 2.1-3.2 ms, map 34; grand 59-60, map 37; cities 60, map 37. Compare later steps with a run of the older version on the same day.

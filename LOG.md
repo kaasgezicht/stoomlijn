@@ -68,3 +68,4 @@
 - 2026-12-22 K1a: 0-6-0 goods engine and 2-8-0 heavy engine with tenders (animated, own whistle), plans bought once in the store unlock them (world.roster, undo), save v31, scene roster.
 - 2026-12-22 K1b: 01 express, long coaches, long timber wagon and big hopper with two bays each (crane, chute, pit), turntable previews in the store, save v32, scene rollingstock.
 - 2026-12-22 K2a: ten milestones with rewards, company upgrades in the store (junction and grand stations, faster machinery, steel arch bridges), Milestones tab, save v33, scene goals.
+- 2026-12-22 K2b: guided start in five steps (a proposed first line the game has tried itself, card in the build bar, rings, near taps, Skip), switch in New game, save v34, scenes guide and guidephone.

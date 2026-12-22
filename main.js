@@ -1,6 +1,6 @@
 // Start-up: the screen, the frame loop, the HUD, the menu, and the game session.
 // URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long &income=0..10 &costs=0..10)  ?speed=0|1|2|4
-//              ?debug=1  ?steps=N  ?view=gallery|parts  ?menu=1 (open the menu even with ?seed)
+//              ?guide=1 (the guided start)  ?debug=1  ?steps=N  ?view=gallery|parts  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
 import { unlockOf } from './sim/rail/yardplan.js';
 import { SPEEDS } from './sim/clock.js';
@@ -19,7 +19,8 @@ import { applySkin } from './ui/skin.js';
 import { attachControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
-import { loadSettings } from './ui/settings.js';
+import { createGuide } from './ui/guide.js';
+import { loadSettings, storeSettings } from './ui/settings.js';
 import { installCrashHandler } from './ui/bug.js';
 import { T } from './ui/strings.js';
 import { createBuild } from './ui/build.js';
@@ -52,7 +53,7 @@ const menu = createMenu({
   onOpen: () => pauseFor('menu'),
   onClose: () => { resumeFrom('menu'); if (session.backdrop) menu.open('main'); },
   onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); if (k === 'sound' || k === 'volume') audio.setVolume(); },
-  onNotice: t => hud.notice(t, 7000),
+  onNotice: t => hud.notice(t, 7000), onNewGame: o => { if (o.guide) session.world.guide.start(); },
 });
 
 // ---- building (the bar at the bottom; hidden on the start screen) ----
@@ -63,6 +64,8 @@ const trains = createTrains({ getWorld: () => (session.backdrop ? null : session
   alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => audio.whistle(session.world, id), onGoals: () => moneyPanel.show('goals') });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
+const guide = createGuide({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, build, trains, goTo: (x, y) => showTile(x, y), onGoals: () => moneyPanel.show('goals'), onDone: () => { settings.guide = false; storeSettings(settings); } });
+build.guided(guide.spot, guide.via);
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
 const audio = new TrainAudio(settings, VERSION);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
@@ -114,6 +117,7 @@ if (view === 'world') {
     ready = session.create(q.get('seed') || 'stoomlijn', sizeOf(q.get('map')), gen, { pace: q.get('pace') || 'normal', rules: { income: Number(q.get('income') ?? 5), costs: Number(q.get('costs') ?? 5) } }).then(() => {
       genMs = performance.now() - t0;
       for (let i = Number(q.get('steps')) || 0; i > 0; i--) session.world.step();
+      if (q.get('guide') === '1') session.world.guide.start();
       if (q.get('menu') === '1') menu.open('pause');
     });
   } else {
@@ -162,7 +166,7 @@ function frame(now) {
     if (w) trains.drawOrders(screen.ctx);
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
     if (w && !build.state.tool) { drawCatchment(screen.ctx, wv.cam, w, trains.station); if (!trains.tracks.plan) trains.ends.draw(screen.ctx); trains.tracks.draw(screen.ctx, wv.cam); }
-    build.draw(screen.ctx);
+    build.draw(screen.ctx); if (!menu.isOpen) guide.draw(screen.ctx, now);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
     mapLegend.update(mapped ? wv.map : null); market.update(performance.now(), mapped);
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
@@ -179,7 +183,7 @@ function frame(now) {
     }
     const office = !w.office.locked; if (same && office && !unlocked.office) hud.notice(T.depot.unlocked, 7000); unlocked.office = office;
   }
-  moneyPanel.update(now);
+  moneyPanel.update(now); guide.update(now);
   hud.tickNotice();
   if (hud.debugOn) {
     const w = session.wv?.info(), world = session.world;
@@ -202,7 +206,7 @@ window.game = {
   get world() { return session.world; },
   get view() { return session.wv; },
   get genMs() { return genMs; },
-  build, trains, audio, rail: railOverlay,
+  build, trains, guide, audio, rail: railOverlay,
   // track for tests: game.track.lay(x, y, h, 'S S R 2S', z?) from a tile and heading; z in quarter levels
   get track() {
     const w = session.world;

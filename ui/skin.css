@@ -90,6 +90,15 @@ i.good { background-image: var(--i-good); } i.warn { background-image: var(--i-w
 #banner button { margin-left: 8px; }
 @media (pointer: coarse) { #hud button, #hud .date, #hud .cash { min-height: 44px; box-sizing: border-box; } #hud .speeds button { min-width: 44px; } }
 @media (max-width: 520px) { #build .dock button { padding: 0; min-width: 46px; min-height: 46px; } }
+/* the guided start (PLAN §57): a sign on top of the build bar; what to press next shines */
+#build .guide { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: min(560px, 100%); padding: 2px 4px; border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); } #build .guide[hidden] { display: none; }
+#build .guide .big svg { display: block; width: 32px; height: 32px; } #build .guide > div:nth-child(2) { flex: 1; min-width: 0; } #build .guide b { font: 400 var(--px)/1 var(--px-font); color: var(--gold); } #build .guide p { margin: 2px 0 0; font-size: 14px; line-height: 1.3; }
+#build .guide .pips { display: inline-flex; gap: 2px; margin-left: 8px; vertical-align: 1px; } #build .guide .pips i { width: 8px; height: 8px; background: #0f0a0a; } #build .guide .pips .done { background: #6bbf4a; } #build .guide .pips .on { background: var(--gold); }
+#build .guide .side { display: flex; gap: 2px; } #build .guide button { font: 400 var(--px)/1 var(--px-font); padding: 0 8px; min-height: 40px; }
+@keyframes shine { 50% { box-shadow: 0 0 0 4px var(--gold); } }
+body[data-guide=route] #build [data-tool=route], body[data-guide=station] #build [data-tool=station], body[data-guide=depot] #build [data-tool=depot], body[data-guide=build] #build [data-act=build], body[data-guide=cancel] #build [data-act=cancel],
+body[data-guide=store] #trains [data-act=store], body[data-guide=buy] #trains [data-act=buy], body[data-guide=speed] #hud [data-speed="4"] { box-shadow: 0 0 0 2px var(--gold); animation: shine 1s steps(2) infinite; }
+@media (max-width: 520px) { #build .guide p { font-size: 13px; } #build .guide .pips { margin-left: 5px; gap: 1px; } #build .guide .pips i { width: 6px; height: 6px; } #build .guide .side { flex-direction: column; } }
 body.rows2 #trains { top: calc(var(--hud) - 65px); }       /* phones: the Trains button sits in the bar's second row */
 
 /* ---- the depot and its store (PLAN §51): a shop front, catalogue cards of paper, price tags ---- */

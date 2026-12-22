@@ -294,6 +294,10 @@ export function createBuild({ getWorld, getCam }) {
     setTool,
     get state() { return st; },
     get route() { return route; },
+    /** The guided start (ui/guide.js): near(px, py) is its ring there, between(start, x, y) its waypoints. */
+    guided(near, between) { route.near = stn.near = near; route.between = between; },
+    /** Is something chosen that Build would put down? */
+    get fixed() { return !!own()?.fixed; },
     terraResult: () => terra.result && { status: terra.result.status, why: terra.result.why, at: terra.result.at, tiles: terra.tiles?.length },
     /** Before the world view draws: hand it the ghost as track (full-size pixels only). */
     prepare(wv) {

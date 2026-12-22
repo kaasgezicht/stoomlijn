@@ -19,6 +19,7 @@ const B = T.build;
 export class StationTool {
   constructor({ world, cam, onChange = () => {} }) {
     this.world = world; this.cam = cam;
+    this.near = () => null;                                      // the guided start's ring near a point
     this.cls = 'station'; this.separate = false; this.shift = false;
     this.press = null; this.plan = null; this.fixed = false;   // fixed: chosen by a tap or drag (not just hovering)
     const shift = e => { if (e.key === 'Shift' && this.shift !== (e.type === 'keydown')) { this.shift = e.type === 'keydown'; this.replan(); onChange(); } };
@@ -29,7 +30,7 @@ export class StationTool {
   sync(el) { el.querySelector('[data-stn="separate"]')?.classList.toggle('on', this.separate); }
   click(b) { if (b.dataset.stn === 'separate') { this.separate = !this.separate; this.replan(); return true; } return false; }
 
-  tileAt(px, py) { const w = this.world(); return w ? pick(w.map, this.cam(), px, py) : null; }
+  tileAt(px, py) { const w = this.world(); return w ? this.near(px, py) || pick(w.map, this.cam(), px, py) : null; }
   get spec() { return { ...this.press, cls: this.cls, separate: this.separate || this.shift }; }
   replan() { const w = this.world(); this.plan = w && this.press ? w.stations.plan(this.spec) : null; }
 

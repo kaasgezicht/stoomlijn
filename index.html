@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Stoomlijn</title>
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="971e78b422">
+<meta name="version" content="4abebea2e5">
 <script type="importmap">
 {
  "imports": {
@@ -31,7 +31,7 @@
   "./data/track.json": "./data/track.json?v=7a80cfe6",
   "./data/upkeep.json": "./data/upkeep.json?v=86ca4189",
   "./data/villages.json": "./data/villages.json?v=3af06d99",
-  "./main.js": "./main.js?v=c9a0c45c",
+  "./main.js": "./main.js?v=ad388989",
   "./models/bulk/hopper.js": "./models/bulk/hopper.js?v=5c9e4f2d",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=ff88b48f",
   "./models/bulk/machines.js": "./models/bulk/machines.js?v=4efb143e",
@@ -137,6 +137,7 @@
   "./sim/gen/village.js": "./sim/gen/village.js?v=84ee6867",
   "./sim/gen/water.js": "./sim/gen/water.js?v=c39012ed",
   "./sim/goals.js": "./sim/goals.js?v=7e05d10b",
+  "./sim/guide.js": "./sim/guide.js?v=033a426c",
   "./sim/map.js": "./sim/map.js?v=65316424",
   "./sim/money.js": "./sim/money.js?v=15d34786",
   "./sim/news.js": "./sim/news.js?v=720f6b8f",
@@ -175,7 +176,7 @@
   "./sim/rail/wayfind.js": "./sim/rail/wayfind.js?v=6d6731f4",
   "./sim/rail/yardplan.js": "./sim/rail/yardplan.js?v=2b141d36",
   "./sim/rng.js": "./sim/rng.js?v=0b6d79a0",
-  "./sim/save.js": "./sim/save.js?v=bff0114e",
+  "./sim/save.js": "./sim/save.js?v=0cd5db5c",
   "./sim/stores.js": "./sim/stores.js?v=3603fb7b",
   "./sim/track/bits.js": "./sim/track/bits.js?v=96d21c30",
   "./sim/track/graph.js": "./sim/track/graph.js?v=2a5ddf30",
@@ -185,10 +186,10 @@
   "./sim/track/track.js": "./sim/track/track.js?v=781916e0",
   "./sim/track/wear.js": "./sim/track/wear.js?v=bab55b34",
   "./sim/villages.js": "./sim/villages.js?v=76d1064c",
-  "./sim/world.js": "./sim/world.js?v=f77931c6",
+  "./sim/world.js": "./sim/world.js?v=619e6d39",
   "./ui/backdrop.js": "./ui/backdrop.js?v=467f87af",
   "./ui/bug.js": "./ui/bug.js?v=732ea4f1",
-  "./ui/build.js": "./ui/build.js?v=3958500c",
+  "./ui/build.js": "./ui/build.js?v=5128eda5",
   "./ui/buildstatus.js": "./ui/buildstatus.js?v=c9eef686",
   "./ui/consist.js": "./ui/consist.js?v=9040e720",
   "./ui/controls.js": "./ui/controls.js?v=caf00773",
@@ -196,14 +197,15 @@
   "./ui/going.js": "./ui/going.js?v=b7c09504",
   "./ui/goods.js": "./ui/goods.js?v=9f3d7ab1",
   "./ui/graphs.js": "./ui/graphs.js?v=e77daf78",
+  "./ui/guide.js": "./ui/guide.js?v=63f04408",
   "./ui/hud.js": "./ui/hud.js?v=f2be1a79",
   "./ui/icons.js": "./ui/icons.js?v=d94d70ad",
   "./ui/linesidetool.js": "./ui/linesidetool.js?v=d11ca1ba",
   "./ui/maplegend.js": "./ui/maplegend.js?v=066c8a9f",
   "./ui/market.js": "./ui/market.js?v=5777ed20",
-  "./ui/menu.js": "./ui/menu.js?v=04ceed92",
+  "./ui/menu.js": "./ui/menu.js?v=fb317ed3",
   "./ui/money.js": "./ui/money.js?v=b2bbba2e",
-  "./ui/newgame.js": "./ui/newgame.js?v=111a34e3",
+  "./ui/newgame.js": "./ui/newgame.js?v=7f09413c",
   "./ui/orders.js": "./ui/orders.js?v=b4f2e8a3",
   "./ui/parts.js": "./ui/parts.js?v=ac1f8f4e",
   "./ui/pixelart.js": "./ui/pixelart.js?v=43fd5d0b",
@@ -212,16 +214,16 @@
   "./ui/profile.js": "./ui/profile.js?v=7f6089e2",
   "./ui/rating.js": "./ui/rating.js?v=68cc52ad",
   "./ui/repair.js": "./ui/repair.js?v=1fe0d204",
-  "./ui/route.js": "./ui/route.js?v=e93a5b48",
-  "./ui/settings.js": "./ui/settings.js?v=1840afb3",
+  "./ui/route.js": "./ui/route.js?v=c6d0fcdb",
+  "./ui/settings.js": "./ui/settings.js?v=f2999ec3",
   "./ui/shopparts.js": "./ui/shopparts.js?v=24dafb55",
   "./ui/signaltool.js": "./ui/signaltool.js?v=b68b5101",
   "./ui/skin.js": "./ui/skin.js?v=2508bdd3",
   "./ui/stationends.js": "./ui/stationends.js?v=f581f069",
-  "./ui/stationtool.js": "./ui/stationtool.js?v=7bd00fa5",
+  "./ui/stationtool.js": "./ui/stationtool.js?v=8dc6e253",
   "./ui/stationtracks.js": "./ui/stationtracks.js?v=74fcc8a5",
   "./ui/store.js": "./ui/store.js?v=e692b853",
-  "./ui/strings-company.js": "./ui/strings-company.js?v=3a68d2a8",
+  "./ui/strings-company.js": "./ui/strings-company.js?v=ab58b876",
   "./ui/strings.js": "./ui/strings.js?v=4b7f6359",
   "./ui/templates.js": "./ui/templates.js?v=3febce4b",
   "./ui/terraform.js": "./ui/terraform.js?v=04984a7c",
@@ -240,7 +242,7 @@
 <!-- stamp:end -->
 <link rel="stylesheet" href="style.css?v=6fc68f1e">
 <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ui/skin.css?v=23dfc99f">
+<link rel="stylesheet" href="ui/skin.css?v=68a5c9e8">
 </head>
 <body>
 <div id="hud"></div>

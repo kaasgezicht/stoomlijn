@@ -21,6 +21,7 @@ export class RouteTool {
    */
   constructor({ world, cam, startAt, plan, onPlan, onChange }) {
     Object.assign(this, { world, cam, startAt, getPlan: plan, onPlan, onChange });
+    this.near = () => null; this.between = () => [];     // the guided start: its ring near a tap, its waypoints to an end
     this.cross = true;                       // may it cross other lines?
     this.times = { n: 0, last: 0, sum: 0, max: 0 };   // how long searches took (ms), for the debug lines
     this.worker = null; this.ready = null; this.id = 0;
@@ -40,18 +41,18 @@ export class RouteTool {
 
   /** A tap on the map: the start, then the end (which searches). True if used. */
   tap(px, py) {
-    const w = this.world(), cam = this.cam(), hit = w && cam && pick(w.map, cam, px, py);
+    const w = this.world(), cam = this.cam(), ring = w && cam && this.near(px, py), hit = ring || (w && cam && pick(w.map, cam, px, py));
     if (!hit && !this.start) return false;
     if (!this.start || this.goal) {                                  // a new route
       this.forget();
-      const head = this.startAt(px, py);
+      const head = ring ? null : this.startAt(px, py);
       if (!head && !hit) return false;
       this.start = head || { x: hit.x, y: hit.y, ground: true };
       this.onPlan(null);
       return true;
     }
     if (!hit) return false;
-    this.goal = routeGoal(w, hit.x, hit.y, this.start);
+    this.goal = routeGoal(w, hit.x, hit.y, this.start); this.via = this.between(this.start, hit.x, hit.y);
     this.search();
     return true;
   }

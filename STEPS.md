@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 44 of 54 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) is done; then phases K-M.
+**Progress (22 Dec 2026):** 45 of 54 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then L and M.
 
 ## Next up
-**K2b The guided start** (phase K below).
+**L1 Day, night and seasons** (phase L below).
 
-Handover from K2a Upgrades and milestones (22 Dec 2026, PLAN §56, §28):
-- Done: ten milestones that pay and open things (a page in the Money panel, news, a tap on it); four company upgrades in the store: junction stations, grand stations, faster machinery, steel arch bridges up to 40 tiles; save v33. Tests goals; scene goals.
-- Checked: the automatic player reaches at least three milestones in its first year; after six years d1 £423k, b2 £230k, g7 £208k.
-- Open, for the player: Route search times on a real phone; whether the letters read well on their phone; 60 fps at 2048² on their Mac.
-- Next: K2b, the end of phase K, so with the benchmark. The last one is at the end of PLAN §53.
+Handover from K2b The guided start (22 Dec 2026, PLAN §57, §28):
+- Done: a guided first line in five steps, by mouse and by touch, that can be skipped; the switch in New game; save v34. Tests guide; scenes guide, guidephone. Phase K is done.
+- Benchmark at the end of phase K: end of PLAN §57.
+- Open, for the player: Route search times on a real phone; whether the letters read well on their phone (both now in M1); 60 fps at 2048² on their Mac (M2).
+- Next: L1. The benchmark may not drop by more than 10 %.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -369,7 +369,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Upgrades for station classes, crane speed, steel bridges (automatic maintenance is the track office, PLAN §48; path signals stay free, PLAN §28); milestones (passengers carried, villages served, goods, a town, a city) that unlock and reward. The junction class needs a Town and the grand class a City.
 - *Done when:* a fresh game in the auto-player reaches the first three milestones.
 
-**K2b The guided start.** Refs: §9.2 (first minutes)
+**K2b The guided start. DONE 22 Dec 2026** (PLAN §57). Refs: §9.2 (first minutes)
 - A short, skippable guided start: build a line between two villages, stations, a depot, buy a train, see it run; hints in the build bar as in Trein. It ends by showing the milestones page.
 - The end of phase K: run the benchmark and compare it with PLAN §53.
 - *Done when:* the guided start can be completed and skipped, with the mouse and by touch.
@@ -395,6 +395,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 **M1 Usability.** Refs: §9.3, §9.5
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
+- Carried over (U, C5), for the player: do the pixel letters read well on your phone, and how long do Route searches take there (F3 shows it)?
 - *Done when:* you play a 30-minute session without needing to ask how something works.
 
 **M2 Big-map and quality pass.** Refs: §6, §9.3–9.5

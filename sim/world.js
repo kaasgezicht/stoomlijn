@@ -25,6 +25,7 @@ import { Orders } from './rail/orders.js';
 import { Lineside } from './rail/lineside.js';
 import { Repair } from './rail/repair.js';
 import { Goals } from './goals.js';
+import { Guide } from './guide.js';
 import { Upgrades } from './rail/upgrades.js';
 import { Roster } from './rail/roster.js';
 import { TrackOffice } from './rail/trackoffice.js';
@@ -70,6 +71,7 @@ export class World {
     this.roster = new Roster(this);        // engines whose plans are bought (§54)
     this.goals = new Goals(this);          // milestones (§56)
     this.upgrades = new Upgrades(this);    // what they open in the store
+    this.guide = new Guide(this);          // the guided start (§57): it only looks
     this.office = new TrackOffice(this);   // sends them by itself, a late upgrade (§48)
     this.lineside = new Lineside(this);    // water towers and coal stages (§47)
     this.stores = new Stores(this);        // wood, iron, coal and the market (§26)
@@ -96,7 +98,7 @@ export class World {
   /** A save: seed + changes. meta is the shell's (name, camera, ...). */
   toSave(meta = {}) {
     return { format: FORMAT, v: SAVE_VERSION,
-      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave(), villages: this.villages.export(), news: this.news.export(), books: this.books.export(), goals: this.goals.export(), upgrades: this.upgrades.export() }, meta };
+      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave(), villages: this.villages.export(), news: this.news.export(), books: this.books.export(), goals: this.goals.export(), upgrades: this.upgrades.export(), guide: this.guide.export() }, meta };
   }
 
   /** Industries, their stations' machinery, goods on trains, the stores (save v12). */
@@ -124,7 +126,7 @@ export class World {
     try { w.stations.import(g.rail.stations); w.lineside.import(g.rail.lineside); w.roster.import(g.rail.roster); w.trains.import(g.rail.trains); w.office.import(g.rail.office); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
     try { w.money.import(g.money); w.passengers.import(g.pax); w.ratings.import(g.pax.ratings); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }
     try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); w.industries.wood = g.wood.delivered; w.bulk.import(g.wood.bulk); w.stores.import(g.wood.stores); } catch (e) { throw new SaveError(`its industries are damaged (${e.message})`); }
-    try { w.goals.import(g.goals); w.upgrades.import(g.upgrades); } catch (e) { throw new SaveError(e.message); }
+    try { w.goals.import(g.goals); w.upgrades.import(g.upgrades); w.guide.import(g.guide); } catch (e) { throw new SaveError(e.message); }
     w.meta = s.meta;
     return w;
   }

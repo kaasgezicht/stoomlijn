@@ -17,7 +17,7 @@ const train = () => ['mixed', 'first', 'coach', 'brake'].map(k => stockArt(k)).j
 const board = () => `<div class="board"><h1>${T.title}</h1></div><div class="scene front">${train()}</div>`;
 const item = (attrs, icon, text, sub = '') => `<button ${attrs}>${ICONS[icon]}<span>${text}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
 
-export function createMenu({ session, settings, onOpen, onClose, onSettings, onNotice = () => {} }) {
+export function createMenu({ session, settings, onOpen, onClose, onSettings, onNotice = () => {}, onNewGame = () => {} }) {
   const el = document.getElementById('menu');
   let view = null, inGame = false, msg = null, doomed = null;      // doomed: the save whose Delete was pressed once
 
@@ -47,7 +47,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
         ${view === 'pause' ? item('data-act="bug"', 'bug', T.reportBug) : ''}
         <a class="small" href="demo/ashby.html">${T.demo}</a>`);
     } else if (view === 'new') {
-      panel(newGameHTML());
+      panel(newGameHTML(settings.guide));
       redraw(0);
     } else if (view === 'loadlist') {
       const saves = await session.list().catch(e => { fail(T.cantList, e); return []; });
@@ -100,8 +100,8 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
         const size = Number(el.querySelector('[data-f=size]').value), seed = el.querySelector('[data-f=seed]').value.trim() || randomSeed();
         const gen = readGen(el), back = view;
         const pace = el.querySelector('[data-f=pace]').value, rules = readRules(el);
-        const ready = preview.take({ size, seed, gen });
-        try { await withProgress(() => session.create(seed, size, gen, { pace, rules }, ready)); } catch (err) { view = back; fail(T.cantMake, err); }
+        const guide = el.querySelector('[data-f=guide]').checked, ready = preview.take({ size, seed, gen });
+        try { await withProgress(() => session.create(seed, size, gen, { pace, rules }, ready)); onNewGame({ guide }); } catch (err) { view = back; fail(T.cantMake, err); }
       } else if (act === 'load') {
         const back = view;
         try { await withProgress(() => session.load(b.dataset.id)); } catch (err) { view = back; fail(T.cantLoad, err); }
