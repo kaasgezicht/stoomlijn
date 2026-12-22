@@ -4,7 +4,7 @@
 // the land, and grey stone tunnel portals. Everything is sampled in a span's own frame: s along
 // it (world units from its start point), d across (+ to its right), z up. Only the faces that can
 // face the camera are drawn (the depth test does the rest). Pure JS: runs in the chunk workers.
-import { C, hash } from './voxel.js';
+import { C, hash, LG } from './voxel.js';
 import { TILE } from '../sim/map.js';
 import { MID, HEAD } from '../sim/track/bits.js';
 import { spanPieces } from '../sim/track/spans.js';
@@ -21,18 +21,55 @@ export const LOOK = {
 const DECK = 3;                     // depth of a deck under the ballast (world units)
 const AMB = 0.22;                   // extra light on the walls of structures (they would read as black otherwise)
 
+/** A span's own frame: its length L, tile step P, deck height at s, world point at (s, d), ground under it. */
+function frameOf(sp, landZ) {
+  const lay = spanPieces(sp);
+  if (!lay) return null;
+  const f = lay.pieces[0], l = lay.pieces[lay.pieces.length - 1];
+  const A = [(f.x + MID[f.sIn][0]) * TILE, (f.y + MID[f.sIn][1]) * TILE], B = [(l.x + MID[l.sOut][0]) * TILE, (l.y + MID[l.sOut][1]) * TILE];
+  const L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = HEAD[sp.h], nv = [-u[1], u[0]];
+  const g = { sp, L, u, nv, P: L / sp.n, deck: s => (sp.z + sp.g * sp.n * Math.max(0, Math.min(1, s / L))) * Q };
+  g.at = (s, d) => [A[0] + u[0] * s + nv[0] * d, A[1] + u[1] * s + nv[1] * d];
+  g.ground = (s, d) => { const [X, Y] = g.at(s, d); return landZ(X, Y); };
+  return g;
+}
+
+const SX = -LG[0] / LG[2], SY = -LG[1] / LG[2];      // ground offset of a shadow per unit of height, as for trees and buildings
+/** The shadows bridges cast on the land and water: mark(X, Y) for every ground point (0.6 units apart). near(X, Y): worth a look? */
+export function spanShadows(spans, landZ, mark, near) {
+  for (const sp of spans) {
+    const g = sp.kind === 'tunnel' ? null : frameOf(sp, landZ);
+    if (!g) continue;
+    const { L, P: step } = g, brick = sp.type === 'viaduct', W = 7.5, D = 0.6;
+    const cast = (s, d, z) => {
+      const [X, Y] = g.at(s, d);
+      if (!near(X, Y)) return;
+      let h = Math.max(0, z - landZ(X, Y));
+      for (let k = 0; k < 4 && h > 0; k++) h = Math.max(0, z - landZ(X + SX * h, Y + SY * h));
+      mark(X + SX * h, Y + SY * h);
+    };
+    const post = (s0, s1, d0, d1, top) => { for (let s = s0; s <= s1; s += D) for (let d = d0; d <= d1; d += D) for (let z = g.ground(s, d); z < top; z += 0.8) cast(s, d, z); };
+    for (let s = 0; s <= L; s += D) {
+      for (let d = -W; d <= W; d += D) cast(s, d, g.deck(s));
+      if (brick) {                                    // the walls down to the arch
+        const k = Math.min(sp.n - 1, Math.floor(s / step)), c = (k + 0.5) * step, r = step / 2 - 1.6, lo = g.deck(c) - DECK - 1.2 - r + Math.sqrt(Math.max(0, r * r - (s - c) ** 2));
+        for (let z = lo; z < g.deck(s); z += 0.8) { cast(s, -W, z); cast(s, W, z); }
+      }
+    }
+    const every = { trestle: 1, viaduct: 1, girder: 3 }[sp.type] || Math.round(sp.n / Math.ceil(sp.n / ARCH));
+    for (let k = every; k < sp.n - (every === 3 ? 1 : 0); k += every) {
+      const s = k * step, top = g.deck(s) - DECK;
+      if (sp.type === 'trestle') for (const d of [-6, -2, 2, 6]) post(s - 0.6, s + 0.6, d - 0.6, d + 0.6, top); else post(s - 1.6, s + 1.6, -W, W, top);
+    }
+  }
+}
+
 /** Draw the structures of the spans in view v. put(X, Y, Z, colour) splats with the depth test. */
 export function drawSpans(v, put, lit, pick, landZ) {
   for (const sp of v.spans) {
-    const lay = spanPieces(sp);
-    if (!lay) continue;
-    const f = lay.pieces[0], l = lay.pieces[lay.pieces.length - 1];
-    const A = [(f.x + MID[f.sIn][0]) * TILE, (f.y + MID[f.sIn][1]) * TILE], B = [(l.x + MID[l.sOut][0]) * TILE, (l.y + MID[l.sOut][1]) * TILE];
-    const L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = HEAD[sp.h], nv = [-u[1], u[0]];
-    const g = { sp, L, u, nv, P: L / sp.n, deck: s => (sp.z + sp.g * sp.n * Math.max(0, Math.min(1, s / L))) * Q };
-    g.at = (s, d) => [A[0] + u[0] * s + nv[0] * d, A[1] + u[1] * s + nv[1] * d];
-    g.ground = (s, d) => { const [X, Y] = g.at(s, d); return landZ(X, Y); };
-    const P = solids(g, put, lit, pick);
+    const g = frameOf(sp, landZ);
+    if (!g) continue;
+    const P = solids(g, put, lit, pick), L = g.L;
     if (sp.kind === 'tunnel') { portal(g, P, 0, -1); portal(g, P, L, 1); continue; }
     ({ trestle, girder, viaduct, steel })[sp.type]?.(g, P);
     abutment(g, P, 0, 1); abutment(g, P, L, -1);

@@ -2,7 +2,8 @@
 // quarter turn, with every pixel assigned to the footprint tile of the voxel it shows. A
 // chunk draws only the pixels of its own tiles, so a building across a chunk edge is drawn
 // exactly once, without seams, and the chunk image only needs room above its own land.
-import { build, render, mul, LG } from './voxel.js';
+import { build, render, hash, LG } from './voxel.js';
+import { GLASS, DARK_WINDOW, EVENING_WINDOW, LATE_WINDOW, inShade } from './light.js';
 import { PALETTE } from '../models/palette.js';
 import { cottage, farmhouse, barn, fencePiece } from '../models/sites/houses.js';
 import * as TOWN from '../models/sites/town.js';
@@ -50,10 +51,33 @@ export function objectLook(kind, v, rot) {
   for (let k = 0; k < own.length; k++) own[k] = spr.vox[k] >= 0 ? vt[spr.vox[k]] : -1;
   const foot = [];
   for (const k of cells) foot.push(Math.floor(k / 1024) - 512, (k % 1024) - 512);
-  const dark = { ...spr, col: spr.col.map(cc => (cc ? mul(cc, 0.6, 0.64, 0.78) : 0)) };
+  const dark = { ...spr, col: spr.col.map(cc => (cc ? inShade(cc) : 0)) };
+  windows(m, spr, dark, HOMES.has(kind), v);
   L = { spr, dark, own, w, h, foot };
   looks.set(key, L);
   return L;
+}
+
+const HOMES = new Set(['cottage', 'farmhouse', 'house', 'terrace', 'shop', 'block', 'church', 'townhall']);
+/** Which windows are lit when (light.js): each window, a clump of glass, gets its own hours. Homes sleep, works and the inn do not. */
+function windows(m, spr, dark, home, v) {
+  const G = PALETTE.MI.glass, at = new Map(), of = new Map(), key = (x, y, z) => (Math.round(x * 2) + 256) * 262144 + (Math.round(y * 2) + 256) * 512 + Math.round(z * 2) + 64;
+  for (let q = 0; q < m.n; q++) if (m.p[q * 7 + 6] === G) at.set(key(m.p[q * 7] - 0.25, m.p[q * 7 + 1] - 0.25, m.p[q * 7 + 2] - 0.25), q);
+  let n = 0;
+  for (const first of at.values()) {
+    if (of.has(first)) continue;
+    const r = hash(n * 7 + 3, v * 31 + m.n), todo = [first]; n++;
+    const tag = home ? (r < 0.22 ? DARK_WINDOW : r < 0.6 ? EVENING_WINDOW : r < 0.94 ? LATE_WINDOW : 0) : (r < 0.2 ? DARK_WINDOW : 0);
+    of.set(first, tag);
+    while (todo.length) {
+      const o = todo.pop() * 7;
+      for (let dx = -1; dx <= 1; dx += 0.5) for (let dy = -1; dy <= 1; dy += 0.5) for (let dz = -1; dz <= 1; dz += 0.5) {
+        const q = at.get(key(m.p[o] - 0.25 + dx, m.p[o + 1] - 0.25 + dy, m.p[o + 2] - 0.25 + dz));
+        if (q !== undefined && !of.has(q)) { of.set(q, tag); todo.push(q); }
+      }
+    }
+  }
+  for (const s of [spr, dark]) for (let k = 0; k < s.col.length; k++) if (GLASS.has(s.col[k])) s.col[k] = (s.col[k] ^ (of.get(spr.vox[k]) || 0)) >>> 0;
 }
 
 /** How far (px) a kind's pixels reach above the top corner of the tile they belong to: a chunk

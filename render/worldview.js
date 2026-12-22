@@ -8,6 +8,7 @@ import { MapView } from './mapview.js';
 import { pick } from './ghost.js';
 import { WATER_LUTS, waterFrame } from './water.js';
 import { Animals } from './animals.js';
+import { Light } from './light.js';
 
 const ANIMAL_FPS = 10;     // animals move in steps of 1/10 s (pixel art; also caps redraws)
 
@@ -21,6 +22,8 @@ export class WorldView {
     this.chunks = new ChunkCache(map);
     this.mapView = new MapView(map);
     this.frames = new Map();          // "w x h" -> { frame, canvas }
+    this.light = new Light([XRAY]);
+    this.hour = null;                 // the hour of the day (0..24) the world is lit for; null: always day
     this.dirty = true;
     this.last = { visible: 0, missing: 0 };
     // things drawn over the land each frame: { spr, X, Y, Z (world units), xray: bool }.
@@ -54,17 +57,18 @@ export class WorldView {
     if (alpha < 1) this.mapView.draw(ctx, cam);         // fading: the map shows through and where chunks are missing
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
     this.level = r.level;
-    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS);
-    if (this.dirty || cam.moved || this.last.missing || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
+    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour);
+    if (this.dirty || lit !== this.lit || cam.moved || this.last.missing || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
       f.frame.clear(alpha < 1 ? 0 : SKY);
-      this.waterF = wf;
+      this.waterF = wf; this.lit = lit;
       this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf]);
       this.animalF = af;
       this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
-      if (this.ghost) {                                   // a build plan: full size, or shrunk like the trains
+      const ghost = () => {                               // a build plan: full size, or shrunk like the trains
         if (r.level === 0) f.frame.comp(this.ghost.spr, -r.ox, -r.oy, 0, this.ghost.xray);
         else f.frame.compScaled(this.ghost.spr, 0, 0, 0, 1 << r.level, r.ox, r.oy, this.ghost.xray);
-      }
+      };
+      if (this.ghost && lit < 0) ghost();
       if (r.level === 0) for (const s of this.sprites.concat(this.extra)) {
         if (s.glass) continue;
         f.frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
@@ -75,6 +79,8 @@ export class WorldView {
         const x = s.X - s.Y, y = (s.X + s.Y) / 2 - s.Z, d = s.X + s.Y + s.Z;
         if (r.level === 0) f.frame.tint(s.spr, x - r.ox, y - r.oy, d, s.glass); else f.frame.tint(s.spr, x, y, d, s.glass, 1 << r.level, r.ox, r.oy);
       }
+      this.light.grade(f.frame, lit, r.ox, r.oy, r.level);
+      if (this.ghost && lit >= 0) ghost();                // after dark a plan is as bright as by day
       this.dirty = false; cam.moved = false;
       f.canvas.getContext('2d').putImageData(f.frame.img, 0, 0);
     }

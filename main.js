@@ -1,9 +1,9 @@
 // Start-up: the screen, the frame loop, the HUD, the menu, and the game session.
 // URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long &income=0..10 &costs=0..10)  ?speed=0|1|2|4
-//              ?guide=1 (the guided start)  ?debug=1  ?steps=N  ?view=gallery|parts  ?menu=1 (open the menu even with ?seed)
+//              ?hour=22 (the light of that hour)  ?guide=1 (the guided start)  ?debug=1  ?steps=N  ?view=gallery|parts  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
 import { unlockOf } from './sim/rail/yardplan.js';
-import { SPEEDS } from './sim/clock.js';
+import { SPEEDS, lightHour } from './sim/clock.js';
 import { SIZES } from './sim/save.js';
 import { PRESETS, GEN_VERSION } from './sim/gen/params.js';
 import { Loop } from './core/loop.js';
@@ -35,6 +35,7 @@ import { TrainAudio } from './core/audio.js';
 
 const q = new URLSearchParams(location.search);
 const settings = loadSettings();
+let hourSet = q.has('hour') ? Number(q.get('hour')) : null;
 applySkin();
 const screen = createScreen(document.getElementById('game'));
 const session = new Session(screen);
@@ -161,8 +162,9 @@ function frame(now) {
     const wv = session.wv, w = session.world;
     controls.update(Math.min(realDt, 0.1)); trains.update(now, loop.alpha); build.prepare(wv);
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
+    wv.hour = !settings.night ? null : hourSet ?? (w && !session.backdrop ? lightHour(w.tick) : null);
     wv.draw();
-    if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected);
+    if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour);
     if (w) trains.drawOrders(screen.ctx);
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
     if (w && !build.state.tool) { drawCatchment(screen.ctx, wv.cam, w, trains.station); if (!trains.tracks.plan) trains.ends.draw(screen.ctx); trains.tracks.draw(screen.ctx, wv.cam); }
@@ -213,6 +215,7 @@ window.game = {
     return w && { track: w.track, graph: w.graph,
       lay: (x, y, h, tokens, z) => layPath(w.track, z == null ? startAt(w.map, x, y, h) : { ...startAt(w.map, x, y, h), z }, tokens) };
   },
+  set hour(h) { hourSet = h; },          // the light of one hour, whatever the clock says (null: the clock's)
   setGalleryRef: r => { galleryRef = r; },
   info: () => ({ tick: session.world?.tick, speed: loop.speed, hash: session.world?.hash(), version: VERSION, ...(session.wv ? session.wv.info() : {}) }),
 };

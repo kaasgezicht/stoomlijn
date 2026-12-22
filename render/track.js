@@ -10,6 +10,7 @@ import { PIECES, MID, HEAD, piecesOf, endsAt, partnersAt } from '../sim/track/bi
 import { NONE } from '../sim/track/track.js';
 import { spanPieces } from '../sim/track/spans.js';
 import { drawSpans } from './bridges.js';
+import { landOf } from './terrainfx.js';
 
 const STEP = 0.35;                          // world units between samples (< 0.5 px: no holes)
 const Q = 2;                                // world units per quarter level
@@ -155,14 +156,7 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
   const X0 = x0 * TILE, Y0 = y0 * TILE, X1 = X0 + n * TILE, Y1 = Y0 + n * TILE;
   const lit = (nx, ny, nz) => 0.3 + 0.8 * Math.max(0, nx * LG[0] + ny * LG[1] + nz * LG[2]);
   const TOP = lit(0, 0, 1);
-  // land height (world units) under a point, from the chunk's margin corner heights
-  const M = d.M || 0, vn = n + 2 * M + 1;
-  const landZ = (X, Y) => {
-    if (!d.mh) return -Infinity;
-    const u = X / TILE - x0 + M, w2 = Y / TILE - y0 + M, i = Math.max(0, Math.min(vn - 2, Math.floor(u))), j = Math.max(0, Math.min(vn - 2, Math.floor(w2)));
-    const a = Math.max(0, Math.min(1, u - i)), c = Math.max(0, Math.min(1, w2 - j)), k = j * vn + i, H = d.mh;
-    return ((H[k] * (1 - a) + H[k + 1] * a) * (1 - c) + (H[k + vn] * (1 - a) + H[k + vn + 1] * a) * c) * LEVEL_Z;
-  };
+  const landZ = landOf(d);
   const bankLit = [-1, 1].map(sg => (nx, ny) => lit(sg * nx * Math.SQRT1_2, sg * ny * Math.SQRT1_2, Math.SQRT1_2));
   // splat one world point with a colour chooser (called only when it is nearer)
   const put = (X, Y, Z, colour) => {

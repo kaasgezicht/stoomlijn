@@ -4,12 +4,13 @@
 import { TILE, LEVEL_Z } from '../sim/map.js';
 import { treesIn, treeLook } from './trees.js';
 import { objectsIn } from './objects.js';
-import { SHADOW_EPS } from './terrainfx.js';
+import { spanShadows } from './bridges.js';
+import { SHADOW_EPS, landOf } from './terrainfx.js';
 
-/** Everything on chunk data d, and its shadow grid. under(X, Y): is that ground point shaded? */
+/** Everything on chunk data d, and its shadow grid. under(X, Y, Z): is that point shaded (no Z: on the ground)? */
 export function props(d) {
   const { n, x0, y0 } = d, trees = treesIn(d, 2), objs = objectsIn(d), gw = n * TILE, GX = x0 * TILE, GY = y0 * TILE;
-  const any = trees.length || objs.length, tsh = any ? new Uint8Array(gw * gw) : null, tshTile = new Uint8Array(n * n);
+  const spans = (d.track?.spans || []).filter(sp => sp.kind !== 'tunnel'), any = trees.length || objs.length || spans.length, tsh = any ? new Uint8Array(gw * gw) : null, tshTile = new Uint8Array(n * n);
   const cast = (foot, X, Y) => {
     const bx = Math.floor(X) - GX, by = Math.floor(Y) - GY;
     for (let q = 0; q < foot.length; q += 2) {
@@ -19,10 +20,16 @@ export function props(d) {
   };
   for (const t of trees) cast(treeLook(t.kind, t.v, t.r).foot, t.X, t.Y);
   for (const o of objs) if (o.shadow) cast(o.look.foot, o.X, o.Y);
-  const under = (X, Y) => {
+  const landZ = landOf(d), far = 8 * TILE;
+  if (spans.length) spanShadows(spans, landZ, (X, Y) => {        // 2: a bridge's shadow, which lies on the ground, not on the bridge itself
+    const x = Math.floor(X) - GX, y = Math.floor(Y) - GY;
+    if (x >= 0 && y >= 0 && x < gw && y < gw && !tsh[y * gw + x]) { tsh[y * gw + x] = 2; tshTile[(y >> 4) * n + (x >> 4)] = 1; }
+  }, (X, Y) => X > GX - far && Y > GY - far && X < GX + gw + far && Y < GY + gw + far);
+  const under = (X, Y, Z = null) => {
     let x = Math.floor(X) - GX, y = Math.floor(Y) - GY;
     x = x < 0 ? 0 : x >= gw ? gw - 1 : x; y = y < 0 ? 0 : y >= gw ? gw - 1 : y;
-    return tsh[y * gw + x] === 1;
+    const s = tsh[y * gw + x];
+    return s === 1 || (s === 2 && (Z === null || Z < landZ(X, Y) + 4));
   };
   return { trees, objs, tshTile, under };
 }

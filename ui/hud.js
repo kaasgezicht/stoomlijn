@@ -1,6 +1,6 @@
 // The top bar (date, speed buttons, cash: opens the Money panel), the debug overlay and notices.
 import { T } from './strings.js';
-import { dateOf, SPEEDS } from '../sim/clock.js';
+import { dateOf, lightHour, SPEEDS } from '../sim/clock.js';
 import { storesHtml } from './market.js';
 import { ICONS } from './icons.js';
 
@@ -52,7 +52,7 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
       const st = $('#stores'), goods = c === null ? '' : storesHtml(world);
       if (goods !== this.lastGoods) { this.lastGoods = goods; st.hidden = !goods; st.innerHTML = goods; }
       const d = dateOf(world.tick);
-      const hh = String(d.hour).padStart(2, '0'), mm = String(d.minute).padStart(2, '0');
+      const h = lightHour(world.tick), hh = String(Math.floor(h)).padStart(2, '0'), mm = String(Math.floor(h % 1 * 60)).padStart(2, '0');
       const txt = `${d.day + 1} ${T.months[d.month]} ${d.year}|${hh}:${mm}|${T.seasons[d.season]}`;
       if (txt !== this.lastDate) {
         this.lastDate = txt;

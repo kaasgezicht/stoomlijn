@@ -34,6 +34,7 @@ export const T = {
   oldGenerator: 'This save was made with an older world generator: the land may look different.',
   // settings
   autosave: 'Autosave', everyMin: m => `every ${m} min`, off: 'off',
+  nightLight: 'Day and night (off: always daylight)',
   pauseHidden: 'Pause when the game is in the background', edgePan: 'Move the view at the screen edge (mouse)',
   debugInfo: 'Show technical info (F3)',
   sound: 'Sound', volume: 'Volume',

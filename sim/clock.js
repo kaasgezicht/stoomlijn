@@ -32,6 +32,9 @@ export function dateOf(tick) {
   };
 }
 
+/** The hour of the light, 0..24 (PLAN §58): one day and night a month (5 minutes at 1x), since nights of a few seconds would flicker. A game starts at eight in the morning. */
+export const lightHour = tick => (8 + tick / TICKS_PER_MONTH * 24) % 24;
+
 /** Whole days since the start; handy for daily bookkeeping. */
 export const dayIndex = tick => Math.floor(tick / TICKS_PER_DAY);
 /** True on the first step of a new day. */

@@ -194,7 +194,7 @@ export function renderChunk(d, levels = [0]) {
   // track on top of the land (its ballast bed stands proud; the shoulders sink into the ground)
   if (d.track) {
     const inShade = (X, Y, Z) => (SF && shadowAt(SF, n, X / TILE - x0, Y / TILE - y0) - Z / LEVEL_Z > SHADOW_EPS)
-      || (tshTile[Math.min(n - 1, Math.max(0, Math.floor(Y / TILE) - y0)) * n + Math.min(n - 1, Math.max(0, Math.floor(X / TILE) - x0))] === 1 && underTree(X, Y));
+      || (tshTile[Math.min(n - 1, Math.max(0, Math.floor(Y / TILE) - y0)) * n + Math.min(n - 1, Math.max(0, Math.floor(X / TILE) - x0))] === 1 && underTree(X, Y, Z));
     drawTrack(d, b, col, dep, wat, inShade);
   }
   if (own) for (const level of levels) {

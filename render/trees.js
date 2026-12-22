@@ -1,10 +1,11 @@
 // Trees in the terrain chunks: where each tree on a tile stands, its sprite (voxel models
 // from models/scenery/trees.js, built on first use in each worker) and the shadow it
 // casts on the ground. Positions depend only on the tile, so every chunk agrees.
-import { build, render, hash, hash3, mul, LG } from './voxel.js';
+import { build, render, hash, hash3, LG } from './voxel.js';
 import { PALETTE } from '../models/palette.js';
 import { tree, pine, bush } from '../models/scenery/trees.js';
 import { rock } from '../models/sites/houses.js';
+import { inShade } from './light.js';
 import { TILE, LEVEL_Z, FLAG } from '../sim/map.js';
 
 // kind (FLAG.kindMask): broadleaf, pine, bush, yellow broadleaf -> recipe variants; kind 4: rocks (FLAG.rockMask)
@@ -27,7 +28,7 @@ export function treeLook(kind, v, r) {
   if (t) return t;
   const mk = `m${kind},${v}`, m = cache.get(mk) || cache.set(mk, build(VARIANTS[kind][v](), PALETTE)).get(mk);
   const th = TURNS[r], spr = render(m, th, PALETTE);
-  const dark = { ...spr, col: spr.col.map(c => (c ? mul(c, 0.6, 0.64, 0.78) : 0)) };
+  const dark = { ...spr, col: spr.col.map(c => (c ? inShade(c) : 0)) };
   // shadow on flat ground: every voxel moved along the light by its height, on a 1-unit grid
   const c = Math.cos(th), s = Math.sin(th), cells = new Set();
   for (let q = 0; q < m.n; q++) {

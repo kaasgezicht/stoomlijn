@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 45 of 54 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then L and M.
+**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then L and M.
 
 ## Next up
-**L1 Day, night and seasons** (phase L below).
+**L1b Seasons** (phase L below).
 
-Handover from K2b The guided start (22 Dec 2026, PLAN §57, §28):
-- Done: a guided first line in five steps, by mouse and by touch, that can be skipped; the switch in New game; save v34. Tests guide; scenes guide, guidephone. Phase K is done.
-- Benchmark at the end of phase K: end of PLAN §57.
-- Open, for the player: Route search times on a real phone; whether the letters read well on their phone (both now in M1); 60 fps at 2048² on their Mac (M2).
-- Next: L1. The benchmark may not drop by more than 10 %.
+Handover from L1a Day and night (22 Dec 2026, PLAN §58, §28):
+- Done: light through the day, lit windows, lamps, signals and furnace, bridge shadows, the switch in Settings. No save change (still v34). Tests light; scene night. L1 was split: the seasons are L1b.
+- Benchmark: end of PLAN §58; `HOUR=22 node tools/bench.js` flies by night, `HOUR=12` by day.
+- Open, for the player: whether nights are light enough on their phone, and how smooth they are there (now in M1); 60 fps at 2048² on their Mac (M2).
+- Next: L1b. The benchmark may not drop by more than 10 %.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -374,14 +374,16 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - The end of phase K: run the benchmark and compare it with PLAN §53.
 - *Done when:* the guided start can be completed and skipped, with the mouse and by touch.
 
-## Phase L: Living world (2 steps)
+## Phase L: Living world (3 steps)
 
-**L1 Day, night and seasons.** Refs: §1 (seasons)
-- Carried over (E2): signal lamps glow at night (`models/signals.js`: siglit, siggreen).
-- Carried over (C3b): bridges cast no shadow on the land or water under them (`render/bridges.js` draws into chunks; the shadow pass in `render/terrainfx.js` knows only the land). Add their shadows, also at night lighting.
-- Light palettes through the day; lit windows, lamps, signal lamps, furnace glow; season palettes, snow, autumn trees, lake ice.
-- Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter).
+**L1a Day and night. DONE 22 Dec 2026** (PLAN §58). Refs: §1 (seasons)
+- Light palettes through the day; lit windows, lamps, signal lamps (from E2) and furnace glow; bridge shadows on land and water (from C3b).
+
+**L1b Seasons.** Refs: §1 (seasons), §58
+- Season palettes, snow, autumn trees, lake ice.
+- Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter). The chunk images are cached: a season must not redraw them all at once.
 - Carried over (C2b): land moved by earthworks turns to bare earth (`GROUND.earth`, saved as ground edits); grass should grow back over it in a season or two (except on the track bed).
+- New season colours may not be ones that shine at night (`tests/sim/light.test.js`).
 - *Done when:* one view at 4 times of day × 4 seasons (picture sheet); the benchmark doesn't drop by more than 10 %.
 
 **L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5
@@ -394,6 +396,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 ## Phase M: Finishing (2 steps)
 
 **M1 Usability.** Refs: §9.3, §9.5
+- Carried over (L1a): on a real phone: are nights light enough to build in, and as smooth as days (lighting a frame costs 0.8 ms on the test machine)?
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
 - Carried over (U, C5), for the player: do the pixel letters read well on your phone, and how long do Route searches take there (F3 shows it)?
 - *Done when:* you play a 30-minute session without needing to ask how something works.

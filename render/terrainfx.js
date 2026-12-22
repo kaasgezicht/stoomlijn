@@ -53,6 +53,17 @@ export function shadowField(d) {
   return S;
 }
 
+/** Land height (world units) under a point, from the margin corner heights of chunk data d. */
+export function landOf(d) {
+  const { x0, y0, mh: H } = d, M = d.M || 0, vn = d.n + 2 * M + 1;
+  if (!H) return () => -Infinity;
+  return (X, Y) => {
+    const u = X / TILE - x0 + M, w = Y / TILE - y0 + M, i = Math.max(0, Math.min(vn - 2, Math.floor(u))), j = Math.max(0, Math.min(vn - 2, Math.floor(w)));
+    const a = Math.max(0, Math.min(1, u - i)), c = Math.max(0, Math.min(1, w - j)), k = j * vn + i;
+    return ((H[k] * (1 - a) + H[k + 1] * a) * (1 - c) + (H[k + vn] * (1 - a) + H[k + vn + 1] * a) * c) * LEVEL_Z;
+  };
+}
+
 /** Light change for rock layers on a steep face at world height Z (units). */
 export function strata(X, Y, Z) {
   const z = Z + smooth(X / 90, Y / 90) * 9;

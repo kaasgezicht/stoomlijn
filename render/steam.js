@@ -8,6 +8,7 @@
 // - dark smoke from the chimneys of a colliery that winds and a factory in blast;
 // - sparks at the wheels of every car while the train brakes hard (read from the speed falling
 //   between simulation steps).
+import { lightAt } from './light.js';
 import { STOCK } from '../sim/data.js';
 import { DT } from '../sim/clock.js';
 import { toScreen, landAt } from './ghost.js';
@@ -34,7 +35,8 @@ export class Steam {
   }
 
   /** Emit for every train (cars: from render/trains.js carsOf), move and draw all particles. */
-  draw(ctx, world, cam, dt, carsFor) {
+  draw(ctx, world, cam, dt, carsFor, hour = null) {
+    const L = hour === null ? [1, 1, 1] : lightAt(hour).map(v => 0.12 + 0.88 * v);      // steam is lit by the hour too (light.js), sparks shine
     this.watch(world);
     const R = Math.random, add = p => this.parts.push({ age: 0, vx: 0, vy: 0, vz: 0, ...p });
     for (const t of world.trains.list.values()) {
@@ -84,7 +86,7 @@ export class Steam {
         continue;
       }
       const [r, g, b] = COLOURS[p.kind], a = (p.kind === 'smoke' || p.kind === 'soot' ? 0.55 : 0.75) * f;
-      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+      ctx.fillStyle = `rgba(${Math.round(r * L[0])}, ${Math.round(g * L[1])}, ${Math.round(b * L[2])}, ${a.toFixed(3)})`;
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), Math.max(0.6, p.r * cam.vis), 0, Math.PI * 2); ctx.fill();
     }
   }

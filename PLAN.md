@@ -719,6 +719,12 @@ U3a, menus, Money and Market:
 - K2b: it ends when the first passengers get on, not when they arrive. Reason: arriving can take a quarter of an hour at 1x.
 - K2b: no step for a train's route. Reason: without one it stops at every station, which is right for a first line.
 - K2b: on a small map with no easy pair of villages it only tells what to do, without rings. Reason: better than a proposal you can't pay for.
+- L1a: one day and night lasts a month (5 minutes at 1x, 75 seconds at 4x), and the clock at the top shows that hour. Reason: following the calendar day of 30 seconds, it would be dark for 7 seconds every half minute, and every 7 seconds at 4x: flicker. A game starts at eight in the morning.
+- L1a: a night is dark blue at about a third of the brightness, never black. Reason: you must be able to build in it.
+- L1a: Settings has a switch "Day and night" (on). Reason: some players will want steady daylight.
+- L1a: the map view and a planned line stay as bright as by day. Reason: they are there to be read.
+- L1a: homes put their lights out one by one between ten and one, some wake at five; works, the inn, stations and trains stay lit. Reason: a town that goes to sleep looks alive.
+- L1a: shadows keep one direction all day. Reason: turning them would mean drawing all the land again every few seconds.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -935,3 +941,12 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Save v34:** `guide` { on, plan }; older games: off. The switch is a player setting (`guide`).
 - Checked: 15 of the 18 worlds tried (all 6 of 2048²) give a line that can be built without a loan, with £46,000 to £74,000 left after the train.
 - **Benchmark at the end of phase K** (draw p95 at 1x, ½, ¼): 60 fps, 3.7-4.9/3.9-4.2/7.1-8.3 ms, map 37-39 fps. Higher than in §53 (3.0/3.2/5.5, map 44), but that version run again on the same machine gives 3.6-5.3/3.6-4.1/7.2-7.6, map 37-40: the machine, not the game. 100 trains: 58-60 fps, 57 at ¼, a step 2.1-3.2 ms, map 34; grand 59-60, map 37; cities 60, map 37. Compare later steps with a run of the older version on the same day.
+
+## 58. Day and night (22 Dec 2026, step L1a)
+- **The hour** (`lightHour`, `sim/clock.js`): 24 hours in a month of 3000 steps, from eight in the morning. Only light and the clock use it; the calendar, the simulation and saves are unchanged.
+- **Grading** (`render/light.js`): the finished frame goes through colour tables for the hour (30 steps an hour) before it is shown. Full daylight (8:00 to 16:36) does nothing at all, so days cost nothing. The land is not drawn again.
+- **What shines** is found by its exact colour: glass, lamps, fire and signal lamps have ramps nothing else in the world may use (a test reads every colour in `render/` and `models/`). So passing trains, stations, the furnace and new models light up by themselves: give them `glass`, `lamp` or `fire`. Their light is added up in cells of 8 pixels fixed to the world, blurred, and makes the ground around warmer in 12 dithered steps. A signal lamp gets a small halo.
+- **Windows of buildings** (`windows` in `render/objects.js`): each clump of glass gets its own hours, kept in the last bit of its colour, which nobody can see by day.
+- **Bridge shadows** (`spanShadows` in `render/bridges.js`): deck, posts, piers and the viaduct's walls are cast on the same ground grid as trees and buildings, on land and water; the bridge itself is not darkened by them. Trusses and arches above the deck cast none.
+- Scenes: night (`shots/night*.png`). URL: `?hour=22`; console: `game.hour = 22`.
+- **Benchmark** (same day, same machine; draw p95 at 1x, ½, ¼): version of phase K 3.7-5.2/4.1-5.1/8.2 ms, now by day 3.5/6.0/8.8, by night 5.6/8.1/12.1; typical frames (p50) 2.2-2.4/2.5/3.1-3.4, by day the same, by night 2.8/3.9/5.9. 60 fps at every zoom in all of them, map 38-40. Lighting itself: 0.8 ms for a frame of the night scene.

@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§57)
+## Decided (PLAN §9.1, §10–§58)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h. Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes/turntables lift it.
@@ -57,6 +57,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - the look (PLAN §50): `ui/pixelart.js` strokes → grid → SVG · `ui/icons.js` 16 x 16 icons · `ui/skin.js` plates and frames as CSS variables · `ui/skin.css` how everything looks, `style.css` where it stands · `ui/parts.js` page of all parts (`?view=parts`) · `fonts/` Jersey 10 (OFL)
 - the store (PLAN §51): `ui/portrait.js` pictures of sprites for panels · `ui/shopparts.js` price tags, figures, before and after, buy button · `ui/store.js` depot, counters, till · `ui/consist.js` the train on its track
 - `render/marks.js` all marks over the world in square pixels: lines, rings, discs, arrows, plates (PLAN §53)
+- day and night (PLAN §58): `render/light.js` colours of the hour, what shines (by exact colour: `glass`, `lamp`, `fire`, signal lamps), pools of light · `lightHour` in `sim/clock.js` · bridge shadows: `spanShadows` in `render/bridges.js`
 - engines and their plans (PLAN §54): `sim/rail/roster.js` (`world.roster`)
 - long wagons (PLAN §55): `models/wagons/bogie.js` · `sim/rail/bays.js` where the crane, chute and pit work on a wagon · `ui/turntable.js` the turning previews in the store
 - milestones and upgrades (PLAN §56): `data/goals.json` · `sim/goals.js` (`world.goals`) · `sim/rail/upgrades.js` (`world.upgrades`, `map.steel`) · `ui/upgrades.js` store cards, Milestones tab
@@ -65,7 +66,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `demo/ashby.html` original demo (the atlas scene compares against it)
 
 ## Commands
-- `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?preset=` `?speed=` `?debug=1` `?guide=1` `?view=gallery|parts`)
+- `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?preset=` `?speed=` `?debug=1` `?guide=1` `?hour=22` `?view=gallery|parts`)
 - `bash tools/check.sh [--fast]` all checks, failures only · `node tools/shot.js [scene]` → `shots/`
 - `node tools/bake-atlas.js` after changing `models/` · `node tools/bench.js [--save] [--no-track] [--trains 100] [--grand] [--cities]` at phase end
 - Console: `game.info()`, `game.world.map`, `game.view.cam`
