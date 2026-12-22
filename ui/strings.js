@@ -36,8 +36,8 @@ export const T = {
   soundCredits: 'Sounds: real steam railway recordings from freesound.org, public domain (CC0), by craigsmith, Bidone, gadzooks, mike_stranks, Garuda1982 and jonsept. Thank you!',
   // building (C2)
   build: {
-    tools: { pieces: 'Track', draw: 'Draw', route: 'Route', template: 'Junctions', halt: 'Halt', station: 'Station', wood: 'Wood', bulk: 'Coal & iron', depot: 'Depot', terraform: 'Land', demolish: 'Demolish' },
-    toolTips: { pieces: 'Lay track piece by piece (T)', draw: 'Draw a line with your finger or the mouse: it becomes track (R)', route: 'Tap a start and an end: the line is found for you (O)', template: 'Ready-made junctions: crossovers, a passing loop, a junction, a station throat, a flying junction, a wye (J)', terraform: 'Raise, lower, level or smooth the land; fill or dig water (L)', halt: 'A halt: one platform, a shelter, 2 to 4 tiles. Press on straight level track and drag along it', station: 'A station: a building, canopy and up to 2 tracks, up to 8 tiles. Press on straight level track and drag along it; next to a station it joins it', wood: 'A wood station: its gantry crane loads logs at a sawmill and unloads them at a wood workshop. Tap the track row along the yard', bulk: 'A coal and iron station: a loading chute fills hopper wagons at a coal or iron mine; at a factory they empty into the pit under the track. Tap the track row along the yard', depot: 'Put a depot at the end of a line: trains are bought there', demolish: 'Lift the track on a tile, or take a station or depot away (X)' },
+    tools: { pieces: 'Track', draw: 'Draw', route: 'Route', template: 'Junctions', halt: 'Halt', station: 'Station', wood: 'Wood', bulk: 'Coal & iron', depot: 'Depot', signals: 'Signals', terraform: 'Land', demolish: 'Demolish' },
+    toolTips: { pieces: 'Lay track piece by piece (T)', draw: 'Draw a line with your finger or the mouse: it becomes track (R)', route: 'Tap a start and an end: the line is found for you (O)', template: 'Ready-made junctions: crossovers, a passing loop, a junction, a station throat, a flying junction, a wye (J)', terraform: 'Raise, lower, level or smooth the land; fill or dig water (L)', halt: 'A halt: one platform, a shelter, 2 to 4 tiles. Press on straight level track and drag along it', station: 'A station: a building, canopy and up to 2 tracks, up to 8 tiles. Press on straight level track and drag along it; next to a station it joins it', wood: 'A wood station: its gantry crane loads logs at a sawmill and unloads them at a wood workshop. Tap the track row along the yard', bulk: 'A coal and iron station: a loading chute fills hopper wagons at a coal or iron mine; at a factory they empty into the pit under the track. Tap the track row along the yard', signals: 'Signals: trains wait at red until the track behind is free. Tap track for one, or drag along it (I)', depot: 'Put a depot at the end of a line: trains are bought there', demolish: 'Lift the track on a tile, or take a station or depot away (X)' },
     short: { bridge: 'Bridge', tunnel: 'Tunnel', back: 'Back', turn: 'Turn', grade: 'Grade', type: 'Type' },
     pieces: { tightLeft: 'Tight left', left: 'Left', straight: 'Straight', right: 'Right', tightRight: 'Tight right', bridge: 'Bridge', tunnel: 'Tunnel' },
     pieceTips: { tightLeft: 'Tight curve left, 90° (Shift+A)', left: 'Curve left, 45° (A)', straight: 'Straight (W)', right: 'Curve right, 45° (D)', tightRight: 'Tight curve right, 90° (Shift+D)',
@@ -134,6 +134,22 @@ export const T = {
     },
   },
   // trains (D2)
+  // signals (E2)
+  signals: {
+    kinds: { block: 'Block', path: 'Path', oneway: 'One-way' }, title: { block: 'Block signal', path: 'Path signal', oneway: 'One-way signal' },
+    tips: { block: 'For plain line: one train at a time in the block behind it.', path: 'Before switches, crossings and platforms: a train gets its own way through, so others can pass beside it.',
+      oneway: 'A path signal that no train passes from behind: for double track.' },
+    every: n => `Every ${n}`, everyTip: 'Tiles between signals when you drag or signal a whole line', whole: 'Whole line', wholeTip: 'Tap a line to signal it from switch to switch',
+    turn: 'Turn round', turnTip: 'Signals for the other direction', turnHint: 'for trains going the way the arrows point',
+    hint: 'Tap track for a signal, or drag along it for a row. Each block has its own colour; red dashes: a train is in it.', hintWhole: 'Tap a line: signals from switch to switch, path signals before switches and at platforms.',
+    count: n => `${n} signal${n === 1 ? '' : 's'}`, paths: n => `${n} path signal${n === 1 ? '' : 's'} before switches and at platforms`,
+    did: { 0: () => 'Taken away.', 1: k => `${k} signal, one direction.`, 2: k => `${k} signals, both directions.` },
+    next: { 0: 'Tap again for a new one.', 1: 'Tap again to change the direction.', other: 'Tap again for both directions.', 2: 'Tap again to take them away.' },
+    why: { noTrack: 'Tap on track.', end: 'Not at the end of a line.', switch: 'Not at a switch: one tile before it.', span: 'Not on a bridge or in a tunnel.', money: 'Not enough money: borrow more or wait for the fares.', kind: 'Unknown signal.',
+      noSpot: 'No room for a signal there: drag along plain track.', thereAlready: 'Those signals are already there.' },
+    go: 'Clear.', stop: 'Red.', show: n => `Show train ${n}`,
+    state: { clear: 'No train is in the block behind it.', busy: n => `Train ${n} is in the block behind it.`, set: 'The way is set for the train coming.', waits: n => `A train waits: train ${n} is in its way.`, idle: 'It clears when a train comes and its way is free.' },
+  },
   rail: {
     trains: 'Trains', trainsTip: 'Your trains', none: 'No trains yet. Build a depot at the end of a line and tap it.',
     depot: 'Depot', buy: 'Buy', loco: 'Engine', coaches: 'Coaches', price: 'Price', close: 'Close',
@@ -160,7 +176,7 @@ export const T = {
     waiting: (n, cap) => `${n} waiting${n >= cap ? ' (full)' : ''}`, perDay: n => `${n.toFixed(0)} passengers a day.`, noPassengers: 'No village in reach: no passengers here.',
     riders: (n, seats) => `${n} of ${seats} seats taken`, running: c => `Running costs ${c} a day`,
     profit: (y, l) => `Profit this year ${y}${l === null ? '' : ` · last year ${l}`}`,
-    state: { run: 'Running', station: n => `At ${n}`, turning: 'Turning round', waiting: n => `Waiting for train ${n}`, red: n => `At a red signal: train ${n} is in the block`, held: 'Stopped', starting: 'Starting',
+    state: { run: 'Running', station: n => `At ${n}`, turning: 'Turning round', waiting: n => `Waiting for train ${n}`, red: n => `At a red signal: train ${n} is in the way`, held: 'Stopped', starting: 'Starting',
       loading: n => `Loading at ${n}`, unloading: n => `Unloading at ${n}`, noCoal: 'Out of coal: crawling to the next coal', broke: s => `Broken down: the crew needs ${s} s more`, limp: 'Limping to a depot after a breakdown', coal: 'Taking coal', overhaul: 'Being overhauled' },
     switched: 'Switch set.', switchBusy: 'A train is on this switch or coming over it.',
     stationInfo: (cls, len, tracks) => `${cls}, ${len} tiles${tracks > 1 ? `, ${tracks} tracks` : ''}. Trains stop here.`,

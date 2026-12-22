@@ -1,11 +1,13 @@
 // Signals and blocks (PLAN §5.2, §27.2). A signal stands where one piece of plain track runs into
 // the next, for trains leaving the first piece that way: { x, y, p, s (the side they leave through),
 // kind }. Signals cut the track into blocks, for both directions; pieces that cross or split belong
-// to one block. A train passes a 'block' signal only when no other train is in the block behind it;
-// from behind it takes no notice of it (it goes by sight).
+// to one block. Kinds: 'block' is passed only when no other train is in the block behind it; 'path'
+// when the train can claim its own way as far as the next signal (or its stop), so trains whose ways
+// don't touch pass each other in one block; 'oneway' is a path signal that nothing passes from behind.
+// The others are not seen from behind (the train goes by sight). sim/rail/claims.js applies them.
 import { PIECES, otherSide } from './bits.js';
 
-export const SIGNALS = ['block'];
+export const SIGNALS = ['block', 'path', 'oneway'];
 
 export class Signals {
   /** @param {import('../world.js').World} world */
@@ -21,9 +23,13 @@ export class Signals {
   /** The signal a train meets when it leaves path piece q ({ x, y, p, s: the side it came in by }), or undefined. */
   at(q) { return this.list.get(this.end(q.x, q.y, q.p, otherSide(q.p, q.s))); }
 
+  /** Does a one-way signal keep trains from running onto path piece q (they would pass it from behind)? */
+  barred(q) { return this.list.get(this.end(q.x, q.y, q.p, q.s))?.kind === 'oneway'; }
+
   /** Why no signal can stand there, or null. */
   whyNot(x, y, p, s) {
     if (!(this.world.track.bitsAt(x, y) & (1 << p)) || !PIECES[p].sides.includes(s)) return 'noTrack';
+    if (PIECES[p].layer) return 'span';
     const pt = this.world.graph.point(x, y, s, p);
     if (pt.ends.length < 2) return 'end';
     if (pt.ends.length > 2 || !pt.pass) return 'switch';
@@ -33,12 +39,15 @@ export class Signals {
   add(x, y, p, s, kind = 'block') {
     const why = SIGNALS.includes(kind) ? this.whyNot(x, y, p, s) : 'kind';
     if (why) return why;
-    this.list.set(this.end(x, y, p, s), { x, y, p, s, kind }); this.version++;
+    this.list.set(this.end(x, y, p, s), { x, y, p, s, kind }); this.changed();
     return null;
   }
-  remove(x, y, p, s) { if (!this.list.delete(this.end(x, y, p, s))) return false; this.version++; return true; }
+  remove(x, y, p, s) { if (!this.list.delete(this.end(x, y, p, s))) return false; this.changed(); return true; }
+  get(x, y, p, s) { return this.list.get(this.end(x, y, p, s)); }
+  /** Routes and blocks are worked out again. */
+  changed() { this.version++; this.world.graph.version++; }
   /** Track changed: signals without plain track at their spot go. */
-  check() { for (const [k, g] of this.list) if (this.whyNot(g.x, g.y, g.p, g.s)) { this.list.delete(k); this.version++; } }
+  check() { for (const [k, g] of this.list) if (this.whyNot(g.x, g.y, g.p, g.s)) { this.list.delete(k); this.changed(); } }
 
   // ---- blocks ----
   /** Piece key -> the number of its block (worked out again after a change). */
@@ -65,6 +74,22 @@ export class Signals {
     const b = this.parts(), c = this.world.claims, block = b.get(c.key(q));
     for (const tr of this.world.trains.list.values()) if (tr.id !== id && (tr.path.some(a => b.get(c.key(a)) === block) || tr.res.some(k => b.get(k) === block))) return tr.id;
     return 0;
+  }
+
+  /** The other end at a signal's point: the piece behind it, as a train enters it ({ x, y, p, s }), or null. */
+  beyond(g) { const pt = this.world.graph.point(g.x, g.y, g.s, g.p); return pt.ends.find(e => e.x !== g.x || e.y !== g.y || e.p !== g.p) || null; }
+  /**
+   * What a signal shows: { go, id }. go: a train has cleared it and is about to pass, or (block) the
+   * block behind it is empty; id: the train that has the block, or that keeps a waiting train from
+   * going (path), or 0.
+   */
+  shows(g) {
+    const q = this.beyond(g); if (!q) return { go: false, id: 0 };
+    const c = this.world.claims, k = c.key(q), r = c.res.get(k), list = this.world.trains.list;
+    if (r !== undefined && !this.world.trains.occ.has(k)) { const near = list.get(r), i = near.res.indexOf(k); if (i === 0 || near.res[i - 1] === c.key(g) || near.path.some(a => c.key(a) === c.key(g))) return { go: true, id: 0 }; }
+    if (g.kind === 'block') { const id = this.taken(q, 0); return { go: !id, id }; }
+    for (const tr of list.values()) if (tr.atRed && tr.behind) { const h = tr.path[tr.path.length - 1]; if (c.key(h) === c.key(g)) return { go: false, id: tr.behind }; }
+    return { go: false, id: 0 };
   }
 
   /** Signals on these pieces ([{ x, y, p }]) and their neighbours, to put back when lifting them is undone. */

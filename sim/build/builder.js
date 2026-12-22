@@ -1,4 +1,4 @@
-// Building on the world: one pipeline for every tool (PLAN §4.3). build() checks the plan again,
+// Building on the world: one pipeline for every tool (PLAN §4.3; signals: §27.4). build() checks the plan again,
 // then moves the earth (the moved land turns to bare earth), clears trees and rocks, and lays the
 // pieces; demolish() lifts the track on one tile with a partial refund (the tiles of one drag
 // share an undo entry). Both can be undone, newest first. The undo list is not saved.
@@ -114,6 +114,23 @@ export class Builder {
     return refund;
   }
 
+  /** What a list of signal changes ({ x, y, p, s, kind, or null to take it away }) costs: new ones less half of what they replace. */
+  signalCost(list) {
+    const sig = this.world.signals, price = k => (k ? this.world.money.cost(COSTS.signals[k]) : 0);
+    return Math.round(list.reduce((n, g) => n + price(g.kind) - price(sig.get(g.x, g.y, g.p, g.s)?.kind) * COSTS.refund, 0));
+  }
+  /** Place, change or take away signals, all or none. Returns { cost } or { why }; undone as one. */
+  signals(list) {
+    const sig = this.world.signals, cost = this.signalCost(list);
+    for (const g of list) if (g.kind) { const why = sig.whyNot(g.x, g.y, g.p, g.s); if (why) return { why }; }
+    if (cost > 0 && !this.world.money.can(cost)) return { why: 'money' };
+    const old = list.map(g => ({ ...g, kind: sig.get(g.x, g.y, g.p, g.s)?.kind || null }));
+    this.setSignals(list); this.spend(cost);
+    this.push({ kind: 'signals', old, cost });
+    return { cost };
+  }
+  setSignals(list) { const sig = this.world.signals; for (const g of list) if (g.kind) sig.add(g.x, g.y, g.p, g.s, g.kind); else sig.remove(g.x, g.y, g.p, g.s); }
+
   refundOf(pieces, sp = null) {
     return Math.round((this.world.money?.costs ?? 1) * (pieces.reduce((s, q) => s + COSTS.track * PIECES[q.p].len, 0) + (sp ? spanCost(sp) : 0)) * COSTS.refund);
   }
@@ -134,6 +151,7 @@ export class Builder {
   undo() {
     const a = this.undoList[this.undoList.length - 1];
     if (!a) return null;
+    if (a.kind === 'signals') { this.undoList.pop(); this.setSignals(a.old); this.spend(-a.cost); return a.kind; }
     const busy = q => this.world.trains?.occupied(q.x, q.y) || this.world.stations?.blocks(q.x, q.y);
     if (a.kind === 'build' && a.pieces.some(busy)) return 'blocked';
     const tr = this.world.trains, spanTiles = () => a.spans.flatMap(id => { const sp = this.track.spans.get(id); return sp ? spanPieces(sp).pieces : []; });

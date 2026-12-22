@@ -7,7 +7,7 @@
 // Goods, coal, iron and wear in these panels: ui/goods.js. A train's Route: ui/orders.js; while it is
 // open, taps on stations add stops. A repair train's track: ui/repair.js; while that is open, drags
 // over the world select track.
-// Taps on the world with no build tool go here first: a switch flips, a train, depot or station opens.
+// Taps on the world with no build tool go here first: a switch flips, a signal, train, depot or station opens.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { STOCK, MONEY } from '../sim/data.js';
@@ -19,6 +19,8 @@ import { consistHtml, consistClick } from './consist.js';
 import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear } from './orders.js';
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
 import { canRepair } from '../sim/rail/repair.js';
+import { signalHtml } from './signaltool.js';
+import { signalSpots } from '../render/signals.js';
 import { drawRoute } from '../render/routeline.js';
 import { drawWear } from '../render/wearline.js';
 import { carsOf, switchSpots } from '../render/trains.js';
@@ -79,6 +81,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     }
     if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr); }
     if (st.mode === 'repair') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
+    if (st.mode === 'signal') { if (![...w.signals.list.values()].includes(st.id)) { st.mode = null; return ''; } return signalHtml(w, st.id); }
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
       const c = catchment(w, s), ind = s.ind >= 0 && w.map.sites.industries.find(i => i.id === s.ind);
@@ -172,6 +175,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     let best = null;
     for (const sp of switchSpots(w, cam)) { const d = Math.hypot(sp.x - px, sp.y - py); if (d < near && (!best || d < best.d)) best = { d, sp }; }
     if (best) { notice(w.trains.flip(best.sp.s.node, best.sp.s.i) ? R.switched : R.switchBusy); return true; }
+    for (const { g, x, y } of signalSpots(w, cam)) if (Math.hypot(x - px, (y - py) * 0.7) < Math.max(12, 9 * cam.vis)) { open('signal', g); return true; }
     for (const tr of w.trains.list.values()) for (const c of carsOf(w, tr)) {
       const [x, y] = toScreen(cam, c.X, c.Y, c.Z + 6);
       if (Math.hypot(x - px, y - py) < Math.max(16, 14 * cam.vis)) { open('train', tr.id); return true; }

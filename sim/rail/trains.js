@@ -175,11 +175,11 @@ export class Trains extends Switches {
   }
 
   /** What the train must slow for ahead: [{ at (tiles from the head), v (m/s), kind, id }]; claims the track up to there. */
-  targets(tr, brake, had) {
-    const w = this.world, max = (tr.v * tr.v) / (2 * brake) / TILE_M + 3 + (tr.job.size ? tr.len : 0);
-    let { pieces, end } = w.claims.ahead(tr, max); const out = [];
+  targets(tr, brake, was) {
+    const w = this.world, had = new Set(was), max = (tr.v * tr.v) / (2 * brake) / TILE_M + 3 + (tr.job.size ? tr.len : 0);
+    let { pieces, end } = w.claims.ahead(tr, max, had); const out = [];
     if (tr.plan && (tr.v > 0 || w.tick % 10 === tr.id % 10) && pieces.some((a, i) => i && !had.has(w.claims.key(a.q)) && tr.plan.turns.has(Trains.endKey(pieces[i - 1].q)))
-      && w.orders.choose(tr)) ({ pieces, end } = w.claims.ahead(tr, max));
+      && w.orders.choose(tr)) ({ pieces, end } = w.claims.ahead(tr, max, had));
     if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: 'end' });
     const work = w.repair.target(tr, pieces, brake); if (work < Infinity) out.push({ at: Math.min(work, end), v: 0, kind: 'work' });
     let stn = null, stnEnd = 0, closed = false;      // the next station to call at: its platform end
@@ -190,7 +190,7 @@ export class Trains extends Switches {
       else if (s && s.id !== tr.station && (!route || s.id === goal)) { stn = s; stnEnd = at + plen(q); }
     }
     if (stn && (closed || end < Infinity)) out.push({ at: Math.min(stnEnd, end) - 0.05, v: 0, kind: 'station', id: stn.id });
-    const block = w.claims.take(tr, pieces, Math.min(...out.map(t => t.at), Infinity), had);
+    const block = w.claims.take(tr, pieces, Math.min(...out.map(t => t.at), Infinity), was, had);
     if (block) out.push(block);
     for (let i = 1; i < pieces.length; i++) {
       const v = Math.min(this.trackLimit(pieces[i].q), this.turnLimit(pieces[i - 1].q, pieces[i].q));
@@ -200,8 +200,9 @@ export class Trains extends Switches {
   }
 
   run(tr) {
-    const spec = STOCK.locos[tr.loco], brake = spec.brake, w = this.world, had = new Set(tr.v > 0 ? tr.res : []);
-    w.claims.release(tr); tr.behind = 0;                      // claimed again below, if it goes on
+    const spec = STOCK.locos[tr.loco], brake = spec.brake, w = this.world, had = tr.v > 0 ? tr.res : [];
+    if (tr.v === 0 && tr.atRed && tr.behind && !tr.hold && !tr.wait && w.tick % 5 !== tr.id % 5) { tr.blocked++; tr.lastMove = 0; return; }   // at a red signal it asks twice a second
+    w.claims.release(tr); tr.behind = 0; tr.atRed = false;                      // claimed again below, if it goes on
     // a station it has wholly left can be called at again
     if (tr.station && !tr.path.some(q => w.stations.stationAt(q.x, q.y)?.id === tr.station)) tr.station = 0;
     if (tr.load) { tr.v = 0; tr.lastMove = 0; return; }        // held by a yard's machinery (gantry.js, bulk.js)
@@ -288,7 +289,7 @@ export class Trains extends Switches {
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
       flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0,
-      coal: t.coal, wear: t.wear, broke: t.broke, limp: t.limp, auto: t.auto, work: t.work, res: t.res, ...this.world.orders.export(t) })) };
+      coal: t.coal, wear: t.wear, broke: t.broke, limp: t.limp, auto: t.auto, work: t.work, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) })) };
   }
   import(o) {
     if (!o) return;
@@ -296,7 +297,7 @@ export class Trains extends Switches {
     this.switches = new Map(o.switches);
     for (const t of o.trains) {
       const len = lengthOf(partsOf(t.loco, t.wagons));
-      this.list.set(t.id, { ...t, len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0, odo: 0, behind: 0, atRed: false, ...this.world.orders.import(t) });
+      this.list.set(t.id, { ...t, len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0, odo: 0, ...this.world.orders.import(t) });
     }
     this.refreshOcc(); this.world.claims.restore();
   }

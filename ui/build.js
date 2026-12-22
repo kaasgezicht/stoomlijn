@@ -5,7 +5,7 @@
 // is searched (ui/route.js). Profile: the plan's heights. Halt, Station, Wood, Coal & iron (ui/stationtool.js):
 // press on straight level track and drag. Depot: tap a gold ring (a line's end). Demolish: tap or
 // drag over track (a station or depot goes first). Junctions (ui/templates.js), Land
-// (ui/terraform.js) and the station tools bring their own bar in .toolbar.
+// (ui/terraform.js), Signals (ui/signaltool.js) and the station tools bring their own bar in .toolbar.
 // Everything goes through world.builder, the one pipeline (sim/build/).
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
@@ -20,6 +20,7 @@ import { statusHtml, costList, checkHtml } from './buildstatus.js';
 import { TemplateTool } from './templates.js';
 import { TerraTool } from './terraform.js';
 import { StationTool } from './stationtool.js';
+import { SignalTool } from './signaltool.js';
 import { STATION_CLASSES } from '../sim/data.js';
 import { ROUTE_PREFS } from '../sim/build/prefs.js';
 
@@ -55,11 +56,11 @@ export function createBuild({ getWorld, getCam }) {
   const onPlan = r => { st.msg = ''; st.head = r && !r.error ? r.head : null; st.steps = r && !r.error ? r.steps : []; st.drawErr = r?.error || null; recompute(); };
   const draw = new DrawTool({ world, cam: getCam, startAt, onPlan });
   const route = new RouteTool({ world, cam: getCam, startAt, plan: () => st.plan, onPlan, onChange: () => refresh() });
-  const tpl = new TemplateTool({ world, cam: getCam }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() });
+  const tpl = new TemplateTool({ world, cam: getCam }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() }), sig = new SignalTool({ world, cam: getCam });
   // tools with a bar of their own; own(): those that plan and build by themselves (not through a track plan)
-  const own = () => (st.tool === 'terraform' ? terra : STATION_CLASSES[st.tool] ? stn : null);
+  const own = () => (st.tool === 'terraform' ? terra : st.tool === 'signals' ? sig : STATION_CLASSES[st.tool] ? stn : null);
   const extra = () => (st.tool === 'template' ? tpl : own());
-  const clearPlan = () => { st.head = null; st.steps = []; st.drawErr = null; draw.forget(); route.forget(); tpl.forget(); terra.forget(); stn.forget(); };
+  const clearPlan = () => { st.head = null; st.steps = []; st.drawErr = null; draw.forget(); route.forget(); tpl.forget(); terra.forget(); stn.forget(); sig.forget(); };
   const ringAt = (px, py) => { let i = -1, near = RING_PX; st.rings.forEach(([x, y], k) => { const d = Math.hypot(x - px, y - py); if (d < near) { near = d; i = k; } }); return i >= 0 ? st.ringHeads[i] : null; };
 
   /** With nothing planned, the last built pieces are planned again: Build repeats them. */
@@ -153,7 +154,7 @@ export function createBuild({ getWorld, getCam }) {
   function doBuild() {
     const w = world(); if (!w) return;
     if (st.tool === 'terraform') { if (terra.result?.status !== 'green') return; const r = terra.build(); recompute(); if (r.status !== 'red') say(B.built(B.money(r.cost.total))); return; }
-    if (own() === stn) { if (stn.result?.status !== 'green') return; const r = stn.build(); recompute(); if (!r.why) say(B.stationBuilt(r.name)); return; }
+    if (own()) { if (own().result?.status !== 'green') return; const r = own().build(); recompute(); if (!r.why) say(B.stationBuilt(r.name)); return; }
     if (!st.check || st.check.status === 'red') return;
     const r = w.builder.build(st.plan.pieces, st.plan.spans);
     if (r.status === 'red') { recompute(); return; }
@@ -174,7 +175,7 @@ export function createBuild({ getWorld, getCam }) {
   function cancel() {
     if (st.menu) { st.menu = null; refresh(); return true; }
     if (st.tool === 'route' && route.stop()) { refresh(); return true; }
-    if ((st.tool === 'template' && tpl.at) || (st.tool === 'terraform' && terra.tiles) || (own() === stn && stn.fixed)) { clearPlan(); recompute(); return true; }
+    if ((st.tool === 'template' && tpl.at) || (st.tool === 'terraform' && terra.tiles) || own()?.fixed) { clearPlan(); recompute(); return true; }
     if ((st.tool === 'draw' || st.tool === 'route') && (st.head || st.drawErr || route.start)) { clearPlan(); recompute(); return true; }
     if (st.steps.length) { st.steps = []; st.repeat = false; } else if (st.head) st.head = null; else if (st.tool) st.tool = null; else return false;
     recompute(); return true;
@@ -266,7 +267,7 @@ export function createBuild({ getWorld, getCam }) {
     key(e, dry = false) {
       if (!world() || e.altKey) return false;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if ('txrojl'.includes(k) && k.length === 1 && !e.ctrlKey && !e.metaKey) { if (!dry) setTool({ t: 'pieces', x: 'demolish', r: 'draw', o: 'route', j: 'template', l: 'terraform' }[k]); return true; }
+      if ('txrojli'.includes(k) && k.length === 1 && !e.ctrlKey && !e.metaKey) { if (!dry) setTool({ t: 'pieces', x: 'demolish', r: 'draw', o: 'route', j: 'template', l: 'terraform', i: 'signals' }[k]); return true; }
       if (!st.tool) return false;
       const act = {
         w: () => addStep('straight'), a: () => addStep(e.shiftKey ? 'tightLeft' : 'left'), d: () => addStep(e.shiftKey ? 'tightRight' : 'right'),

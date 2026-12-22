@@ -522,6 +522,9 @@ Settled with the user. This replaces §25's iron ore, smelting, depot coal stage
 1. **Claims** (E1, `sim/rail/claims.js`): a train only runs over track it has claimed, as far ahead as it needs to stop plus 3 tiles. A piece can't be claimed while another train stands on or has claimed it, or a piece it crosses or splits from. Switches and crossings are claimed all the way across, or the train waits before them. A standing train claims nothing ahead. Claims set the switches; a claimed switch can't be set by hand. Held by `collide1-3.test.js`: 2-10 trains on random layouts for an hour each, no two ever touch.
 2. **Blocks** (E1, `sim/track/signals.js`): signals stand between two pieces of plain track, for one direction, and cut the track into blocks for both. A block signal is passed only when no other train is in the block behind it. From behind a signal is not seen: the train goes by sight.
 3. **Choosing the track:** coming to a switch a routed train plans again, steering clear of track where another comes the other way, so two trains use both sides of a passing loop.
+4. **Path signals** (E2): a train passes one only when it can claim its whole way to the next signal, or to its stop; else it claims nothing and waits. Trains whose ways don't touch go through one junction together, and a train is planned to a free platform. A **one-way** signal is a path signal that nothing passes from behind; routes go round it.
+5. **The Signals tool** (E2, `ui/signaltool.js`, `sim/build/signalplan.js`): tap for one signal (its direction, the other, both, none), drag for a row every 4-24 tiles, or Whole line from switch to switch with Turn round. A row puts path signals before switches and crossings and at the end of platforms by itself. Prices: block £150, path and one-way £250, half back; Undo. The tool colours the blocks; red with white dashes is a block with a train.
+6. **Looks:** semaphores on the left of the way they are for; one arm = block, two arms = path, two arms and a round plate = one-way; level = stop, up = go. Tapping one says why it is red.
 
 ## 28. Decided in the loop, to confirm
 Choices made without asking while the player's loop runs. Each can still be changed.
@@ -529,3 +532,9 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **E1: without signals trains keep running by sight**, as before, not one train per whole network. Old saves and simple lines keep working; signals make lines with loops flow better (24 calls an hour per train against 11-27 in the test).
 - **E1: nose to nose on one line** the younger train goes back after 15 s, the older after 45 s. Without this both kept turning at the same moment.
 - **E1: at a red signal** a train waits as long as it takes and never turns round; every 15 s a train with a route looks for a free way round.
+- **E2: platform signals come with a drag or Whole line, not with every new station.** Measured: with path signals at every platform and nowhere else, trains on random layouts moved 45 % of the time instead of 70 %, because each departing train then holds the whole line to the next signal.
+- **E2: a path signal stays red until a train asks**, as the real ones do; only block signals show clear on an empty line.
+- **E2: distant signals left out** (looks only, "if wanted" in §5.2). Say so if you want them.
+- **E2: signals cost money only**, no iron, so they stay cheap to use around repair trains.
+- **E2: no signals on bridges or in tunnels**: one can stand right before or after.
+- **E2: at a joint the side you tap picks the direction**: signals stand on the left of their track.

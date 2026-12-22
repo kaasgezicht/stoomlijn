@@ -15,6 +15,11 @@ export const PALETTE = makePalette([
   ['roof', ['#2a2a2e', '#404045', '#57575d', '#717178', '#8e8e96']],
   ['glass', ['#121a28', '#1d2a42', '#2b4264', '#476a96', '#a9cbe8'], {spec: .88}],
   ['white', ['#8a8e96', '#b5b9c0', '#d8dbe0', '#eff1f3', '#ffffff']],
+  // signals: arms and lit lamps
+  ['sigred', ['#7a1410', '#a81e16', '#d02a1e', '#ea4030', '#ff6a52']],
+  ['sigyellow', ['#8a6410', '#b88a18', '#e0b020', '#f4cc3c', '#ffe680']],
+  ['siglit', ['#ff3a28', '#ff3a28', '#ff4a34', '#ff5a44', '#ff7a60']],
+  ['siggreen', ['#1fd05a', '#1fd05a', '#2ce068', '#48f080', '#80ffa8']],
   ['lamp', ['#7a4a10', '#b8741a', '#e8a83a', '#ffd770', '#fff3c2']],
   ['coal', ['#060608', '#101014', '#1b1b21', '#292931', '#44444e'], {tex: .6}],
   ['brick', ['#4c1d18', '#752c22', '#97402f', '#b4553d', '#cc7258'], {tex: .1}],

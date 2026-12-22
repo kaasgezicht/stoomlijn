@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 18 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, E1), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next E2 (signals), then what is left of D3, D4 and D5, then E3 and phases F-M.
+**Progress (21 Dec 2026):** 19 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next what is left of D3, D4 and D5, then E3 and phases F-M.
 
 ## Next up
-**E2 Signals** (phase E below). The player wants signals to be what keeps trains running past a repair train.
+What is left of **D3** (phase D below), then D4, D5, then E3.
 
-Handover from E1 Junctions and blocks (21 Dec 2026, PLAN §27):
-- Done: claims (`sim/rail/claims.js`), switch settings split off (`sim/rail/switches.js`), block signals and blocks in the simulation (`sim/track/signals.js`: `add`, `remove`, `whyNot`, `parts`, `taken`), trains choose the free track at a switch (`orders.choose`), "Waiting for train N", the claimed track drawn, claimed switches red. Save v15. Tests `claims`, `collide1-3` (layouts in `tests/sim/layouts.js`); scene `junction`.
-- Open, each in its step: signals have no tool or picture yet, and undo of placing (E2); random block signals can lock trains up for good (deadlock help, E3).
-- Next: E2.
+Handover from E2 Signals (21 Dec 2026, PLAN §27.4-27.6, §28):
+- Done: path and one-way signals (`sim/rail/claims.js`, `sim/track/signals.js`), free platforms (`sim/rail/wayfind.js`), the Signals tool (`ui/signaltool.js`, `sim/build/signalplan.js`), prices and undo (`world.builder.signals`), sprites (`models/signals.js`, `render/signals.js`), block overlay, a signal's panel. Save v16. Tests `signals`; scene `signals`.
+- Open, each in its step: deadlock message and the "can deadlock" warning (E3), lamps glowing at night (L1).
+- Next: D3. (E3 ends phase E: run the benchmark then.)
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -217,7 +217,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Switches set by reservations and by hand; diamonds and crossovers; the block system; trains wait for free blocks and never run a red (they brake as hard as needed, as in Trein).
 - *Done when:* the random test (2–10 trains, random layouts with passing loops, 1 hour of game time at high speed) never has a collision.
 
-**E2 Signals.** Refs: §5.2, §27
+**E2 Signals.** ✅ done 21 Dec 2026 (PLAN §27.4-27.6). Refs: §5.2, §27
 - Carried over (E1): block signals work in the simulation (`world.signals`) but can't be placed: tool, price, undo, sprites; the kind list is `SIGNALS`. A path signal should claim its whole way to the next signal and pick a free platform.
 - Block, path and one-way path signals; platform signals placed automatically.
 - Tools: single, drag to place every N tiles, "signal this line"; sprites with moving arms and night lamps, shapes per type; the block overlay; tap a signal to see why it's red.
@@ -225,6 +225,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 **E3 Many trains.** ⚠ Refs: §2.4 (platform choice), §5.2, §9.2, §9.3
 - Carried over (E1): trains that wait on each other in a circle (badly placed signals, single lines without loops) can stand for good: name them and show the spot. `signals.taken` looks at every train for each red signal asked: measure with many trains.
+- Carried over (E2): the warning "this layout can deadlock" (§5.2). Three trains with one platform at each end and one loop between do lock (all in the loop's direction): a test case. `signals.shows` runs per signal per frame: measure.
 - Platform choice at multi-track stations; deadlock detection and warnings; stuck and lost handling.
 - Train list (status, profit, running costs, go-to).
 - Simulation time budget with an automatic slowdown notice.
@@ -333,6 +334,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 ## Phase L: Living world (2 steps)
 
 **L1 Day, night and seasons.** Refs: §1 (seasons)
+- Carried over (E2): signal lamps glow at night (`models/signals.js`: siglit, siggreen).
 - Carried over (C3b): bridges cast no shadow on the land or water under them (`render/bridges.js` draws into chunks; the shadow pass in `render/terrainfx.js` knows only the land). Add their shadows, also at night lighting.
 - Light palettes through the day; lit windows, lamps, signal lamps, furnace glow; season palettes, snow, autumn trees, lake ice.
 - Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter).

@@ -57,6 +57,13 @@ export const ICONS = {
   build: svg(p('M4 12.5l5 5L20 6.5')),
   cancel: svg(p('M6 6l12 12M18 6L6 18')),
   more: svg(p('M6 15l6-6 6 6')),
+  // signals (E2): one arm, two arms, two arms and a plate
+  signals: svg(p('M14 21V3M14 5H5v4h9M10 21h8')),
+  sig_block: svg(p('M14 21V3M14 5H5v4h9M10 21h8')),
+  sig_path: svg(p('M14 21V3M14 4H6v3h8M14 10H6v3h8M10 21h8')),
+  sig_oneway: svg(p('M14 21V3M14 4H6v3h8M10 21h8') + '<circle cx="14" cy="14" r="3.6" fill="currentColor"/>'),
+  every: svg(p('M3 18h18M5 18V8M12 18V8M19 18V8M7 5h3M14 5h3')),
+  whole: svg(p('M3 12h18M3 8v8M21 8v8M9 9l3 3-3 3')),
   // junction templates and terraform (C6)
   template: svg(p('M3 8h18M3 16h18M7 8l10 8')),
   terraform: svg(p('M2 20l6-9 4 5 3-3 7 7z') + p('M15 3v6M12 6l3-3 3 3')),

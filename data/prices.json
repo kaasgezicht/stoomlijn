@@ -5,6 +5,7 @@
   "clear": 6,
   "water": 150,
   "refund": 0.5,
+  "signals": { "block": 150, "path": 250, "oneway": 250 },
   "heavy": { "volume": 40, "depth": 4 },
   "maxEarthCorners": 3000,
   "bridges": {

@@ -57,6 +57,13 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
   if (!goalOn.size) return null;
   gx /= goals.length; gy /= goals.length;
   for (const q of goals) spread = Math.max(spread, Math.hypot(q.x - gx, q.y - gy));
+  const walls = new Map();                                   // edge id -> one-way signals seen from behind: [direction, tiles in that direction]
+  for (const q of world.signals.list.values()) if (q.kind === 'oneway') {
+    const at = place(g, { x: q.x, y: q.y, p: q.p, s: otherSide(q.p, q.s) }); if (!at) continue;
+    if (!walls.has(at.e.id)) walls.set(at.e.id, []);
+    walls.get(at.e.id).push([1 - at.dir, at.e.len - at.off - plen(q)]);
+  }
+  const wallAt = (e, dir, off) => { let m = Infinity; for (const [d, at] of walls.get(e.id) || []) if (d === dir && at >= off - 1e-6) m = Math.min(m, at); return m; };
   const oncoming = new Map(), against = (e, dir, at) => { if (!oncoming.has(e.id)) oncoming.set(e.id, []); oncoming.get(e.id).push([dir, at]); };   // edge id -> [direction in which it is in the way, tiles from its a]
   const busy = new Map();                                    // edge id -> where other trains stand on it (tiles from its a)
   for (const o of trains.list.values()) if (o.id !== tr.id) for (const q of o.path) {
@@ -76,11 +83,13 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
   const rate = e => Math.max(1, FAST / Math.min(FAST, e.vmax));
   const push = (e, dir, off, cost, prev, rev) => {
     cost += meets(e, dir, off);
-    const n = { e, dir, off, g: cost, prev, rev, goal: false }, x = exit(n), wall = avoid ? blockAt(e, dir, off) : Infinity;
+    const n = { e, dir, off, g: cost, prev, rev, goal: false }, x = exit(n), wall = Math.min(avoid ? blockAt(e, dir, off) : Infinity, wallAt(e, dir, off));
     // a goal on this edge, ahead of where the train comes onto it
     for (const [o, L] of goalOn.get(e.id) || []) {
       const at = dir === 0 ? o : e.len - o - L;
-      if (at + L > off + 1e-6 && at < wall) heap.push(cost + Math.max(0, at - off) * rate(e), { ...n, goal: true, at: at + L, g: cost + Math.max(0, at - off) * rate(e) });
+      if (at + L <= off + 1e-6 || at >= wall) continue;
+      const c = cost + Math.max(0, at - off) * rate(e) + (blockAt(e, dir, off) < at + L ? BUSY_COST * 2 : 0);      // a free platform rather than one with a train
+      heap.push(c, { ...n, goal: true, at: at + L, g: c });
     }
     if (wall < Infinity) return;
     const out = cost + (e.len - off) * rate(e) + (busy.has(e.id) ? BUSY_COST : 0);
