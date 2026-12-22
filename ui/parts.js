@@ -26,6 +26,7 @@ export function openParts() {
     ${row('Bars', [92, 55, 18].map((v, i) => `<span class="bar" style="width:110px"><i style="width:${v}%;background:${['#7dbd5a', '#ddb954', '#dd6450'][i]}"></i></span>`).join('') + '<progress max="100" value="60"></progress>')}
     ${row('Badge, signs', `<b class="badge">3</b><i class="ico good"></i><i class="ico warn"></i><i class="ico info"></i><i class="ico coin"></i><i class="ico lock"></i>`)}
     ${row('Frames', '<div class="tray">Tray</div><div class="sunk">Window</div><div class="sign">Sign</div>')}
+    ${row('Paper, price tags', `<button class="card" style="width:120px"><b>To pick</b><small>Something to buy</small><span class="tag">£900</span></button><button class="card on" style="width:120px"><b>Picked</b><small>Gold and sunk</small><span class="tag">£900</span></button><span class="tag">£2,400</span><span class="tag dear">£9,000</span>`)}
     ${row('Lettering', '<b class="title">Oakhurst Junction</b><span>Pixel letters for titles, buttons and prices. Longer text like this stays in a plain font.</span>')}
     ${row(`Icons (${Object.keys(ICONS).length})`, `<div class="icons">${Object.entries(ICONS).map(([k, s]) => `<span title="${k}">${s}</span>`).join('')}</div>`)}`;
   document.body.append(el);

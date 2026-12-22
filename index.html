@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Stoomlijn</title>
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="c028bf3893">
+<meta name="version" content="8547373e63">
 <script type="importmap">
 {
  "imports": {
@@ -30,7 +30,7 @@
   "./data/track.json": "./data/track.json?v=7a80cfe6",
   "./data/upkeep.json": "./data/upkeep.json?v=86ca4189",
   "./data/villages.json": "./data/villages.json?v=3af06d99",
-  "./main.js": "./main.js?v=c5912066",
+  "./main.js": "./main.js?v=cada0624",
   "./models/bulk/hopper.js": "./models/bulk/hopper.js?v=5c9e4f2d",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=ff88b48f",
   "./models/bulk/machines.js": "./models/bulk/machines.js?v=4efb143e",
@@ -79,7 +79,7 @@
   "./render/nameboard.js": "./render/nameboard.js?v=80117b22",
   "./render/objects.js": "./render/objects.js?v=f0fe6c08",
   "./render/people.js": "./render/people.js?v=de7b9304",
-  "./render/places.js": "./render/places.js?v=6486d495",
+  "./render/places.js": "./render/places.js?v=3285e149",
   "./render/props.js": "./render/props.js?v=dbd23bae",
   "./render/routeline.js": "./render/routeline.js?v=eb3e078e",
   "./render/screen.js": "./render/screen.js?v=382d104f",
@@ -176,7 +176,8 @@
   "./sim/track/wear.js": "./sim/track/wear.js?v=bab55b34",
   "./sim/villages.js": "./sim/villages.js?v=1746a081",
   "./sim/world.js": "./sim/world.js?v=11b341e2",
-  "./ui/bug.js": "./ui/bug.js?v=3f5e52e1",
+  "./ui/backdrop.js": "./ui/backdrop.js?v=467f87af",
+  "./ui/bug.js": "./ui/bug.js?v=732ea4f1",
   "./ui/build.js": "./ui/build.js?v=530c6538",
   "./ui/buildstatus.js": "./ui/buildstatus.js?v=c9eef686",
   "./ui/consist.js": "./ui/consist.js?v=21464ff7",
@@ -184,17 +185,17 @@
   "./ui/draw.js": "./ui/draw.js?v=289880d3",
   "./ui/going.js": "./ui/going.js?v=b7c09504",
   "./ui/goods.js": "./ui/goods.js?v=607883af",
-  "./ui/graphs.js": "./ui/graphs.js?v=dadd507f",
+  "./ui/graphs.js": "./ui/graphs.js?v=e77daf78",
   "./ui/hud.js": "./ui/hud.js?v=b9c5137c",
-  "./ui/icons.js": "./ui/icons.js?v=3abfea6e",
+  "./ui/icons.js": "./ui/icons.js?v=8c1e4dfd",
   "./ui/linesidetool.js": "./ui/linesidetool.js?v=d11ca1ba",
   "./ui/maplegend.js": "./ui/maplegend.js?v=066c8a9f",
-  "./ui/market.js": "./ui/market.js?v=647148cf",
-  "./ui/menu.js": "./ui/menu.js?v=bd44e909",
-  "./ui/money.js": "./ui/money.js?v=ae0df5c5",
-  "./ui/newgame.js": "./ui/newgame.js?v=a1c462ce",
+  "./ui/market.js": "./ui/market.js?v=5777ed20",
+  "./ui/menu.js": "./ui/menu.js?v=04ceed92",
+  "./ui/money.js": "./ui/money.js?v=c49c0a3a",
+  "./ui/newgame.js": "./ui/newgame.js?v=111a34e3",
   "./ui/orders.js": "./ui/orders.js?v=0d650b9b",
-  "./ui/parts.js": "./ui/parts.js?v=a84023ef",
+  "./ui/parts.js": "./ui/parts.js?v=ac1f8f4e",
   "./ui/pixelart.js": "./ui/pixelart.js?v=43fd5d0b",
   "./ui/portrait.js": "./ui/portrait.js?v=b25ef74a",
   "./ui/preview.js": "./ui/preview.js?v=6cd5f81c",
@@ -202,16 +203,16 @@
   "./ui/rating.js": "./ui/rating.js?v=f41ced6e",
   "./ui/repair.js": "./ui/repair.js?v=1fe0d204",
   "./ui/route.js": "./ui/route.js?v=62880f4f",
-  "./ui/settings.js": "./ui/settings.js?v=2c95b186",
+  "./ui/settings.js": "./ui/settings.js?v=1840afb3",
   "./ui/shopparts.js": "./ui/shopparts.js?v=7f5b37d9",
   "./ui/signaltool.js": "./ui/signaltool.js?v=facbb741",
-  "./ui/skin.js": "./ui/skin.js?v=d3d30f37",
+  "./ui/skin.js": "./ui/skin.js?v=2508bdd3",
   "./ui/stationends.js": "./ui/stationends.js?v=0058e6b8",
   "./ui/stationtool.js": "./ui/stationtool.js?v=29a0c2a0",
   "./ui/stationtracks.js": "./ui/stationtracks.js?v=dc12de07",
   "./ui/store.js": "./ui/store.js?v=22f3b8ee",
   "./ui/strings-company.js": "./ui/strings-company.js?v=c600ca46",
-  "./ui/strings.js": "./ui/strings.js?v=4c9be70d",
+  "./ui/strings.js": "./ui/strings.js?v=c8b9598e",
   "./ui/templates.js": "./ui/templates.js?v=3febce4b",
   "./ui/terraform.js": "./ui/terraform.js?v=04984a7c",
   "./ui/trainlist.js": "./ui/trainlist.js?v=cc70cbc1",
@@ -225,9 +226,9 @@
 }
 </script>
 <!-- stamp:end -->
-<link rel="stylesheet" href="style.css?v=7d15a082">
+<link rel="stylesheet" href="style.css?v=866cfef0">
 <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ui/skin.css?v=e9a941fa">
+<link rel="stylesheet" href="ui/skin.css?v=615b413c">
 </head>
 <body>
 <div id="hud"></div>

@@ -75,7 +75,7 @@ export function skin() {
   const box = rows => rows.map(r => [...r]), empty = ['oooooooooooo', 'oddddddddddo', ...Array(8).fill('odkkkkkkkkco'), "occccccccccco".slice(0, 12), 'oooooooooooo'];
   const ticked = empty.map(r => [...r]); for (const [x, y] of [[2, 5], [3, 6], [4, 7], [5, 6], [6, 5], [7, 4], [8, 3]]) for (const d of [0, 1]) ticked[y + d][x] = 'a';
   out['--box'] = metal(box(empty), { k: '#0f0a0a' }); out['--ticked'] = metal(ticked, { k: '#1d3a26' });
-  for (const k of ['good', 'warn', 'info', 'dear', 'lock', 'coin']) out[`--i-${k}`] = toUrl(ART[k]);
+  for (const k of ['good', 'warn', 'info', 'dear', 'lock', 'coin', 'pick']) out[`--i-${k}`] = toUrl(ART[k]);
   return out;
 }
 /** Put the look on the page. */

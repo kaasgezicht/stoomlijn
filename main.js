@@ -131,7 +131,7 @@ document.getElementById('ver').textContent = VERSION;
 let atlas = null, frameBuf = null, galleryRef = null;
 const tAtlas = performance.now();
 const atlasReady = loadAtlas('atlas/main', VERSION).then(a => {
-  atlas = a; setAtlas(a); frameBuf = new Frame(screen.W, screen.H);
+  atlas = a; setAtlas(a); menu.stock(); frameBuf = new Frame(screen.W, screen.H);
   screen.onResize((W, H) => { frameBuf = new Frame(W, H); });
   window.game.atlas = a; window.game.atlasMs = performance.now() - tAtlas;
 });

@@ -27,7 +27,7 @@ button.on, button.open:not([data-act]), button:not(:disabled).on:hover { --face:
 button:disabled, #trains .acts button:disabled, #market .lots button:disabled, #menu button:disabled, #build button:disabled { --face: var(--off); color: var(--off-ink); opacity: 1; cursor: default; }
 button:disabled svg { opacity: .4; filter: grayscale(1); }
 /* too dear: no lip, dull red, and a struck-out coin in the corner */
-button.dear, button.dear:disabled, #build button.dear:disabled { --face: var(--dear); color: var(--dear-ink); position: relative; }
+button.dear, button.dear:disabled, #build button.dear:disabled, #market .lots button.dear:disabled { --face: var(--dear); color: var(--dear-ink); position: relative; }
 button.dear::after { content: ''; position: absolute; right: -8px; top: -10px; width: 16px; height: 16px; background: var(--i-dear) center / 16px no-repeat; }
 button.dear svg { opacity: .75; filter: none; }
 button:focus { outline: none; }
@@ -144,3 +144,40 @@ button.card:disabled { --face: var(--paper); color: #6f5b45; } button.card:disab
 /* the depot */
 #trains .card.in { width: 100%; margin: 6px 0; } #trains button.main[data-act="store"], button.ico2 { display: flex; align-items: center; gap: 8px; min-height: 44px; } button.main svg { width: 32px; height: 32px; } button.ico2 svg { width: 16px; height: 16px; }
 @media (max-width: 480px) { .shelf.engines { grid-template-columns: 1fr 1fr; } .shelf.engines .fig { grid-template-columns: 38px 1fr; } .shelf.engines .fig small:last-child { display: none; } .shelf.engines .scene { justify-content: flex-start; padding-left: 4px; } .shop .shelf.wagons { grid-template-columns: repeat(3, 1fr); } .shelf.wagons .card { padding: 4px 0 2px; } }
+
+/* ---- the menus (PLAN §52) ---- */
+#menu { --backdrop: none; background: rgba(16, 12, 16, .55); } #menu.title { background: var(--backdrop) center bottom / 1440px 800px repeat-x #6f9cc8; image-rendering: pixelated; }
+body:has(#menu.title:not([hidden])) #hud, body:has(#menu.title:not([hidden])) #ver { visibility: hidden; }
+#menu.front .panel { padding-top: 10px; }
+.board { align-self: center; padding: 8px 26px 10px; border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; } #menu .board h1 { margin: 0; color: var(--cream); text-shadow: 0 4px 0 #101c36; }
+#menu .scene { flex: none; } .scene.front { justify-content: flex-start; padding-left: 8px; }
+#menu .front button, #menu.front button, #menu.front .btn { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 48px; padding: 2px 10px; text-align: left; }
+#menu.front button span, #menu.front .btn span { display: grid; gap: 2px; min-width: 0; } #menu.front button > svg, #menu.front .btn > svg { width: 32px; height: 32px; }
+#menu .msg { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); } #menu .msg .ico { flex: none; } #menu .msg.err { border-image: var(--dear) 24 fill / 6px; color: #ffe0d6; }
+#menu .save > .card { gap: 10px; padding: 2px 6px; } #menu .card small { color: #5b4028; opacity: 1; } #menu .card span { gap: 3px; }
+#menu .save img, .noimg { flex: none; box-sizing: border-box; width: 72px; height: 44px; border: 2px solid #100c10; } #menu .save .noimg { display: grid; place-items: center; background: #a9cbe8; } .noimg svg { width: 32px; height: 32px; }
+#menu .save > button:nth-child(2) { min-width: 44px; } .sure { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; } .sure span { flex: 1; } #menu .sure button { min-height: 44px; }
+#menu fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0 0 6px; border: 0; } #menu legend, #money h4 { font: var(--px)/1 var(--px-font); color: var(--gold); padding: 0; margin: 6px 0 8px; } #menu legend { width: 100%; padding-bottom: 5px; box-shadow: 0 2px 0 #80601f, 0 4px 0 #150a06; }
+#menu .ngform .row { min-height: 40px; } #menu .row button svg { width: 32px; height: 32px; } #menu .row button { min-height: 44px; min-width: 48px; padding: 0; } #menu .row select { min-width: 150px; }
+#menu .foot { position: sticky; bottom: -14px; z-index: 2; display: flex; gap: 8px; margin: 4px -18px -14px; padding: 8px 18px; background: #1e100a; box-shadow: 0 -2px 0 #b38a33, 0 -4px 0 #100c10; } #menu .foot .big { flex: 1; } #menu .foot button { min-height: 46px; min-width: 84px; }
+#menu .sw { min-height: 40px; cursor: pointer; } #menu .credits.top { padding-top: 8px; box-shadow: 0 -2px 0 #4d3510; }
+.scene.run { position: relative; justify-content: flex-start; } .run .train { position: absolute; right: 0; bottom: 4px; display: flex; align-items: flex-end; }
+#menu .preview .map { border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; } #menu .preview .wait { background: #0f0a0a; color: var(--cream); }
+#menu .zoomed { background: var(--boards); } #menu .zoomed .box { box-sizing: border-box; border: 10px solid transparent; border-image: var(--panel) 40 / 10px; }
+@media (max-width: 640px) { #menu .preview { background: #1e100a; box-shadow: 0 2px 0 #b38a33, 0 4px 0 #100c10; } }
+.legend i { box-sizing: border-box; flex: none; width: 12px; height: 12px; border: 2px solid #100c10; } .legend i.coalmine { border-color: #fff; } .legend i.village { border: 0; clip-path: polygon(4px 0, 8px 0, 8px 2px, 10px 2px, 10px 4px, 12px 4px, 12px 8px, 10px 8px, 10px 10px, 8px 10px, 8px 12px, 4px 12px, 4px 10px, 2px 10px, 2px 8px, 0 8px, 0 4px, 2px 4px, 2px 2px, 4px 2px); } .legend b { font: var(--px)/1 var(--px-font); }
+#crash { white-space: normal; color: var(--cream); font: 14px/1.4 system-ui, sans-serif; } #crash h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--gold); } #crash p { margin: 8px 0; } #crash pre { font: 12px/1.4 ui-monospace, monospace; padding: 4px 6px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; } #crash button { min-height: 44px; }
+
+/* ---- money and the market ---- */
+#money header, #market header { position: sticky; top: -8px; z-index: 2; margin: -8px -10px 6px; padding: 8px 10px 4px; background: var(--boards); } #money header h3, #market header h3 { margin: 6px 48px 6px 0; }
+select, #menu select { appearance: none; -webkit-appearance: none; border-image: var(--inset) 16 / 4px; background: var(--i-pick) right 6px center / 16px no-repeat #0f0a0a; padding-right: 28px; cursor: pointer; }
+#menu:not(.front) h2 { font-size: 28.05px; }
+#money h3 { font-size: 28.05px; } #market h3 { font-size: 28.05px; } #money .tabs { margin-right: 0; } #money .tabs button { min-height: 42px; } #money .close, #market .close { min-width: 42px; min-height: 42px; top: 2px; right: 4px; }
+#money b, #money th, #money td { font-family: var(--px-font); font-weight: 400; } #money p b { font-size: var(--px); } #money table { font-size: var(--px-small); } #money .acts button { min-height: 44px; }
+#money .purse { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; } #money .purse b { margin-left: auto; font-size: 28.05px; color: var(--gold); } #money .purse b.neg { color: #ff8a7e; } i.dear { background-image: var(--i-dear); }
+#money .chart { box-sizing: border-box; padding: 4px 2px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; } #money .chart text { font: 13px var(--px-font); fill: #e4d9ba; } #money .chart .tip { font: var(--px)/1 var(--px-font); background: #1d2b46; color: var(--cream); box-shadow: 0 0 0 2px #b38a33, 0 0 0 4px #100c10; }
+#money .wide { border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; } #money .wide th:first-child { background: #0f0a0a; } #money tr.sum th, #money tr.sum td { box-shadow: 0 -2px 0 #80601f; color: var(--gold); } #money tr:nth-child(even) td { background: rgba(255, 215, 112, .06); }
+#money button.row { min-height: 46px; } #money .stores { padding-top: 6px; font: var(--px)/1 var(--px-font); }
+#market .awning { margin: 0 -10px 4px; } #market .good + .good, #market .auto { box-shadow: 0 -2px 0 #80601f, 0 -4px 0 #150a06; } #market .good { padding: 12px 0 8px; } #market .auto { padding-top: 8px; margin-top: 4px; }
+.ware { display: grid; grid-template-columns: 48px 1fr; gap: 2px 10px; align-items: center; } #market .ware > svg { grid-row: span 2; width: 32px; height: 32px; padding: 4px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; } #market .ware h4 b { color: var(--gold); }
+#market .trend svg { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; } #market .lots button { min-height: 44px; } #market .lots button small { font: var(--px)/1 var(--px-font); }

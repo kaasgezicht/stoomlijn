@@ -19,8 +19,8 @@ export const T = {
   resume: 'Resume', save: 'Save', saved: 'Saved.', continueGame: 'Continue', newGame: 'New game', loadGame: 'Load game',
   exportFile: 'Export save file', exported: 'Save file downloaded.', importFile: 'Import file',
   settings: 'Settings', back: 'Back', start: 'Start', making: 'Making the world…',
-  mapSize: 'Map size', huge: '(huge)', seed: 'Seed', randomSeed: 'Random seed',
-  delete: 'Delete', confirmDelete: 'Delete this save?', noSaves: 'No saves yet.',
+  mapSize: 'Map size', huge: '(huge)', seed: 'Seed', randomSeed: 'Random seed', groups: { company: 'Company', land: 'Landscape', places: 'Villages and industries' },
+  delete: 'Delete', confirmDelete: 'Delete this save?', keep: 'Keep it', noSaves: 'No saves yet.',
   cantLoad: 'This save can\'t be loaded', cantList: 'The saves can\'t be read', somethingFailed: 'That didn\'t work',
   // world settings (new game)
   preset: 'Landscape', custom: 'Custom', shape: 'Map shape', cantMake: 'The world can\'t be made',

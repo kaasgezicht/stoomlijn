@@ -40,3 +40,5 @@ Everything in the world is a **voxel model** rendered to pixel sprites by `rende
 - Pixel letters (`--px-font`) for titles, buttons, prices and labels at 18.7 px or 15 px; sentences in the system font, 12 px or more. Lettering keeps a contrast of 4.5.
 - Places and sizes go in `style.css`, looks in `ui/skin.css`, pictures in `ui/skin.js` and `ui/icons.js`.
 - Paper (`.card`) is for things to pick or buy, with a picture of the thing itself (`ui/portrait.js`) and a price tag (`.tag`, `.tag.dear`). Something locked is a silhouette with what it needs.
+- Ask in the panel itself (`.sure`: the question, the red plate, the way back), never with the browser's dialogs. A long panel keeps its header with the × in view.
+- Graphs stand in a sunken window: level steps, square bars, dotted grid lines, figures in pixel letters.

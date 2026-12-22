@@ -5,35 +5,46 @@ import { newGameHTML, readGen, readRules, syncLevel, syncNewGame, makingHTML, sh
 import { createPreview } from './preview.js';
 import { settingsHTML, applySetting } from './settings.js';
 import { bugReport } from './bug.js';
+import { ICONS } from './icons.js';
+import { stockArt } from './portrait.js';
+import { backdrop } from './backdrop.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const when = t => (t ? new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
+const train = () => ['mixed', 'first', 'coach', 'brake'].map(k => stockArt(k)).join('');
+/** The game's name on a station's board, with a train standing under it. */
+const board = () => `<div class="board"><h1>${T.title}</h1></div><div class="scene front">${train()}</div>`;
+const item = (attrs, icon, text, sub = '') => `<button ${attrs}>${ICONS[icon]}<span>${text}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+
 export function createMenu({ session, settings, onOpen, onClose, onSettings, onNotice = () => {} }) {
   const el = document.getElementById('menu');
-  let view = null, inGame = false, msg = null;
+  let view = null, inGame = false, msg = null, doomed = null;      // doomed: the save whose Delete was pressed once
 
   const preview = createPreview(el);
   const settingsNow = () => ({ size: Number(el.querySelector('[data-f=size]').value), seed: el.querySelector('[data-f=seed]').value.trim(), gen: readGen(el) });
   const redraw = delay => { if (view === 'new') preview.ask(settingsNow(), delay); };
-  const panel = html => { el.innerHTML = `<div class="panel">${msg ? `<p class="msg ${msg.err ? 'err' : ''}">${esc(msg.text)}</p>` : ''}${html}</div>`; };
+  const panel = html => { el.innerHTML = `<div class="panel">${msg ? `<p class="msg ${msg.err ? 'err' : ''}"><i class="ico ${msg.err ? 'warn' : 'good'}"></i><span>${esc(msg.text)}</span></p>` : ''}${html}</div>`; };
   const fail = (what, e) => { msg = { err: true, text: `${what}: ${e.message || e}.` }; render(); };
 
   async function render() {
     el.classList.toggle('wide', view === 'new');
+    el.classList.toggle('title', !inGame);
+    if (!inGame && !painted) { painted = true; el.style.setProperty('--backdrop', backdrop()); }
+    el.classList.toggle('front', view === 'main' || view === 'pause');
     if (view !== 'new') preview.stop();
     if (view === 'main' || view === 'pause') {
       const saves = await session.list().catch(() => []);
       const latest = saves[0];
-      panel(`<h1>${T.title}</h1>
-        ${view === 'pause' ? `<button data-act="close" class="big">${T.resume}</button><button data-act="save">${T.save}</button>` : ''}
-        ${view === 'main' && latest ? `<button data-act="load" data-id="${esc(latest.id)}" class="big">${T.continueGame}<small>${esc(latest.meta.name)} · ${when(latest.meta.savedAt)}</small></button>` : ''}
-        <button data-act="new">${T.newGame}</button>
-        <button data-act="loadlist" ${saves.length ? '' : 'disabled'}>${T.loadGame}</button>
-        ${view === 'pause' ? `<button data-act="export">${T.exportFile}</button>` : ''}
-        <label class="btn">${T.importFile}<input type="file" data-act="import" accept=".stoom,.stoombug,.json,.gz" hidden></label>
-        <button data-act="settings">${T.settings}</button>
-        ${view === 'pause' ? `<button data-act="bug">${T.reportBug}</button>` : ''}
+      panel(`${board()}
+        ${view === 'pause' ? item('data-act="close" class="big"', 'play', T.resume) + item('data-act="save"', 'save', T.save) : ''}
+        ${view === 'main' && latest ? item(`data-act="load" data-id="${esc(latest.id)}" class="big"`, 'play', T.continueGame, `${esc(latest.meta.name)} · ${when(latest.meta.savedAt)}`) : ''}
+        ${item(`data-act="new"${view === 'main' && !latest ? ' class="big"' : ''}`, 'world', T.newGame)}
+        ${item(`data-act="loadlist" ${saves.length ? '' : 'disabled'}`, 'load', T.loadGame)}
+        ${view === 'pause' ? item('data-act="export"', 'exportFile', T.exportFile) : ''}
+        <label class="btn">${ICONS.importFile}<span>${T.importFile}</span><input type="file" data-act="import" accept=".stoom,.stoombug,.json,.gz" hidden></label>
+        ${item('data-act="settings"', 'gear', T.settings)}
+        ${view === 'pause' ? item('data-act="bug"', 'bug', T.reportBug) : ''}
         <a class="small" href="demo/ashby.html">${T.demo}</a>`);
     } else if (view === 'new') {
       panel(newGameHTML());
@@ -41,9 +52,10 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
     } else if (view === 'loadlist') {
       const saves = await session.list().catch(e => { fail(T.cantList, e); return []; });
       panel(`<h2>${T.loadGame}</h2><div class="saves">${saves.map(s => `
-        <div class="save"><button data-act="load" data-id="${esc(s.id)}">${s.meta.thumb ? `<img src="${s.meta.thumb}" alt="">` : ''}
+        <div class="save"><button class="card" data-act="load" data-id="${esc(s.id)}">${s.meta.thumb ? `<img src="${s.meta.thumb}" alt="">` : `<span class="noimg">${ICONS.world}</span>`}
           <span><b>${esc(s.meta.name)}</b><small>${when(s.meta.savedAt)} · ${s.meta.size}² · ${s.meta.kb ?? '?'} KB</small></span></button>
-          <button data-act="delete" data-id="${esc(s.id)}" title="${T.delete}">✕</button></div>`).join('') || `<p>${T.noSaves}</p>`}</div>
+          ${doomed === s.id ? '' : `<button data-act="delete" data-id="${esc(s.id)}" title="${T.delete}" aria-label="${T.delete}">${ICONS.bin}</button>`}
+          ${doomed === s.id ? `<div class="sure"><span>${T.confirmDelete}</span><button class="bad" data-act="deleteYes" data-id="${esc(s.id)}">${T.delete}</button><button data-act="deleteNo">${T.keep}</button></div>` : ''}</div>`).join('') || `<p>${T.noSaves}</p>`}</div>
         <button data-act="back">${T.back}</button>`);
     } else if (view === 'settings') {
       panel(settingsHTML(settings));
@@ -55,15 +67,15 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
 
   function open(v) {
     if (!view) onOpen();
-    view = v; el.hidden = false; render();
+    view = v; doomed = null; el.hidden = false; render();
   }
   function close() { preview.stop(); view = null; msg = null; el.hidden = true; el.innerHTML = ''; onClose(); }
   const home = () => (inGame ? 'pause' : 'main');
 
   // making or loading a world takes a moment: show a progress bar meanwhile
-  let busy = false;
+  let busy = false, painted = false;
   async function withProgress(job) {
-    busy = true; el.classList.remove('wide'); panel(makingHTML());
+    busy = true; el.classList.remove('wide'); panel(makingHTML(stockArt('tank') + stockArt('coach')));
     session.onProgress = (f, stage) => showProgress(el, f, stage);
     try {
       const world = await job();
@@ -94,7 +106,9 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
         const back = view;
         try { await withProgress(() => session.load(b.dataset.id)); } catch (err) { view = back; fail(T.cantLoad, err); }
       } else if (act === 'delete') {
-        if (confirm(T.confirmDelete)) { await session.remove(b.dataset.id); render(); }
+        doomed = b.dataset.id; render();
+      } else if (act === 'deleteYes' || act === 'deleteNo') {
+        doomed = null; if (act === 'deleteYes') await session.remove(b.dataset.id); render();
       } else if (act === 'save') {
         await session.save(); msg = { text: T.saved }; render();
       } else if (act === 'export') {
@@ -122,6 +136,8 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
 
   return {
     open, close, render,
+    /** The sprites are loaded: the train under the sign can be drawn. */
+    stock() { const s = el.querySelector('.scene.front'); if (s) s.innerHTML = train(); },
     get isOpen() { return !!view; },
     set inGame(v) { inGame = v; },
     toggle() { if (busy) return; if (view) { if (inGame) close(); } else open(home()); },

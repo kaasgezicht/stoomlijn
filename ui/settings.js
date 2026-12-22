@@ -11,14 +11,14 @@ export function storeSettings(s) { try { localStorage.setItem(KEY, JSON.stringif
 
 /** HTML for the settings form. */
 export function settingsHTML(s) {
-  const chk = (k, label) => `<label class="row"><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}> ${label}</label>`;
+  const chk = (k, label) => `<label class="row sw"><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}> ${label}</label>`;
   return `<h2>${T.settings}</h2>
     <label class="row">${T.autosave}
       <select data-set="autosaveMin">${[0, 1, 3, 10].map(m => `<option value="${m}" ${s.autosaveMin === m ? 'selected' : ''}>${m ? T.everyMin(m) : T.off}</option>`).join('')}</select></label>
     ${chk('sound', T.sound)}
     <label class="row">${T.volume} <input type="range" min="0" max="100" step="5" data-set="volume" value="${s.volume}"></label>
     ${chk('pauseHidden', T.pauseHidden)}${chk('edgePan', T.edgePan)}${chk('debug', T.debugInfo)}
-    <p class="credits">${T.soundCredits}</p><p class="credits">${T.fontCredits}</p>
+    <p class="credits top">${T.soundCredits}</p><p class="credits">${T.fontCredits}</p>
     <button data-act="back">${T.back}</button>`;
 }
 

@@ -1,8 +1,10 @@
 // Small graphs for the Money panel (G3, PLAN §40), drawn as SVG: lines or bars over the months, with a readout under
 // the pointer or finger (or the arrow keys), and a row's little line. Colours checked for colour-blind eyes.
 export const BLUE = '#3987e5', GREEN = '#199e70', RED = '#d95926';
-const W = 306, H = 128, L = 42, R = 10, TOP = 8, LOW = 18, SURFACE = '#1c2226', GRID = '#3a444b';
-const f1 = v => Math.round(v * 10) / 10;
+const W = 306, H = 128, L = 42, R = 10, TOP = 8, LOW = 18, SURFACE = '#0f0a0a', GRID = '#4a3426', INKED = '#e4d9ba';
+const f1 = v => Math.round(v * 10) / 10, px = v => Math.round(v / 2) * 2;      // px: on the grid of art pixels
+/** A line from point to point in level steps of art pixels: no slanted edges. */
+const steps = pts => { let d = `M${px(pts[0][0])} ${px(pts[0][1])}`; for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, y] = pts[i], n = Math.max(1, Math.round(Math.min(Math.abs(x - a), Math.abs(y - b)) / 2)); for (let k = 1; k <= n; k++) d += `H${px(a + (x - a) * k / n)}V${px(b + (y - b) * k / n)}`; } return d; };
 
 /** Round steps for an axis from lo to hi (0 is always on it): [values]. */
 export function ticksOf(lo, hi, most = 4) {
@@ -20,21 +22,21 @@ export const short = v => { const a = Math.abs(v), t = a >= 1e6 ? `${f1(a / 1e6)
 export function graph(id, { xs, marks, series, bars = false, label }) {
   const all = series.flatMap(s => s.values), t = ticksOf(Math.min(...all), Math.max(...all)), lo = t[0], hi = t.at(-1), n = xs.length;
   const y = v => f1(TOP + (hi - v) / (hi - lo) * (H - TOP - LOW)), slot = (W - L - R) / n, x = i => f1(bars ? L + (i + 0.5) * slot : L + (n < 2 ? 0.5 : i / (n - 1)) * (W - L - R));
-  const grid = t.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#6a7782' : GRID}"/><text x="${L - 5}" y="${y(v) + 3.5}" text-anchor="end">${short(v)}</text>`).join('');
+  const grid = t.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#a07a4f' : GRID}" stroke-width="2"${v === 0 ? '' : ' stroke-dasharray="2 4"'}/><text x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${short(v)}</text>`).join('');
   const bw = Math.min(24, Math.max(1, slot - 2));
-  const bar = (v, i, s) => { const h = Math.abs(y(v) - y(0)), r = Math.min(4, bw / 2, h), up = v >= 0 ? -1 : 1, a = f1(x(i) - bw / 2), b = f1(x(i) + bw / 2), e = f1(y(v)); return h < 0.3 ? '' : `<path d="M${a} ${y(0)}V${f1(e - up * r)}Q${a} ${e} ${f1(a + r)} ${e}H${f1(b - r)}Q${b} ${e} ${b} ${f1(e - up * r)}V${y(0)}Z" fill="${v < 0 ? s.low : s.colour}"/>`; };
+  const bar = (v, i, s) => { const h = Math.abs(px(y(v)) - px(y(0))), w = Math.max(1, bw > 4 ? px(bw) : bw), a = f1(x(i) - w / 2), t = v < 0 ? px(y(0)) : px(y(v)); return h < 2 ? '' : `<path d="M${a} ${t}h${w}v${h}h-${w}z" fill="${v < 0 ? s.low : s.colour}"/>${w > 6 ? `<path d="M${a} ${v < 0 ? t + h - 2 : t}h${w}v2h-${w}z" fill="#fff" opacity=".35"/>` : ''}`; };
   const body = series.map(s => (bars ? s.values.map((v, i) => bar(v, i, s)).join('')
-    : `<polyline points="${s.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="${s.colour}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(n - 1)}" cy="${y(s.values[n - 1])}" r="4" fill="${s.colour}" stroke="${SURFACE}" stroke-width="2"/>`)).join('');
-  const html = `<div class="chart" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${label}">${grid}${body}
-    ${marks.map(([i, m]) => `<text x="${x(i)}" y="${H - 4}" text-anchor="${i === n - 1 && !bars ? 'end' : 'middle'}">${m}</text>`).join('')}<line class="hair" y1="${TOP}" y2="${H - LOW}" stroke="#c9c2b2" hidden/></svg><div class="tip" hidden></div></div>`;
+    : `<path d="${steps(s.values.map((v, i) => [x(i), y(v)]))}" fill="none" stroke="${s.colour}" stroke-width="2"/><rect x="${px(x(n - 1)) - 4}" y="${px(y(s.values[n - 1])) - 4}" width="8" height="8" fill="${s.colour}" stroke="${SURFACE}" stroke-width="2"/>`)).join('');
+  const html = `<div class="chart" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" role="img" tabindex="0" aria-label="${label}">${grid}${body}
+    ${marks.map(([i, m]) => `<text x="${x(i)}" y="${H - 4}" text-anchor="${i === n - 1 && !bars ? 'end' : 'middle'}">${m}</text>`).join('')}<line class="hair" y1="${TOP}" y2="${H - LOW}" stroke="${INKED}" stroke-width="2" hidden/></svg><div class="tip" hidden></div></div>`;
   return { html, points: { x: xs.map((_, i) => x(i)), xs, series } };
 }
 
-/** A row's little line: grey, its last point in colour. */
+/** A row's little line: grey, its last point in gold. */
 export function spark(values) {
   if (values.length < 2) return '<svg width="72" height="22"></svg>';
   const lo = Math.min(0, ...values), hi = Math.max(1, ...values), y = v => f1(3 + (hi - v) / (hi - lo) * 16), x = i => f1(3 + i / (values.length - 1) * 65);
-  return `<svg width="72" height="22" aria-hidden="true"><polyline points="${values.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#8a97a0" stroke-width="1.5" stroke-linejoin="round"/><circle cx="${x(values.length - 1)}" cy="${y(values.at(-1))}" r="3" fill="${BLUE}"/></svg>`;
+  return `<svg width="72" height="22" shape-rendering="crispEdges" aria-hidden="true"><polyline points="${values.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#a3a8b5" stroke-width="2"/><rect x="${px(x(values.length - 1)) - 3}" y="${px(y(values.at(-1))) - 3}" width="6" height="6" fill="#ffd770"/></svg>`;
 }
 
 /** Readouts for the graphs inside el. pointsOf(id) -> a graph's points; money: a sum in words. */

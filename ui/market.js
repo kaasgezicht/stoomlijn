@@ -19,16 +19,17 @@ export function createMarket({ getWorld, notice }) {
   function row(w, k) {
     const S = w.stores, L = S.last, lot = (n, sell) => {
       const ok = sell ? S.have[k] >= n : w.money.can(S.quote(k, n));
-      return `<button data-${sell ? 'sell' : 'buy'}="${k}" data-n="${n}" ${ok ? '' : 'disabled'}><b>${M.tonnes(n)}</b><small>${money(S.quote(k, n, sell))}</small></button>`;
+      return `<button class="${ok || sell ? '' : 'dear'}" data-${sell ? 'sell' : 'buy'}="${k}" data-n="${n}" ${ok ? '' : 'disabled'}><b>${M.tonnes(n)}</b><small>${money(S.quote(k, n, sell))}</small></button>`;
     };
-    return `<section class="good"><h4>${ICONS[k === 'wood' ? 'logs' : k]}${M.names[k]}<b>${B.tonnes(Math.floor(S.have[k]))}</b></h4>
-      <p><small>${M.each(money(S.price(k)))} · ${M.trend(Math.round((S.level[k] - 1) * 100))}<br>${M.flow(Math.round(L.in[k]), Math.round(L.out[k]))}</small></p>
+    const p = Math.round((S.level[k] - 1) * 100);
+    return `<section class="good"><div class="ware">${ICONS[k === 'wood' ? 'logs' : k]}<h4>${M.names[k]}<b>${B.tonnes(Math.floor(S.have[k]))}</b></h4>
+        <p><small>${M.each(money(S.price(k)))} · <span class="trend">${ICONS[p > 0 ? 'up' : p < 0 ? 'down' : 'same']}${M.trend(p)}</span><br>${M.flow(Math.round(L.in[k]), Math.round(L.out[k]))}</small></p></div>
       <div class="lots"><span>${M.buy}</span>${LOTS.map(n => lot(n, false)).join('')}<span>${M.sell}</span>${LOTS.map(n => lot(n, true)).join('')}</div>
-      <p><small class="dim">${M.use[k]}</small></p></section>`;
+      <p><small>${M.use[k]}</small></p></section>`;
   }
-  const html = w => (open ? `<div class="panel"><h3>${M.title}</h3><button class="close" data-act="toggle" title="${T.rail.close}">${ICONS.cancel}</button>
+  const html = w => (open ? `<div class="panel"><header><h3>${M.title}</h3><button class="close" data-act="toggle" title="${T.rail.close}">${ICONS.cancel}</button></header><div class="awning"></div>
       ${GOODS.map(k => row(w, k)).join('')}
-      <label class="auto"><input type="checkbox" data-act="auto" ${w.stores.autoCoal ? 'checked' : ''}> ${M.auto}</label><p><small class="dim">${M.note}</small></p></div>`
+      <label class="auto"><input type="checkbox" data-act="auto" ${w.stores.autoCoal ? 'checked' : ''}> ${M.auto}</label><p><small>${M.note}</small></p></div>`
     : `<button class="open" data-act="toggle" title="${M.tip}">${ICONS.market}${M.open}</button>`);
 
   function show() {

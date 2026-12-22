@@ -32,8 +32,8 @@ export function installCrashHandler(session) {
     if (shown) return;
     shown = true;
     box.hidden = false;
-    box.innerHTML = `<b>${T.crashTitle}</b><p>${T.crashText}</p><pre></pre>
-      <div class="row"><button data-c="report">${T.saveReport}</button><button data-c="reload">${T.reload}</button><button data-c="go">${T.keepGoing}</button></div>`;
+    box.innerHTML = `<h3><i class="ico warn"></i>${T.crashTitle}</h3><p>${T.crashText}</p><pre></pre>
+      <div class="row"><button data-c="report" class="main">${T.saveReport}</button><button data-c="reload">${T.reload}</button><button data-c="go">${T.keepGoing}</button></div>`;
     box.querySelector('pre').textContent = String(err?.stack || err?.message || err).split('\n').slice(0, 6).join('\n');
     box.onclick = e => {
       const c = e.target.dataset?.c;

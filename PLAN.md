@@ -684,6 +684,14 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - *On a phone the shop takes the whole height* and lies over the build bar while it is open: there is no other way to show the train and the wagons. On a bigger screen it stops above the build bar, so tools stay in reach.
 - *The track office shows as a silhouette with a progress bar* until 300 pieces are mended.
 
+U3a, menus, Money and Market:
+- *A painted landscape behind the start screen* instead of a flat colour, and a train under the name board: the first thing you see should look like the game. The top bar is hidden there, because it does nothing yet.
+- *Delete asks inside the menu*, with Delete in red and Keep it beside it: the browser's own dialog doesn't fit the look.
+- *Start stays in view at the foot of New game,* and the settings are in groups (Company, Landscape, Villages and industries): the list is long, most players change little.
+- *Graph lines go in steps of art pixels* and bars are square: the values and the readout stay exact.
+- *The Market gets the shop's awning, but keeps dark boards:* it is a list of figures, paper cards are for things to pick.
+- *Phase U has four steps now:* U3 was split into a (menus, Money, Market) and b (trains, stations, tools, marks in the world).
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -848,3 +856,12 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Upgrades counter:** engine shed (breakdowns, wear, overhaul bill and time, before and after) and track office (now, with it).
 - **Depot panel and Automatic repairs:** a picture of the depot or the office, and the train standing in it.
 - **Checks:** `tests/sim/shop.test.js` (a card for everything in the data; "too dear" exactly when buying is refused), scene `shop` (both counters: affordable, too dear, locked, bought; mouse and touch).
+
+## 52. Menus, Money and Market (22 Dec 2026, step U3a)
+- **Start screen:** `ui/backdrop.js` paints hills, trees and clouds once on a canvas (repeats sideways, stands on the lower edge, 2 px an art pixel) when no game runs; the name on a station board with a train of the world's sprites (`menu.stock()` draws it once the atlas is there). In a game the world shows through, darker.
+- **Menus:** one icon a button, the likely choice in brass; saves are paper cards with their picture; making a world shows a train that leaves as the bar fills. The Delete question is `.sure`.
+- **New game:** groups as fieldsets, the preview in a sunken window (on a phone it stays on top), a foot with Back and Start that stays in view.
+- **Money:** the purse, the loan as a bar, tables in pixel figures, graphs on a sunken window with level steps (`steps` in `ui/graphs.js`; colours checked on the dark ground for colour-blind eyes). **Market:** wares in windows, an arrow for the price, `.dear` on what can't be paid. Both keep their header with the × in view and stop above the build bar.
+- **Map marks:** square pixels in the map, the preview and the legend (`drawPlace`).
+- **Drop-downs** have an arrow: `border-image` hides the browser's own.
+- **Checks:** scene `menus` goes through all of them by touch and looks for leftovers of the old look (rounded corners, hairlines, emoji, browser dialogs).

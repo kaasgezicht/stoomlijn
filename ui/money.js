@@ -22,10 +22,10 @@ export function createMoney({ getWorld, notice, openOne = () => {} }) {
   const pages = {
     money(w) {
       const m = w.money, step = money(MONEY.loanStep), room = m.loanMax - m.loan;
-      return `<p class="big"><span>${F.cash}</span> <b class="${m.cash < 0 ? 'neg' : ''}">${money(m.cash)}</b></p>
+      return `<p class="big purse"><i class="ico ${m.cash < 0 ? 'dear' : 'coin'}"></i><span>${F.cash}</span> <b class="${m.cash < 0 ? 'neg' : ''}">${money(m.cash)}</b></p>
         <p title="${F.valueTip}"><span>${F.value}</span> <b>${money(w.books.value())}</b><br><small>${F.valueTip}.</small></p>
         ${m.cash <= 0 ? `<p class="neg">${F.broke}</p>` : ''}
-        <p><span>${F.loan}</span> <b>${money(m.loan)}</b> <small>${F.of(money(m.loanMax))}</small></p>
+        <p><span>${F.loan}</span> <b>${money(m.loan)}</b> <small>${F.of(money(m.loanMax))}</small><span class="bar"><i style="width:${Math.min(100, m.loan / Math.max(1, m.loanMax) * 100)}%;background:#ddb954"></i></span></p>
         <div class="acts"><button data-act="borrow" ${room <= 0 ? 'disabled' : ''}>${F.borrow(step)}</button><button data-act="repay" ${m.loan <= 0 || m.cash <= 0 ? 'disabled' : ''}>${F.repay(step)}</button>${m.loan > MONEY.loanStep ? `<button data-act="repayAll" ${m.cash < m.loan ? 'disabled' : ''}>${F.repayAll}</button>` : ''}</div>
         <p><small>${m.loan ? F.interestNow(money(m.loan * MONEY.interest / 12)) : F.noLoan} ${F.interest(Math.round(MONEY.interest * 100))}</small></p>
         <p><small>${F.pace}: ${F.paces[m.pace]} · ${F.level}: ${F.levels[levelOf(m.rules)]}</small></p><p class="stores">${storesHtml(w)}</p>`;
@@ -45,7 +45,7 @@ export function createMoney({ getWorld, notice, openOne = () => {} }) {
       const b = graph('earned', long ? { bars: true, label: F.perYear, xs: ys.map(y => String(START_YEAR + y.year)), marks: ys.map((y, i) => [i, START_YEAR + y.year]).filter((_, i) => i % Math.ceil(ys.length / 6) === 0), series: [{ name: F.net, colour: BLUE, low: RED, values: ys.map(y => sum(y, PLAY)) }] }
         : { bars: true, label: F.perMonth, xs, marks, series: [{ name: F.net, colour: BLUE, low: RED, values: ms.map(e => sum(e, PLAY)) }] });
       points = { worth: a.points, earned: b.points };
-      return `<b>${F.worth}</b><p class="key"><span><i style="background:${BLUE}"></i>${F.value}</span><span><i style="background:${GREEN}"></i>${F.cashLine}</span></p>${a.html}<b>${long ? F.perYear : F.perMonth}</b><p><small>${F.earnedTip}.</small></p>${b.html}`;
+      return `<h4>${F.worth}</h4><p class="key"><span><i style="background:${BLUE}"></i>${F.value}</span><span><i style="background:${GREEN}"></i>${F.cashLine}</span></p>${a.html}<h4>${long ? F.perYear : F.perMonth}</h4><p><small>${F.earnedTip}.</small></p>${b.html}`;
     },
     trains(w) {
       const rows = [...w.trains.list.values()].map(tr => { const y = w.books.year(w.books.trains, tr.id) || [0, 0]; return { id: tr.id, name: T.rail.train(tr.name), got: y[0] - y[1], line: (w.books.trains.get(tr.id)?.months || []).map(e => e[0] - e[1]), note: '' }; });
@@ -60,7 +60,7 @@ export function createMoney({ getWorld, notice, openOne = () => {} }) {
     if (!rows.length) return `<p>${none}</p>`;
     return `<p><small>${F.last12}. ${how}</small></p>${rows.sort((a, b) => b.got - a.got || a.id - b.id).map(r => `<button class="row" data-open="${mode}" data-id="${r.id}"><span>${safe(r.name)}</span>${spark(r.line)}<b class="${r.got < 0 ? 'neg' : ''}">${money(Math.round(r.got))}</b>${r.note ? `<small>${r.note}</small>` : ''}</button>`).join('')}`;
   }
-  const html = w => `<div class="tabs">${TABS.map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${F.tabs[k]}</button>`).join('')}</div>${pages[tab](w)}<button class="close" data-act="close" title="${T.rail.close}">${ICONS.cancel}</button>`;
+  const html = w => `<header><h3>${F.tabs.money}</h3><button class="close" data-act="close" title="${T.rail.close}">${ICONS.cancel}</button></header><div class="tabs">${TABS.map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${F.tabs[k]}</button>`).join('')}</div>${pages[tab](w)}`;
   function show() {
     const w = getWorld();
     if (!w || !open) { el.hidden = true; shown = ''; return; }
