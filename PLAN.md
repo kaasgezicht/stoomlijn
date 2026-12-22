@@ -666,6 +666,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - *Two kinds of breakdown:* the first since a depot the train's own crew mends, as before; the next one is a failure that needs the rescue. So a serviced or visited engine is never rescued, a neglected one is.
 - *The rescue comes by itself* on a pump trolley, not by a rescue train: a second train could lock with the failed one on single track. It costs 10 % of the engine's price, or what cash there is: never stuck for good.
 
+**Interface overhaul (22 Dec 2026, §49):**
+- *Before K1:* K1 adds engines and previews to the store, so the store's new look comes first and nothing is made twice.
+- *Three steps:* the parts and the bars, the store, then everything else.
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -805,3 +809,12 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Save v30:** depots add shed; trains care, hurt, rescue, gang, sent; `rail.office`.
 - **Balance** (automatic player, whole chain, cash less loan after six years, eight in a long game): d1 £388k, b2 £229k, g7 £195k, d1 long £124k; before this step 388, 222, 175 and 124. It buys neither upgrade.
 - **Tests** `tests/sim/engineshed.test.js`, `tests/sim/trackoffice.test.js`; **scene** `engineshed`.
+
+## 49. Interface overhaul (asked for by the player, 22 Dec 2026; phase U)
+The request: "I want all the buttons to fit into the pixel style, look aesthetic. Also put great care into how the upgrade store looks and every menu and thing you can click. Right now it all looks very generic."
+- **Aim:** the interface looks made for this game: the same pixels, palette and light as the world (`docs/style.md`, `models/palette.js`), with the feel of a steam railway: enamel signs, brass, painted wood, cast plates, paper timetables and tickets.
+- **Pixel rules:** frames and icons are drawn on a pixel grid and scaled by whole steps without smoothing; light from the same side as in the world; no rounded corners, blur or thin lines that belong to a web page.
+- **Buttons feel like things:** each has a normal, hover, pressed, chosen, disabled and "too dear" look, and moves a pixel when pressed. State is never shown by colour alone.
+- **Lettering:** pixel lettering for titles, buttons and prices; long text stays easy to read. This changes the rule "pixel font only in the world" (CLAUDE.md); U1 tries it out on a phone first.
+- **Care goes first to the store** (U2), then to everything else that can be clicked (U3).
+- **Stays as it is:** panels remain HTML (touch, scrolling, screen readers), what every button does, all text in `ui/strings*.js`, no dependencies and no build step, the frame rate.
