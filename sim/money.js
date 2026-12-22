@@ -109,7 +109,7 @@ export class Money {
   }
 
   export() {
-    return { pace: this.pace, rules: this.rules, cash: this.cash, loan: this.loan, month: this.month, last: this.last, total: this.total,
+    return { pace: this.pace, rules: this.rules, cash: this.world.real?.cash ?? this.cash, loan: this.loan, month: this.month, last: this.last, total: this.total,
       trains: [...this.trains].map(([id, b]) => [id, b.year.income, b.year.costs, b.last.income, b.last.costs]) };
   }
   import(o) {

@@ -24,7 +24,7 @@ export class TrackOffice {
     this.why = '';                             // why nobody goes: '', 'none' (no worn track), 'train', 'busy', 'iron', 'way'
   }
   // ---- buying and setting ----
-  get locked() { return this.mended < O.unlock; }
+  get locked() { return !this.world.real && this.mended < O.unlock; }
   price() { const f = this.world.money.costs; return { money: this.world.money.cost(O.price), bill: placeBill('trackOffice', f) }; }
   /** Buy it. Returns null, or why not. */
   build() {

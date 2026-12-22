@@ -79,7 +79,7 @@ export class Stores {
     if (w.tick % TICKS_PER_MONTH === 0) { this.last = this.month; this.month = { in: each(0), out: each(0) }; }
   }
 
-  export() { return { have: this.have, level: this.level, autoCoal: this.autoCoal, month: this.month, last: this.last }; }
+  export() { return { have: this.world.real?.have ?? this.have, level: this.level, autoCoal: this.autoCoal, month: this.month, last: this.last }; }
   import(o) {
     const nums = b => Object.fromEntries(GOODS.map(k => { if (!Number.isFinite(b?.[k])) throw new Error(`the ${k} stock is damaged`); return [k, b[k]]; }));
     const book = b => ({ in: nums(b.in), out: nums(b.out) });

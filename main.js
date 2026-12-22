@@ -29,6 +29,7 @@ import { createTrains } from './ui/trains.js';
 import { createMoney } from './ui/money.js';
 import { createMapLegend } from './ui/maplegend.js';
 import { createMarket } from './ui/market.js';
+import { setUnlimited } from './sim/testing.js';
 import { drawLabels } from './render/stationlabels.js';
 import { drawAlerts } from './render/alerts.js';
 import { railSprites, RailOverlay } from './render/trains.js';
@@ -163,6 +164,7 @@ function frame(now) {
     const wv = session.wv, w = session.world;
     controls.update(Math.min(realDt, 0.1)); trains.update(now, loop.alpha); build.prepare(wv);
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
+    if (w && !session.backdrop) setUnlimited(w, settings.unlimited);
     wv.hour = !settings.night ? null : hourSet ?? (w && !session.backdrop ? lightHour(w.tick) : null);
     wv.draw();
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour);

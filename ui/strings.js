@@ -35,6 +35,7 @@ export const T = {
   // settings
   autosave: 'Autosave', everyMin: m => `every ${m} min`, off: 'off',
   nightLight: 'Day and night (off: always daylight)',
+  unlimited: 'Testing: unlimited money and resources, everything unlocked',
   pauseHidden: 'Pause when the game is in the background', edgePan: 'Move the view at the screen edge (mouse)',
   debugInfo: 'Show technical info (F3)',
   sound: 'Sound', volume: 'Volume',

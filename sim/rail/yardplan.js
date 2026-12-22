@@ -10,7 +10,7 @@ import { finish } from './stationplan.js';
 /** Is this class a station of an industry's yard (no platforms, no passengers)? */
 export const isYard = cls => !!C[cls].industries;
 /** How far a class is unlocked: { got, need } (passengers for wood, tonnes of logs for coal and iron). */
-export const unlockOf = (w, cls) => ({ need: C[cls].unlock || 0, got: (cls === 'bulk' ? w.industries?.wood : w.passengers?.carried) ?? 0 });
+export const unlockOf = (w, cls) => ({ need: w.real ? 0 : C[cls].unlock || 0, got: (cls === 'bulk' ? w.industries?.wood : w.passengers?.carried) ?? 0 });
 
 /** The industry of class cls whose track row holds tile (x, y), or null. */
 export function rowIndustry(world, x, y, cls) {

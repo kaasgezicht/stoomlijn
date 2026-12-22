@@ -14,6 +14,7 @@ Handover from L1a Day and night (22 Dec 2026, PLAN §58, §28):
 - Next: L1b. The benchmark may not drop by more than 10 %.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. Open for the player: the other engines and wagons at double density (if yes: a step of its own before L1b).
+Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.

@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§59)
+## Decided (PLAN §9.1, §10–§60)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h. Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes/turntables lift it.
@@ -64,6 +64,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - milestones and upgrades (PLAN §56): `data/goals.json` · `sim/goals.js` (`world.goals`) · `sim/rail/upgrades.js` (`world.upgrades`, `map.steel`) · `ui/upgrades.js` store cards, Milestones tab
 - the guided start (PLAN §57): `sim/guide.js` steps, the first line proposed (`world.guide`) · `ui/guide.js` card, rings, near taps
 - `ui/menu.js` menu overlay (PLAN §52) · `ui/backdrop.js` the landscape behind the start screen · `ui/settings.js` · `ui/bug.js` bug report + crash notice
+- the testing switch (PLAN §60): `sim/testing.js`
 - `demo/ashby.html` original demo (the atlas scene compares against it)
 
 ## Commands

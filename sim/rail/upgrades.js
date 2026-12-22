@@ -11,7 +11,7 @@ export class Upgrades {
   constructor(world) { this.world = world; this.owned = new Set(); world.map.steel = false; }
   has(k) { return this.owned.has(k); }
   /** Not to be had yet: its milestone is still ahead. */
-  locked(k) { return !this.has(k) && !this.world.goals.has(GOALS.upgrades[k].goal); }
+  locked(k) { return !this.world.real && !this.has(k) && !this.world.goals.has(GOALS.upgrades[k].goal); }
   price(k) { const u = GOALS.upgrades[k], m = this.world.money; return { money: m.cost(u.price), bill: billOf([u.bill || {}, m.costs]) }; }
   /** Times the speed of cranes, chutes and pits. */
   get speed() { return this.has('machines') ? GOALS.upgrades.machines.speed : 1; }

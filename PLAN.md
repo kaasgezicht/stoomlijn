@@ -957,3 +957,7 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Double density** (`fine` in `models/index.js`, `FINE` in `render/voxel.js`, `atlas/fine.*`): at 2x zoom a world pixel is 2 x 2 pixels of the screen, so a sprite with 2 pixels a world unit fits the screen's own grid. The frame is doubled, fine sprites are put in with depth, then glass and light. At 1x and further out the plain sprites. Also in the store. The files (1.2 MB) are fetched when the first fine sprite is asked for; until then the plain ones show.
 - **The DR Class 01** (`models/locos/express.js`) is made anew after a photo of 01 118 and is the first engine at double density. Data, price and saves are unchanged (still `express`).
 - Open, for the player: the other four engines and the wagons at double density too?
+
+## 60. Testing switch (feedback, 22 Dec 2026)
+- **Settings, "Testing: unlimited money and resources, everything unlocked"** (`sim/testing.js`): off by default; cash is kept at £10,000,000 and each store at 100,000 t; yard stations, upgrades and the track office are unlocked. A player setting (localStorage), so it holds for every game on the device.
+- **The real company is set aside** (`world.real`): a save holds those sums and they come back when the switch is off, so no save change. What was built or bought while testing stays.
