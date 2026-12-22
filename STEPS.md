@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 30 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-G are done. Next phase H, then I-M.
+**Progress (22 Dec 2026):** 31 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-G are done, and H1. Next H2, then the rest of phases H-M.
 
 ## Next up
-**H1 Cargo and wagons** (phase H below).
+**H2 The sawmill station** (phase H below).
 
-Handover from G3 Money panel and balance (22 Dec 2026, PLAN §40, §28):
-- Done: `sim/books.js` (`world.books`: months of the company, trains and stations, company value); `ui/money.js` in tabs, `ui/graphs.js` (SVG graphs with a readout); difficulty in New game; loan and starting goods grow with Costs; Route no longer joins onto a stub that leads away from the line; the company's texts are in `ui/strings-company.js`; save v26.
-- Measured: see PLAN §40; prices unchanged. Benchmark at the end of phase G: 60 fps at 1x, 1/2 and 1/4, draw p95 2.6/2.1/4.7 ms (phase F 4.2/5.7/7.7), map view 47 fps (39); 100 trains 60 fps, map 45; grand station 60, map 45; 40 cities 60, map 49. Baseline not replaced.
+Handover from H1 Cargo and wagons (22 Dec 2026, PLAN §41, §28):
+- Done: woods feed the sawmill (`industries.woods`), stock drops when nobody collects (`neglected`, `sellOff`, `idle`), tonnes on the train in the station panel; tests cargo, scene cargo (every load stage); save v27. Most of H1 was there since FT1b and FT2a.
+- Measured: income of one goods train unchanged, normal and long (PLAN §41).
 - Open, for the player: Route search times on a real phone. A repair train locked at a worn platform is written in J2; unlocking stations by Town and City in K2.
-- Next: H1.
+- Next: H2, mostly done in FT1b: check what is left.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -280,7 +280,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ## Phase H: The wood chain (3 steps)
 
-**H1 Cargo and wagons.** Refs: §3, §9.1 (cargo), §9.2
+**H1 Cargo and wagons.** Refs: §3, §9.1 (cargo), §9.2, §41 · done 22 Dec 2026
 - Station stocks per cargo, production and acceptance through catchments, loading time per wagon, full load.
 - Wagon types: timber wagon, coal hopper, ore hopper, with load stages (empty → full) as sprites.
 - Payment by amount × distance (wood: done in FT1b); forests feed the sawmill.

@@ -8,6 +8,9 @@ import { bunkerOf } from '../sim/rail/upkeep.js';
 const R = T.rail, money = T.build.money, WAITS = 5;      // steps before the panel says what it waits for
 const r1 = v => Math.round(v * 10) / 10;
 
+/** Room (t) in a train's wagons for wood or bulk. */
+const capOf = (tr, c) => tr.wagons.reduce((a, k) => a + (STOCK.wagons[k].cargo === c ? STOCK.wagons[k].capacity : 0), 0);
+
 /** The text of a wood or coal and iron station. */
 export function yardHtml(w, s) {
   const i = w.industries.get(s.ind), C = CARGO[i.type], cap = Math.round(w.industries.cap(i)), kind = MINES[i.type];
@@ -16,7 +19,8 @@ export function yardHtml(w, s) {
   if (wood) {
     const saw = i.type === 'sawmill';
     info = R.woodInfo(s.len, R.industry[i.type], saw); yard = R.yard(Math.round(i.stock), cap);
-    lines.push((saw ? R.makes : R.uses)(Math.round((saw ? C.make : C.use) * i.level), i.level)); waits = saw ? R.noLogs : R.yardFull;
+    lines.push((saw ? R.makes : R.uses)(r1(saw ? w.industries.rate(i) : C.use * i.level), i.level));
+    if (saw) { const q = w.industries.woods(i); lines.push(R.woods(q.trees, CARGO.woods.reach, q.f)); } waits = saw ? R.noLogs : R.yardFull;
   } else {
     const type = kind ? 'mine' : 'factory', idle = w.industries.idleWhy(i);
     info = R.bulkInfo[type](s.len, R.industry[i.type]);
@@ -24,15 +28,17 @@ export function yardHtml(w, s) {
     lines.push((kind ? R.winds : R.smelts)(r1(w.industries.rate(i)), i.level)); waits = kind ? R.bunkerEmpty : R.worksFull;
     if (idle) lines.push(R.idle[idle]);
   }
+  if (w.industries.neglected(i)) lines.push(R.neglected(i.idle));
   if (i.type === 'workshop' || i.type === 'factory') lines.push(R.toStores[s.cls]);
   lines.push(R.reach(Math.max(1, Math.floor((s.len - STOCK.locos.tank.parts[0].len) / (STOCK.wagons.hopper.parts[0].len + STOCK.gap)))));
   if (t) lines.push(k.wait > WAITS ? waits : wood ? R.craneBusy(R.train(t.name)) : R.machineBusy[kind ? 'mine' : 'factory'](R.train(t.name)));
+  if (t) lines.push(R.aboard(Math.round(w.gantry.onBoard(t, s.cls)), capOf(t, s.cls)));
   return `<p>${info}</p><p class="live">${yard}<br><small>${lines.join('<br>')}</small></p>`;
 }
 
 /** What a train's goods wagons hold, a line per kind of wagon ('' without them). */
 export function goodsHtml(w, tr) {
-  const cap = c => tr.wagons.reduce((a, k) => a + (STOCK.wagons[k].cargo === c ? STOCK.wagons[k].capacity : 0), 0), out = [];
+  const cap = c => capOf(tr, c), out = [];
   if (cap('wood')) out.push(R.wood(w.gantry.onBoard(tr, 'wood'), cap('wood')));
   if (cap('bulk')) {
     const n = { coal: 0, iron: 0 }; for (const l of w.gantry.loads.get(tr.id) || []) if (l.k in n) n[l.k] += l.t;

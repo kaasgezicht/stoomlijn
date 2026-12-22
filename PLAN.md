@@ -582,6 +582,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **G3: a trip's pay is split in half between the station where it began and the one where it ended**, so a station at the far end doesn't look worthless.
 - **G3: the company value counts what you would get back** (track and stations at half price, trains by age, stores at the market's buying price), not what you paid.
 - **G3: Route avoids joining a line just before its end when that leads away from it**, on a stub too short for a train. That is what stranded the train of seed d1.
+- **H1: woods aren't used up.** A sawmill counts the trees within 12 tiles and makes more or fewer logs by them; the trees stay standing unless you build there. Visible felling and regrowth would keep redrawing the land around every sawmill and fill the saves.
+- **H1: without any trees a sawmill still makes a quarter**, brought by cart, so a line never dies because of track laid through the woods.
+- **H1: stock drops only after 30 days without a train**, by 3 % of the room a day, down to what the industry began with. A single train on a 340-tile line needs about 20 days for a round trip, so slow lines aren't punished.
+- **H1: coal and iron share one hopper wagon**; what is in it shows which it is. A second wagon with the same job would only make the wagon editor longer.
 - **D5a: one step split in two.** a: the Route tool, via points and undo for stations; b: Draw and the junction layouts.
 - **D5a: "Cross lines" is on by default**, as you answered before; off means neither flat nor on a bridge.
 - **D5a: undo gives a placed station's full price back**, like track; Demolish still gives half. A depot that trains belong to can't be undone.
@@ -712,3 +716,11 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Company value**: cash less the loan, plus what trains, stations, depots, track and stores would bring in.
 - **Balance** (automatic player, normal difficulty, cash less loan from £100k): one or two lines on a small map £213-332k after 4-8 years; two or three lines on a 1024 map £271-647k after 8 years, with dips while it pays for a new line; the same world ended at £314k in a normal game (company value £387k) and at £102k in a Long game (£175k), both with two lines. Two lines that share a station earned about 45 % more in fares than two apart. A year in which a train mends its own line earns about half.
 - **Saves** (v26) keep the books over time; in older games they begin now.
+
+## 41. Goods: woods, stock, load stages (22 Dec 2026, step H1)
+- **Woods feed the sawmill**: 2,000 trees within 12 tiles (about what sawmills have on generated maps) give the full 15 t a day × level; more trees up to ×1.4, fewer down to ×0.25. Bushes don't count. The station panel says how many there are.
+- **Stock**: sawmills and mines fill up to their room (160 t, 200 t, × level). After 30 days without a train taking goods the stock is sold nearby and drops slowly to what there was at the start; the panel says so. The next train that loads ends that.
+- **Loading**: per wagon by the machinery (§23, §25). "Load/unload" goes on with what there was after a wait, "Until full" stays until every wagon the station reaches is full. The panel shows the tonnes on the train.
+- **Load stages**: timber wagon empty, one bundle, two; hopper empty and four heights of coal or iron.
+- **Balance**: a train of four wagons on a 130-tile line earns the same as before in normal and long games, also with no trees at all. The woods decide how many trains a sawmill can fill: 45 t a day at the top level with full woods, 11 t without.
+- **Saves** (v27) keep the days since a train last took goods.

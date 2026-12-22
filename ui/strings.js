@@ -255,6 +255,8 @@ export const T = {
     yard: (t, cap) => `${t} t of logs in the yard (room for ${cap} t)`,
     makes: (t, lvl) => `Cuts ${t} t a day · ${lvl.toFixed(2)}× (grows each month it is served, up to 3×)`,
     uses: (t, lvl) => `Uses ${t} t a day · ${lvl.toFixed(2)}× (grows each month it is served, up to 3×)`,
+    woods: (n, reach, f) => `${n.toLocaleString('en')} trees within ${reach} tiles: ${f > 1.1 ? 'rich woods, more logs' : f < 0.5 ? 'hardly any woods left, few logs' : f < 0.9 ? 'thin woods, fewer logs' : 'enough woods'} (×${f.toFixed(2)}).${f < 0.5 ? '' : ' Felling them for track costs logs.'}`,
+    neglected: d => `No train has collected here for ${d} days: the goods are sold nearby and the stock drops.`, aboard: (t, cap) => `${t} of ${cap} t on the train.`,
     yardFull: 'The yard is full: the crane waits for room.', noLogs: 'No logs ready: the crane waits for the saws.',
     craneBusy: n => `The crane is working ${n}.`, wood: (t, cap) => `${t} of ${cap} t of logs`,
   },

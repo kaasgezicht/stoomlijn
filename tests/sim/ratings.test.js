@@ -1,7 +1,7 @@
 // Station ratings and the ways people walk (F3, PLAN §36).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TileMap } from '../../sim/map.js';
+import { TileMap, FLAG } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { layPath } from '../../sim/track/lay.js';
 import { RATINGS, CARGO, STATION_CLASSES } from '../../sim/data.js';
@@ -54,6 +54,7 @@ test('how long people wait: it grows while nobody comes for them and falls when 
 
 test('a sawmill makes more for a well-rated station, less for a poor one', () => {
   const map = new TileMap(64, 48); map.heights.fill(4); map.sites = { villages: [], industries: [{ id: 0, type: 'sawmill', x: 20, y: 11, w: 5, h: 4, track: [20, 10, 24, 10] }] };
+  for (let i = 0; i < CARGO.woods.trees; i++) map.flags[Math.floor(i / 29) % 27 * 64 + 8 + i % 29] += 1 << FLAG.treeShift;      // the woods it needs, at most 3 a tile
   const w = new World('goods', { map }), ind = w.industries.get(0), make = CARGO.sawmill.make; assert.equal(w.industries.rate(ind), make);
   w.stations.list.set(7, { id: 7, ind: 0, cls: 'wood' }); assert.equal(w.industries.rate(ind), make, 'not served yet');
   for (const [r, f] of [[100, 1 + RATINGS.goods], [50, 1], [0, 1 - RATINGS.goods]]) { w.ratings.list.set(7, { r, first: 0, last: 0, gap: null, kmh: null }); assert.equal(w.industries.rate(ind), make * f); }
