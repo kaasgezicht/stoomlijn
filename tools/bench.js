@@ -40,6 +40,7 @@ const result = await page.evaluate(async ([legs, noTrack]) => {
   // earthworks; a stretch that can't be built is left out): rows 296..416, x 300 to 1400
   const { planPieces, headOnGround } = await import('./sim/build/pieces.js');
   const w = g.world, t0 = performance.now();
+  w.money.cash = 1e9; Object.assign(w.stores.have, { wood: 1e7, iron: 1e7, coal: 1e7 });      // building costs these
   if (!noTrack) for (let y = 296; y <= 416 && w.track.count < 5000; y += 10) for (let x = 300; x < 1400 && w.track.count < 5000; x += 20) {
     const p = planPieces(w.track, { ...headOnGround(w.map, x, y, 0) }, [['20S']]);
     if (!p.error) w.builder.build(p.pieces, p.spans);

@@ -1,9 +1,10 @@
 // Draw scene (C4): lines drawn with the mouse become track. On open ground a gentle S becomes a
 // green ghost (profile shown), then track; across a ridge "Follow land" climbs and "Level" cuts
-// or tunnels; a line that crosses itself is red with its reason; the ghost still shows at 1/2.
-// Pictures: the S ghost with its profile, built, the ridge in both modes, the red line, 1/2 zoom.
+// or tunnels; a line that crosses itself crosses its own track; while the mouse moves the ghost is
+// already there; the ghost still shows at 1/2.
+// Pictures: the S ghost with its profile, built, the ridge in both modes, the crossing (half drawn, and done), 1/2 zoom.
 export const query = '?seed=7&map=512&speed=0';
-export const device = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 };
+export const device = { viewport: { width: 1280, height: 1240 }, deviceScaleFactor: 1 };
 
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const settle = async page => { await frames(page); await page.waitForFunction(() => { const i = window.game.view.info(); return i.missing === 0 && i.queued === 0 && i.busy === 0; }, null, { timeout: 20000 }); await frames(page); };
@@ -39,10 +40,11 @@ export async function run(page, { expect }) {
     return [r.left + px * r.width / cam.W, r.top + py * r.height / cam.H];
   }, [x, y]);
   // a mouse stroke through the given points (tile units), with in-between moves
-  const stroke = async pts => {
+  const stroke = async (pts, half) => {
     const scr = []; for (const p of pts) scr.push(await at(...p));
     await page.mouse.move(...scr[0]); await page.mouse.down();
     for (let k = 1; k < scr.length; k++) for (let t = 1; t <= 6; t++) await page.mouse.move(scr[k - 1][0] + (scr[k][0] - scr[k - 1][0]) * t / 6, scr[k - 1][1] + (scr[k][1] - scr[k - 1][1]) * t / 6);
+    if (half) { await page.waitForTimeout(500); await half(); }
     await page.mouse.up(); await frames(page);
   };
   const state = () => page.evaluate(() => {
@@ -53,7 +55,7 @@ export async function run(page, { expect }) {
   const click = async sel => { await page.click(sel); await frames(page); };
 
   await page.evaluate(([CW, CH]) => {
-    const c = document.createElement('canvas'); c.id = 'sheet'; c.width = CW * 2; c.height = CH * 3;
+    const c = document.createElement('canvas'); c.id = 'sheet'; c.width = CW * 2; c.height = CH * 4;
     c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;display:none;background:#000';
     document.body.append(c);
   }, [CW, CH]);
@@ -101,12 +103,16 @@ export async function run(page, { expect }) {
   await cell(3, `ridge · level · ${level.status}${level.spans ? ' · tunnel' : ''}`);
   await click('[data-mode="follow"]');
 
-  // 3. a line that crosses itself: red, with its reason
+  // 3. a line that crosses itself: the ghost follows the mouse, and it crosses its own track
   await look(F.x + 6, F.y + 6);
-  await stroke([[F.x + 1, F.y + 11], [F.x + 9, F.y + 11], [F.x + 9, F.y + 5], [F.x + 5, F.y + 5], [F.x + 5, F.y + 13]]);
+  await stroke([[F.x + 1, F.y + 11], [F.x + 9, F.y + 11], [F.x + 9, F.y + 5], [F.x + 5, F.y + 5], [F.x + 5, F.y + 13]], async () => {
+    s = await state(); expect(s.head && s.pieces > 15 && /£/.test(s.text), `the ghost and its price while drawing (${s.pieces} pieces: ${s.text})`); await settle(page); await cell(4, 'while drawing');
+  });
   s = await state();
-  expect(s.err && /crosses itself|draw it in parts|No track|No heights/.test(s.text), `a self-crossing line is red with its reason (${s.err}: ${s.text})`);
-  await cell(4, `red: ${s.err}`);
+  expect(!s.err && s.status !== 'red', `it crosses itself (${s.err || s.status}: ${s.text})`);
+  const ends = await (async () => { await click('[data-act="build"]'); await settle(page); return page.evaluate(() => { const k = {}; for (const n of game.world.graph.nodes.values()) k[n.kind] = (k[n.kind] || 0) + 1; return k; }); })();
+  expect(!ends.switch, `built with no switch in it (${JSON.stringify(ends)})`); await cell(5, 'crosses its own track');
+  await click('[data-act="undo"]');
 
   // 4. the ghost at 1/2 zoom: draw again, zoom out
   await stroke([[F.x + 1, F.y + 10], [F.x + 6, F.y + 12], [F.x + 12, F.y + 11]]);
@@ -115,8 +121,8 @@ export async function run(page, { expect }) {
   await look(F.x + 6, F.y + 9, 2);
   const lv = await page.evaluate(() => ({ level: game.view.level, ghost: !!game.build.state.ghost?.view }));
   expect(lv.level > 0 && lv.ghost, `zoomed out, the ghost is still there (${JSON.stringify(lv)})`);
-  await cell(5, `ghost at level ${lv.level}`);
+  await cell(6, `ghost at level ${lv.level}`);
 
   await page.evaluate(() => { document.getElementById('sheet').style.display = 'block'; });
-  await page.screenshot({ path: 'shots/draw.png', clip: { x: 0, y: 0, width: CW * 2, height: CH * 3 } });
+  await page.screenshot({ path: 'shots/draw.png', clip: { x: 0, y: 0, width: CW * 2, height: CH * 4 } });
 }

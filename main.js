@@ -179,6 +179,7 @@ function frame(now) {
       world ? `tick ${world.tick}   seed ${world.seed}   map ${world.map.w}² (made in ${genMs.toFixed(0)} ms)` : '',
       w ? `zoom ${w.zoom}   cam ${w.cam}   chunks ${w.visible} visible, ${w.missing} missing` : '',
       w ? `cache ${w.cached} (${w.mb} MB)   queue ${w.queued}   drawn ${w.drawn} @ ${w.avgMs} ms` : '',
+      build.route.times.n ? `route search ${(build.route.times.last / 1000).toFixed(2)} s   average ${(build.route.times.sum / build.route.times.n / 1000).toFixed(2)}   longest ${(build.route.times.max / 1000).toFixed(2)}   (${build.route.times.n})` : '',
       `version ${VERSION}`,
     ]);
   }

@@ -21,6 +21,7 @@ export class RouteTool {
   constructor({ world, cam, startAt, plan, onPlan, onChange }) {
     Object.assign(this, { world, cam, startAt, getPlan: plan, onPlan, onChange });
     this.cross = true;                       // may it cross other lines?
+    this.times = { n: 0, last: 0, sum: 0, max: 0 };   // how long searches took (ms), for the debug lines
     this.worker = null; this.ready = null; this.id = 0;
     this.forget();
   }
@@ -61,7 +62,7 @@ export class RouteTool {
     const w = this.world(), points = [...this.via, this.goal], far = routeTooFar(this.start, points);
     this.stop();
     if (far) { this.onPlan({ error: far }); return; }
-    const job = { id: ++this.id, track: w.track, starts: routeStarts(w.track, this.start), points, pref: this.pref, cross: this.cross, box: routeArea(this.start, points), shun: new Set(), tries: 0 };
+    const job = { id: ++this.id, track: w.track, starts: routeStarts(w.track, this.start), points, pref: this.pref, cross: this.cross, box: routeArea(this.start, points), shun: new Set(), tries: 0, t0: performance.now() };
     this.busy = job; this.progress = 0;
     this.onChange();
     this.run(job);
@@ -75,6 +76,7 @@ export class RouteTool {
       const r = finishRoute(job.track, legs, job.pref);
       if (r.bad && ++job.tries < RETRIES) { shunAround(job.shun, r.bad, job.track.map.w); this.run(job); return; }
       this.busy = null;
+      const ms = performance.now() - job.t0, t = this.times; t.n++; t.last = ms; t.sum += ms; t.max = Math.max(t.max, ms);
       this.onPlan(r);
     };
     if (typeof Worker === 'undefined') { done(routeLegs(new RouteMap(cut), job.starts, job.points, job.pref, null, job.shun, job.cross)); return; }

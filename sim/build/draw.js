@@ -1,14 +1,16 @@
 // The Draw tool's plan (PLAN §4.2): a stroke over the map becomes pieces. First the way across the
 // tiles: an A* search over (tile, entry side, heading, last turn) for the cheapest run of pieces
 // that stays near the stroke, in its order: wide curves (one 45-degree turn, then straight on),
-// a tight curve (two turns in a row) only where the stroke bends too sharply. Starting on a gold
+// a tight curve (two turns in a row) only where the stroke bends too sharply. A stroke that crosses
+// itself crosses its own track straight over (a diamond). Starting on a gold
 // ring or a line extends or branches from it; ending on track joins it. Then the heights
 // (heights.js: level, or following the land, with bridges and tunnels where needed). The result is
 // steps for planPieces (pieces.js), so the ghost, the price and the reasons come as for Pieces.
-import { PIECES, DX, DY, MID, opposite, otherSide } from '../track/bits.js';
+import { PIECES, DX, DY, MID, opposite, otherSide, pointId } from '../track/bits.js';
 import { pieceFor } from '../track/lay.js';
 import { SIDE_FOR, headOnGround } from './pieces.js';
 import { settleHeights } from './settle.js';
+import { crossesWell } from './heights.js';
 
 const STEP = 0.25;            // stroke resample spacing (tiles)
 const CORRIDOR = 2.5;         // the track stays within this many tiles of the stroke
@@ -39,6 +41,21 @@ function nearest(st, x, y, s0) {
   return best;
 }
 
+/** Does the stroke come back near itself? (Then the search watches for its own track.) */
+function returns({ pts }) {
+  for (let i = 0; i < pts.length; i += 3) for (let j = i + 24; j < pts.length; j += 3) if (Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < 2 * CORRIDOR) return true;
+  return false;
+}
+/** May the run at node n go on with heading h2? Where it came through this point before, both times must be straight over, at an angle. */
+function clearOfItself(n, h2) {
+  let next = h2;                                                          // the heading each point is left by
+  for (let a = n, k = 0; a; a = a.prev, k++) {
+    if (k && a.pt === n.pt && !crossesWell(a.h, next, n.h, h2)) return false;
+    next = a.move?.h;
+  }
+  return true;
+}
+
 /** A small binary heap on .f. */
 class Heap {
   constructor() { this.a = []; }
@@ -67,11 +84,12 @@ function joinsAt(track, x, y, s, h) {
 export function strokePath(track, stroke, start = null) {
   const map = track.map, st = resample(stroke);
   if (st.len < 0.75) return { moves: [], head: start, joined: false, error: 'draw-short' };
-  const open = new Heap(), seen = new Map();
+  const open = new Heap(), seen = new Set(), loops = returns(st), pt = (x, y, s) => pointId(map.w, x, y, s);
+  let own = false;                                                        // was a way left out for its own track?
   const starts = start ? [start] : SIDE_FOR.map((_, h) => headOnGround(map, Math.floor(stroke[0][0]), Math.floor(stroke[0][1]), h));
   for (const hd of starts) {
     const m = MID[hd.side], s = nearest(st, hd.x + m[0], hd.y + m[1], 0).s;
-    open.push({ f: st.len - s, g: 0, x: hd.x, y: hd.y, side: hd.side, h: hd.h, last: 0, s, prev: null, move: null, head: hd });
+    open.push({ f: st.len - s, g: 0, x: hd.x, y: hd.y, side: hd.side, h: hd.h, last: 0, s, pt: pt(hd.x, hd.y, hd.side), prev: null, move: null, head: hd });
   }
   // ending on (or right next to) track: only a run that joins it counts
   const [lx, ly] = stroke[stroke.length - 1];
@@ -80,14 +98,15 @@ export function strokePath(track, stroke, start = null) {
   let goal = null, nodes = 0;
   while (open.size && !goal) {
     const n = open.pop();
-    const key = `${n.x},${n.y},${n.side},${n.h},${n.last}`;
+    const key = `${n.x},${n.y},${n.side},${n.h},${n.last}${loops ? `,${Math.floor(n.s / 6)}` : ''}`;
     if (seen.has(key)) continue;
-    seen.set(key, true);
+    seen.add(key);
     if (++nodes > MAX_NODES) break;
     if (n.done) { goal = n; break; }
     for (const tok of [0, -1, 1]) {
       const h2 = (n.h + tok + 8) % 8, p = pieceFor(n.side, h2);
       if (p < 0) continue;
+      if (loops && !clearOfItself(n, h2)) { own = true; continue; }
       const out = otherSide(p, n.side), ex = n.x + MID[out][0], ey = n.y + MID[out][1];
       const nx = n.x + DX[out], ny = n.y + DY[out];
       if (nx < 1 || ny < 1 || nx >= map.w - 1 || ny >= map.h - 1) continue;
@@ -97,14 +116,14 @@ export function strokePath(track, stroke, start = null) {
       let g = n.g + len * (1 + 2 * near.d * near.d);
       if (tok) g += TURN + (tok === n.last ? TIGHT : tok === -n.last ? WIGGLE : 0);
       const move = { tok, x: n.x, y: n.y, p, sIn: n.side, sOut: out, h: h2 };
-      const child = { g, f: g + st.len - near.s, x: nx, y: ny, side: opposite(out), h: h2, last: tok, s: near.s, prev: n, move, head: n.head };
+      const child = { g, f: g + st.len - near.s, x: nx, y: ny, side: opposite(out), h: h2, last: tok, s: near.s, pt: pt(n.x, n.y, out), prev: n, move, head: n.head };
       const end = !wantJoin && near.s >= st.len - 0.75 && near.d <= 1;
       const joined = near.s >= st.len - 3 && n.prev && joinsAt(track, n.x, n.y, out, h2) && !(track.bitsAt(n.x, n.y) & PIECES[p].bit);
-      if (end || joined) { child.done = true; child.joined = !!joined; child.f = g - (joined ? 1 : 0); }
+      if ((end || joined) && !(loops && !clearOfItself(child, -1))) { child.done = true; child.joined = !!joined; child.f = g - (joined ? 1 : 0); }
       open.push(child);
     }
   }
-  if (!goal) return { moves: [], head: start, joined: false, error: nodes > MAX_NODES ? 'draw-far' : 'draw-none' };
+  if (!goal) return { moves: [], head: start, joined: false, error: nodes > MAX_NODES ? 'draw-far' : own ? 'draw-self' : 'draw-none' };
   const moves = [];
   for (let n = goal; n.move; n = n.prev) moves.push(n.move);
   moves.reverse();

@@ -9,8 +9,8 @@ import { Track } from '../../sim/track/track.js';
 import { TrackGraph } from '../../sim/track/graph.js';
 import { Builder } from '../../sim/build/builder.js';
 import { planPieces } from '../../sim/build/pieces.js';
-import { TEMPLATES, TEMPLATE_NAMES, anchorAt, planTemplate, strokeHead } from '../../sim/build/templates.js';
-import { piecesOf, otherSide, opposite, DX, DY, PIECES } from '../../sim/track/bits.js';
+import { TEMPLATES, TEMPLATE_NAMES, anchorAt, snapAt, hasSecond, planTemplate, strokeHead } from '../../sim/build/templates.js';
+import { piecesOf, headingOut, otherSide, opposite, DX, DY, PIECES } from '../../sim/track/bits.js';
 
 const ROW = 30, X0 = 2, LEN = 56;
 
@@ -70,7 +70,7 @@ test('a second line beside the first: flat, slopes, cuttings, banks, a bridge, a
   }
 });
 
-test('anchors: plain, level, straight track along the grid only', () => {
+test('anchors: plain, level, straight track, along the grid or diagonal', () => {
   const w = world();
   line(w, ROW);
   assert.deepEqual(anchorAt(w.track, 10, ROW, 0), { x: 10, y: ROW, h: 0, z: 16 });
@@ -81,7 +81,12 @@ test('anchors: plain, level, straight track along the grid only', () => {
   w.track.lay(30, 10, 0, 16, 16); w.track.lay(30, 10, 1, 16, 16);
   assert.equal(anchorAt(w.track, 30, 10), null, 'a crossing');
   w.track.lay(40, 10, 2, 16, 16);
-  assert.equal(anchorAt(w.track, 40, 10), null, 'a diagonal half');
+  assert.deepEqual(anchorAt(w.track, 40, 10), { x: 40, y: 10, h: 7, side: 2, z: 16 }, 'a diagonal half: its heading and the side it is entered by');
+  assert.deepEqual(anchorAt(w.track, 40, 10, 1), { x: 40, y: 10, h: 3, side: 3, z: 16 });
+  w.track.lay(40, 10, 4, 16, 16);                      // the other half: two tracks through one tile, told apart by where the tap is
+  assert.equal(anchorAt(w.track, 40, 10, 0, [0.2, 0.2]).side, 2); assert.equal(anchorAt(w.track, 40, 10, 0, [0.8, 0.8]).h, 7);
+  w.track.lay(44, 10, 2, 16, 16); w.track.lay(44, 10, 3, 16, 16);
+  assert.equal(anchorAt(w.track, 44, 10), null, 'a corner where two diagonals meet');
   // the stroke frame: forward along h, l to the right of it (mirror: to the left)
   const a = { x: 10, y: 10, h: 2, z: 0 };
   assert.deepEqual(strokeHead(a, { a: 3, l: 1 }, false), { x: 9, y: 13, side: 3, h: 2, z: 0 });
@@ -176,4 +181,59 @@ test('a double layout lies on the side of the other track; the plan never change
   assert.equal(left.pieces.length, 2, 'mirrored: only the two crossover halves are new');
   assert.ok(right.pieces.length > 2, 'the other side lays a new track too');
   assert.equal(planTemplate(w.track, null, 'crossover').error, 'template-none');
+});
+
+/** Template `name` on a diagonal line (double where it wants that), the ways round: dir, mirrored, and the other diagonal (heading 7). */
+function diagonal(name, variant, up = false, land = () => 4) {
+  const w = world(land, 64), dir = variant & 1, mirror = !!(variant & 2), Y = y => (up ? 62 - y : y);
+  const lay = (x, y) => { const p = planPieces(w.track, { x, y: Y(y), side: up ? 1 : 3, h: up ? 7 : 1, z: 16 }, [['88S']]); assert.equal(p.error, null); assert.notEqual(w.b.build(p.pieces, p.spans).status, 'red'); };
+    lay(6, 6);
+  const right = mirror !== !!dir !== up;                                    // which side of the first line the layout lies on
+  if (TEMPLATES[name].double) lay(right ? 7 : 6, right ? 6 : 7);
+  const t = dir ? 44 : 12, a = anchorAt(w.track, t, Y(t), dir, up ? [0.7, 0.7] : [0.7, 0.3]);
+  if (TEMPLATES[name].double) assert.ok(hasSecond(w.track, a, mirror), `${name} v${variant}: the second track is on its side`);
+  const before = w.track.count, plan = planTemplate(w.track, a, name, mirror);
+  return { w, a, plan, before, r: w.b.build(plan.pieces, plan.spans) };
+}
+
+test('every template on a diagonal line, all ways round and on both diagonals: built, and the graph exact', () => {
+  for (const up of [false, true]) for (const name of TEMPLATE_NAMES) for (let v = 0; v < 4; v++) {
+    const { w, plan, r, before } = diagonal(name, v, up), at = `${name} v${v}${up ? ' up' : ''}`;
+    assert.equal(plan.error, null, at); assert.notEqual(r.status, 'red', `${at}: ${r.reasons.map(q => `${q.code}@${q.x},${q.y}`)}`);
+    assert.ok(w.track.count > before); assert.equal(w.graph.canonical(), new TrackGraph(w.track).canonical(), at);
+  }
+});
+
+test('the ways through each diagonal layout', () => {
+  // the main tracks' ends: near = strokes[0], far = strokes[1], in and out
+  const ways = (name, v = 0) => {
+    const { w, a, plan } = diagonal(name, v), t = TEMPLATES[name].diag, mirror = !!(v & 2);
+    const into = i => endOf(w.track, strokeHead(a, t[i], mirror));             // the piece before the layout
+    return { w, plan, near: into(0), far: into(1), end: i => endOf(w.track, plan.heads[i]), can: (x, y) => goes(w.graph, x, y) };
+  };
+  for (const v of [0, 1, 2, 3]) {
+    let q = ways('crossover', v); const out = i => q.end(i);
+    assert.ok(q.can(q.near, out(1)) && !q.can(q.far, out(0)) && q.can(q.near, out(0)) && q.can(q.far, out(1)), `crossover v${v}`);
+    q = ways('scissors', v); assert.ok(q.can(q.near, out(1)) && q.can(q.far, out(0)), `scissors v${v}`);
+    assert.equal([...q.w.graph.nodes.values()].filter(n => n.kind === 'switch').length, 4);
+    q = ways('loop', v); assert.equal([...q.w.graph.nodes.values()].filter(n => n.kind === 'switch').length, 2);
+    for (const name of ['junction', 'flying']) {
+      q = ways(name, v);
+      assert.ok(q.can(q.near, out(2)) && q.can(q.far, out(3)) && !q.can(q.far, out(2)) && !q.can(q.near, out(3)), `${name} v${v}: each track to its own branch`);
+      assert.ok(q.can(q.near, out(0)) && q.can(q.far, out(1)), `${name} v${v}: straight on`);
+      const [a, b] = [q.plan.heads[2], q.plan.heads[3]]; assert.equal(Math.abs(a.x - b.x) + Math.abs(a.y - b.y), 1, `${name}: side by side`); assert.equal(a.h, b.h);
+    }
+    q = ways('throat', v); for (const from of [q.near, q.far]) for (const i of [0, 1, 4, 5]) assert.ok(q.can(from, out(i)), `throat v${v} to ${i}`);
+    q = ways('wye', v); const [x, y, p, s] = out(1), up = [x, y, p, otherSide(p, s)], back = [...q.near.slice(0, 3), otherSide(q.near[2], q.near[3])];
+    assert.ok(q.can(up, out(0)) && q.can(up, back), `wye v${v}: the tail leads onto the line both ways`);
+  }
+});
+
+test('the junction\'s branches end side by side along the grid', () => {
+  for (let v = 0; v < 4; v++) { const { plan } = placed('junction', v), [a, b] = [plan.heads[2], plan.heads[3]]; assert.equal(a.h, b.h); assert.equal(a.h % 2, 0); assert.equal(Math.abs(a.x - b.x) + Math.abs(a.y - b.y), 1); }
+});
+
+test('snapping: the tapped tile, or track right beside it', () => {
+  const w = world(); line(w, ROW);
+  assert.deepEqual([snapAt(w.track, 10.5, ROW + 0.5).y, snapAt(w.track, 10.5, ROW + 1.4)?.y, snapAt(w.track, 10.5, ROW + 2.5)], [ROW, ROW, null]);
 });

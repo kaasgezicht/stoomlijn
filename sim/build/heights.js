@@ -8,7 +8,7 @@
 // no longer than the profile allows. Existing track on a tile: meet it at its height (a switch or
 // a diamond), or pass over it on a bridge or under it in a tunnel with the clearance.
 import { FLAG } from '../map.js';
-import { PIECES, DX, DY, opposite, isAxis, piecesOf } from '../track/bits.js';
+import { PIECES, DX, DY, opposite, isAxis, piecesOf, pointId } from '../track/bits.js';
 import { NONE, CLEARANCE } from '../track/track.js';
 import { landAtPoint, COVER } from './bridges.js';
 import { PROFILES, gradeCost } from './prefs.js';
@@ -37,23 +37,53 @@ const NEAR = 300, FIX = 5000;
 const moved = (cs, z) => { const b = Math.floor(z / 4); return Math.abs(cs[0] - b) + Math.abs(cs[1] - b) + Math.abs(cs[2] - b) + Math.abs(cs[3] - b); };
 const ground = (land, z) => earth(Math.abs(z - land)) + (land >= z + COVER ? OPEN_CUT : 0);
 
+/** A run comes through one point twice: in with heading a1, out with a2, and b1, b2. Straight over at an angle (a diamond)? */
+export const crossesWell = (a1, a2, b1, b2) => a1 === a2 && b1 === b2 && (a1 - b1) % 4 !== 0;
+
+/** Where a run crosses itself: Map(move index -> the other move on that tile), or null if it touches or follows itself. */
+function ownCrossings(track, moves) {
+  const tiles = new Map(), points = new Map(), out = new Map(), w = track.map.w;
+  for (let i = 0; i < moves.length; i++) {
+    const m = moves[i], t = m.y * w + m.x, j = tiles.get(t);
+    if (track.bitsAt(m.x, m.y) & 63) continue;                            // over track that is there already
+    if (j !== undefined) { out.set(i, j); out.set(j, i); }
+    tiles.set(t, i);
+    const pt = pointId(w, m.x, m.y, m.sIn), h1 = i ? moves[i - 1].h : m.h, k = points.get(pt);
+    if (k && !crossesWell(k[0], k[1], h1, m.h)) return null;
+    points.set(pt, [h1, m.h]);
+  }
+  return out;
+}
+
 /**
  * moves: [{ tok, x, y, p, sIn, sOut }]; head: its start (z: quarters); mode: a profile name
  * (prefs.js); joined: the run ends on track (heights must meet); fix: tile ids (y * w + x) whose
  * land should not move (where the earthworks of an earlier try ran into water or buildings).
+ * level: for runs that cross themselves (it calls itself): Map(move index -> height or null: any, but level).
  * Returns { steps, profile: { start: { land, z }, pieces: [{ s, land, z, kind: 'ground' | 'bridge' | 'tunnel' }] }, error }.
  */
-export function heights(track, moves, head, mode = 'follow', joined = false, fix = null) {
+export function heights(track, moves, head, mode = 'follow', joined = false, fix = null, level = null) {
   const map = track.map, n = moves.length, P = PROFILES[mode] || PROFILES.follow;
   if (!n) return { steps: [], profile: null, error: 'draw-short' };
-  const used = new Set();                                             // crossing its own new track: draw it in two strokes
-  for (const m of moves) { const t = m.y * map.w + m.x; if (used.has(t) && !(track.bitsAt(m.x, m.y) & 63)) return { steps: [], profile: null, error: 'draw-self' }; used.add(t); }
+  const used = new Set(moves.map(m => m.y * map.w + m.x)), own = ownCrossings(track, moves);
+  if (!own) return { steps: [], profile: null, error: 'draw-self' };
+  if (own.size && !level) {                                             // where it crosses itself: level, and both times at one height
+    const run = lv => heights(track, moves, head, mode, joined, fix, lv), free = run(new Map([...own.keys()].map(i => [i, null])));
+    if (free.error) return free;
+    let r = free;
+    for (const pick of [(a, b) => a, (a, b) => b, (a, b) => Math.round((a + b) / 2)]) {
+      r = run(new Map([...own].map(([i, j]) => [i, pick(free.profile.pieces[Math.min(i, j)].z, free.profile.pieces[Math.max(i, j)].z)])));
+      if (!r.error) break;
+    }
+    return r;
+  }
   const ind = map.sites ? industryTiles(map) : new Map();
-  const info = moves.map(m => {
+  const info = moves.map((m, i) => {
     const t = m.y * map.w + m.x, f = map.flags[t], bits = track.bitsAt(m.x, m.y);
     let fixed = null, under = null;
     if (bits & 63 & PIECES[m.p].bit) fixed = [track.sideZ(m.x, m.y, m.sIn, 0), track.sideZ(m.x, m.y, m.sOut, 0)];
     else if (bits & 63) { const z = track.pieceZ(m.x, m.y, piecesOf(bits & 63)[0])[0]; fixed = [z, z]; under = track.zRange(m.x, m.y, 0); }
+    else if (level?.has(i) && level.get(i) !== null) fixed = [level.get(i), level.get(i)];
     let near = false;                                                 // land by water, buildings or other track can't move
     for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) {
       if (!dx && !dy || !map.inside(m.x + dx, m.y + dy)) continue;
@@ -61,7 +91,7 @@ export function heights(track, moves, head, mode = 'follow', joined = false, fix
     }
     const keep = fix?.has(t) ? FIX : near ? NEAR : 0;
     return { keep, corners: keep ? map.tileCorners(m.x, m.y) : null, land: landAtPoint(map, m.x, m.y, m.sOut) * 4, water: !!(f & FLAG.water), built: !!(f & FLAG.built), axis: isAxis(m.p), straight: m.tok === 0,
-      len: PIECES[m.p].len, fixed, under, span1: !!(bits >> 6) || ind.has(t) };   // no span over an industry either
+      len: PIECES[m.p].len, fixed, under, flat: !!level?.has(i), span1: !!(bits >> 6) || ind.has(t) };   // no span over an industry either
   });
   let endZ = NONE;
   if (joined) { const m = moves[n - 1]; endZ = track.sideZ(m.x + DX[m.sOut], m.y + DY[m.sOut], opposite(m.sOut), 0); }
@@ -89,6 +119,7 @@ export function heights(track, moves, head, mode = 'follow', joined = false, fix
         for (const m of next) {
           if (m < 0) continue;
           if (m !== G && !q.straight) continue;                         // spans run straight on
+          if (q.flat && (m !== G || g)) continue;
           if (m === G ? q.fixed && (zp !== q.fixed[0] || z !== q.fixed[1]) : q.span1) continue;
           let c = c0 + gradeCost(P, g, gp);
           if (m === G) { if (q.water || q.built) continue; c += P.earth * ground(q.land, z) + (q.keep ? q.keep * moved(q.corners, z) : 0); }

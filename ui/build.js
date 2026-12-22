@@ -115,7 +115,7 @@ export function createBuild({ getWorld, getCam }) {
     show('[data-act="cancel"], .gap', !!st.tool);
     const x = extra(), tr = own()?.result, go = $('[data-act="build"]');
     $('.toolbar').hidden = !x; x?.sync($('.toolbar'));
-    go.hidden = !on && !((st.tool === 'draw' || st.tool === 'route') && st.head) && !(st.tool === 'template' && c) && !tr;
+    go.hidden = !on && !((st.tool === 'draw' || st.tool === 'route') && st.head) && !(st.tool === 'template' && c && tpl.fixed) && !tr;
     go.disabled = tr ? tr.status === 'red' : !c || c.status === 'red';
     go.querySelector('small').textContent = tr ? B.money(tr.cost.total) : c ? B.money(c.cost.total) : B.buildIt;
     go.title = c ? `${st.repeat ? B.repeatTip : B.buildTip}: ${costList(c)}` : B.buildTip;
@@ -156,7 +156,7 @@ export function createBuild({ getWorld, getCam }) {
     const w = world(); if (!w) return;
     if (st.tool === 'terraform') { if (terra.result?.status !== 'green') return; const r = terra.build(); recompute(); if (r.status !== 'red') say(B.built(B.money(r.cost.total))); return; }
     if (own()) { if (own().result?.status !== 'green') return; const r = own().build(); recompute(); if (!r.why) say(B.stationBuilt(r.name)); return; }
-    if (!st.check || st.check.status === 'red') return;
+    if (!st.check || st.check.status === 'red' || (st.tool === 'template' && !tpl.fixed)) return;
     const r = w.builder.build(st.plan.pieces, st.plan.spans);
     if (r.status === 'red') { recompute(); return; }
     if (st.tool === 'draw' || st.tool === 'route' || st.tool === 'template') { clearPlan(); recompute(); say(B.built(B.money(r.cost.total))); return; }
@@ -177,7 +177,7 @@ export function createBuild({ getWorld, getCam }) {
   function cancel() {
     if (st.menu) { st.menu = null; refresh(); return true; }
     if (st.tool === 'route' && route.stop()) { refresh(); return true; }
-    if ((st.tool === 'template' && tpl.at) || (st.tool === 'terraform' && terra.tiles) || own()?.fixed) { clearPlan(); recompute(); return true; }
+    if ((st.tool === 'template' && tpl.fixed) || (st.tool === 'terraform' && terra.tiles) || own()?.fixed) { clearPlan(); recompute(); return true; }
     if ((st.tool === 'draw' || st.tool === 'route') && (st.head || st.drawErr || route.start)) { clearPlan(); recompute(); return true; }
     if (st.steps.length) { st.steps = []; st.repeat = false; } else if (st.head) st.head = null; else if (st.tool) st.tool = null; else return false;
     recompute(); return true;
@@ -246,11 +246,12 @@ export function createBuild({ getWorld, getCam }) {
       const w = world(), cam = getCam(), old = st.hover;
       st.hover = px === null || !w || !cam ? null : pick(w.map, cam, px, py);
       if (own() === stn && !stn.fixed) { stn.hover(px, py); refresh(); }
+      if (st.tool === 'template' && tpl.hover(st.hover)) recompute();
       if (st.tool === 'demolish' && (old?.x !== st.hover?.x || old?.y !== st.hover?.y) && !st.dragging) { st.msg = ''; refresh(); }
     },
     toolDrag(px, py, phase, type = 'mouse') {
       if (st.tool === 'draw') {
-        if (phase === 'start') { st.drawErr = null; return draw.start(px, py); }
+        if (phase === 'start') { st.drawErr = null; return draw.start(px, py, st.mode); }
         if (phase === 'move') draw.move(px, py);
         else if (phase === 'end') draw.end(st.mode);
         else draw.cancel();
@@ -293,6 +294,7 @@ export function createBuild({ getWorld, getCam }) {
     /** Before the world view draws: hand it the ghost as track (full-size pixels only). */
     prepare(wv) {
       if (!wv) return;
+      if (st.tool === 'draw') draw.tick();
       const p = (planning() || st.tool === 'template') && st.plan?.pieces.length ? st.plan : null, status = st.check ? st.check.status : 'red';
       if (!p) { st.ghost = null; wv.setGhost(null); return; }
       if (st.ghost?.plan !== p || st.ghost.status !== status) {

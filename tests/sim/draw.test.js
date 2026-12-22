@@ -143,3 +143,22 @@ test('20 recorded strokes over rolling land give sensible track or a clear reaso
   }
   assert.ok(built >= 12, `most strokes can be built (${built} of 20)`);
 });
+
+const ring = (cx, cy, rx, ry, a0, a1, k = 1, n = 60) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a * k)]; });
+
+test('a stroke that crosses itself crosses its own track straight over: one line, no switches', () => {
+  const strokes = { square: [[21, 31], [29, 31], [29, 25], [25, 25], [25, 33]], eight: ring(32, 32, 14, 8, 0.1, 6.6, 2), 'on a diagonal': [[10, 10], [30, 30], [36, 24], [30, 16], [14, 32]], twice: [[10, 20], [40, 20], [40, 28], [20, 28], [20, 12], [30, 12], [30, 36]] };
+  for (const land of [() => 4, (x, y) => Math.round(5 + 2 * Math.sin(x / 9) + 2 * Math.cos(y / 8))]) for (const mode of ['follow', 'level']) for (const [name, pts] of Object.entries(strokes)) {
+    const w = world(land), r = drawSteps(w.track, pts, null, mode); assert.equal(r.error, null, `${name}: ${r.error}`);
+    const { plan: p, check: c } = plan(w, r); assert.equal(p.error, null); assert.notEqual(c.status, 'red', `${name} ${mode}: ${JSON.stringify(c.reasons)}`);
+    assert.ok(drift(pts, p.pieces) < 2.6); w.builder.build(p.pieces, p.spans);
+    const kinds = [...w.graph.nodes.values()].map(n => n.kind); assert.equal(kinds.filter(k => k === 'end').length, 2, name); assert.ok(!kinds.includes('switch'), name);
+    const tiles = p.pieces.filter(q => q.p < 6).map(q => `${q.x},${q.y}`); assert.ok(new Set(tiles).size < tiles.length, `${name}: two pieces on the tile where it crosses`);
+  }
+});
+
+test('a stroke back over itself never runs on its own track', () => {
+  const w = world(), r = drawSteps(w.track, [[10, 20.5], [30, 20.5], [32, 21], [30, 20.6], [10, 20.4]]);
+  if (r.error) assert.equal(r.error, 'draw-self');
+  else { const { plan: p, check: c } = plan(w, r); assert.notEqual(c.status, 'red'); assert.equal(new Set(p.pieces.map(q => `${q.x},${q.y},${q.p}`)).size, p.pieces.length); }
+});

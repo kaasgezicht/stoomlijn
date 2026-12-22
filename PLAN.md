@@ -540,6 +540,12 @@ Settled with the user. This replaces §25's iron ore, smelting, depot coal stage
 - **Via points** can be tapped on any track: ground, bridges, tunnels, in the world and on the map view.
 - **Undo** covers stations and depots: placed, lengthened, second track, halt made a station, demolished. Money and goods come back exactly; a demolished station returns with its name and the trains get their stops back unless their route was changed since. The people waiting there are gone.
 
+### 29.2 Draw and junction layouts (D5b)
+- **Draw**: the ghost and its price follow the finger or mouse while it draws (a stroke that takes long to plan waits until the finger rests). A stroke that crosses itself crosses its own track level on a diamond, in one go; it never runs along itself or makes a switch with itself.
+- **Junction layouts** also go on diagonal lines, on both sides and both ways. The mouse shows the layout on the track under it before the click; a tap right beside a line snaps to it. The status line says when a double-line layout also lays the second track.
+- The junction's two branches now end side by side along the grid (a station can follow). The flying junction is 13 by 17 tiles and cheaper, on a diagonal 5 by 22.
+- The debug lines (Settings, or F3) show how long Route searches took: last, average, longest.
+
 ## 28. Decided in the loop, to confirm
 Choices made without asking while the player's loop runs. Each can still be changed.
 - **E1: signals exist in the simulation but can't be placed yet.** Placing, looks and the other kinds are E2, so E1 could be tested by itself.
@@ -563,3 +569,7 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **D5a: undo gives a placed station's full price back**, like track; Demolish still gives half. A depot that trains belong to can't be undone.
 - **D5a: Demolish still takes a whole station at once.** Undo brings it back now, with its name and the trains' stops, so taking away one platform is not a separate tool.
 - **D5a: a route to a station joins at the nearest end of its platform** and never runs through a station or depot.
+- **D5b: a stroke crosses itself level, never on a bridge.** A bridge over your own line needs ramps a hand-drawn loop rarely has room for; draw two strokes for that.
+- **D5b: a double-line layout on a single line still lays its second track**, because the layout needs it; the status line now says so.
+- **D5b: diagonal double lines lie as close as the grid's diagonals allow** (0.7 tile), as they already did when two parallel lines turn.
+- **D5b: Route search times on a phone aren't measured.** Only a real phone can tell, so the debug lines show them.

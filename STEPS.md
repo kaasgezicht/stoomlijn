@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 21 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). D5a done, next D5b, then E3 and phases F-M.
+**Progress (22 Dec 2026):** 22 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next E3, then phases F-M.
 
 ## Next up
-**D5b** (phase D below), then E3.
+**E3** (phase E below).
 
-Handover from D5a Build tools: Route, via points, undo (22 Dec 2026, PLAN §29.1, §28):
-- Done: `trackNear` in `ui/orders.js`; `cross`, `routeGoal` in `sim/build/routesteps.js`, waypoints in `ui/route.js`; `builder.station`, `builder.depot`, `booked` (undo for stations and depots) and `orders.note`/`restore`. No save change. Tests `undo`, `route`, `orders`; scene `tools`.
-- Tools must place stations and depots through `world.builder` (undo); `world.stations.add` and `addDepot` bypass the undo list (tests, console).
-- Open: Costs 10 makes a first line unaffordable (PLAN §28, for the player to decide).
-- Next: D5b.
+Handover from D5b Build tools: Draw and junction layouts (22 Dec 2026, PLAN §29.2, §28):
+- Done: `clearOfItself` in `sim/build/draw.js`, `ownCrossings` and level crossings in `heights.js`, `tick` (live ghost) in `ui/draw.js`; `diag` strokes, `snapAt`, `hasSecond` in `sim/build/templates.js`; `route.times`. No save change. Tests `draw`, `templates`; scenes `strokes`, `draw`, `templates`.
+- Phase D is done; benchmark over 5 000 tiles of track: 60 fps at 1x, 1/2 and 1/4 as before; drawing a frame (p95) 4.9 / 4.0 / 8.1 ms against 3.2 / 3.1 / 6.4 in the baseline of 21 Dec; at 1/4 chunks missing in 43 % of frames (20 % over bare land), the open item in E3. It ran out of money since building costs goods (500 tiles only): fixed in `tools/bench.js`. Baseline not replaced.
+- Open, for the player: Route search times on a real phone (Settings → debug lines); Costs 10 makes a first line unaffordable (PLAN §28).
+- Next: E3.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -204,10 +204,8 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 **D5a Build tools: Route, via points, undo.** ✅ done 22 Dec 2026 (PLAN §29.1). Refs: §4.2, §4.3, §5.1
 - Done in the loop: via points on bridges, in tunnels and on the map view; "Cross lines" on the Route bar; waypoints moved and removed; a route to a station joins at its end; undo for stations and depots. Dropped: demolishing one platform of a station (undo brings a station back).
 
-**D5b Build tools: Draw and junction layouts.** Refs: §4.2, §4.3, §29
-- Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers; its picture sheet has 4 strokes (`draw` scene): add a sheet of 20 drawn strokes.
-- Carried over (C5, via C6b): measure the Route tool's search times on a phone (Node: about 0.2 s average, the longest about 1.5 s); only a real phone can tell.
-- Carried over (C6): templates snap only onto straight lines along the grid (not diagonal lines), and only by a tap (no ghost following the mouse before the tap). The double-track junction's branches end after a few diagonal tiles; the flying junction is big (about 26 by 15 tiles) and needs flat-ish land round it. A double-line layout put on a single line lays the second track along its length too.
+**D5b Build tools: Draw and junction layouts.** ✅ done 22 Dec 2026 (PLAN §29.2). Refs: §4.2, §4.3, §29
+- Done in the loop: strokes that cross themselves, the ghost while drawing, the sheet of 20 strokes, layouts on diagonal lines, the ghost under the mouse, longer junction branches, a smaller flying junction, search times in the debug lines.
 - *Done when:* the items above are done or dropped with your answer; pictures for each.
 
 ## Phase E: Junctions, signals, many trains (3 steps)

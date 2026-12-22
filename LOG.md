@@ -41,3 +41,4 @@
 - 2026-12-22 D3 Orders, the rest (PLAN §26.5.7): via points, Drive through, a platform per stop (another when it stays taken), trains with more wagons than the platform holds stand longer and are warned about; save v17, tests and scene orders.
 - 2026-12-22 D4 Passengers and money, the rest (PLAN §22.6): getting off and on timed at the doors and shown, the automatic player and long balance runs; save v18, tests boarding and balance, scene boarding.
 - 2026-12-22 D5a Build tools (PLAN §29.1): Cross lines, waypoints moved and removed, routes to a platform end, via points on any track and the map view, undo for stations and depots; tests undo, route, orders, scene tools.
+- 2026-12-22 D5b Draw and junction layouts (PLAN §29.2): strokes cross themselves, ghost while drawing, layouts on diagonals and under the mouse, smaller flying junction, search times in the debug lines; tests draw, templates, scenes strokes, draw, templates. Phase D done.
