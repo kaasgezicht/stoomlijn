@@ -2,7 +2,11 @@
   "clear": 1,
   "anger": 3,
   "raze": 1500,
-  "names": ["hamlet", "village", "town", "city"],
+  "grow": [0, 250, 800, 5000],
+  "setback": 0.05,
+  "goods": 0.2,
+  "goodsReach": 120,
+  "travel": [1, 0.8, 0.6, 0.5],
   "kinds": {
     "cottage": { "len": 1, "depth": 1, "homes": 1, "looks": 6 },
     "house": { "len": 1, "depth": 1, "homes": 1.5, "looks": 4 },

@@ -2,9 +2,9 @@
 // of industry. Shared by the map view (render/mapview.js) and the New game preview (ui/preview.js).
 export const PLACES = { village: '#ff3b30', sawmill: '#ff9d1c', workshop: '#ffe93b', coalmine: '#111114', ironmine: '#c455e8', factory: '#ffffff' };
 
-/** Every village and industry of a map: [{ type, x, y }] at the middle of its plot (tiles). */
+/** Every village and industry of a map: [{ type, x, y, v (the village) }] at the middle of its plot (tiles). */
 export const placesOf = m => [
-  ...(m.sites.villages || []).map(v => ({ type: 'village', x: v.cx ?? v.x + v.w / 2, y: v.cy ?? v.y + v.h / 2 })),
+  ...(m.sites.villages || []).map(v => ({ type: 'village', x: v.cx ?? v.x + v.w / 2, y: v.cy ?? v.y + v.h / 2, v })),
   ...(m.sites.industries || []).map(i => ({ type: i.type, x: i.x + i.w / 2, y: i.y + i.h / 2 }))];
 
 /** Draw one place's mark at (x, y) on a 2D context, r: half its size, edge: the outline's width. */

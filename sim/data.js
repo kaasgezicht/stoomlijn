@@ -111,6 +111,9 @@ export const RATINGS = freeze(ratings);
 /**
  * Villages (PLAN §37; sim/villages.js). clear: tiles kept free around stations; raze: the price of taking a
  * house down for track (£ per home, at least one); anger: rating points the stations there lose per house;
+ * grow: the growth points each level takes (a passenger on or off at its stations is one, by their rating);
+ * setback: share of the next level's points lost per house taken down; goods: points a tonne brought to a
+ * workshop or factory gives the nearest village within goodsReach tiles; travel: passengers per home by level (× perHouse);
  * kinds: footprint (len back from the street, depth along it), homes (what passengers are counted by),
  * looks, keep (never replaced or taken down); levels: fill (share of the plots built on), core (share of
  * those that counts as the middle), middle and edge (which kinds, by weight), one (kinds it has one of).

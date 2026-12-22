@@ -615,6 +615,13 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **G1: houses stand level on sloping plots, on a foundation**, instead of flattening the land, so growth never moves ground under or beside track.
 - **G1: growth clears the undo list**, because an undo could otherwise put land or track back under a new house.
 - **G1: a town's and a city's lanes become cobbled streets.** Only looks.
+- **G2a: G2 is split.** Growth, news and balance first (G2a); passengers with a destination and changes at shared stations are a new way of keeping passengers, so a step of their own (G2b).
+- **G2a: levels take 250, 800 and 5,000 points; one passenger on or off is one point, times the station's rating factor.** With one simple train both villages are a Town at the end of the first year and a City after five to six years.
+- **G2a: bigger places travel less per home** (1, 0.8, 0.6 and 0.5 times). Homes grow up to about 50 times; this keeps a city at 150-350 passengers a day, so more trains pay, without flooding one line.
+- **G2a: a village never shrinks.** Taking a house down costs 5 % of the next level's points; not serving it only stops its growth.
+- **G2a: goods brought to a wood workshop or factory give 0.2 point a tonne** to the nearest village within 120 tiles.
+- **G2a: news is a message with a list under the date** in the top bar, not a panel of its own.
+- **G2a: the junction and grand station still unlock by passengers**, not by a Town or City (§2.2): that belongs with the store upgrades in K2.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -669,3 +676,12 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **What stays free**: track, water, stations with one tile round them.
 - **Taking houses down**: plan track through them with the Track tool; the plan turns amber, says how many houses go and what they cost. The village then likes its stations less.
 - **Saves** (v23) keep the buildings of every village that differs from the generated one.
+
+## 38. Growth and news (22 Dec 2026, step G2a)
+- **Growth points** (`data/villages.json`): every passenger who gets on or off at a village's station is a point, more with a good rating, fewer with a bad one; a station that serves two villages shares them. Goods brought to a works help the nearest village.
+- **Growing**: once a day a village with enough points (250, 800, 5,000) goes up one level: its buildings are replaced (§37) and its station building follows. More homes bring more passengers.
+- **Village panel**: tap a village: its level, homes, how far it is on the way to the next level, what makes it grow, and its stations.
+- **News**: the first train to serve a village and every level reached; a tap on the message shows the place. The last 30 are under the date in the top bar.
+- **Map view**: a village's dot gets bigger as it grows.
+- **Setback**: houses taken down for track cost points; undo gives them back.
+- **Saves** (v24) keep points and news.

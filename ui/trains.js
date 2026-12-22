@@ -8,12 +8,13 @@
 // Goods, coal, iron and wear in these panels: ui/goods.js. A train's Route: ui/orders.js; while it is
 // open, taps on stations add stops. A repair train's track: ui/repair.js; while that is open, drags
 // over the world select track.
-// Taps on the world with no build tool go here first: a switch flips, a signal, train, depot or station opens.
+// Taps on the world with no build tool go here first: a switch flips, a signal, train, depot, station or village opens (ui/village.js, with the news).
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { STOCK, MONEY } from '../sim/data.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } from './goods.js';
+import { villageAt, villageHtml, newsHtml, NewsWatch } from './village.js';
 import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
@@ -44,7 +45,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
   const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '', sort: 'number', down: false };
-  const watch = new Watch();
+  const watch = new Watch(), newsWatch = new NewsWatch();
   const world = () => getWorld();
   const picker = new RepairPick(world, getCam, () => world()?.trains.list.get(st.id));
 
@@ -95,6 +96,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via, riskHtml(w, tr)); }
     if (st.mode === 'repair') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
     if (st.mode === 'signal') { if (![...w.signals.list.values()].includes(st.id)) { st.mode = null; return ''; } return signalHtml(w, st.id); }
+    if (st.mode === 'news') return newsHtml(w);
+    if (st.mode === 'village') { const v = w.map.sites.villages.find(q => q.id === st.id); if (!v) { st.mode = null; return ''; } return villageHtml(w, v); }
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
       const c = catchment(w, s), ind = s.ind >= 0 && w.map.sites.industries.find(i => i.id === s.ind);
@@ -131,7 +134,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   el.addEventListener('pointerdown', () => { st.down = true; });
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setTimeout(() => { st.down = false; }, 0));
   /** Show a tile, closer when zoomed far out. */
-  const place = at => { st.follow = 0; if (innerWidth < 600 && st.mode === 'list') open(null); goTo(...at); };       // on a phone the list would hide it
+  const place = at => { st.follow = 0; if (innerWidth < 600 && (st.mode === 'list' || st.mode === 'news')) open(null); goTo(...at); };       // on a phone the list would hide it
   const show1 = id => { const tr = world().trains.list.get(id), h = tr?.path.at(-1); if (h) place([h.x, h.y]); };
 
   el.addEventListener('click', e => {
@@ -142,6 +145,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (b.dataset.place) return place(b.dataset.place.split(',').map(Number));
     if (b.dataset.sort) { st.sort = b.dataset.sort; return show(); }
     if (b.dataset.train) return open('train', Number(b.dataset.train));
+    if (b.dataset.station) return open('station', Number(b.dataset.station));
     if (b.dataset.loco) { st.loco = b.dataset.loco; return show(); }
     if (consistClick(st.ed, b) || (tracks.plan && tracks.click(b))) return show();
     const tr = w.trains.list.get(st.id);
@@ -222,6 +226,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     const hit = pick(w.map, cam, px, py); if (!hit) return false;
     const d = w.stations.depotAt(hit.x, hit.y); if (d) { open('depot', d.id); return true; }
     const s = w.stations.stationAt(hit.x, hit.y); if (s) { open('station', s.id); return true; }
+    const v = villageAt(w, hit.x, hit.y); if (v) { open('village', v.id); return true; }
     return false;
   }
 
@@ -240,6 +245,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       if (now - lastLive > 250) {
         lastLive = now; show();
         const n = watch.news(w); if (n && st.mode !== 'list') alert(n.text, () => place(n.at));
+        const e = newsWatch.news(w); if (e && st.mode !== 'news') alert(e.text, () => place(e.at), true);
       }
       const tr = st.follow && w.trains.list.get(st.follow);
       if (st.follow && !tr) st.follow = 0;

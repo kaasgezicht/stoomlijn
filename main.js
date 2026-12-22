@@ -43,7 +43,7 @@ function setSpeed(s) { if (s > 0) lastSpeed = s; loop.setSpeed(s); hud.setSpeed(
 function pauseFor(why) { if (loop.speed > 0 && !pausedBy) { pausedBy = why; setSpeed(0); } }
 function resumeFrom(why) { if (pausedBy === why) { pausedBy = null; setSpeed(lastSpeed); } }
 
-const hud = createHud({ onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle() });
+const hud = createHud({ onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle(), onNews: () => { if (!session.backdrop) trains.open(trains.state.mode === 'news' ? null : 'news'); } });
 const menu = createMenu({
   session, settings,
   onOpen: () => pauseFor('menu'),
@@ -57,7 +57,7 @@ const build = createBuild({ getWorld: () => (session.backdrop ? null : session.w
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
 const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500) });
 const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: t => hud.notice(t, 3500),
-  alert: (t, f) => hud.notice(t, 12000, f), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => audio.whistle(session.world, id) });
+  alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => audio.whistle(session.world, id) });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----

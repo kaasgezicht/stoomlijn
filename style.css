@@ -8,7 +8,8 @@ html, body { margin: 0; height: 100%; background: #1c2226; color: #f1ead8; font:
 #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
   padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));
   background: rgba(28, 34, 38, .82); z-index: 2; }
-#hud .date { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#hud .date { font-variant-numeric: tabular-nums; white-space: nowrap; background: none; border-color: transparent; padding: 3px 4px; }
+@media (hover: hover) { #hud .date:hover { border-color: #56616a; } }
 #hud .speeds { display: flex; gap: 4px; }
 button { font: inherit; color: inherit; background: #3a4349; border: 1px solid #56616a; border-radius: 4px;
   padding: 3px 9px; min-width: 38px; cursor: pointer; touch-action: manipulation; }
@@ -23,6 +24,7 @@ button { font: inherit; color: inherit; background: #3a4349; border: 1px solid #
 #note, #banner { position: fixed; left: 50%; transform: translateX(-50%); padding: 7px 14px; border-radius: 6px; z-index: 3;
   background: rgba(28, 34, 38, .92); border: 1px solid #b5852e; max-width: 80vw; }
 #note.tap { cursor: pointer; bottom: auto; top: calc(52px + env(safe-area-inset-top)); width: max-content; max-width: min(460px, calc(100vw - 190px)); border-color: #ff7a6a; } #note.tap::after { content: ' ›'; font-weight: bold; }
+#note.good { border-color: #6fbf7a; }
 #note { bottom: calc(18px + env(safe-area-inset-bottom)); }
 @media (max-width: 640px) { #note.tap { top: calc(100px + env(safe-area-inset-top)); max-width: calc(100vw - 20px); } }
 #banner { top: calc(50px + env(safe-area-inset-top)); }

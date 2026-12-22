@@ -2,17 +2,17 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 27 of 47 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-F are done, and G1. Next G1, then the rest of phases G-M.
+**Progress (22 Dec 2026):** 28 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-F are done, G1 and G2a. Next G2b, then the rest of phases G-M.
 
 ## Next up
-**G2** (phase G below).
+**G2b** (phase G below).
 
-Handover from G1 Village layout and building sets (22 Dec 2026, PLAN §37, §28):
-- Done: `sim/villages.js` (`world.villages`: `plan`, `grow(village, level)`, `set`, `raze`, `restore`; numbers in `data/villages.json`); building sets in `models/sites/town.js`; cobbled streets (`GROUND.street`); track through houses for a price (`checkPlan(..., raze)`, `cost.houses`, reason `landmark`); `ratings.shift`; save v23.
-- `villageLevel(v)` is now the village's own level (`v.level`), and station buildings follow it; the house limits in `data/ratings.json` are gone.
-- Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone. A repair train locked at a worn platform is written in J2.
-- Carried into G2: nothing calls `grow` in play yet; homes grow up to 48 times, so passengers need balancing; a city must be timed on the benchmark.
-- Next: G2.
+Handover from G2a Growth and news (22 Dec 2026, PLAN §38, §28):
+- Done: growth points and levels in `sim/villages.js` (`gain`, `served`, `goods`, `day`, `progress`); `sim/news.js` (`world.news`); village panel and news list in `ui/village.js`; travel per home by level (`VILLAGES.travel`); `bench.js --cities`; save v24.
+- Measured: a village served for a year is a Town (day 97-115), a City after five to six years; one line keeps earning £37-41k a year (long game half). A map of 40 cities: 60 fps, growing one takes at most 5 ms.
+- `passengers.serves` (station id -> its villages) is there for destinations.
+- Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone. A repair train locked at a worn platform is written in J2; unlocking stations by Town and City in K2.
+- Next: G2b.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -263,13 +263,15 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Villages keep track, stations and their reserved space free; demolishing houses for track has a price.
 - *Done when:* a picture sheet of one village at all 4 levels on the same footprint (it gets denser and taller, not wider).
 
-**G2 Growth and passenger destinations.** Refs: §1 (village growth), §9.1
-- Carried over (F3): let a good rating help a village grow.
-- Carried over (G1): call `world.villages.grow(v, level)` when a village has earned it (it clears the undo list and rebuilds in one step; check that the frame it happens in stays smooth). Taking houses down should also cost growth. A hamlet has 4-7 homes, a city 108 (crossroads) to about 290 (grid): balance passengers per home (`perHouse`) so income stays steady. Time a map full of cities on the benchmark. Station buildings must change look when their village grows.
-- Growth points from transport → levels; plots rebuilt bigger and taller; demand grows with level.
-- Passengers with destination villages and changes at shared stations (the second stage of 9.1).
-- News messages.
+**G2a Growth and news.** Refs: §1 (village growth), §9.2, §38 · done 22 Dec 2026
+- Growth points from passengers (by rating) and goods → levels; demand grows with level; houses taken down set a village back; village panel, news messages and list.
 - *Done when:* growth tests; a village served for 1 game year in the auto-player reaches Town.
+
+**G2b Passenger destinations.** Refs: §9.1, §38
+- Passengers with a destination village (`passengers.serves` knows each station's villages): they board any train whose route reaches it, and change trains at shared stations (the second stage of 9.1). A train without a route keeps the simple rule.
+- Show at a station and in a train where people are going; say in the station panel when nobody can reach a place they want.
+- Keep income steady (the balance tests) and `call` fast with hundreds of trains.
+- *Done when:* tests for boarding by destination, a change at a shared station and the fare over both legs; the balance tests pass.
 
 **G3 Money panel and balance.** Refs: §1 (money), §9.2
 - Ledger and graphs per train, per station and for the company; company value; loans panel; difficulty setting.
@@ -336,6 +338,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 **K2 Upgrades, milestones and the guided start.** Refs: §2.2, §9.2
 - Upgrades for station classes, crane speed, steel bridges, path signals, automatic maintenance; milestones (passengers carried, towns served) that unlock and reward; the short skippable guided start.
+- Carried over (G2a): the junction class should also need a Town and the grand class a City (§2.2); now they unlock by passengers alone.
 - *Done when:* a fresh game in the auto-player reaches the first three milestones; the guided start can be completed and skipped.
 
 ## Phase L: Living world (2 steps)

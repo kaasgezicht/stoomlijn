@@ -80,13 +80,13 @@ export class MapView {
     return [(wx + 2 * wy) / 2 / TILE, (2 * wy - wx) / 2 / TILE];
   }
 
-  /** A mark per village and industry, on the land at the middle of its plot. */
+  /** A mark per village (bigger as it grows) and industry, on the land at the middle of its plot. */
   drawPlaces(ctx, cam) {
     const r = Math.max(4, Math.min(cam.W, cam.H) / 130);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (const p of this.places) {
       const X = p.x * TILE, Y = p.y * TILE, [x, y] = toScreen(cam, X, Y, landAt(this.map, X, Y));
-      if (x > -r && y > -r && x < cam.W + r && y < cam.H + r) drawPlace(ctx, p.type, x, y, r, Math.max(1, r / 4));
+      if (x > -r && y > -r && x < cam.W + r && y < cam.H + r) drawPlace(ctx, p.type, x, y, r * (1 + 0.25 * (p.v?.level || 0)), Math.max(1, r / 4));
     }
   }
 

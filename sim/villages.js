@@ -3,7 +3,8 @@
 // (sim/gen/village.js) and never widens: a higher level fills more of the plots along the lanes and
 // puts bigger buildings on them. A building stands level at its tile's highest corner, on a
 // foundation, so growing moves no land. Track, stations with `clear` tiles around them, water and
-// other buildings stay free. The same village, level and surroundings give the same buildings.
+// other buildings stay free. A village grows by what trains bring (PLAN §38): points for its passengers and for
+// goods brought to a works nearby; once a day a village with enough of them reaches the next level. The same village, level and surroundings give the same buildings.
 import { Rng } from './rng.js';
 import { FLAG, GROUND } from './map.js';
 import { VILLAGES as C } from './data.js';
@@ -27,9 +28,11 @@ function place(id, kind, x, y, rot, v, z, w) {
   return { id: HOUSE_ID + y0 * w + x0, kind, x: x0, y: y0, w: rot & 1 ? K.depth : K.len, h: rot & 1 ? K.len : K.depth, rot, z, v, site: `v${id}` };
 }
 
+const middle = v => [Math.round(v.cx ?? v.x + v.w / 2), Math.round(v.cy ?? v.y + v.h / 2)];
+
 export class Villages {
   /** @param {import('./world.js').World} world */
-  constructor(world) { this.world = world; this.changed = new Set(); }          // ids of villages that differ from the generated ones
+  constructor(world) { this.world = world; this.changed = new Set(); this.points = new Map(); }          // ids of villages that differ from the generated ones; village id -> growth points
 
   get list() { return this.world.map.sites?.villages || []; }
   houses(v) { const m = this.world.map, s = `v${v.id}`; return m.objects.filter(o => o.site === s); }
@@ -94,6 +97,29 @@ export class Villages {
     this.world.builder.undoList.length = 0;
   }
 
+  /** Points towards the next level, 0-1 (1 for a city). */
+  progress(v) { const l = villageLevel(v); return l >= CITY ? 1 : Math.min(1, Math.max(0, ((this.points.get(v.id) || 0) - C.grow[l]) / (C.grow[l + 1] - C.grow[l]))); }
+  /** Points for a village (or less than 0: a setback, never below 0 in all). Returns by how much they changed. */
+  gain(v, n) { const was = this.points.get(v.id) || 0, now = Math.max(0, was + n); this.points.set(v.id, now); return now - was; }
+  /** n passengers got on or off at station s, which serves the villages vs. */
+  served(s, vs, n) {
+    if (n <= 0) return;
+    for (const v of vs) { if (!this.points.has(v.id)) this.world.news.add('first', v.name, middle(v)); this.gain(v, n * this.world.ratings.factor(s) / vs.length); }
+  }
+  /** t tonnes were brought to industry ind (a works): the nearest village shares in it. */
+  goods(ind, t) {
+    const i = this.world.map.sites.industries.find(q => q.id === ind); let best = null, bd = C.goodsReach; if (!i) return;
+    for (const v of this.list) { const d = Math.hypot(v.cx - i.x - i.w / 2, v.cy - i.y - i.h / 2); if (d < bd) { bd = d; best = v; } }
+    if (best) this.gain(best, t * C.goods);
+  }
+  /** Once a day: who has grown? One level at a time (a village without plots, as in tests, can't). */
+  day() {
+    for (const v of this.list) {
+      const l = villageLevel(v); if (l >= CITY || !v.plots || (this.points.get(v.id) || 0) < C.grow[l + 1]) continue;
+      this.grow(v, l + 1); this.world.news.add('grew', v.name, middle(v), l + 1);
+    }
+  }
+
   /** Village v has exactly these buildings now. */
   set(v, houses, flags = true) {
     houses = houses.map(o => ({ ...o, id: HOUSE_ID + o.y * this.world.map.w + o.x }));       // the same ids as after loading
@@ -110,26 +136,29 @@ export class Villages {
 
   /** Take houses down for track. Their village likes the stations there less: returns what restore() needs. */
   raze(houses) {
-    const out = { houses: houses.map(o => ({ ...o })), cross: [] }, by = new Map();
+    const out = { houses: houses.map(o => ({ ...o })), cross: [], lost: [] }, by = new Map();
     for (const o of houses) by.set(o.site, [...(by.get(o.site) || []), o]);
     for (const [site, gone] of by) {
       const v = this.list.find(q => `v${q.id}` === site), ids = new Set(gone.map(o => o.id));
       this.set(v, this.houses(v).filter(o => !ids.has(o.id)));
+      if (this.points.get(v.id)) out.lost.push([v.id, this.gain(v, -C.setback * gone.length * C.grow[Math.min(CITY, villageLevel(v) + 1)])]);
       for (const s of this.world.stations.list.values()) if (catchment(this.world, s).villages.includes(v)) { const d = this.world.ratings.shift(s.id, -C.anger * gone.length); if (d) out.cross.push([s.id, d]); }
     }
     return out;
   }
   /** Undo raze(). */
-  restore({ houses, cross }) {
+  restore({ houses, cross, lost }) {
+    for (const [id, d] of lost) this.points.set(id, this.points.get(id) - d);
     for (const v of this.list) { const back = houses.filter(o => o.site === `v${v.id}`); if (back.length) this.set(v, [...this.houses(v), ...back]); }
     for (const [id, d] of cross) this.world.ratings.shift(id, -d);
   }
 
-  /** [[village, level, [x, y, rot, kind, look, z, ...]]] for the villages that changed. x, y: the footprint's corner. */
-  export() { return this.list.filter(v => this.changed.has(v.id)).map(v => [v.id, villageLevel(v), this.houses(v).flatMap(o => [o.x, o.y, o.rot, o.kind, o.v, o.z])]); }
+  /** { list: [[village, level, [x, y, rot, kind, look, z, ...]]] for the villages that changed (x, y: the footprint's corner), points: [[village, points]] }. */
+  export() { return { points: [...this.points].sort((a, b) => a[0] - b[0]), list: this.list.filter(v => this.changed.has(v.id)).map(v => [v.id, villageLevel(v), this.houses(v).flatMap(o => [o.x, o.y, o.rot, o.kind, o.v, o.z])]) }; }
   /** The map's edits already carry the houses' flags. */
-  import(list) {
+  import({ list, points }) {
     const m = this.world.map;
+    for (const [id, n] of points) { if (!Number.isFinite(n) || n < 0) throw new Error(`the growth of village ${id} is damaged`); if (this.list.some(v => v.id === id)) this.points.set(id, n); }
     for (const [id, level, h] of list) {
       const v = this.list.find(q => q.id === id); if (!v) continue;          // made by an older world generator
       if (!C.levels[level] || !Array.isArray(h) || h.length % 6) throw new Error(`village ${id} is damaged`);

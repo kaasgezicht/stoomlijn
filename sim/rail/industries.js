@@ -50,14 +50,14 @@ export class Industries {
   /** Is there room for a bundle in a workshop's yard? */
   room(ind) { return ind.stock + CARGO.bundle <= this.cap(ind) + EPS; }
   /** Put a bundle into a yard. */
-  put(ind) { ind.stock += CARGO.bundle; ind.served = true; if (ind.type === 'workshop') this.wood += CARGO.bundle; }
+  put(ind) { ind.stock += CARGO.bundle; ind.served = true; if (ind.type === 'workshop') { this.wood += CARGO.bundle; this.world.villages.goods(ind.id, CARGO.bundle); } }
 
   /** Take up to t tonnes from a mine's bunker; returns what there was. */
   draw(ind, t) { t = Math.min(t, ind.stock); if (t > 0) { ind.stock -= t; ind.served = true; } return t; }
   /** Room (t) in a factory's yard for coal or iron. */
   roomFor(ind, kind) { return Math.max(0, this.cap(ind) - (kind === 'iron' ? ind.iron : ind.stock)); }
   /** Put t tonnes of coal or iron into a factory's yard. */
-  drop(ind, kind, t) { if (kind === 'iron') ind.iron += t; else ind.stock += t; ind.served = true; }
+  drop(ind, kind, t) { if (kind === 'iron') ind.iron += t; else ind.stock += t; ind.served = true; this.world.villages.goods(ind.id, t); }
   /** Is a mine winding or a factory in blast now? What stops it: 'full', 'empty', or null. */
   idleWhy(ind) {
     if (ind.prog > 0) return null;

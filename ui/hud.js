@@ -5,11 +5,11 @@ import { storesHtml } from './market.js';
 
 const $ = (sel) => document.querySelector(sel);
 
-export function createHud({ onSpeed, onZoom, onMenu, onMoney }) {
+export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
   const bar = $('#hud');
   bar.innerHTML = `
     <button class="menu" data-menu title="${T.menu}">☰</button>
-    <span class="date" id="date"></span>
+    <button class="date" id="date" data-news title="${T.village.newsTip}"></button>
     <button class="cash" id="cash" data-money title="${T.fin.tip}" hidden></button>
     <span class="stores" id="stores" hidden></span>
     <span class="speeds">${SPEEDS.map(s =>
@@ -25,6 +25,7 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney }) {
     if (b) onSpeed(Number(b.dataset.speed));
     if (e.target.closest('[data-menu]') && onMenu) onMenu();
     if (e.target.closest('[data-money]') && onMoney) onMoney();
+    if (e.target.closest('[data-news]') && onNews) onNews();
   });
   const dbg = $('#debug'), note = $('#note');
   let noteUntil = 0, noteTap = null;
@@ -52,10 +53,10 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney }) {
         $('#date').innerHTML = `${a} <span class="time">· ${b}</span> <span class="season">· ${c}</span>`;
       }
     },
-    /** A line at the bottom for a while; onTap: what a tap on it does. A short note doesn't push away one that can be tapped. */
-    notice(text, ms = 2500, onTap = null) {
+    /** A line at the bottom for a while; onTap: what a tap on it does; good: news, not a warning. A short note doesn't push away one that can be tapped. */
+    notice(text, ms = 2500, onTap = null, good = false) {
       if (!onTap && noteTap && !note.hidden && performance.now() < noteUntil - 3000) return;
-      noteTap = onTap; note.classList.toggle('tap', !!onTap);
+      noteTap = onTap; note.classList.toggle('tap', !!onTap); note.classList.toggle('good', good);
       note.textContent = text;
       note.hidden = false;
       noteUntil = performance.now() + ms;

@@ -1,5 +1,5 @@
 // Passengers (FT1, PLAN §2.6, §21.1, §22). Villages make passengers at the stations whose catchment
-// touches them: houses × perHouse a day, shared equally by those stations, up to a crowd limit per
+// touches them: homes × perHouse a day (fewer per home in bigger places), shared equally by those stations, up to a crowd limit per
 // platform tile (more simply don't come), more or fewer by the station's rating (ratings.js). A train that calls at a station first lets its riders
 // off, then boards the waiting up to its free seats. Riders travel in groups: half of those who
 // board get off at the next station, the other half one station later; at the end of a line (the
@@ -10,7 +10,7 @@
 // Getting off and on takes time at the doors (PLAN §22.6): one passenger at a time (`door` steps) through
 // every coach that stands along the platform, first off, then on. Who goes where and what they pay is
 // settled when the train stops; `boarding` holds what is still going on, for the wait, panels and pictures.
-import { MONEY, STOCK, STATION_CLASSES } from '../data.js';
+import { MONEY, STOCK, STATION_CLASSES, VILLAGES } from '../data.js';
 import { TICKS_PER_DAY, DT } from '../clock.js';
 import { pointBack } from './path.js';
 import { TILE } from '../map.js';
@@ -49,7 +49,7 @@ export class Passengers {
     this.waiting = new Map();      // station id -> { n, acc (a fraction of a passenger), wait (days they have waited, on average) }
     this.riders = new Map();       // train id -> [{ n, f (in first class), from (station id), t (tick boarded), stops (left) }]
     this.boarding = new Map();     // train id -> { id (station), off, on, t (tick it began), doors (cars at the platform, 0 = the engine) }
-    this.rates = null;             // station id -> passengers a day (worked out again when stations change)
+    this.rates = null;             // station id -> passengers a day, and serves: station id -> its villages (worked out again when stations or villages change)
     this.carried = 0;              // passengers who got off at another station (unlocks the wood station)
     this.version = -1;              // stations.js version the rates were worked out for
   }
@@ -65,8 +65,8 @@ export class Passengers {
       for (const v of vs) share.set(v.id, (share.get(v.id) || 0) + 1);
     }
     this.rates = new Map();
-    for (const [id, vs] of serves) this.rates.set(id, vs.reduce((r, v) => r + v.built * P.perHouse / share.get(v.id), 0));
-    this.version = st.version;
+    for (const [id, vs] of serves) this.rates.set(id, vs.reduce((r, v) => r + v.built * VILLAGES.travel[v.level || 0] * P.perHouse / share.get(v.id), 0));
+    this.version = st.version; this.serves = serves;
     return this.rates;
   }
   /** Passengers a day that come now: the village's, by the station's rating. */
@@ -148,6 +148,7 @@ export class Passengers {
       keep.push({ n: a, f: fa, from: id, t: w.tick, stops: 1 });
       if (on - a > 0) keep.push({ n: on - a, f: f - fa, from: id, t: w.tick, stops: 2 });
     }
+    this.ratesNow(); w.villages.served(id, this.serves.get(id) || [], off + on);
     keep = keep.filter(g => g.n > 0);
     if (keep.length) this.riders.set(tr.id, keep); else this.riders.delete(tr.id);
     const doors = off || on ? this.doorsAt(tr, s) : [];

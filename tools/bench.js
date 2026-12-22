@@ -8,6 +8,7 @@
 //   node tools/bench.js --trains 100   the flight over a network of 512x512 tiles with that many trains and
 //                                signals, at 1x and at 4x game speed (never saved; on level land)
 //   node tools/bench.js --grand   over a grand station of 8 tracks and 16 tiles, crowded, with 8 trains (never saved)
+//   node tools/bench.js --cities  the flight over a map where every village is a city, and how long one takes to grow (never saved)
 //   SPEED=0 node tools/bench.js  with the game paused
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -33,8 +34,8 @@ await page.waitForFunction(() => window.game?.view);
 
 const NO_TRACK = process.argv.includes('--no-track');   // the same flight over bare land, to compare
 const TRAINS = process.argv.includes('--trains') ? +process.argv[process.argv.indexOf('--trains') + 1] || 100 : 0;
-const GRAND = process.argv.includes('--grand');
-const result = await page.evaluate(async ([legs, noTrack, trains, grand]) => {
+const GRAND = process.argv.includes('--grand'), CITIES = process.argv.includes('--cities');
+const result = await page.evaluate(async ([legs, noTrack, trains, grand, cities]) => {
   const g = window.game, wv = g.view, cam = wv.cam;
   const draw = wv.draw.bind(wv);
   let drawMs = [];
@@ -47,7 +48,11 @@ const result = await page.evaluate(async ([legs, noTrack, trains, grand]) => {
   const w = g.world, t0 = performance.now();
   w.money.cash = 1e9; Object.assign(w.stores.have, { wood: 1e7, iron: 1e7, coal: 1e7 });      // building costs these
   let home = [300, 300];
-  if (grand) {
+  if (cities) {
+    const ms = [], vs = w.map.sites.villages; for (const v of vs) for (const l of [1, 2, 3]) { const t = performance.now(); w.villages.grow(v, l); ms.push(performance.now() - t); }
+    const v = [...vs].sort((a, b) => Math.hypot(a.cx - 500, a.cy - 500) - Math.hypot(b.cx - 500, b.cy - 500))[0]; home = [v.cx, v.cy]; legs = legs.map(l => ({ ...l, v: l.v / 7 }));
+    out.cities = { n: vs.length, homes: Math.round(vs.reduce((s, q) => s + q.built, 0)), growP50: pct(ms, 0.5), growMax: pct(ms, 1) };
+  } else if (grand) {
     const { layPath } = await import('./sim/track/lay.js'), m = w.map, x = 300, y = 300; home = [x + 8, y - 6];
     for (let j = y - 40; j <= y + 40; j++) for (let i = x - 40; i <= x + 90; i++) { m.setCorner(i, j, 6); m.setGround(i, j, 0); m.setFlags(i, j, 0); }
     m.sites.villages.push({ id: 9999, x: x + 4, y: y - 20, w: 9, h: 9, cx: x + 8, cy: y - 16, built: 60, name: 'Bench' });
@@ -96,7 +101,7 @@ const result = await page.evaluate(async ([legs, noTrack, trains, grand]) => {
   out.heapMB = performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(0) : null;
   out.workers = wv.chunks.pool.length;
   return out;
-}, [LEGS, NO_TRACK, TRAINS, GRAND]);
+}, [LEGS, NO_TRACK, TRAINS, GRAND, CITIES]);
 
 await browser.close();
 server.close();
@@ -106,12 +111,13 @@ result.machine = 'headless Chromium (software rendering); compare like with like
 const file = join(ROOT, 'bench/baseline.json');
 console.log(`map 2048² generated in ${result.genMs} ms · ${result.workers} workers · heap ${result.heapMB} MB · track ${result.track.tiles} tiles, ${result.track.edges} edges, laid in ${result.track.layMs} ms`);
 if (TRAINS) console.log(`${result.trains.n} trains, ${result.trains.signals} signals; a step takes p50/p95 ${result.trains.stepP50}/${result.trains.stepP95} ms`);
+if (CITIES) console.log(`cities: ${JSON.stringify(result.cities)}`);
 if (GRAND) console.log(`station: ${JSON.stringify(result.grand)}`);
-const base = !TRAINS && !GRAND && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+const base = !TRAINS && !GRAND && !CITIES && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 for (const [name, r] of Object.entries(result.legs)) {
   const b = base?.legs?.[name];
   const vs = b ? `  (baseline draw p95 ${b.drawP95} ms, ${b.fps} fps)` : '';
   console.log(`${name.padEnd(TRAINS ? 7 : 4)} ${String(r.fps).padStart(5)} fps · frame p95 ${r.frameP95} ms · draw p50/p95 ${r.drawP50}/${r.drawP95} ms · missing ${r.missingFrames}% · ${r.chunksDrawn} chunks @ ${r.chunkMs} ms · cache ${r.cacheMB} MB${TRAINS ? ` · ${r.stepsPerS} steps/s, slowed in ${r.slowedFrames}% of frames` : ''}${vs}`);
 }
 if (errors.length) { console.log('ERRORS\n  ' + errors.join('\n  ')); process.exit(1); }
-if (process.argv.includes('--save') && !NO_TRACK && !TRAINS && !GRAND) { mkdirSync(join(ROOT, 'bench'), { recursive: true }); writeFileSync(file, JSON.stringify(result, null, 1) + '\n'); console.log('saved bench/baseline.json'); }
+if (process.argv.includes('--save') && !NO_TRACK && !TRAINS && !GRAND && !CITIES) { mkdirSync(join(ROOT, 'bench'), { recursive: true }); writeFileSync(file, JSON.stringify(result, null, 1) + '\n'); console.log('saved bench/baseline.json'); }
