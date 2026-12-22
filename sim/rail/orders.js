@@ -1,20 +1,26 @@
 // Routes (PLAN §21.3, §26.5): a train's orders are the stations it calls at, in turn and round again,
 // each with a mode: 'auto' (unload and load what fits), 'full' (wait until it is full), 'unload'
-// (load nothing) or 'none' (just stop). It finds its way (wayfind.js), sets the switches as it comes
+// (load nothing), 'none' (just stop) or 'pass' (through it without stopping). Between them there may be
+// via points: a piece of track to go over ({ via: [x, y, p] }). A stop may name a platform (lane: the y,
+// or x, of its track): the train keeps to it, unless it is blocked for long. It finds its way (wayfind.js), sets the switches as it comes
 // to them, passes other stations without stopping, and turns round where that is the way. "Go to depot" sends
 // it to the nearest free depot: to stay there, or (due for an overhaul) to go on afterwards. A train
 // without orders runs to the end of the line and back and calls everywhere, as set by hand.
-// Per train: orders [{ id, mode }], at (index), calling (at its stop now), depotRun ('', 'stay',
+// Per train: orders [{ id, mode, lane (or null) } or { id: 0, mode: 'pass', via }], at (index), any (any
+// platform will do now), calling (at its stop now), depotRun ('', 'stay',
 // 'visit'), job and mending (repair.js), plan { goal, turns } or null, lost.
 import { UPKEEP } from '../data.js';
 import { isYard } from './yardplan.js';
 import { seatsOf } from './passengers.js';
+import { carsLen } from './trains.js';
 import { findWay } from './wayfind.js';
 
-export const MODES = ['auto', 'full', 'unload', 'none'], MAX_ORDERS = 24;
+export const MODES = ['auto', 'full', 'unload', 'none', 'pass'], MAX_ORDERS = 24;
 export const TURN_WAIT = 25, AGAIN = 50;                    // steps: standing before running back; between tries to fill up
-export const freshOrders = () => ({ orders: [], at: 0, calling: false, depotRun: '', plan: null, lost: false, job: new Map(), mending: 0 });
-export const routed = tr => tr.orders.length > 0 || tr.depotRun !== '' || tr.job.size > 0;
+export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', plan: null, lost: false, job: new Map(), mending: 0 });
+/** Does the train stop for this order? */
+export const stops = o => o.mode !== 'pass';
+export const routed = tr => tr.orders.some(stops) || tr.depotRun !== '' || tr.job.size > 0;
 
 export class Orders {
   /** @param {import('../world.js').World} world */
@@ -24,14 +30,33 @@ export class Orders {
   /** Give a train a new list of orders. */
   set(tr, orders) {
     const st = this.world.stations.list;
-    tr.orders = orders.filter(o => st.has(o.id)).slice(0, MAX_ORDERS).map(o => ({ id: o.id, mode: MODES.includes(o.mode) ? o.mode : 'auto' }));
-    tr.at = tr.orders.length ? tr.at % tr.orders.length : 0; tr.calling = false; this.replan(tr);
+    tr.orders = orders.filter(o => o.via || st.has(o.id)).slice(0, MAX_ORDERS).map(o => (o.via ? { id: 0, mode: 'pass', via: [...o.via] } : { id: o.id, mode: MODES.includes(o.mode) ? o.mode : 'auto', lane: o.lane ?? null }));
+    tr.at = tr.orders.length ? tr.at % tr.orders.length : 0; tr.calling = tr.any = false; this.replan(tr);
   }
   /** Add a stop at the end (not twice in a row). */
   add(tr, id) { if (tr.orders.length >= MAX_ORDERS || tr.orders.at(-1)?.id === id) return false; this.set(tr, [...tr.orders, { id, mode: 'auto' }]); return true; }
+  /** Go over piece p of tile (x, y) between the stops. */
+  addVia(tr, x, y, p) {
+    if (tr.orders.length >= MAX_ORDERS || !(this.world.track.bitsAt(x, y) & (1 << p)) || tr.orders.at(-1)?.via?.join() === `${x},${y},${p}`) return false;
+    this.set(tr, [...tr.orders, { via: [x, y, p] }]); return true;
+  }
+  /** The platforms of a station: the y (or x) of each of its tracks. */
+  lanes(s) { return s.tracks.map(o => o + (s.axis ? s.x : s.y)).sort((a, b) => a - b); }
+  /** Any platform, the first, the second, ... */
+  nextLane(tr, i) {
+    const o = tr.orders[i], s = o && this.world.stations.list.get(o.id); if (!s) return;
+    const all = [null, ...this.lanes(s)]; o.lane = all[(all.indexOf(o.lane) + 1) % all.length]; if (i === tr.at) { tr.any = false; this.replan(tr); }
+  }
+  /** Stations (ids) this train stops at with a platform shorter than its wagons (or those it would have). */
+  tooShort(tr, wagons = tr.wagons) { const L = carsLen(tr.loco, wagons); return [...new Set(tr.orders.filter(o => stops(o) && this.world.stations.list.get(o.id)?.len < L).map(o => o.id))]; }
   remove(tr, i) { if (i < tr.at) tr.at--; this.set(tr, tr.orders.filter((_, k) => k !== i)); }
-  cycle(tr, i) { const o = tr.orders[i]; if (o) o.mode = MODES[(MODES.indexOf(o.mode) + 1) % MODES.length]; }
-  goTo(tr, i) { if (tr.orders[i]) { tr.at = i; tr.calling = false; this.replan(tr); } }
+  cycle(tr, i) {
+    const o = tr.orders[i]; if (!o || o.via) return;
+    o.mode = MODES[(MODES.indexOf(o.mode) + 1) % MODES.length];
+    if (!stops(o) && !tr.orders.some(stops)) o.mode = MODES[0];               // one stop must be left
+    if (i === tr.at) this.replan(tr);
+  }
+  goTo(tr, i) { if (tr.orders[i]) { tr.at = i; tr.calling = tr.any = false; this.replan(tr); } }
   /** To the nearest depot and stay; again: never mind. */
   toDepot(tr) {
     if (this.world.trains.inDepot(tr)) { tr.hold = true; return; }
@@ -42,16 +67,46 @@ export class Orders {
   forget(id) { for (const tr of this.world.trains.list.values()) if (tr.orders.some(o => o.id === id)) { const gone = tr.orders.slice(0, tr.at).filter(o => o.id === id).length; tr.at -= gone; this.set(tr, tr.orders.filter(o => o.id !== id)); } }
 
   // ---- finding the way ----
-  goals(tr, to = tr.orders[tr.at]?.id) {
+  goals(tr, to = tr.orders[tr.at]?.id, lane = null) {
     const { stations: st, track, trains } = this.world;
     if (to === 'job') return [...tr.job.values()].map(([x, y, p]) => ({ x, y, p }));
     if (to === 'depot') return [...st.depots.values()].filter(d => { const o = trains.occ.get(trains.key(d.x, d.y, d.p)); return !o || o === tr.id; }).map(d => ({ x: d.x, y: d.y, p: d.p }));
     const s = st.list.get(to), out = [];
-    if (s) for (const [x, y] of st.tiles(s)) { const p = s.axis ? 1 : 0; if (track.bitsAt(x, y) & (1 << p)) out.push({ x, y, p }); }
+    if (s && lane !== null && !this.lanes(s).includes(lane)) lane = null;       // that platform is gone
+    if (s) for (const [x, y] of st.tiles(s)) if (lane === null || (s.axis ? x : y) === lane) { const p = s.axis ? 1 : 0; if (track.bitsAt(x, y) & (1 << p)) out.push({ x, y, p }); }
     return out;
   }
-  /** The station it is on its way to (0: a depot, track to repair, or none). */
-  goal(tr) { return tr.depotRun || tr.job.size ? 0 : tr.orders[tr.at]?.id || 0; }
+  /** The pieces an order leads to; any: whatever platform it names. */
+  goalsOf(tr, o, any = false) {
+    if (!o?.via) return this.goals(tr, o?.id, any ? null : o?.lane ?? null);
+    const [x, y, p] = o.via; return this.world.track.bitsAt(x, y) & (1 << p) ? [{ x, y, p }] : [];
+  }
+  /** The station it is on its way to (0: a depot, track to repair, a via point, or none). */
+  goal(tr, at = tr.at) { const o = tr.orders[at]; return tr.depotRun || tr.job.size || !o || !stops(o) ? 0 : o.id; }
+  /** Is path piece q what order o (a via point or a station to pass) leads over? (Track that is gone counts: it is left out.) */
+  over(o, q) { return o.via ? !(this.world.track.bitsAt(o.via[0], o.via[1]) & (1 << o.via[2])) || q.x === o.via[0] && q.y === o.via[1] && q.p === o.via[2] : this.world.stations.stationAt(q.x, q.y)?.id === o.id; }
+  /** The order it is on once it has run over piece q as well. */
+  after(tr, at, q) { for (let n = tr.orders.length; n-- && tr.orders[at] && !stops(tr.orders[at]) && this.over(tr.orders[at], q);) at = (at + 1) % tr.orders.length; return at; }
+
+  /** The way for order number `at` (or to the depot or its job): through its via points to the next stop. opts as findWay's. */
+  way(tr, opts = {}, at = tr.at, any = tr.any) {
+    const w = this.world;
+    if (tr.depotRun || tr.job.size) return findWay(w, tr, this.goals(tr, this.dest(tr)), opts);
+    let way = null;
+    for (let n = 0; n < tr.orders.length; n++, at = (at + 1) % tr.orders.length) {
+      const o = tr.orders[at], goals = this.goalsOf(tr, o, any);
+      if (!goals.length && !stops(o)) continue;              // its track is gone: on to the next
+      const leg = findWay(w, tr, goals, way ? { from: way.node, on: true, avoid: opts.avoid } : opts);
+      if (!leg) return way && { ...way, cut: true };
+      if (!way) way = leg; else {
+        way = { ...leg, turns: way.turns, turnNow: way.turnNow, cut: way.cut };
+        if (!way.cut) for (const [k, v] of leg.turns) { if ((way.turns.get(k) ?? v) !== v) { way.cut = true; break; } way.turns.set(k, v); }
+        way.cut ||= leg.cut;
+      }
+      if (stops(o) || way.turnNow) return way;
+    }
+    return way;
+  }
 
   /** Where it is going: 'depot', 'job' (repair.js) or a station's id. */
   dest(tr) { return tr.depotRun ? 'depot' : tr.job.size ? 'job' : tr.orders[tr.at]?.id; }
@@ -65,8 +120,12 @@ export class Orders {
     if (tr.calling) {
       const o = tr.orders[tr.at], s = w.stations.list.get(tr.station);
       if (o && s && o.mode === 'full' && !this.isFull(tr, s)) { tr.wait = AGAIN; w.trains.callAt(tr, s); return true; }
-      tr.calling = false; tr.at = tr.orders.length ? (tr.at + 1) % tr.orders.length : 0; this.replan(tr);
+      tr.calling = tr.any = false; tr.at = tr.orders.length ? (tr.at + 1) % tr.orders.length : 0; this.replan(tr);
       if (!tr.depotRun && tr.auto && tr.wear >= UPKEEP.wear.auto && !w.upkeep.short(tr)) tr.depotRun = 'visit';
+    }
+    if (!tr.depotRun && !tr.job.size && tr.orders[tr.at] && !stops(tr.orders[tr.at])) {        // over a via point: on to the next
+      let at = tr.at; for (const q of tr.path) at = this.after(tr, at, q);
+      if (at !== tr.at) { tr.at = at; if (!tr.plan || tr.plan.cut) this.replan(tr); }
     }
     const goal = this.goal(tr);
     if (still && goal && tr.station === goal) { tr.wait = AGAIN; w.trains.callAt(tr, w.stations.list.get(goal)); tr.calling = true; return true; }   // its only stop
@@ -74,7 +133,7 @@ export class Orders {
     if (tr.lost && tr.lost === w.graph.version && !still) return true;
     if (tr.lost === -w.graph.version) return true;           // tried standing still: no way until the track changes
     if (tr.job.size) { w.repair.prune(tr); if (!routed(tr)) return false; }
-    const way = findWay(w, tr, this.goals(tr, this.dest(tr)), { turn: still });
+    const way = this.way(tr, { turn: still });
     if (!way) {
       if (tr.depotRun === 'visit') { tr.depotRun = ''; return this.hold(tr); }
       tr.plan = null; tr.lost = still ? -w.graph.version : w.graph.version;
@@ -83,7 +142,7 @@ export class Orders {
     return this.follow(tr, way);
   }
   follow(tr, way) {
-    tr.lost = false; tr.plan = { version: this.world.graph.version, turns: way.turnNow ? new Map() : way.turns };
+    tr.lost = false; tr.plan = { version: this.world.graph.version, turns: way.turnNow ? new Map() : way.turns, cut: way.cut };
     if (!way.turnNow) return false;
     tr.wait = TURN_WAIT; tr.turn = true;
     return true;
@@ -95,23 +154,23 @@ export class Orders {
   giveUp(tr) {
     const tries = [tr.at, ...(tr.orders.length > 1 && !tr.depotRun && !tr.job.size ? [(tr.at + 1) % tr.orders.length] : [])];
     for (const at of tries) {
-      const id = tr.depotRun || tr.job.size ? this.dest(tr) : tr.orders[at].id, way = findWay(this.world, tr, this.goals(tr, id), { turn: true, avoid: true });
-      if (way) { tr.at = at; this.follow(tr, way); return; }
+      const way = this.way(tr, { turn: true, avoid: true }, at, true);
+      if (way) { tr.at = at; tr.any = true; this.follow(tr, way); return; }
     }
   }
 
   /** Coming to a switch: plan again with the trains as they are now, so it takes the track that is free. */
   choose(tr) {
-    const way = findWay(this.world, tr, this.goals(tr, this.dest(tr)));
-    if (way) tr.plan = { version: this.world.graph.version, turns: way.turns };
+    const way = this.way(tr);
+    if (way) tr.plan = { version: this.world.graph.version, turns: way.turns, cut: way.cut };
     return !!way;
   }
   /** Long before a red signal: another way on that has no train on it, if there is one. */
-  detour(tr) { const way = findWay(this.world, tr, this.goals(tr, this.dest(tr)), { avoid: true }); if (way) this.follow(tr, way); }
+  detour(tr) { const way = this.way(tr, { avoid: true }, tr.at, true); if (way) { tr.any = true; this.follow(tr, way); } }
 
   /** The next stop where riders may get off (an id), or null. */
   nextFor(tr) {
-    for (let k = 1; k <= tr.orders.length; k++) { const o = tr.orders[(tr.at + k) % tr.orders.length], s = this.world.stations.list.get(o.id); if (s && !isYard(s.cls) && o.mode !== 'none') return o.id; }
+    for (let k = 1; k <= tr.orders.length; k++) { const o = tr.orders[(tr.at + k) % tr.orders.length], s = this.world.stations.list.get(o.id); if (s && !isYard(s.cls) && o.mode !== 'none' && stops(o)) return o.id; }
     return null;
   }
 
@@ -127,9 +186,9 @@ export class Orders {
   /** Every edge of a train's round: Map edge id -> edge, and missing: the orders it can't reach. */
   round(tr) {
     const edges = new Map(), missing = []; let from = null;
-    if (tr.orders.length < 2) return { edges, missing };
+    if (tr.orders.length < 2 || !tr.orders.some(stops)) return { edges, missing };
     for (let k = -1; k < tr.orders.length; k++) {            // the first leg only brings it to the last stop
-      const i = (k + tr.orders.length) % tr.orders.length, way = findWay(this.world, tr, this.goals(tr, tr.orders[i].id), from ? { from } : { turn: true });
+      const i = (k + tr.orders.length) % tr.orders.length, after = tr.orders[(i + tr.orders.length - 1) % tr.orders.length], way = findWay(this.world, tr, this.goalsOf(tr, tr.orders[i]), from ? { from, on: !stops(after) } : { turn: true });
       if (!way) { missing.push(i); continue; }
       from = way.node;
       if (k >= 0) for (const [e] of way.edges) edges.set(e.id, e);
@@ -140,11 +199,11 @@ export class Orders {
   // ---- save ----
   export(tr) {
     const v = this.world.graph.version;
-    return { orders: tr.orders.map(o => [o.id, o.mode]), at: tr.at, calling: tr.calling, depotRun: tr.depotRun,
-      job: [...tr.job.values()], mending: tr.mending, turns: tr.plan?.version === v ? [...tr.plan.turns] : null, lost: tr.lost === v ? 1 : tr.lost === -v ? -1 : 0 };
+    return { orders: tr.orders.map(o => [o.id, o.mode, o.lane ?? null, o.via ?? null]), at: tr.at, any: tr.any, calling: tr.calling, depotRun: tr.depotRun,
+      job: [...tr.job.values()], mending: tr.mending, turns: tr.plan?.version === v ? [...tr.plan.turns] : null, cut: !!tr.plan?.cut, lost: tr.lost === v ? 1 : tr.lost === -v ? -1 : 0 };
   }
   import(o) {
     const v = this.world.graph.version, key = q => this.world.trains.key(...q);
-    return { job: new Map(o.job.map(q => [key(q), q])), mending: o.mending, orders: o.orders.map(([id, mode]) => ({ id, mode })), at: o.at, calling: o.calling, depotRun: o.depotRun, plan: o.turns && { version: v, turns: new Map(o.turns) }, lost: o.lost ? o.lost * v : false };
+    return { job: new Map(o.job.map(q => [key(q), q])), mending: o.mending, orders: o.orders.map(([id, mode, lane, via]) => (via ? { id, mode, via } : { id, mode, lane })), at: o.at, any: o.any, calling: o.calling, depotRun: o.depotRun, plan: o.turns && { version: v, turns: new Map(o.turns), cut: o.cut }, lost: o.lost ? o.lost * v : false };
   }
 }

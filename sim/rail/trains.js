@@ -23,7 +23,7 @@ import { billOf } from '../stores.js';
 import { MINES } from './industries.js';
 import { isYard } from './yardplan.js';
 import { canRepair } from './repair.js';
-import { freshOrders, routed, TURN_WAIT } from './orders.js';
+import { freshOrders, routed, stops, TURN_WAIT } from './orders.js';
 
 export { TURN_WAIT };
 export const DWELL = 80, GIVE_UP = 150;   // steps: station stop, blocked before running back (TURN_WAIT: wait before that)
@@ -38,6 +38,9 @@ export function partsOf(loco, wagons) {
 }
 export const lengthOf = parts => parts.reduce((s, p) => s + p.len, 0) + STOCK.gap * (parts.length - 1);
 export const priceOf = (loco, wagons) => STOCK.locos[loco].price + wagons.reduce((s, w) => s + STOCK.wagons[w].price, 0);
+
+/** Length of the wagons alone (tiles): what needs a platform; longer than it, the train stands longer. */
+export const carsLen = (loco, wagons) => (wagons.length ? lengthOf(partsOf(loco, wagons)) - lengthOf(partsOf(loco, [])) - STOCK.gap : 0);
 
 export class Trains extends Switches {
   /** @param {import('../world.js').World} world */
@@ -183,8 +186,9 @@ export class Trains extends Switches {
     if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: 'end' });
     const work = w.repair.target(tr, pieces, brake); if (work < Infinity) out.push({ at: Math.min(work, end), v: 0, kind: 'work' });
     let stn = null, stnEnd = 0, closed = false;      // the next station to call at: its platform end
-    const route = routed(tr), goal = w.orders.goal(tr);
+    const route = routed(tr); let at0 = tr.at, goal = w.orders.goal(tr);
     for (const { q, at } of pieces) {
+      if (route && !goal && !tr.depotRun && !tr.job.size) goal = w.orders.goal(tr, at0 = w.orders.after(tr, at0, q));      // over its via points
       const s = w.stations.stationAt(q.x, q.y);
       if (stn) { if (s && s.id === stn.id) stnEnd = at + plen(q); else { closed = true; break; } }
       else if (s && s.id !== tr.station && (!route || s.id === goal)) { stn = s; stnEnd = at + plen(q); }
@@ -253,7 +257,7 @@ export class Trains extends Switches {
     const kind = end ? 'end' : stop?.kind;
     if (kind === 'station') {
       const s = this.world.stations.list.get(stop.id);
-      tr.wait = DWELL; tr.calling = routed(tr);
+      tr.wait = Math.round(DWELL * Math.min(3, Math.max(1, s ? carsLen(tr.loco, tr.wagons) / s.len : 1))); tr.calling = routed(tr);
       if (s) this.callAt(tr, s);
     } else if (kind === 'end') {
       tr.wait = TURN_WAIT; tr.turn = true; tr.blocked = 0;
@@ -282,7 +286,7 @@ export class Trains extends Switches {
     if (mode === 'none') return;
     const loads = ind && (ind.type === 'sawmill' || MINES[ind.type]);
     if (isYard(s.cls)) { if (!(loads && mode === 'unload')) (s.cls === 'wood' ? w.gantry : w.bulk).arrive(tr, s); }
-    else w.passengers?.call(tr, s.id, { board: mode !== 'unload', next: tr.orders.length ? w.orders.nextFor(tr) : undefined });
+    else w.passengers?.call(tr, s.id, { board: mode !== 'unload', next: tr.orders.some(stops) ? w.orders.nextFor(tr) : undefined });
   }
 
   export() {

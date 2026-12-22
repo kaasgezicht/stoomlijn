@@ -87,7 +87,7 @@ function works() {
   return s;
 }
 test('stop modes: wait until full, only unload, neither', () => {
-  assert.deepEqual(MODES, ['auto', 'full', 'unload', 'none']);
+  assert.deepEqual(MODES, ['auto', 'full', 'unload', 'none', 'pass']);
   const at = mode => {
     const { w, d, mine, fac } = works(), tr = w.trains.buy(d.id, 'tank', ['hopper', 'hopper']);
     w.industries.get(0).stock = 10;

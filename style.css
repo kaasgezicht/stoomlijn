@@ -216,6 +216,7 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #trains .stops li { display: grid; grid-template-columns: 30px 1fr auto 32px; align-items: center; gap: 5px; padding: 3px 2px; border-radius: 6px; }
 #trains .stops li.now { background: rgba(217, 166, 72, .22); }
 #trains .stops button { min-height: 34px; min-width: 30px; padding: 0 5px; } #trains .stops .mode { font-size: 12px; }
+#trains .stops .how { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 #trains .stops .n { border-radius: 17px; background: #ffd770; color: #1c2226; font-weight: bold; min-height: 28px; }
 #trains .warn { color: #ffb67a; }
 #trains .wearkey { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; } #trains .wearkey i { display: inline-block; width: 16px; height: 5px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }

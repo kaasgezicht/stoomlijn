@@ -222,8 +222,11 @@ export const T = {
   orders: {
     title: 'Route', tip: 'The stops this train calls at, in turn', done: 'Done', clear: 'Clear', drop: 'Take this stop off', goTip: 'Go here next',
     none: 'No stops: it runs to the end of the line and back and stops everywhere.', one: 'Tap another station to make a route.', hint: 'Tap stations to add stops, in the world or in the map view. It finds its own way and sets the switches.',
-    modes: { stop: 'Stop', auto: 'Load/unload', full: 'Until full', unload: 'Unload only', none: 'No loading' },
-    modeTips: { auto: 'Unloads and loads what fits (tap to change)', full: 'Waits here until it is full (tap to change)', unload: 'Only unloads or lets passengers off (tap to change)', none: 'Stops, but doesn\'t load or unload (tap to change)' },
+    modes: { stop: 'Stop', auto: 'Load/unload', full: 'Until full', unload: 'Unload only', none: 'No loading', pass: 'Drive through' },
+    via: 'Via this track', viaButton: 'Via point', viaTip: 'Make the train go over a piece of track you choose', viaHint: 'Now tap the track the train must go over.', viaAdded: n => `Stop ${n}: over that track.`, viaNo: 'Tap on track.',
+    lane: n => (n ? `Platform ${n}` : 'Any platform'), laneTip: 'The platform it stops at; if that stays taken for long it uses another (tap to change)',
+    short: s => `More wagons than the platform holds at ${s}: it stands there longer.`, more: n => ` and ${n} more`,
+    modeTips: { auto: 'Unloads and loads what fits (tap to change)', full: 'Waits here until it is full (tap to change)', unload: 'Only unloads or lets passengers off (tap to change)', none: 'Stops, but doesn\'t load or unload (tap to change)', pass: 'Goes through this station without stopping (tap to change)' },
     missing: 'There is no track to the stops in red.', shared: n => `Shares track (orange) with ${n}. Trains that meet there have to turn back: give them passing loops or a line of their own.`,
     added: (n, s) => `Stop ${n}: ${s}.`, full: 'That is already the last stop, or the list is full.',
     lost: s => `No way to ${s}`, noDepot: 'No way to a free depot', filling: s => `Filling up at ${s}`, to: s => `To ${s}`, toDepot: 'To the depot',

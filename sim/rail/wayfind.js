@@ -40,11 +40,11 @@ function place(g, q) {
 /**
  * The best way for train `tr` to any piece of `goals` ([{ x, y, p }]). opts: turn (may turn round where
  * it stands), avoid (true: never over track another train stands on), from (a node this returned: go
- * on from there).
+ * on from there), on (with from: without turning round there).
  * Returns null, or { turns: Map (facing end -> the end to take) up to where it first turns round,
- * turnNow, cost, node (its last node), edges: [[edge, dir] on the whole way] }.
+ * cut (it turns round on the way), turnNow, cost, node (its last node), edges: [[edge, dir] on the whole way] }.
  */
-export function findWay(world, tr, goals, { turn = false, avoid = false, from = null } = {}) {
+export function findWay(world, tr, goals, { turn = false, avoid = false, from = null, on = false } = {}) {
   const g = world.graph, trains = world.trains, heap = new Heap(), seen = new Set(), goalOn = new Map();
   let gx = 0, gy = 0, spread = 0;
   for (const q of goals) {                                   // where the goals lie on their edges
@@ -98,7 +98,7 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
   const start = (q, d, cost, rev) => { const at = place(g, q); if (at) push(at.e, at.dir, at.off + d, cost, null, rev); };
   if (from) {
     push(from.e, from.dir, from.at, 0, null, false);
-    back(from, tr.len, (e, dir, off) => push(e, dir, off, TURN_COST, null, true));
+    if (!on) back(from, tr.len, (e, dir, off) => push(e, dir, off, TURN_COST, null, true));
   } else {
     const head = tr.path[tr.path.length - 1];
     start(head, tr.d, 0, false);
@@ -131,11 +131,11 @@ function back(n, len, f) {
 
 function result(node) {
   const chain = []; for (let n = node; n; n = n.prev) chain.unshift(n);
-  const turns = new Map();
+  const turns = new Map(); let cut = false;
   for (let k = 0; k < chain.length; k++) {
     const n = chain[k];
-    if (n.rev && k > 0) break;                               // from here on it is planned again, after turning
+    if (n.rev && k > 0) { cut = true; break; }                               // from here on it is planned again, after turning
     if (n.choice) turns.set(endKey(n.exit), endKey(n.to));
   }
-  return { turns, turnNow: chain[0].rev, cost: node.g, node, edges: chain.map(n => [n.e, n.dir]) };
+  return { turns, cut, turnNow: chain[0].rev, cost: node.g, node, edges: chain.map(n => [n.e, n.dir]) };
 }

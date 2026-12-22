@@ -41,7 +41,7 @@ export async function run(page, { shot, expect }) {
   expect((await list()).map(o => o.id).join() === [ids.a, ids.c, ids.b].join(), `three stops by tapping (${JSON.stringify(await list())})`);
   await page.click('#trains [data-mode="1"]'); expect((await list())[1].mode === 'full', 'a mode changed');
   // a second train on the same line: the warning
-  await page.evaluate(({ d, t, a, b }) => { const w = game.world; for (let i = 0; i < 700; i++) w.step(); const r = w.trains.buy(d, 'tank', []); w.orders.set(r, [{ id: a }, { id: b }]); w.trains.list.get(r.id).hold = true; w.orders.cycle(w.trains.list.get(t), 1); w.orders.cycle(w.trains.list.get(t), 1); w.orders.cycle(w.trains.list.get(t), 1); }, ids);
+  await page.evaluate(({ d, t, a, b }) => { const w = game.world; for (let i = 0; i < 700; i++) w.step(); const r = w.trains.buy(d, 'tank', []); w.orders.set(r, [{ id: a }, { id: b }]); w.trains.list.get(r.id).hold = true; for (const tr = w.trains.list.get(t); tr.orders[1].mode !== 'auto';) w.orders.cycle(tr, 1); }, ids);
   await page.waitForTimeout(300); await settle(page);
   expect(/Shares track/.test(await page.textContent('#trains .panel')), 'the warning for shared track');
   await shot('-panel');

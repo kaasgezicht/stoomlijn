@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 19 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next what is left of D3, D4 and D5, then E3 and phases F-M.
+**Progress (21 Dec 2026):** 20 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next what is left of D4 and D5, then E3 and phases F-M.
 
 ## Next up
-What is left of **D3** (phase D below), then D4, D5, then E3.
+What is left of **D4** (phase D below), then D5, then E3.
 
-Handover from E2 Signals (21 Dec 2026, PLAN §27.4-27.6, §28):
-- Done: path and one-way signals (`sim/rail/claims.js`, `sim/track/signals.js`), free platforms (`sim/rail/wayfind.js`), the Signals tool (`ui/signaltool.js`, `sim/build/signalplan.js`), prices and undo (`world.builder.signals`), sprites (`models/signals.js`, `render/signals.js`), block overlay, a signal's panel. Save v16. Tests `signals`; scene `signals`.
-- Open, each in its step: deadlock message and the "can deadlock" warning (E3), lamps glowing at night (L1).
-- Next: D3. (E3 ends phase E: run the benchmark then.)
+Handover from D3 Orders and routing (22 Dec 2026, PLAN §26.5.7, §28):
+- Done: via points, "Drive through", a platform per stop, longer stops for trains with more wagons than the platform holds and the warnings (`sim/rail/orders.js` `way`, `after`, `lanes`; `carsLen` in `trains.js`; `ui/orders.js`). Save v17. Tests `orders`; scene `orders`.
+- Open, each in its step: via points can't be put on bridges or in tunnels, or on the map view (D5).
+- Next: D4.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -188,9 +188,9 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Smoke, steam, sparks; follow camera.
 - *Done when:* physics tests (a heavy train slows on a grade, stops before a buffer stop); a train runs a loop at every zoom without jitter (picture series).
 
-**D3 Orders and routing.** Refs: §5.2 (orders), §9.1, §9.2
+**D3 Orders and routing.** ✅ done 22 Dec 2026 (PLAN §26.5, §26.5.7). Refs: §5.2 (orders), §9.1, §9.2
 - Mostly done in FT3 (PLAN §26.5): stop lists, routing (A*), switches set by the train, turning round at line ends and in stations, modes, "Go to depot", "no way" status, the Route panel.
-- Left: waypoints, non-stop, a preferred platform; too-long trains at short platforms.
+- Done in the loop: via points, drive through, a platform per stop, long trains.
 - *Done when:* tests for these.
 
 **D4 Passengers and money.** Refs: §2.6, §1 (money), §9.1
@@ -201,6 +201,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - *Done when:* the A↔B line earns money in the auto-player run; the money stays balanced (income − costs = change in cash) in a long test.
 
 **D5 Build tools: the rest.** Refs: §4.2, §4.3, §5.1
+- Carried over (D3): via points (Route panel) can only be tapped on ground track in the world: also on bridges, in tunnels and on the map view (`pieceNear` in `ui/signaltool.js`).
 - Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers; its picture sheet has 4 strokes (`draw` scene): add a sheet of 20 drawn strokes.
 - Carried over (C5): PLAN's "may cross other lines" switch is not on the Route bar: crossing is always allowed (your answer); add the switch if wanted. A waypoint can't be taken out except by starting a new route (tap elsewhere). A route that ends in the middle of a station's platform turns red (stations are protected); joining at its end ring works.
 - Carried over (C5, via C6b): measure the Route tool's search times on a phone (Node: about 0.2 s average, the longest about 1.5 s); only a real phone can tell.

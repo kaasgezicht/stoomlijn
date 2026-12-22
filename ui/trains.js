@@ -16,10 +16,11 @@ import { yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } 
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
-import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear } from './orders.js';
+import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear, viaMid, shortHtml } from './orders.js';
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
+import { carsLen } from '../sim/rail/trains.js';
 import { canRepair } from '../sim/rail/repair.js';
-import { signalHtml } from './signaltool.js';
+import { signalHtml, pieceNear } from './signaltool.js';
 import { signalSpots } from '../render/signals.js';
 import { drawRoute } from '../render/routeline.js';
 import { drawWear } from '../render/wearline.js';
@@ -62,13 +63,13 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     if (st.mode === 'depot') {
       st.ed.loco = st.loco;
       return `<h3>${R.depot}</h3><div class="pick">${Object.keys(STOCK.locos).map(k => `<button data-loco="${k}" class="${k === st.loco ? 'on' : ''}"><b>${R.locos[k]}</b><br><small>${R.locoInfo[k]}</small></button>`).join('')}</div>
-        ${consistHtml(st.ed)}${ironHtml(w, st.loco, st.ed.wagons)}
+        ${consistHtml(st.ed)}${ironHtml(w, st.loco, st.ed.wagons)}${shortHtml(w, [...w.stations.list.values()].filter(s => !isYard(s.cls) && s.len < carsLen(st.loco, st.ed.wagons)).map(s => s.id))}
         <div class="acts"><span class="${w.money.can(w.trains.price(st.loco, st.ed.wagons)) ? '' : 'red'}">${R.price} ${money(w.trains.price(st.loco, st.ed.wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`;
     }
     if (st.mode === 'edit') {
       const tr = w.trains.list.get(st.id); if (!tr || !w.trains.inDepot(tr)) { st.mode = tr ? 'train' : null; return tr ? html() : ''; }
       const diff = w.trains.price(tr.loco, st.ed.wagons) - w.trains.price(tr.loco, tr.wagons);
-      return `<h3>${R.train(tr.name)}: ${R.change}</h3>${consistHtml(st.ed)}
+      return `<h3>${R.train(tr.name)}: ${R.change}</h3>${consistHtml(st.ed)}${shortHtml(w, w.orders.tooShort(tr, st.ed.wagons))}
         <div class="acts"><span class="${w.money.can(diff) ? '' : 'red'}">${diff > 0 ? `${R.price} +${money(diff)}` : diff < 0 ? `${R.price} −${money(-diff)}` : ''}</span><span><button data-act="editCancel">${R.cancel}</button> <button class="go" data-act="apply">${R.apply}</button></span></div>`;
     }
     if (st.mode === 'train') {
@@ -79,7 +80,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
         <div class="acts wrap"><button data-act="orders" class="go" title="${T.orders.tip}">${T.orders.title}${tr.orders.length ? ` (${tr.orders.length})` : ''}</button>${w.trains.inDepot(tr) ? '' : `<button data-act="toDepot" class="${tr.depotRun === 'stay' ? 'on' : ''}" title="${T.orders.depotTip}">${tr.depotRun === 'stay' ? T.orders.depotOff : T.orders.depot}</button>`}${canRepair(tr) ? `<button data-act="repair" class="go" title="${T.repair.tip}">${T.repair.button}${tr.job.size ? ` (${tr.job.size})` : ''}</button>` : ''}<button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
         <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button>${w.trains.inDepot(tr) ? `<button data-act="sell">${R.sell}</button><button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}${overhaulHtml(w, tr)}</div>`;
     }
-    if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr); }
+    if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via); }
     if (st.mode === 'repair') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
     if (st.mode === 'signal') { if (![...w.signals.list.values()].includes(st.id)) { st.mode = null; return ''; } return signalHtml(w, st.id); }
     if (st.mode === 'station') {
@@ -104,7 +105,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     el.querySelector('.toggle').classList.toggle('on', st.mode === 'list');
     el.hidden = !world();
   }
-  const open = (mode, id = 0) => { st.mode = mode; st.id = id; st.renaming = false; show(); };
+  const open = (mode, id = 0) => { st.mode = mode; st.id = id; st.renaming = st.via = false; show(); };
   panel.addEventListener('submit', e => {
     e.preventDefault();
     const w = world(); if (w) w.stations.rename(st.id, e.target.elements.n.value);
@@ -125,6 +126,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       case 'repairClear': if (tr) w.repair.clear(tr); return show();
       case 'repairDone': case 'ordersDone': return open('train', st.id);
       case 'ordersClear': if (tr) w.orders.set(tr, []); return show();
+      case 'via': st.via = !st.via; return show();
       case 'toDepot': if (tr) w.orders.toDepot(tr); return show();
       case 'list': return st.mode === 'list' ? open(null) : open('list');
       case 'close': return open(null);
@@ -163,13 +165,17 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
   function drawOrders(ctx) {
     if (st.mode === 'repair' && world() && getCam()) return drawWear(ctx, world(), getCam());
     const w = world(), cam = getCam(), tr = w && st.mode === 'orders' && w.trains.list.get(st.id); if (!tr || !cam) return;
-    const at = new Map(); tr.orders.forEach((o, i) => at.set(o.id, [...(at.get(o.id) || []), i + 1]));
-    drawRoute(ctx, w, cam, roundOf(w, tr).edges, sharedWith(w, tr).edges, [...at].filter(([id]) => w.stations.list.has(id)).map(([id, ns]) => ({ at: stationMid(w, w.stations.list.get(id)), n: ns.join(' · ') })));
+    const at = new Map(); tr.orders.forEach((o, i) => { const k = o.via ? o.via.join() : o.id; at.set(k, [...(at.get(k) || []), i + 1]); });
+    drawRoute(ctx, w, cam, roundOf(w, tr).edges, sharedWith(w, tr).edges, [...at].filter(([id]) => typeof id === 'string' || w.stations.list.has(id)).map(([id, ns]) => ({ at: typeof id === 'string' ? viaMid(w, id.split(',').map(Number)) : stationMid(w, w.stations.list.get(id)), n: ns.join(' · ') })));
   }
 
   /** A tap on the world with no build tool. Returns true if it was used. */
   function tap(px, py) {
     const w = world(), cam = getCam(); if (!w || !cam || cam.isMap) return false;
+    if (st.mode === 'orders' && st.via) {
+      const q = pieceNear(w, cam, px, py), tr = w.trains.list.get(st.id), ok = q && tr && w.orders.addVia(tr, q.x, q.y, q.p);
+      notice(ok ? T.orders.viaAdded(tr.orders.length) : q ? T.orders.full : T.orders.viaNo); if (ok) st.via = false; show(); return true;
+    }
     if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
     const near = Math.max(14, 12 * cam.vis);
     let best = null;
