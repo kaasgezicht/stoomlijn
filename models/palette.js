@@ -69,4 +69,26 @@ export const PALETTE = makePalette([
   ['steel', ['#4f545e', '#7d838f', '#a9afba', '#d0d5dd', '#f2f4f7'], {spec: .9}],
   ['fire', ['#c2410c', '#ea6a12', '#fb923c', '#fdc04a', '#fff3b0'], {tex: .4}],
   ['spoke', ['#5c1611', '#8c241a', '#b83826', '#d95a40', '#f08466']],
+  // the detailed style (PLAN §68): seven steps, shadows towards blue and violet, lights towards yellow
+  ['wallR', ['#35141f', '#561d26', '#782c2b', '#964032', '#b2563e', '#ca7150', '#de946e']],          // red brick, and bricks fired darker and lighter
+  ['wallRd', ['#2d121d', '#4a1a25', '#682629', '#83362f', '#9e4a39', '#b7634a', '#cd8566']],
+  ['wallRl', ['#401a22', '#64262a', '#883830', '#a74e39', '#c26647', '#d8835c', '#e8a57e']],
+  ['wallY', ['#4a3a42', '#6e5850', '#93795f', '#b39a72', '#cfb98a', '#e2d2a6', '#f2e8c6']],          // yellow stock brick
+  ['wallYd', ['#413440', '#614d4b', '#836a57', '#a28866', '#bea67b', '#d4c096', '#e8dab4']],
+  ['wallB', ['#1c1b2b', '#2a2b3e', '#3b3f53', '#515769', '#6b7281', '#8a909b', '#adb1b7']],          // blue engineering brick
+  ['ashlar', ['#544a58', '#7a6e70', '#a19485', '#c3b79f', '#dcd2b8', '#eee7d0', '#fbf8e8']],          // dressed stone
+  ['slateV', ['#1a1c2e', '#282d45', '#39425e', '#4e5976', '#66728e', '#8591a8', '#a9b3c3']],          // Welsh slate, two more shades of it
+  ['slateVd', ['#17182a', '#22263c', '#313852', '#434c68', '#59637f', '#768199', '#98a2b4']],
+  ['slateVp', ['#211b30', '#322b46', '#463f5e', '#5c5675', '#756f8b', '#918ca3', '#b1adbe']],
+  ['crest', ['#46181c', '#6c2822', '#923c2a', '#b45536', '#cf7347', '#e39562', '#f2b987']],          // ridge tiles, pots
+  ['paintW', ['#666a84', '#9297ab', '#bcc0cb', '#dddfe1', '#efefea', '#f9f7f0', '#fffdf6']],          // paint: white, green, maroon, blue
+  ['paintG', ['#0b211f', '#12352d', '#1c4b3b', '#2a644c', '#407f60', '#63a07b', '#94c39b']],
+  ['paintM', ['#250c1c', '#401424', '#5e1f2c', '#7d2f37', '#9b4746', '#b9665c', '#d58e7c']],
+  ['paintB', ['#121a36', '#1b294f', '#283d6b', '#395587', '#5071a3', '#7494bf', '#a3bcd8']],
+  ['castI', ['#13141f', '#1f212e', '#2e313f', '#424654', '#5b606d', '#7c818b', '#a4a8ad']],          // cast iron
+  ['lead', ['#2a2d3e', '#3d4254', '#555b6c', '#707786', '#8e95a1', '#aeb4bb', '#d0d4d6']],
+  ['blind', ['#5c4c54', '#857069', '#ad9780', '#cbb898', '#e0d2b2', '#f0e7cd', '#fcf7e6']],          // curtains and blinds
+  ['flagV', ['#3d3a48', '#59555f', '#787373', '#979186', '#b3ac9c', '#ccc6b3', '#e3decb']],          // paving, and its darker flags
+  ['flagVd', ['#363442', '#504c58', '#6d686a', '#8a857c', '#a69f90', '#c0b9a7', '#d9d3c0']],
+  ['hedge', ['#12261f', '#1b3a28', '#285230', '#3a6d38', '#548a42', '#76a751', '#9fc46a'], {tex: .3}],
 ]);

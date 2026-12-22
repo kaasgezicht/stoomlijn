@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§67)
+## Decided (PLAN §9.1, §10–§68)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -60,6 +60,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `render/marks.js` all marks over the world in square pixels: lines, rings, discs, arrows, plates (PLAN §53)
 - day and night (PLAN §58): `render/light.js` colours of the hour, what shines (by exact colour: `glass`, `lamp`, `fire`, signal lamps), pools of light · `lightHour` in `sim/clock.js` · bridge shadows: `spanShadows` in `render/bridges.js`
 - double-density sprites (PLAN §59): `fine` recipes in `models/index.js`, `atlas/fine.*`, `atlas.fine()`, shown at 2x (`render/worldview.js`) and in the store
+- the detailed style (PLAN §68, docs/style.md): `render/detail.js` draws recipes at 1 to 8 pixels a unit with shadows · `models/study/` house, station front, their parts · `tools/study.js` one model large · scene study
 - engines and their plans (PLAN §54): `sim/rail/roster.js` (`world.roster`)
 - long wagons (PLAN §55): `models/wagons/bogie.js` · `sim/rail/bays.js` where the crane, chute and pit work on a wagon · `ui/turntable.js` the turning previews in the store
 - milestones and upgrades (PLAN §56): `data/goals.json` · `sim/goals.js` (`world.goals`) · `sim/rail/upgrades.js` (`world.upgrades`, `map.steel`) · `ui/upgrades.js` store cards, Milestones tab

@@ -76,14 +76,14 @@ export class Light {
     this.seen.fill(0);
   }
 
-  /** Grade frame (its corner at ox, oy in level pixels) for a step of stepOf. level -1: double density. */
+  /** Grade frame (its corner at ox, oy in level pixels) for a step of stepOf. level -1: double density, -2: four pixels a unit. */
   grade(frame, step, ox, oy, level) {
     if (step < 0) return;
     this.tables(step);
     const { W, H } = frame, px = frame.I32 || (frame.I32 = new Int32Array(frame.FB.buffer)), { lut, keys, of, on, kind, lit, seen, out } = this, M = this.mul, n = W * H;
-    const S = level > 0 ? 4 : level ? 16 : 8, half = level < 0 ? 1 : 0, sx = ((ox % S) + S) % S, sy = ((oy % S) + S) % S, gw = Math.ceil((W + sx) / S) + 3, gh = Math.ceil((H + sy) / S) + 3;
+    const S = level > 0 ? 4 : 8 << -level, half = Math.max(0, -level), sx = ((ox % S) + S) % S, sy = ((oy % S) + S) % S, gw = Math.ceil((W + sx) / S) + 3, gh = Math.ceil((H + sy) / S) + 3;
     if (this.grid.length < gw * gh) { this.grid = new Float32Array(gw * gh); this.tmp = new Float32Array(gw * gh); }
-    const g = this.grid.fill(0), each = level > 0 ? 4 : level ? 0.25 : 1;
+    const g = this.grid.fill(0), each = level > 0 ? 4 : 4 ** level;
     let at = this.at, found = 0, glow = false;
     // 1. every pixel in the light of the hour (a frame has few colours: the last answers are remembered), and what shines
     // is noted, its light added up in cells that stand still in the world

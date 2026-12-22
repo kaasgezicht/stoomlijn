@@ -2,15 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3, V4 done) (the player's wishes, not in that count), then L and M.
+**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3, V4, V5 done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V5 The style study** (phase V below). After phase V: L1b Seasons.
+**V6 The DR Class 01 in full detail** (phase V below). After phase V: L1b Seasons.
 
-Handover from V4 Driving a train yourself (22 Dec 2026, PLAN §67, §28):
-- Done: "Drive" in a train's panel opens the cab (levers, dial, way at the next switch, backwards, whistle, hand back), by touch, mouse and keys. Stops at platforms, yards, water and coal are made by hand; signals, other trains, track ends and speed limits stay safe by themselves. Save v35 (trains add `drive`). Test driving; scene driving (phone, narrow phone, phone on its side, computer).
-- `routed(tr)` is false while the player drives; what a driven train does is in `sim/rail/driving.js`.
-- For V5: the dial (`dial` in `ui/cab.js`) and the cab's icons follow docs/style.md as it is now; look at them again if the study changes the interface.
+Handover from V5 The style study (22 Dec 2026, PLAN §68, §28):
+- Done: research, a house, a station front and the 01 at four resolutions in four styles in the game's own world; the choice (4 pixels a unit at a new 4x zoom, style `rich`); `docs/style.md` rewritten with do's, don'ts and pictures (`docs/style/`). Test detail; scene study. Nothing in the game itself has changed yet, no save change.
+- `render/detail.js`: `solid(prims, PALETTE, S)` fills, `draw(grid, th, PALETTE)` makes the sprite, `shadowOf` its shadow on level ground. The 01's present recipe already gains a lot by it.
+- Still to build in V6: the 4x zoom step (put before 2x in `ZOOMS`, `render/camera.js`: indexes shift, look for `setZoom`, `zoom: 1`, `lookAtTile(.., n)` in scenes and bench), the worker that makes sprites and its cache, `worldview.js` for 4 pixels a unit.
+- The cab's dial and icons were looked at again: the interface style stays as it is.
 - Next: phase V, then L1b. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
@@ -410,7 +411,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Ask first: should a train you drive still brake for red signals, other trains and the end of the track (safe), or may you go wrong?
 - *Done when:* a train is driven by touch from one station to the next and earns its fares (scene); other trains keep clear of it (random test); a save holds it.
 
-**V5 The style study.** Refs: §62.2, §61.6
+**V5 The style study.** ✅ 22 Dec 2026. Refs: §62.2, §61.6
 - Research first, with sources noted: what makes pixel art look good (clusters, no stray pixels, chosen outlines, hue-shifted ramps, limited palette, contrast and silhouettes, texture where the eye rests, dither only where it helps), how well-regarded isometric games do it, and Victorian buildings, railways, colours and ornament.
 - Try it: one house, one station front and one engine at 1, 2, 4 and 8 pixels a world unit in two or three styles, in the game's own scene, by day and night, at every zoom.
 - Choose the resolution and the style; rewrite `docs/style.md` with do's and don'ts and examples; settle how finer sprites are stored, loaded and drawn (size, memory, speed on a phone).
@@ -422,6 +423,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - A closer zoom step to see it all, and the same picture in the store.
 - Ask first: with a sample picture, how fine, and is a closer zoom step right for it?
 - *Done when:* a film strip of one wheel turn in 32 pictures without a jump; 60 fps on the test machine with several of them in view; the download grows by at most a few MB.
+- Carried over from V5: the 4x zoom step, the worker and cache for fine sprites (at most 48 MB), and the track at 4 pixels a unit, which looks coarse under a fine engine.
 
 **V7 Four real steam engines.** ⚠ may become two (two engines each). Refs: §62.3, docs/style.md
 - Four new engines after real ones, each with the care of the 01: LB&SCR "Terrier" tank engine (1872), Great Northern Stirling Single (1870), Bavarian S 3/6 (1908), LNER A4 "Mallard" (1938).
@@ -435,7 +437,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **V9 All buildings anew.** ⚠ may become three (stations; houses and town; industries and depots). Refs: §62.4, docs/style.md
 - Every building at the resolution and in the style of V5: brick bonds, stone quoins, sash windows with curtains, chimney pots, slate and tile roofs, bargeboards, ironwork, shop fronts and signs, gardens, dirt and wear; more variety, so that a street doesn't repeat.
 - Stations and depots with canopies, clocks, lamps, benches and luggage; mines, sawmill, workshop and factory with their machinery visible.
-- Buildings are drawn into the land's chunks: finer ones need their own way at close zoom (settled in V5). Footprints stay, so saves and track don't change.
+- Buildings are drawn into the land's chunks: finer ones need their own way at close zoom: sprites made in a worker, as for trains (docs/style.md, PLAN §68). Start from `models/study/`; move what is used into `models/sites/` and `models/stations/`, and shadows at the same fineness (`shadowOf`). Footprints stay, so saves and track don't change.
 - *Done when:* before and after sheets of every building at every zoom, by day and night; the benchmark doesn't drop by more than 10 %.
 
 **V10 Farms at work.** Refs: §62.5; with L1b in mind
@@ -451,6 +453,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **V12 The world looks better.** ⚠ may become two. Refs: §61.6
 - Starts with a look at the whole game at every zoom and sample pictures of improvements for the player to choose from: land and grass, trees, water, track and ballast, steam and smoke, people.
 - Then build what was chosen, finer at close zoom where it shows.
+- Carried over from V5: at 4x zoom the land, trees and water are still one pixel a unit and look coarse beside the models.
 - Carried over from V2: take the pictures of the install dialog again (`node tools/appshots.js`).
 - *Done when:* before and after pictures of the same six views; the direction chosen as in PLAN §62.7; the benchmark doesn't drop by more than 10 %.
 

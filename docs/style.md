@@ -22,7 +22,33 @@ Everything in the world is a **voxel model** rendered to pixel sprites by `rende
 - **Outline**: a 1 px rim around every sprite in the material's darkest colour × (0.6, 0.6, 0.66).
 - **After dark** (PLAN §58) `glass`, `lamp`, `fire`, `siglit` and `siggreen` shine by themselves: use them for what should be lit, and never put one of their colours in another ramp.
 
-## Double density (PLAN §59)
+## The detailed style (PLAN §68): for every new engine, wagon and building
+Pictures: `docs/style/` (`before-after`, `sizes`, `styles`, `zooms`; made by the scene `study`). Examples to start from: `models/study/villa.js`, `station.js`, their parts in `parts.js`. Drawn by `render/detail.js`, style `rich`. `node tools/study.js out.png villa 4 rich 16 0` shows one model large (name, pixels a unit, style, pixels of the picture a unit, quarter turns).
+- **Resolution: 4 pixels a world unit** at 4x zoom, 2 at 2x, 1 at 1x and further out. One recipe takes `S` and leaves out what would be thinner than a pixel. Never more than one art pixel to a pixel of the game's screen. 8 is not used: no longer pixel art, and six times the work.
+- **Least sizes** in units: at S 4 a line 0.25, a gap 0.25, a thing to recognise 0.75; at S 2 twice that.
+
+Do:
+- Start with the **silhouette**: gables, chimneys, finials, domes, a cab roof. It must be known by its outline alone, and at 1x.
+- Give each face **three sizes of things**: large (bay, gable, canopy), middle (windows, doors, bands), small (glazing bars, ridge crest, rivets). Leave plain wall between them, so that the eye rests.
+- Give things **real depth**: windows stand back 0.3 to 0.5, sills and bands stick out, eaves hang over. The renderer turns that into shadow; never paint a shadow.
+- Give flat things a flat colour. **Texture in clumps**: a few bricks or slates darker or lighter, together, most of them plain. Courses of slate as one dark line each.
+- Use **round shapes only for what is round** (boiler, dome, pots, wheels), with the exact direction of the surface (`n` of `P`; `cylX`, `cylZ`, `sph` have it). Everything else gets hard edges.
+- **Contrast at the edges**: pale stone or white paint round openings, corners and gables against dark brick; brass and red only as accents.
+- Use the seven-step ramps (`wallR` to `hedge`, `soot`): shadows towards blue and violet, lights towards yellow.
+- Windows: a frame, a middle rail, bars, a pale arch or lintel, a sill, and curtains or a blind that differ from window to window. Glass is `glass`, or it won't shine at night.
+
+Don't:
+- No dither, noise or checks on a surface; no pixel that stands alone (a test looks for them).
+- No black outline all round: dark below and on the shaded side, a soft one on the lit side. The renderer does it.
+- No rows of the same window on every wall, no bare back or side walls, no roof without ridge, courses and gutter.
+- No detail for its own sake: if it can't be recognised at 4x, leave it out.
+- Don't mix sizes of pixels on one thing.
+
+Victorian vocabulary: red brick with bands and arches of yellow, blue or stone; corner stones; slate with red ridge tiles and a crest; carved barge-boards and finials; tall stacks with bands, caps and pots; sashes and bays; iron columns with brackets, glazed canopies with a toothed board; railings; enamel signs; gas lamps. Paint: maroon, bottle green, dark blue, off-white.
+
+**How it is stored and drawn** (settled here, built in V6 for trains and V9 for buildings): sprites at 2 and 4 pixels a unit are **made on the device from the recipes, in a worker**, when first needed; the coarser one shows until then. Nothing is added to the download but code. The filled grid is kept while its model is in view, so another heading only has to be drawn. At most 48 MB of finished sprites, the longest unseen go first. A 4x frame is put together as the 2x one is (`Frame.double` twice, then the fine sprites, glass, light at level -2).
+
+## Double density (PLAN §59), until V6 and V8 replace it
 - A model may have a second recipe (`fine`) drawn at 2 pixels a world unit with voxels of 0.25: shown at 2x zoom and in the store. Details may be 0.25 to 0.5 thick there. Hardly any dither; upper edges a step lighter, so that plates and corners look crisp.
 - Both versions keep the same outline. Leave rivets, clamps and lettering out of the plain one. Spokes get a dark ground, or the far wheels show through.
 

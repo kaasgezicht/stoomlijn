@@ -30,11 +30,12 @@ export function makePalette(defs) {
 }
 
 // ---- primitives: bounds + optional inside test + material (name or fn(X,Y,Z) -> name) ----
-export const P = (b, f, m) => ({ b, f, m });
+// (n: the exact direction its surface faces, for render/detail.js; without it that is worked out from the voxels around)
+export const P = (b, f, m, n) => ({ b, f, m, n });
 export const box = (x0, x1, y0, y1, z0, z1, m) => P([x0, y0, z0, x1, y1, z1], null, m);
-export const cylX = (y, z, r, x0, x1, m) => P([x0, y - r, z - r, x1, y + r, z + r], (X, Y, Z) => (Y - y) ** 2 + (Z - z) ** 2 <= r * r, m);
-export const cylZ = (x, y, r, z0, z1, m) => P([x - r, y - r, z0, x + r, y + r, z1], (X, Y, Z) => (X - x) ** 2 + (Y - y) ** 2 <= r * r, m);
-export const sph = (x, y, z, r, m) => P([x - r, y - r, z - r, x + r, y + r, z + r], (X, Y, Z) => (X - x) ** 2 + (Y - y) ** 2 + (Z - z) ** 2 <= r * r, m);
+export const cylX = (y, z, r, x0, x1, m) => P([x0, y - r, z - r, x1, y + r, z + r], (X, Y, Z) => (Y - y) ** 2 + (Z - z) ** 2 <= r * r, m, (X, Y, Z, e) => (X < x0 + e || X > x1 - e) && Math.hypot(Y - y, Z - z) < r - e ? [X < (x0 + x1) / 2 ? -1 : 1, 0, 0] : [0, Y - y, Z - z]);
+export const cylZ = (x, y, r, z0, z1, m) => P([x - r, y - r, z0, x + r, y + r, z1], (X, Y, Z) => (X - x) ** 2 + (Y - y) ** 2 <= r * r, m, (X, Y, Z, e) => (Z < z0 + e || Z > z1 - e) && Math.hypot(X - x, Y - y) < r - e ? [0, 0, Z < (z0 + z1) / 2 ? -1 : 1] : [X - x, Y - y, 0]);
+export const sph = (x, y, z, r, m) => P([x - r, y - r, z - r, x + r, y + r, z + r], (X, Y, Z) => (X - x) ** 2 + (Y - y) ** 2 + (Z - z) ** 2 <= r * r, m, (X, Y, Z) => [X - x, Y - y, Z - z]);
 export const cone = (x, y, z0, z1, r0, r1, m) => { const R = Math.max(r0, r1); return P([x - R, y - R, z0, x + R, y + R, z1], (X, Y, Z) => { const r = r0 + (r1 - r0) * (Z - z0) / (z1 - z0); return (X - x) ** 2 + (Y - y) ** 2 <= r * r; }, m); };
 export const prismX = (x0, x1, y0, y1, z0, z1, m) => { const yc = (y0 + y1) / 2, hw = (y1 - y0) / 2; return P([x0, y0, z0, x1, y1, z1], (X, Y, Z) => Z - z0 <= (z1 - z0) * (1 - Math.abs(Y - yc) / hw), m); };
 

@@ -79,3 +79,4 @@
 - 2026-12-22 V2: installable as an app and playable without a network; a new version is stored whole before it is offered (PLAN §65).
 - 2026-12-22 V3: turning loops in two taps, with signals for a second train; routes use them to turn (PLAN §66).
 - 2026-12-22 V4: drive a train by hand from a cab with levers, dial and switches, by touch or keys; save v35 (PLAN §67).
+- 2026-12-22 V5: the style study: 4 pixels a world unit, shadows and soft outlines, a new style guide with pictures (PLAN §68).

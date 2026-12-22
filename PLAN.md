@@ -746,6 +746,9 @@ U3a, menus, Money and Market:
 - V4: a stop counts when any car, the engine too, stands at the platform. Reason: stopping to the metre by touch is no fun.
 - V4: at a station that is not on the train's route people only get off. Reason: nobody waits there for this train; a train without a route takes everyone.
 - V4: one train at a time is driven; taking another hands the first back. Reason: there is one cab and one view.
+- V5: 4 pixels a world unit, with one closer zoom step (4x) in which they fit. Reason: wheels, windows and rods become clear; 8 looks like a small photo, not pixel art, and costs six times as much. It is four times the pixels of the fine 01, as asked.
+- V5: the style "rich": shadows a thing casts on itself, darker corners, a soft outline, no dither. Reason: buildings looked flat, and that is what gives them depth (docs/style/styles.png).
+- V5: fine sprites are made on the device, not downloaded. Reason: as files, all engines and wagons in 64 headings would be tens of MB.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1046,3 +1049,27 @@ Height of the top bar with its edge, before → now, in CSS pixels:
 - **The cab** (`ui/cab.js`) stands where the build bar is. The dial is drawn on a 52 x 52 grid, 2 px a pixel, red from the limit on. Above it: what goes on, and the next limit, signal and station in metres. "Brake now" comes a little before the last moment.
 - **View:** it follows; dragging looks round, the next touch of a lever brings it back.
 - **Save v35:** trains add `drive`, so a loaded game opens with the cab.
+
+## 68. The style study (22 Dec 2026, step V5)
+Nothing in the game itself looks different yet; V6 to V12 follow this. The guide is `docs/style.md`, the sheets are in `docs/style/`.
+- **Pixel art, what was found:**
+  - Light has a direction; shading that follows the outline ("pillow shading") and bands along edges look flat (pixeljoint.com forum 11303; medium.com/pixel-grimoire). So: exact surface directions, flat steps.
+  - Shadows shift to blue and violet, lights to yellow, or it looks grey (itch.io post 16592978). So: seven-step ramps.
+  - Outlines and dither only help where clusters of colour meet harshly (slynyrd.com, Pixelblog 54). So: a soft outline on the lit side, no dither.
+  - Drawing 3D models as pixel art: low resolution, a ramp per material, outlines from depth and direction, tuned by hand (thecodecofficial.github.io/Blog/PixelArt; medium.com/@elliotbentine). That is what our renderer does.
+- **How others do it:** OpenTTD's tile is 64 pixels wide, 256 at its closest zoom, and artists are asked to draw the three closest zooms separately (newgrf-specs.tt-wiki.net RealSprites; wiki.openttd.org, 32bpp). Ours is 32 at 1x, so 128 at 4x lies between; and one recipe leaves out detail by itself.
+- **Victorian building:** bands and arches of red and yellow brick, stone courses, bays, terracotta ridge tiles and finials, decorated gables, sashes (realhomes.com; Wikipedia "Polychrome brickwork"; pocketmags.com Build It). Wellingborough station, 1857: red brick with white and blue, sandstone, carved boards under slate, a ridge and furrow canopy with a pointed edge on iron columns with four-way brackets (historicengland.org.uk list entry 1191880): the model for our station front.
+- **What was wrong with the old look:** smoothed corners on everything, noise from dither, both visible walls almost equally dark, no shadow of a thing on itself, the same window everywhere.
+- **Measured** in Chromium on the test machine; S is pixels a world unit:
+
+| | S 2 | S 4 | S 8 |
+|---|---|---|---|
+| Filling the grid, once a model (house, station, 01), ms | 30, 41, 22 | 98, 224, 141 | 583, 1305, 1036 |
+| Drawing one heading, ms | 11, 10, 11 | 36, 65, 62 | 212, 380, 358 |
+| One sprite in memory, KB | 48, 88, 99 | 177, 330, 375 | 675, 1274, 1454 |
+| The same as a file, colours and depth, KB | 5, 9, 9 | 14, 22, 24 | 41, 67, 71 |
+| Filled grid in memory, MB | 2, 3, 3 | 11, 23, 22 | 82, 177, 168 |
+| A whole frame of 1280 x 800, by day and at night, ms | 11.5, 14.2 (2x) | 10.1, 15.6 (4x) | 13.7, 23.5 (8x) |
+
+- A phone was not measured. If it is four times slower, a new model takes about a second in the worker and a heading a quarter of a second, so V6 makes the next headings ahead of a curve.
+- At 4x the ground and the track are still one pixel a unit and look coarse next to the models: track goes with V6, land with V12.
