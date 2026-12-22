@@ -73,6 +73,7 @@ export class Trains extends Switches {
     const st = this.world.stations, d = st.depots.get(depotId);
     if (!d) return { why: 'noDepot' };
     if (!STOCK.locos[loco] || wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
+    if (!this.world.roster.has(loco)) return { why: 'plans' };
     if (wagons.length > STOCK.maxWagons) return { why: 'tooLong' };
     const { money, stores } = this.world, price = this.price(loco, wagons), bill = this.bill(loco, wagons);
     if (money && !money.can(price)) return { why: 'money' };

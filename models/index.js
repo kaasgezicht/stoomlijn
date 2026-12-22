@@ -6,6 +6,8 @@ import { coach } from './wagons/coach.js';
 import { demoStation } from './stations/demo.js';
 import { mixedLoco } from './locos/mixed.js';
 import { tankEngine } from './locos/tankengine.js';
+import { goodsLoco, goodsTender } from './locos/goods.js';
+import { heavyLoco, heavyTender } from './locos/heavy.js';
 import { mixedTender } from './locos/tender.js';
 import { platform, canopy, stationHouse, depotShed, engineShed } from './stations/platform.js';
 import { bayPart, endPart, doorPart, shelter, island, islandBare, islandCanopy, JUNCTION, VILLAGE, TOWN } from './stations/building.js';
@@ -31,6 +33,8 @@ export const MODELS = {
   'loco.tankengine': { recipe: tankEngine, angles: 32, phases: 8 },
   'loco.mixed': { recipe: mixedLoco, angles: 32, phases: 8 },
   'tender.mixed': { recipe: mixedTender, angles: 32, phases: 8 },
+  'loco.goods': { recipe: goodsLoco, angles: 32, phases: 8 }, 'tender.goods': { recipe: goodsTender, angles: 32, phases: 8 },      // the goods engines (§54)
+  'loco.heavy': { recipe: heavyLoco, angles: 32, phases: 8 }, 'tender.heavy': { recipe: heavyTender, angles: 32, phases: 8 },
   'station.platform': { recipe: platform, angles: 4 },
   'station.canopy': { recipe: canopy, angles: 4 },
   'station.house': { recipe: stationHouse, angles: 4 },

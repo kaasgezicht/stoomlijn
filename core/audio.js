@@ -13,7 +13,8 @@ const FILES = [...CHUFFS, ...LOOPS, 'whistle', 'whistle2', 'pip', 'hiss'];
 const VOICES = 6;                                  // the nearest trains only
 const LEVEL = { idle: 0.35, roll: 0.5, brake: 0.3, chuff: 0.8, whistle: 0.7, pip: 0.6, hiss: 0.35 };
 // each engine's voice: its whistle, and how its exhaust is pitched (the small tank engine barks higher)
-const ENGINE = { tank: { whistle: 'whistle2', pitch: 1.12 }, mixed: { whistle: 'whistle', pitch: 0.94 } };
+const ENGINE = { tank: { whistle: 'whistle2', pitch: 1.12 }, mixed: { whistle: 'whistle', pitch: 0.94 },
+  goods: { whistle: 'whistle2', pitch: 1, tone: 0.86 }, heavy: { whistle: 'whistle', pitch: 0.8, tone: 0.76 } };     // tone: the whistle's own pitch
 
 /** A loop with no click where it wraps: trim the codec's padding and cross-fade the end into the start. */
 function makeLoop(ctx, buf, fade = 0.5) {
@@ -126,7 +127,7 @@ export class TrainAudio {
         eng.pitch * (0.96 + Math.random() * 0.08), t + i * Math.min(gap, 0.05), Math.min(0.72, gap * 1.6));
     }
     for (const e of m.events) {
-      if (e === 'whistle') this.shot(v, eng.whistle, LEVEL.whistle, 1, t + 0.05);
+      if (e === 'whistle') this.shot(v, eng.whistle, LEVEL.whistle, eng.tone || 1, t + 0.05);
       else this.shot(v, e, LEVEL[e], e === 'pip' ? eng.pitch : 1, t + 0.02);
     }
   }
@@ -146,7 +147,7 @@ export class TrainAudio {
   /** The player's whistle (train panel). */
   whistle(world, id) {
     const v = this.voices.get(id), tr = world?.trains.list.get(id);
-    if (v && tr) this.shot(v, (ENGINE[tr.loco] || ENGINE.mixed).whistle, LEVEL.whistle, 1, this.ctx.currentTime + 0.02);
+    const e = ENGINE[tr?.loco] || ENGINE.mixed; if (v && tr) this.shot(v, e.whistle, LEVEL.whistle, e.tone || 1, this.ctx.currentTime + 0.02);
   }
 
   info() { return { state: this.ctx?.state ?? 'none', loaded: this.loaded, of: FILES.length, voices: this.voices.size, played: [...this.played] }; }

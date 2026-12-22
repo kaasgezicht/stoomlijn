@@ -120,7 +120,7 @@ export async function run(page, { shot, expect }) {
   // every engine and coach at 8 headings (3x), and the coach wheels' 4 frames
   const sheet = await page.evaluate(async () => {
     const { Frame } = await import('./render/frame.js');
-    const a = game.atlas, rows = ['loco.tankengine', 'loco.mixed', 'tender.mixed', 'wagon.coach', 'wagon.brake', 'wagon.first'];
+    const a = game.atlas, rows = ['loco.tankengine', 'loco.mixed', 'tender.mixed', 'loco.goods', 'tender.goods', 'loco.heavy', 'tender.heavy', 'wagon.coach', 'wagon.brake', 'wagon.first'];
     const W = 8 * 76, H = rows.length * 52 + 60, f = new Frame(W, H);
     f.clear(0xff4f8a52);
     rows.forEach((name, r) => { for (let i = 0; i < 8; i++) { const s = a.sprite(name, i * Math.PI / 4, 0); f.comp(s, 38 + i * 76 - (s.ox + s.w / 2), 30 + r * 52 - (s.oy + s.h / 2), 0); } });

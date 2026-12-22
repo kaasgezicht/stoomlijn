@@ -46,6 +46,60 @@
       "bunker": 25,
       "water": 14,
       "life": 8000
+    },
+    "goods": {
+      "parts": [
+        {
+          "model": "loco.goods",
+          "len": 1.9
+        },
+        {
+          "model": "tender.goods",
+          "len": 1.4
+        }
+      ],
+      "wheel": 3.3,
+      "chimney": 11.4,
+      "mass": 68,
+      "te": 150,
+      "power": 520,
+      "vmax": 70,
+      "brake": 0.7,
+      "price": 8000,
+      "plans": 5000,
+      "tenderFirst": 45,
+      "running": 100,
+      "iron": 75,
+      "bunker": 22,
+      "water": 13,
+      "life": 9000
+    },
+    "heavy": {
+      "parts": [
+        {
+          "model": "loco.heavy",
+          "len": 2.3
+        },
+        {
+          "model": "tender.heavy",
+          "len": 1.65
+        }
+      ],
+      "wheel": 3,
+      "chimney": 13.8,
+      "mass": 120,
+      "te": 240,
+      "power": 1000,
+      "vmax": 80,
+      "brake": 0.7,
+      "price": 18000,
+      "plans": 15000,
+      "tenderFirst": 45,
+      "running": 190,
+      "iron": 150,
+      "bunker": 40,
+      "water": 24,
+      "life": 11000
     }
   },
   "wagons": {

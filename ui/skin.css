@@ -202,3 +202,4 @@ select, #menu select { appearance: none; -webkit-appearance: none; border-image:
 #trains .wearkey i { box-shadow: 0 0 0 2px #100c10; }
 #build .profile { border: 6px solid transparent; border-image: var(--tray) 24 / 6px; background: #0f0a0a padding-box; }
 @media (max-width: 640px) { #trains .sorts button { min-height: 44px; } }
+.card.engine.locked .scene { position: relative; } .card.engine .scene .lock { position: absolute; left: 6px; top: 6px; } .engine i.art.shade { opacity: .92; }

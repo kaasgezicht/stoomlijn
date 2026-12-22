@@ -175,6 +175,13 @@ export class Builder {
     return why;
   }
 
+  /** Buy the plans of an engine. Returns null or why not. */
+  plans(k) {
+    const b = this.booked(() => this.world.roster.buy(k)), why = this.did;
+    if (!why) this.push({ kind: 'plans', loco: k, ...b });
+    return why;
+  }
+
   /** What a list of signal changes ({ x, y, p, s, kind, or null to take it away }) costs: new ones less half of what they replace. */
   signalCost(list) {
     const sig = this.world.signals, price = k => (k ? this.world.money.cost(COSTS.signals[k]) : 0);
@@ -226,6 +233,7 @@ export class Builder {
     if (a.kind === 'works') return undoWorks(this, a);
     if (a.kind === 'signals') { this.undoList.pop(); this.setSignals(a.old); this.spend(-a.cost); return a.kind; }
     if (a.kind === 'office') { this.undoList.pop(); this.world.office.built = false; this.spend(-a.cost, a.bill, -1); return a.kind; }
+    if (a.kind === 'plans') { if (this.world.roster.used(a.loco)) return 'plansUsed'; this.undoList.pop(); this.world.roster.owned.delete(a.loco); this.spend(-a.cost, a.bill, -1); return a.kind; }
     if (a.id || a.old?.id) {                              // a station or a depot
       const st = this.world.stations, s = st.list.get(a.id);
       if (a.kind === 'depot' && [...this.world.trains.list.values()].some(t => t.depot === a.id)) return 'depotUsed';

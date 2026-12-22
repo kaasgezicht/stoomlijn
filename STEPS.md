@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 41 of 52 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) is done; then phases K-M.
+**Progress (22 Dec 2026):** 42 of 53 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) is done; then phases K-M.
 
 ## Next up
-**K1 The store and the roster** (phase K below). It is big: consider splitting it into a (the 0-6-0 and the 2-8-0) and b (the express, bigger wagons, turning previews). A locked engine can use `shade` and `need` in `ui/portrait.js` and `ui/shopparts.js`.
+**K1b The express, bigger wagons and turning previews** (phase K below).
 
-Handover from U3b The panels of the railway (22 Dec 2026, PLAN §53, §28), the last step of phase U:
-- Done: every panel of trains, stations, villages, news, signals, depot and lineside places in the interface's style, with its title and × in view while scrolling; a train's own picture, gauges and icons on its buttons; selling asks in the panel; dull plates when money or goods are short; on a phone the panels leave the build bar free (the store fills the height on purpose). All marks in the world (routes, wear, blocks, switches, rings, handles, alerts, drawn stroke, height profile) in square pixels from `render/marks.js`. Scene panels opens all of them by finger and by mouse. No new state, save stays v30.
-- Benchmark: see the end of PLAN §53. Baseline not replaced.
+Handover from K1a The goods engines (22 Dec 2026, PLAN §54, §28):
+- Done: the 0-6-0 (blue) and the 2-8-0 (black, red wheels) with their tenders, 32 headings and 8 phases; plans bought once in a depot's store, then built in every depot (`world.roster`, undo, save v31); silhouettes with a lock in the store; their own whistle and chuff pitch. Tests roster; scene roster; the sheet in scene rolling.
+- Carried over to K1b: the 2-8-0 earns little more than the 0-6-0 as long as a train has at most 8 wagons of 20 t; it needs the bigger wagons.
 - Open, for the player: Route search times on a real phone; whether the letters read well on their phone; 60 fps at 2048² on their Mac.
-- Next: K1.
+- Next: K1b, then K2. The last benchmark is at the end of PLAN §53.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -355,10 +355,14 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ## Phase K: Progression (2 steps)
 
-**K1 The store and the roster.** Refs: §1 (store, locos)
-- Already there (J3b, PLAN §48): the depot's Store with the tabs Trains and Upgrades (`ui/store.js`).
-- The store page with turning previews from the atlas; all locos as data and recipes: tank engine → 4-4-0 → 0-6-0 → 2-8-0 → DB 01-style express; bigger wagons.
-- Already there: the tank engine and the 4-4-0 with tender, detailed and animated. Make the rest the same way (`models/locos/motion.js`, `phases: 8` in `models/index.js`, `wheel` and `chimney` in `data/stock.json`), each with its own whistle and chuff pitch (`core/audio.js` ENGINE).
+**K1a The goods engines. DONE 22 Dec 2026** (PLAN §54). Refs: §1 (store, locos)
+- The 0-6-0 and the 2-8-0 as data and recipes, animated, each with its own whistle and chuff pitch; engines unlocked by buying their plans in the depot's store.
+
+**K1b The express, bigger wagons and turning previews.** Refs: §1 (store, locos), §51, §54
+- The DB 01-style express (a 4-6-2) made the same way (`models/locos/motion.js`, `tender()` in `models/locos/tender.js`, `phases: 8` in `models/index.js`, `plans`, `wheel` and `chimney` in `data/stock.json`, `ENGINE` in `core/audio.js`).
+- Bigger wagons: longer coaches, bogie timber wagons and hoppers; look at `maxWagons`, platform lengths, the crane, the chute and the pit (`models/bulk/layout.js`).
+- Turning previews in the store from the atlas (32 headings; `ui/portrait.js` draws one heading now).
+- Carried over from K1a: with 8 wagons of 20 t the 2-8-0 delivers only about 4-10 % more a year than the 0-6-0 on the flat and in hills; check it pays with the bigger wagons.
 - *Done when:* every loco and wagon in the store with its preview (picture sheet); buying unlocks it in the depot.
 
 **K2 Upgrades, milestones and the guided start.** Refs: §2.2, §9.2
@@ -400,4 +404,4 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ---
 
-**Total:** 51 steps in 14 phases (three added on 22 Dec 2026, phase U; the older count below is from the start): first planned as 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 17 done. The Fast track (FT1-FT3) comes first and does lean parts of D3, D4, H1, I1-I3 and J3. The steps marked ⚠ may become two.
+**Total:** 53 steps in 14 phases (three added on 22 Dec 2026, phase U; the older count below is from the start): first planned as 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 17 done. The Fast track (FT1-FT3) comes first and does lean parts of D3, D4, H1, I1-I3 and J3. The steps marked ⚠ may become two.

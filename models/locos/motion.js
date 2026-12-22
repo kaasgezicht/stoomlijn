@@ -46,7 +46,7 @@ export function smallTurn(R, r, spokes) {
 }
 
 /**
- * Both sides' motion. o: { drivers: [x...] (coupled axles, the first driven by the connecting rod),
+ * Both sides' motion. o: { drivers: [x...] (coupled axles, the first driven by the connecting rod, the others in any order),
  * R (driver radius), rc (crank throw), cyl: [x0, x1] (cylinder, front of the engine), cz (cylinder
  * centre height), L (connecting rod length), yw (wheel centre plane), yr (rod plane), paint, small:
  * [[x, r], ...] other wheels (turned to match), yc, rcyl (cylinder centre across, radius), phase }.
@@ -62,7 +62,8 @@ export function motion(o) {
     // coupling rod through the crankpins (they all move together)
     const pins = o.drivers.map(pinAt);
     for (const [px, pz] of pins) out.push(cylY(px, pz, 0.55, Math.min(yw, yr), Math.max(yw, yr) + 0.4 * side, 'brass'));
-    out.push(rod(pins[pins.length - 1][0], pins[pins.length - 1][1], pins[0][0], pins[0][1], y1, y2, 0.6, 'steel'));
+    const ends = [...pins].sort((p, q) => p[0] - q[0]), [p0, p1] = [ends[0], ends[ends.length - 1]];
+    out.push(rod(p0[0], p0[1], p1[0], p1[1], y1, y2, 0.6, 'steel'));
     // crosshead on the slide bars, connecting rod to the main crankpin, piston rod into the cylinder
     const [mx, mz] = pins[0], hx = mx + Math.sqrt(L * L - (mz - cz) ** 2), [c0, c1] = o.cyl;
     const yo1 = Math.min(yr + side * 0.9, yr + side * 1.9), yo2 = Math.max(yr + side * 0.9, yr + side * 1.9);

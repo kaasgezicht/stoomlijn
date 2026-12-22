@@ -697,6 +697,11 @@ U3a, menus, Money and Market:
 - U3b: marks in the world are drawn on a grid of 2 screen pixels with a dark edge, at every zoom. Reason: they match the interface and stay readable on grass, snow and rock; following the zoom would make them blocky close up.
 - U3b: the handles of a station are a little bigger (32 px across). Reason: easier for a finger, and the two-way arrow needs the room.
 
+- **K1 split into a and b.** K1a: the 0-6-0 and the 2-8-0, plans. K1b: the express, bigger wagons, turning previews. Reason: two animated engines and the unlocking are one job, wagons touch the loading machinery.
+- K1a: an engine is unlocked by buying its plans once for the whole company (0-6-0 £5,000, 2-8-0 £15,000); the tank engine and the 4-4-0 stay free of plans. Reason: §1 says "unlocked by buying them", and trains in older saves must stay buildable.
+- K1a: the plans need only money, no milestone. Reason: milestones are step K2, which can add one.
+- K1a: colours: 0-6-0 dark blue with cream lines, 2-8-0 black with red wheels. Reason: four engines you can tell apart when zoomed out, and the black and red leads to the DB 01.
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -878,3 +883,11 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - Phone: `#trains` ends above the build bar (`--hud`, `--bar`; more room taken while a tool's options are open).
 - Checks: scene panels, every panel and every tool by finger and by mouse: no rounded corners, hairlines or text signs, inside the screen, × reachable after scrolling, buttons of 40 px or more on a phone.
 - Benchmark at the end of phase U (draw p95 at 1x, ½, ¼): 60 fps, map 44, 3.0/3.2/5.5 ms (end of phase J: 5.0/4.0/8.1); 100 trains 59-60 at 1x and ½, 58 at ¼ (was 54), map 43 (was 31-38), a step 1.8-2.5 ms; grand 59-60, map 43; cities 60, map 43. Part of the gain may be the machine: the sim did not change in this phase.
+
+## 54. The goods engines (22 Dec 2026, step K1a)
+- **0-6-0** (`models/locos/goods.js`): 150 kN, 520 kW, 70 km/h, £8,000, 75 t iron, £100 a day. **2-8-0** (`models/locos/heavy.js`): 240 kN, 1,000 kW, 80 km/h, £18,000, 150 t iron, £190 a day, an eight-wheeled tender. Both 45 km/h tender first. `tender()` in `models/locos/tender.js` makes every tender; `motion()` takes any number of coupled axles, the driven one first.
+- **Plans** (`sim/rail/roster.js`, `world.roster`): `plans` in `data/stock.json` is the price; `builder.plans(kind)` buys them (undone like a build, not while such a train exists); `trains.buy` answers `plans` without them. Booked as building.
+- **Store:** a locked engine is a silhouette with a lock and "Plans £…"; choosing it puts its plans in the till instead of a train.
+- **Sound:** `tone` in `ENGINE` pitches the whistle itself.
+- **Save v31:** `rail.roster`, the kinds bought; older saves have none.
+- **Measured** (coal to a factory 175 tiles away, freight of one year, 8 hoppers; flat / over a hill of 60 tiles up and down): tank £83k / £43k, 4-4-0 £140k / £146k, 0-6-0 £155k / £141k, 2-8-0 £161k / £158k; coal burnt on the hill 31, 87, 73, 114 t. With 3 hoppers all bring the same, so the tank engine is then the cheapest.

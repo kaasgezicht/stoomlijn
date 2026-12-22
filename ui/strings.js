@@ -142,7 +142,7 @@ export const T = {
       'route-far': 'Too far for one search: put the end nearer, or build part of the way first.', 'route-none': 'No route found between those points.',
       'route-long': 'The search gave up: the way is too long or twisty. Drag the line through a point on the way, or build part of it first.',
       'tunnel-nothing': 'No hill to tunnel through here.', 'tunnel-air': 'The tunnel would come out in the air: try a grade or a bridge.',
-      station: 'A station or depot stands there: take it away first.', train: 'A train stands there.', depotUsed: 'Trains belong to that depot: it can\'t be undone (Demolish takes it away).', ridden: 'A train has run over that track since it was built: it can\'t be undone (Demolish lifts it).',
+      station: 'A station or depot stands there: take it away first.', train: 'A train stands there.', plansUsed: 'A train with that engine runs: sell it first.', depotUsed: 'Trains belong to that depot: it can\'t be undone (Demolish takes it away).', ridden: 'A train has run over that track since it was built: it can\'t be undone (Demolish lifts it).',
       money: 'Not enough money: borrow more or wait for the fares.', wood: 'Not enough wood: bring logs to a wood workshop, or buy wood on the market (map view).', iron: 'Not enough iron: bring it to a factory, or buy it on the market (map view).',
       'tunnel-long': 'The hill is too long for a tunnel.', 'type-long': 'Too long for that type of bridge.', 'type-high': 'Too high for that type of bridge.',
     },
@@ -210,8 +210,8 @@ export const T = {
   rail: {
     trains: 'Trains', trainsTip: 'Your trains', none: 'No trains yet. Build a depot at the end of a line, tap it and open the Store.',
     depot: 'Depot', buy: 'Buy', loco: 'Engine', coaches: 'Coaches', price: 'Price', close: 'Close',
-    locos: { tank: 'Tank engine', mixed: '4-4-0 express' },
-    locoInfo: { tank: 'Small and strong at the start; 60 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.' },
+    locos: { tank: 'Tank engine', mixed: '4-4-0 express', goods: '0-6-0 goods', heavy: '2-8-0 heavy' },
+    locoInfo: { tank: 'Small and strong at the start; 60 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.', goods: 'Six driving wheels: pulls a loaded goods train uphill; 70 km/h.', heavy: 'Eight driving wheels: the strongest, for long heavy trains in the hills; 80 km/h.' },
     wagons: { coach: 'coach', coaches: 'coaches' },
     // the wagon editor (D2)
     wagonNames: { coach: 'Third', brake: 'Brake third', first: 'First', timber: 'Timber wagon', hopper: 'Hopper wagon', works: 'Works wagon' },
@@ -225,7 +225,7 @@ export const T = {
     changed: c => (c > 0 ? `Wagons changed: paid £${Math.round(c).toLocaleString('en')}.` : c < 0 ? `Wagons changed: £${Math.round(-c).toLocaleString('en')} back.` : 'Wagons changed.'),
     tenderFirst: v => `tender first, ${v} km/h`,
     bought: n => `Train ${n} bought.`, train: n => `Train ${n}`,
-    why: { iron: 'Not enough iron: bring it to a factory, or buy it on the market (map view).', noDepot: 'That depot is gone.', depotBusy: 'A train is in the way at the depot.', noRoom: 'Not enough track in front of the depot for this train.',
+    why: { plans: 'Buy the plans of this engine first.', iron: 'Not enough iron: bring it to a factory, or buy it on the market (map view).', noDepot: 'That depot is gone.', depotBusy: 'A train is in the way at the depot.', noRoom: 'Not enough track in front of the depot for this train.',
       tooLong: 'Too many coaches.', money: 'Not enough money: borrow more or wait for the fares.', unknown: 'Unknown engine or coach.', noTrain: 'That train is gone.', notInDepot: 'The train must stand in a depot to change its wagons.' },
     stop: 'Stop', go: 'Go', turn: 'Turn round', turnTip: 'Turn round (when it stands still)', follow: 'Follow', unfollow: 'Stop following', whistle: 'Whistle', clone: 'Clone', sell: 'Sell',
     confirmSell: p => `Sell this train for ${p}?`, keep: 'Keep it', sold: p => `Sold for ${p}.`,
