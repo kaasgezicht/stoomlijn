@@ -7,7 +7,7 @@ import { demoStation } from './stations/demo.js';
 import { mixedLoco } from './locos/mixed.js';
 import { tankEngine } from './locos/tankengine.js';
 import { mixedTender } from './locos/tender.js';
-import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
+import { platform, canopy, stationHouse, depotShed, engineShed } from './stations/platform.js';
 import { bayPart, endPart, doorPart, shelter, island, islandBare, islandCanopy, JUNCTION, VILLAGE, TOWN } from './stations/building.js';
 import { deck, sideStairs, islandStairs, groundStairs } from './stations/footbridge.js';
 import * as GRAND from './stations/grand.js';
@@ -18,6 +18,7 @@ import { pitTrunk, boards, pitSaw } from './wood/pit.js';
 import { hopper, hopperLoad } from './bulk/hopper.js';
 import { signal } from './signals.js';
 import { waterTower, coalStage } from './lineside/places.js';
+import { crewTrolley } from './lineside/trolley.js';
 import * as BULK from './bulk/machines.js';
 
 const kinds = (name, f) => Object.fromEntries([['coal', 'coal'], ['iron', 'ore']].map(([k, colour]) => [`${name}.${k}`, f(colour)]));
@@ -67,7 +68,8 @@ export const MODELS = {
   ...Object.fromEntries([['deck', deck], ['side', sideStairs], ['island', islandStairs], ['ground', groundStairs]].flatMap(([k, f]) => [[`footbridge.${k}.R`, { recipe: () => f(1), angles: 4 }], [`footbridge.${k}.L`, { recipe: () => f(-1), angles: 4 }]])),
   ...Object.fromEntries(['block', 'path', 'oneway'].map(k => [`signal.${k}`, { recipe: ph => signal(k, ph * 4 / 3), angles: 8, phases: 4 }])),      // the arm goes up
   'line.water': { recipe: waterTower, angles: 4, phases: 6 }, 'line.coal': { recipe: coalStage, angles: 4, phases: 6 },      // beside the track (§47): the arm out, running
-  'depot.shed': { recipe: depotShed, angles: 8 },
+  'depot.shed': { recipe: depotShed, angles: 8 }, 'depot.engines': { recipe: engineShed, angles: 8 },
+  'crew.trolley': { recipe: crewTrolley, angles: 32, phases: 4 },      // the rescue (§48)
   // wood stations (PLAN §23): the gantry for a yard of 1 or 2 rows, trolley (drum turning), grab (opening), logs
   'wagon.works': { recipe: works, angles: 32, phases: 4 },     // the repair train's (§26.6)
   'wagon.timber': { recipe: timberWagon, angles: 32, phases: 4 },

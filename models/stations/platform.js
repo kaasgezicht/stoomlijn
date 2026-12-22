@@ -49,3 +49,18 @@ export function depotShed() {
     box(-3, 3, -1.2, 1.2, 17, 20, 'black'), box(-3.6, 3.6, -1.8, 1.8, 20, 20.6, 'black'),         // smoke vent
   ];
 }
+
+/** The depot upgraded to an engine shed (PLAN §48): higher, with tall arched windows, a glazed lantern along the roof, a chimney and a water tank. */
+export function engineShed() {
+  const wall = (X, Y, Z) => (Z > 4 && Z < 12.5 - Math.abs(((X + 16) % 5) - 2.5) * 0.8 && Math.abs(((X + 16) % 5) - 2.5) < 1.4 ? (Math.abs(((X + 16) % 5) - 2.5) < 0.3 ? 'cream' : 'glass') : Z < 2 ? 'stone' : brick(X, Z, 'brick', 'brickB'));
+  return [
+    box(-8, 8, -7.8, -5.5, 0, 15, wall), box(-8, 8, 5.5, 7.8, 0, 15, wall),
+    box(-8, -6.5, -5.5, 5.5, 0, 15, (X, Y, Z) => brick(Y, Z, 'brick', 'brickB')),
+    box(-8.2, 8.2, -8, 8, 14.4, 15.4, 'stone'),
+    P([-8.4, -8, 15.4, 8.4, 8, 21], (X, Y, Z) => Z - 15.4 <= 5.6 * (1 - Math.abs(Y) / 8), 'slate'),
+    box(-6.5, 6.5, -2.2, 2.2, 19, 22.4, (X, Y, Z) => (Z > 20 && Z < 22 && Math.abs(((X + 16) % 2) - 1) < 0.75 ? 'glass' : 'cream')),
+    P([-7, -3, 22.4, 7, 3, 24.4], (X, Y, Z) => Z - 22.4 <= 2 * (1 - Math.abs(Y) / 3), 'slate'),
+    box(6.8, 8, -5.5, 5.5, 12.6, 14.4, 'timber'), box(7.4, 8.2, -5.8, -5.2, 0, 13, 'cream'), box(7.4, 8.2, 5.2, 5.8, 0, 13, 'cream'),
+    box(-7.6, -5.4, 4.4, 6.6, 15, 27, (X, Y, Z) => brick(X + Y, Z, 'brick', 'brickB')), box(-7.9, -5.1, 4.1, 6.9, 26, 27, 'stone'), box(-7, -6, 5, 6, 27, 28.4, 'black'),
+  ];
+}

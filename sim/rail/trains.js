@@ -305,7 +305,7 @@ export class Trains extends Switches {
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
       flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0, pull: t.pull,
-      coal: t.coal, water: t.water, served: t.served, wear: t.wear, broke: t.broke, limp: t.limp, auto: t.auto, work: t.work, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) })) };
+      coal: t.coal, water: t.water, served: t.served, wear: t.wear, broke: t.broke, limp: t.limp, care: t.care, hurt: t.hurt, rescue: t.rescue, auto: t.auto, work: t.work, gang: t.gang, sent: t.sent, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) })) };
   }
   import(o) {
     if (!o) return;

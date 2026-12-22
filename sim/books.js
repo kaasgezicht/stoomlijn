@@ -3,7 +3,7 @@
 // and off and its part of what trips earned: half goes to where a trip began, half to where it ended.
 // The company's worth: cash less the loan, plus what trains, stations, depots, track and stores would
 // bring in. Months are counted from the start of the game (0, 1, ...). Only tells; changes nothing.
-import { MONEY, PRICES } from './data.js';
+import { MONEY, PRICES, UPKEEP } from './data.js';
 import { MONTHS_PER_YEAR, TICKS_PER_MONTH } from './clock.js';
 import { KINDS } from './money.js';
 import { stationCost } from './rail/stationplan.js';
@@ -32,7 +32,7 @@ export class Books {
   value() {
     const w = this.world, m = w.money, st = w.stations; let v = 0;
     for (const s of st.list.values()) v += stationCost(s) * MONEY.refund;
-    v = m.cost(v + st.depots.size * MONEY.depot * MONEY.refund + w.track.count * PRICES.track * PRICES.refund);
+    v = m.cost(v + (st.depots.size * MONEY.depot + [...st.depots.values()].filter(d => d.shed).length * UPKEEP.shed.price) * MONEY.refund + w.track.count * PRICES.track * PRICES.refund);
     for (const tr of w.trains.list.values()) v += w.trains.valueOf(tr);
     for (const k in w.stores.have) v += Math.max(0, w.stores.have[k]) * w.stores.price(k, true);
     return Math.round(m.cash - m.loan + v);

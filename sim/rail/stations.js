@@ -11,7 +11,7 @@
 // stationnames.js, the building's place in stationsite.js, longer and shorter in stationsize.js. Money (FT1): a station's price (stationCost) and a depot's are paid when built
 // ('money' when the cash isn't there); taking one away gives back MONEY.refund of it.
 import { placeBill } from '../stores.js';
-import { STATION_CLASSES, MONEY } from '../data.js';
+import { STATION_CLASSES, MONEY, UPKEEP } from '../data.js';
 import { PIECES, BIT, DX, DY, opposite } from '../track/bits.js';
 import { FLAG } from '../map.js';
 import { stationName, industryOf } from './stationnames.js';
@@ -192,15 +192,23 @@ export class Stations {
   addDepot(x, y) {
     const p = this.planDepot(x, y);
     if (p.why) return p;
-    const d = { id: this.next++, ...p };
+    const d = { id: this.next++, ...p, shed: false };
     this.world.money?.book('build', -this.world.money.cost(MONEY.depot)); this.goods('depot', 1);
     this.putDepot(d);
     return d;
   }
   putDepot(d) { this.depots.set(d.id, d); this.depotOf.set(this.t(d.x, d.y), d.id); this.changed = true; }
   dropDepot(id) { const d = this.depots.get(id); if (d) { this.depotOf.delete(this.t(d.x, d.y)); this.depots.delete(id); this.changed = true; } }
+  /** Build the engine shed on a depot (PLAN §48). Returns null, or why not. */
+  addShed(id) {
+    const d = this.depots.get(id), { money: m, stores } = this.world, bill = placeBill(UPKEEP.shed.bill, m.costs), c = m.cost(UPKEEP.shed.price);
+    if (!d || d.shed) return 'taken';
+    const why = m.can(c) ? stores.short(bill) : 'money'; if (why) return why;
+    m.book('build', -c); stores.take(bill); d.shed = true; return null;
+  }
   removeDepot(id) {
     const d = this.depots.get(id); if (!d) return false;
+    if (d.shed) { this.world.money.book('build', this.world.money.cost(UPKEEP.shed.price * MONEY.refund)); this.goods(UPKEEP.shed.bill, -MONEY.refund); }
     this.world.money?.book('build', this.world.money.cost(MONEY.depot * MONEY.refund)); this.goods('depot', -MONEY.refund);
     this.dropDepot(id); return true;
   }
@@ -211,7 +219,7 @@ export class Stations {
   export() {
     return { next: this.next, named: this.named,
       stations: [...this.list.values()].map(s => [s.id, s.name, s.cls, s.axis, s.x, s.y, s.len, s.side, [...s.tracks], s.ind, s.own ? 1 : 0, s.site ? [s.site.a, s.site.n, s.site.side, s.site.stair ? 1 : 0, s.site.head] : 0, s.conc]),
-      depots: [...this.depots.values()].map(d => [d.id, d.x, d.y, d.p, d.out]) };
+      depots: [...this.depots.values()].map(d => [d.id, d.x, d.y, d.p, d.out, d.shed ? 1 : 0]) };
   }
   import(o) {
     if (!o) return;
@@ -221,7 +229,7 @@ export class Stations {
       if (![-1, 0, 1].includes(conc) || (at && !(at.length === 5 && at.every(Number.isInteger) && at[0] >= 0 && at[1] > 0 && at[0] + at[1] <= (at[4] ? Math.max(...tracks) - Math.min(...tracks) + 1 : len) && Math.abs(at[2]) === 1 && (!at[4] || at[4] === conc)))) throw new Error(`station ${id} is damaged`);
       this.put({ id, name, cls, axis, x, y, len, side, tracks: [...tracks], ind, own: !!own, site: at ? { a: at[0], n: at[1], side: at[2], stair: !!at[3], head: at[4] } : null, conc });
     }
-    for (const [id, x, y, p, out] of o.depots) { this.depots.set(id, { id, x, y, p, out }); this.depotOf.set(this.t(x, y), id); }
+    for (const [id, x, y, p, out, shed] of o.depots) { this.depots.set(id, { id, x, y, p, out, shed: !!shed }); this.depotOf.set(this.t(x, y), id); }
     // an older save: the buildings stand where they stood, on the land as it was
     for (const [id, , , , , , , , , , , at] of o.stations) if (at === null) { const s = this.list.get(id); this.unput(s); s.site = pickSite(this, s, false).site; this.put(s); }
   }

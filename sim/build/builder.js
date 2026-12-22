@@ -161,6 +161,20 @@ export class Builder {
     return o;
   }
 
+  /** Build the engine shed on depot id. Returns null or why not. */
+  shed(id) {
+    const b = this.booked(() => this.world.stations.addShed(id)), why = this.did;
+    if (!why) this.push({ kind: 'shed', id, ...b });
+    return why;
+  }
+
+  /** Buy the track office. Returns null or why not. */
+  office() {
+    const b = this.booked(() => this.world.office.build()), why = this.did;
+    if (!why) this.push({ kind: 'office', ...b });
+    return why;
+  }
+
   /** What a list of signal changes ({ x, y, p, s, kind, or null to take it away }) costs: new ones less half of what they replace. */
   signalCost(list) {
     const sig = this.world.signals, price = k => (k ? this.world.money.cost(COSTS.signals[k]) : 0);
@@ -205,18 +219,20 @@ export class Builder {
 
   /** Undo the newest build or demolition. Returns its kind, or null. */
   undo() {
-    const st0 = this.world.stations, gone = a => (a?.kind === 'works' && !st0.list.has(a.id)) || (a?.kind === 'station' && !st0.list.has(a.id)) || (a?.kind === 'depot' && !st0.depots.has(a.id)) || (a?.kind === 'lineside' && !this.world.lineside.list.has(a.id));
+    const st0 = this.world.stations, gone = a => (a?.kind === 'works' && !st0.list.has(a.id)) || (a?.kind === 'station' && !st0.list.has(a.id)) || (['depot', 'shed'].includes(a?.kind) && !st0.depots.has(a.id)) || (a?.kind === 'lineside' && !this.world.lineside.list.has(a.id));
     while (gone(this.undoList.at(-1))) this.undoList.pop();                 // taken away some other way: nothing left to undo
     const a = this.undoList[this.undoList.length - 1];
     if (!a) return null;
     if (a.kind === 'works') return undoWorks(this, a);
     if (a.kind === 'signals') { this.undoList.pop(); this.setSignals(a.old); this.spend(-a.cost); return a.kind; }
+    if (a.kind === 'office') { this.undoList.pop(); this.world.office.built = false; this.spend(-a.cost, a.bill, -1); return a.kind; }
     if (a.id || a.old?.id) {                              // a station or a depot
       const st = this.world.stations, s = st.list.get(a.id);
       if (a.kind === 'depot' && [...this.world.trains.list.values()].some(t => t.depot === a.id)) return 'depotUsed';
       this.undoList.pop();
       if (a.kind === 'lineside') { this.world.lineside.drop(a.id); putBack(this.world.map, a.land); }
       else if (a.kind === 'linesideGone') this.world.lineside.put(a.old);
+      else if (a.kind === 'shed') st.depots.get(a.id).shed = false;
       else if (a.kind === 'depot') st.dropDepot(a.id);
       else if (a.kind === 'depotGone') st.putDepot(a.old);
       else if (a.kind === 'stationGone') { st.put(a.old); this.world.orders.restore(a.routes); }

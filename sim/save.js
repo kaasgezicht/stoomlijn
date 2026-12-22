@@ -20,6 +20,7 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v30 (§48): depots add shed (0 or 1); trains care, hurt, rescue ({ way, go } or null), gang, sent; rail.office (the track office)
 // v29 (§47): game.rail.lineside = Lineside.export(); trains add water, served (the place beside the track they called at)
 // v28 (§44): trains add pull (drawing forward at a yard station: tiles to go, -1: given up)
 // v27 (§41): industries add idle (days since a train last took goods)
@@ -31,13 +32,15 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v29 -> v30: plain depots, nothing serviced, no crew on its way
+  29: s => ({ ...s, v: 30, game: { ...s.game, rail: { ...s.game.rail, stations: { ...s.game.rail.stations, depots: s.game.rail.stations.depots.map(d => [...d, 0]) }, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, care: 0, hurt: 0, rescue: null, gang: true, sent: 0 })) }, office: { built: false, on: true, stage: 1, least: 5, keep: 20, mended: 0, later: [] } } } }),
   // v28 -> v29: nothing beside the track, every tank full
   28: s => ({ ...s, v: 29, game: { ...s.game, rail: { ...s.game.rail, lineside: [1, []], trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, water: STOCK.locos[t.loco].water, served: 0 })) } } } }),
   // v27 -> v28: no train is drawing forward

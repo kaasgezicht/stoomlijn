@@ -20,6 +20,7 @@ import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
+import { depotHtml, storeHtml, officeHtml, storeClick } from './store.js';
 import { StationEnds, whyText } from './stationends.js';
 import { StationTracks } from './stationtracks.js';
 import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear, viaMid, trackNear, shortHtml } from './orders.js';
@@ -45,7 +46,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
-  const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '', sort: 'number', down: false };
+  const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '', sort: 'number', tab: 'trains', down: false };
   const watch = new Watch(), newsWatch = new NewsWatch();
   const world = () => getWorld();
   const picker = new RepairPick(world, getCam, () => world()?.trains.list.get(st.id));
@@ -74,11 +75,14 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'list') {
       return listHtml(w, stateOf, st.sort) + wornHtml(w);
     }
-    if (st.mode === 'depot') {
-      st.ed.loco = st.loco;
-      return `<h3>${R.depot}</h3><div class="pick">${Object.keys(STOCK.locos).map(k => `<button data-loco="${k}" class="${k === st.loco ? 'on' : ''}"><b>${R.locos[k]}</b><br><small>${R.locoInfo[k]}</small></button>`).join('')}</div>
+    if (['depot', 'store', 'office'].includes(st.mode) && !w.stations.depots.has(st.id)) { st.mode = null; return ''; }
+    if (st.mode === 'depot') return depotHtml(w, st.id, stateOf);
+    if (st.mode === 'office') return officeHtml(w);
+    if (st.mode === 'store') {
+      st.ed.loco = st.loco; if (st.tab === 'upgrades') return storeHtml(w, st, '');
+      return storeHtml(w, st, `<div class="pick">${Object.keys(STOCK.locos).map(k => `<button data-loco="${k}" class="${k === st.loco ? 'on' : ''}"><b>${R.locos[k]}</b><br><small>${R.locoInfo[k]}</small></button>`).join('')}</div>
         ${consistHtml(st.ed)}${ironHtml(w, st.loco, st.ed.wagons)}${shortHtml(w, [...w.stations.list.values()].filter(s => !isYard(s.cls) && s.len < carsLen(st.loco, st.ed.wagons)).map(s => s.id))}
-        <div class="acts"><span class="${w.money.can(w.trains.price(st.loco, st.ed.wagons)) ? '' : 'red'}">${R.price} ${money(w.trains.price(st.loco, st.ed.wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`;
+        <div class="acts"><span class="${w.money.can(w.trains.price(st.loco, st.ed.wagons)) ? '' : 'red'}">${R.price} ${money(w.trains.price(st.loco, st.ed.wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`);
     }
     if (st.mode === 'edit') {
       const tr = w.trains.list.get(st.id); if (!tr || !w.trains.inDepot(tr)) { st.mode = tr ? 'train' : null; return tr ? html() : ''; }
@@ -152,6 +156,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (b.dataset.station) return open('station', Number(b.dataset.station));
     if (b.dataset.loco) { st.loco = b.dataset.loco; return show(); }
     if (consistClick(st.ed, b) || (tracks.plan && tracks.click(b))) return show();
+    if (['depot', 'store', 'office'].includes(st.mode) && storeClick(w, st, b, notice)) return show();
     const tr = w.trains.list.get(st.id);
     if (st.mode === 'orders' && tr && ordersClick(w, tr, b)) return show();
     switch (b.dataset.act) {
@@ -185,6 +190,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
         if (r.why) return notice(R.why[r.why]);
         notice(R.changed(r.cost)); st.mode = 'train'; return show();
       }
+      case 'gang': if (tr) tr.gang = !tr.gang; return show();
       case 'auto': if (tr) tr.auto = !tr.auto; return show();
       case 'overhaul': { if (!tr) return; const why = w.upkeep.overhaul(tr); notice(why ? R.why[why] : R.overhauled); return show(); }
       case 'whistle': if (tr) onWhistle(tr.id); return;

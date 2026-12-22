@@ -3,6 +3,7 @@
 //   to and fro on the spot counts as nowhere);
 // - 'lost': a train that stands still because no track leads to its next stop;
 // - 'held': a train that has kept others standing behind it for three minutes, itself not moving for one.
+// - 'failed': an engine that waits for the crew (rescue.js).
 // Only tells, never changes a train. Not saved: after loading it takes the same time to see it again.
 import { findWay } from './wayfind.js';
 
@@ -29,6 +30,7 @@ export class Stuck {
     this.list = [];
     const named = new Set(), note = id => this.notes.get(id);
     for (const c of circles) if (c.every(id => note(id).circle >= CIRCLE)) { this.list.push({ kind: 'circle', ids: c, at: this.middle(c), behind: [] }); c.forEach(id => named.add(id)); }
+    for (const tr of T.values()) if (tr.rescue && !named.has(tr.id)) { this.list.push({ kind: 'failed', ids: [tr.id], at: this.middle([tr.id]), behind: [] }); named.add(tr.id); }
     for (const tr of T.values()) if (tr.lost && tr.v === 0 && !tr.hold && !named.has(tr.id)) { this.list.push({ kind: 'lost', ids: [tr.id], at: this.middle([tr.id]), behind: [] }); named.add(tr.id); }
     // trains waiting for long: with the alert of the one they wait for, or its own
     for (const tr of T.values()) {

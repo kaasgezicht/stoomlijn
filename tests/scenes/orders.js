@@ -51,6 +51,6 @@ export async function run(page, { shot, expect }) {
     out.y = tr.path.at(-1).y; out.wait = tr.wait; return out;
   }, ids);
   expect(went.loop === ids.y3 && !went.halt && went.y === ids.y2 && went.wait > 80, `over the far track, through the halt, to platform 2, and stands longer (${JSON.stringify(went)})`);
-  await page.evaluate(d => game.trains.open('depot', d), ids.d); for (let i = 0; i < 3; i++) await page.tap('#trains [data-add="coach"]');
+  await page.evaluate(d => game.trains.open('store', d), ids.d); for (let i = 0; i < 3; i++) await page.tap('#trains [data-add="coach"]');
   await settle(page); expect(/More wagons/.test(await page.textContent('#trains .panel')), 'the wagon editor warns'); await shot('-short');
 }

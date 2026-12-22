@@ -2,7 +2,7 @@
 // it finds its way there, stops with as much of it under the train as it can, and mends piece by
 // piece, each taking iron by how worn it is. Without iron it stands and waits. It takes up the line
 // while it works. When all is done it goes on with its route, or home to a depot if it has none.
-// Per train: job (Map piece key -> [x, y, p]), mending (steps spent on the present piece).
+// Per train: gang (the track office may send it: trackoffice.js), sent (0, or it did), job (Map piece key -> [x, y, p]), mending (steps spent on the present piece).
 import { STOCK, TRACK } from '../data.js';
 import { PIECES } from '../track/bits.js';
 import { plen } from './path.js';
@@ -22,7 +22,7 @@ export class Repair {
     const w = this.world; if (!canRepair(tr) || w.wear.of(key) < R.least || this.by(key)) return false;
     const p = key % 12, t = (key - p) / 12;
     tr.job.set(key, [t % w.map.w, Math.floor(t / w.map.w), p]);
-    tr.hold = false; if (tr.depotRun === 'stay') tr.depotRun = '';
+    tr.hold = false; tr.sent = 0; if (tr.depotRun === 'stay') tr.depotRun = '';
     w.orders.replan(tr);
     return true;
   }
@@ -32,7 +32,7 @@ export class Repair {
   iron(key) { return this.world.wear.of(key) * PIECES[key % 12].len * R.iron * this.world.money.costs; }
   need(tr) { let t = 0; for (const k of tr.job.keys()) t += this.iron(k); return t; }
   /** Something came off the job: plan again; all done and no route: home. */
-  ended(tr) { tr.mending = 0; if (!tr.job.size && !tr.orders.length && !tr.depotRun) tr.depotRun = 'stay'; this.world.orders.replan(tr); }
+  ended(tr) { tr.mending = 0; if (!tr.job.size) tr.sent = 0; if (!tr.job.size && !tr.orders.length && !tr.depotRun) tr.depotRun = 'stay'; this.world.orders.replan(tr); }
   /** Lifted track is off the job. */
   prune(tr) {
     const n = tr.job.size;
@@ -70,7 +70,7 @@ export class Repair {
     const bill = { iron: this.iron(c.key) };
     if (this.world.stores.short(bill)) return true;
     if (++tr.mending < R.steps) return true;
-    this.world.stores.take(bill); this.world.wear.set(c.key, 0);
+    this.world.stores.take(bill); this.world.wear.set(c.key, 0); this.world.office.mended++;
     tr.mending = 0; tr.job.delete(c.key);
     if (this.under(tr).length) return true;
     this.ended(tr);

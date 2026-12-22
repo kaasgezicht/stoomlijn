@@ -11,7 +11,7 @@ export function repairHtml(w, tr) {
   const n = tr.job.size, need = r1(w.repair.need(tr)), have = Math.floor(w.stores.have.iron), names = [P.good, ...TRACK.kmh.map(P.slow)];
   return `<h3>${T.rail.train(tr.name)}: ${P.title}</h3><p>${P.how}</p><p class="wearkey">${WEAR_COLOURS.map((c, i) => `<span><i style="background:${c}"></i>${names[i]}</span>`).join('')}</p>
     <p class="live">${n ? `${P.picked(n)} · <span class="${need > have ? 'red' : ''}">${P.iron(need, have)}</span><br><small>${repairState(w, tr) ?? ''}</small>` : P.nothing}</p>
-    <div class="acts"><button data-act="repairClear" ${n ? '' : 'disabled'}>${T.orders.clear}</button><button class="go" data-act="repairDone">${T.orders.done}</button></div>`;
+    ${w.office.built ? `<div class="acts"><button data-act="gang" class="${tr.gang ? 'on' : ''}" title="${T.depot.gangTip}">${T.depot.gang}</button></div>` : ''}<div class="acts"><button data-act="repairClear" ${n ? '' : 'disabled'}>${T.orders.clear}</button><button class="go" data-act="repairDone">${T.orders.done}</button></div>`;
 }
 
 /** What a train with a repair job is doing, or null. */

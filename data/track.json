@@ -2,5 +2,6 @@
   "life": 6000,
   "from": [0.5, 0.7, 0.85],
   "kmh": [45, 30, 15],
-  "repair": { "iron": 0.4, "steps": 20, "least": 0.02 }
+  "repair": { "iron": 0.4, "steps": 20, "least": 0.02 },
+  "office": { "unlock": 300, "price": 20000, "least": [1, 5, 10, 20], "keep": [0, 20, 50, 100] }
 }

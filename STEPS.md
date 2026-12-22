@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 36 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-I are done, and J3a. Next J3b, then phases K-M.
+**Progress (22 Dec 2026):** 37 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3a. Next J3b, then phases K-M.
 
 ## Next up
-**J3b The engine shed, breakdowns and the rescue** (phase J below), the end of phase J.
+**K1 The store and the roster** (phase K below). Consider splitting it: a the 0-6-0 and 2-8-0, b the express, bigger wagons and previews.
 
-Handover from J3a Water, towers and coal stages (22 Dec 2026, PLAN §47, §28):
-- Done: tanks, water towers and coal stages beside the track (`world.lineside`, the Depot tool's bar), trains call by themselves or by a via point, repair trains fill up first. Save v29. Tests lineside, scene lineside.
-- Carried over: the repair train that locks at a worn platform stays with J2; nothing new.
+Handover from J3b The engine shed, breakdowns and the rescue (22 Dec 2026, PLAN §48, §28):
+- Done: engine shed (a depot upgrade), failed engines and the crew's trolley; asked for by the player: a Store button in the depot panel (trains, upgrades) and the track office, a late upgrade that sends repair trains by itself under conditions the player sets. Track repairs are by hand until then. Save v30. Tests engineshed, trackoffice; scene engineshed.
+- Carried over: K1 builds on the depot's store (Trains tab); K2's "automatic maintenance" is done here. The leftovers of J1 and J2 stay in those steps.
 - Open, for the player: Route search times on a real phone.
-- Next: J3b. Then the benchmark, as the end of phase J (last one: end of phase I, 60 fps at 1x, ½ and ¼, map 41; draw p95 4.0/4.4/7.3 ms; 100 trains 59-60, grand 60, cities 60).
+- Next: K1. Benchmark at the end of phase J: 60 fps at 1x, ½ and ¼, map 41; draw p95 5.0/4.0/8.1 ms; 100 trains 59-60 at 1x and ½, 54 at ¼, map 31-38 (the version before gives 20-33 on the same machine: noise), a step 1.9-2.6 ms (before 1.7); grand 59-60, map 35; cities 60, map 43. Baseline not replaced.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -320,24 +320,26 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 **J2 Maintenance crews.** ✓ Mostly done 21 Dec 2026 (PLAN §26.6): the repair train with a works wagon, track selected by dragging.
 - Left: the crane and gang moving while they work; trains or the crew stepping aside; upgrades (stronger track).
-- Carried over (F2b): a repair train can lock with a train that stands on the worn platform track and waits for the line; the crew should leave that piece for later.
+- Carried over (F2b): a repair train can lock with a train that stands on the worn platform track and waits for the line; the crew should leave that piece for later. (Trains sent by the track office leave such track out and give up after a minute, §48; one sent by hand still locks.)
 
 **J3a Water, water towers and coal stages.** Refs: §1 (fuel and breakdowns), §47 · done 22 Dec 2026
 - Tanks, towers and coal stages beside the track as stops in a route; a repair train fills up before it runs dry.
 
-**J3b The engine shed, breakdowns and the rescue.** Refs: §1 (fuel and breakdowns), §25, §47
+**J3b The engine shed, breakdowns and the rescue.** Refs: §1 (fuel and breakdowns), §25, §47, §48 · done 22 Dec 2026
+- Also done, asked for by the player: the depot's Store and the track office (automatic repairs).
 - The engine shed as a depot upgrade that services engines and cuts breakdowns; a rescue for a broken-down train; breakdowns and ageing (built in FT2b, PLAN §25: they come with wear, the crew mends it, it limps to a depot).
 - *Done when:* tests (a train without servicing stops and is rescued, servicing lowers breakdowns).
 
 ## Phase K: Progression (2 steps)
 
 **K1 The store and the roster.** Refs: §1 (store, locos)
+- Already there (J3b, PLAN §48): the depot's Store with the tabs Trains and Upgrades (`ui/store.js`).
 - The store page with turning previews from the atlas; all locos as data and recipes: tank engine → 4-4-0 → 0-6-0 → 2-8-0 → DB 01-style express; bigger wagons.
 - Already there: the tank engine and the 4-4-0 with tender, detailed and animated. Make the rest the same way (`models/locos/motion.js`, `phases: 8` in `models/index.js`, `wheel` and `chimney` in `data/stock.json`), each with its own whistle and chuff pitch (`core/audio.js` ENGINE).
 - *Done when:* every loco and wagon in the store with its preview (picture sheet); buying unlocks it in the depot.
 
 **K2 Upgrades, milestones and the guided start.** Refs: §2.2, §9.2
-- Upgrades for station classes, crane speed, steel bridges, path signals, automatic maintenance; milestones (passengers carried, towns served) that unlock and reward; the short skippable guided start.
+- Upgrades for station classes, crane speed, steel bridges, path signals (automatic maintenance is done: the track office, PLAN §48); milestones (passengers carried, towns served) that unlock and reward; the short skippable guided start.
 - Carried over (G2a): the junction class should also need a Town and the grand class a City (§2.2); now they unlock by passengers alone.
 - *Done when:* a fresh game in the auto-player reaches the first three milestones; the guided start can be completed and skipped.
 

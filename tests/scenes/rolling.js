@@ -48,6 +48,7 @@ export async function run(page, { shot, expect }) {
   await look(P.x - 3, P.y + 1, 1);
   await page.mouse.click(...await at(P.x - 6, P.y)); await frames(page);
   expect(await page.evaluate(() => game.trains.state.mode === 'depot'), 'tapping the depot opens it');
+  await click('#trains [data-act="store"]');
   await click('#trains [data-loco="mixed"]');
   await click('#trains [data-add="brake"]'); await click('#trains [data-add="first"]');
   await click('#trains [data-carmove="-1"]');                    // the first class one place towards the engine

@@ -26,6 +26,20 @@ export const COMPANY = {
     more: n => `(and ${n} more)`, newsTitle: 'News', newsTip: 'News', noNews: 'Nothing yet. Bring a train to a village.',
     news: { first: n => `The first train serves ${n}!`, grew: (n, l) => `${n} has grown into a ${l}!` },
   },
+  // a depot, its store and the track office (PLAN §48)
+  depot: {
+    title: 'Depot', plain: 'A plain depot: fuel, water and overhauls.', shed: 'With an engine shed: engines are serviced here, and overhauled cheaper and quicker.',
+    store: 'Store', storeTip: 'Buy trains and upgrades', tabs: { trains: 'Trains', upgrades: 'Upgrades' }, inside: 'In the depot', empty: 'No train is in.', back: 'Back',
+    here: 'For this depot', company: 'For the whole company', done: 'Built', build: m => `Build for ${m}`,
+    engineShed: 'Engine shed', shedInfo: (c, p, o) => `Trains come by themselves for a service (about ${c} an engine): then they break down ${p}% less and wear slower. Overhauls cost ${o}% less and take half the time.`,
+    office: 'Track office', officeInfo: 'Sends your repair trains to worn track by itself. You set when they go.', officeLocked: (n, need) => `Mend ${need} pieces of track with repair trains first (now ${n}).`,
+    needs: 'It takes', shedBuilt: 'Engine shed built.', officeBuilt: 'Track office opened: set when repair trains go.', settings: 'Automatic repairs',
+    unlocked: 'Track office unlocked: buy it in a depot\'s Store under Upgrades, and repair trains go by themselves.',
+    on: 'Send repair trains by themselves', off: 'Off: you send them', stage: 'Go when track is so worn that trains slow to', stages: v => `${v} km/h`, least: 'With at least so many worn pieces together', keep: 'Always keep this much iron', tonnes: n => `${n} t`,
+    waiting: n => `${n} piece${n === 1 ? '' : 's'} worn that much and waiting.`, out: n => `Sent by the office: train ${n}.`,
+    why: { none: 'Nothing to mend.', train: 'No repair train may go: buy an engine with a works wagon, or switch one on in its Repair panel.', busy: 'All repair trains are busy.', iron: 'Not enough iron above what you keep.', way: 'No repair train can get there now.' },
+    gang: 'Sent by the track office', gangTip: 'On: the track office may send this train. Off: only you do.',
+  },
   // where passengers are going (PLAN §39)
   going: { title: 'Going to', anywhere: 'anywhere', others: 'other places', change: s => `change at ${s}`,
     none: (names, more) => `No train takes people to ${names.join(more > 0 ? ', ' : ' or ')}${more > 0 ? ` or ${more} more ${more > 1 ? 'places' : 'place'}` : ''}.` },

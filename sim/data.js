@@ -82,13 +82,16 @@ export const CARGO = freeze(cargo);
  * depotBelow, stationBelow: fill up there when the bunker is below this share, stepsPerTonne (coaling time); crawl: km/h without
  * coal; limp: kmh, repair (steps standing), tiles (limping); wear: from (breakdowns start), chance (per
  * tile per wear above it), max, auto (overhaul due), steps, price and iron (shares of the engine's own),
- * value (share of the price lost at wear 1).
+ * value (share of the price lost at wear 1). rescue: kmh (the crew's trolley), walk (km/h over land), ready (steps before
+ * it sets out), steps (at work), town (tiles, without a depot), price (share of the engine's). shed (engine shed, §48): care (tiles a
+ * service lasts), from (wear at which trains come for it), chance, wear (times the usual while it lasts), cost (share of the engine's
+ * price), steps, overhaul, time (its price and time times the usual).
  */
 export const UPKEEP = freeze(upkeep);
 /**
  * Track wear (§26.6). life: tonnes over a piece that wear it out; from: the wear (0..1) at which each
  * stage begins, kmh: its speed limit; repair: iron (t a tile, for worn-out track), steps a piece,
- * least (track worn less can't be selected).
+ * least (track worn less can't be selected). office (§48): unlock (pieces mended by hand), price, least and keep: the choices.
  */
 export const TRACK = freeze(track);
 

@@ -81,12 +81,12 @@ export async function run(page, { shot, expect }) {
   const got = await page.evaluate(() => ({ iron: game.world.stores.have.iron, freight: game.world.money.total.freight }));
   expect(got.iron > cash0.iron && got.freight > cash0.freight, `iron in the stores and freight paid (${JSON.stringify([cash0, got])})`);
 
-  await page.evaluate(id => game.trains.open('depot', id), f.d); await frames(page);
+  await page.evaluate(id => game.trains.open('store', id), f.d); await frames(page);
   const dep = await page.textContent('#trains .panel');
   expect(/Iron 48 t \(you have/.test(dep), `the depot panel (${dep})`);
   await shot('-depot');
   await page.evaluate(id => { const t = game.world.trains.list.get(id); t.broke = 80; t.wear = 0.7; game.trains.open('train', id); }, t1); await frames(page);
   const tt = await page.textContent('#trains .panel');
-  expect(/(t of coal|Hoppers empty)/.test(tt) && /Condition 30%/.test(tt) && /Auto overhaul/.test(tt), `the train panel (${tt})`);
+  expect(/(t of coal|Hoppers empty)/.test(tt) && /Condition 30%/.test(tt) && /Auto service/.test(tt), `the train panel (${tt})`);
   await shot('-train');
 }

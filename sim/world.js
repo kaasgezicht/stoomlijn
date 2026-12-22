@@ -24,6 +24,7 @@ import { Stores } from './stores.js';
 import { Orders } from './rail/orders.js';
 import { Lineside } from './rail/lineside.js';
 import { Repair } from './rail/repair.js';
+import { TrackOffice } from './rail/trackoffice.js';
 import { Wear } from './track/wear.js';
 import { Signals } from './track/signals.js';
 import { Claims } from './rail/claims.js';
@@ -63,6 +64,7 @@ export class World {
     this.orders = new Orders(this);        // routes: stops in turn, finding the way (§26.5)
     this.wear = new Wear(this);            // the track's (§26.6)
     this.repair = new Repair(this);        // repair trains
+    this.office = new TrackOffice(this);   // sends them by itself, a late upgrade (§48)
     this.lineside = new Lineside(this);    // water towers and coal stages (§47)
     this.stores = new Stores(this);        // wood, iron, coal and the market (§26)
     this.industries = new Industries(this); // sawmill stock, workshop yards, growth (wood)
@@ -71,7 +73,7 @@ export class World {
     this.upkeep = new Upkeep(this);        // fuel, wear, overhauls (§25)
     this.stuck = new Stuck(this);          // trains that get nowhere (§31; tells, changes nothing)
     // Systems run in this order every step: { name, step(world) }.
-    this.systems = [this.trains, this.gantry, this.bulk, this.passengers, this.industries, this.stores, this.money, this.stuck];
+    this.systems = [this.trains, this.office, this.gantry, this.bulk, this.passengers, this.industries, this.stores, this.money, this.stuck];
   }
 
   step() {
@@ -96,7 +98,7 @@ export class World {
   }
 
   /** Stations, depots, trains and switch settings (save v7). */
-  railSave() { return { stations: this.stations.export(), lineside: this.lineside.export(), trains: this.trains.export() };
+  railSave() { return { stations: this.stations.export(), lineside: this.lineside.export(), trains: this.trains.export(), office: this.office.export() };
   }
 
   /**
@@ -113,7 +115,7 @@ export class World {
     try { w.map.applyEdits(g.edits); } catch (e) { throw new SaveError(e.message); }
     try { w.villages.import(g.villages); w.news.import(g.news); w.books.import(g.books); } catch (e) { throw new SaveError(`its villages are damaged (${e.message})`); }
     try { w.track.import(g.track); w.track.importSpans(g.spans); w.wear.import(g.wear); w.signals.import(g.signals); } catch (e) { throw new SaveError(e.message); }
-    try { w.stations.import(g.rail.stations); w.lineside.import(g.rail.lineside); w.trains.import(g.rail.trains); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
+    try { w.stations.import(g.rail.stations); w.lineside.import(g.rail.lineside); w.trains.import(g.rail.trains); w.office.import(g.rail.office); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
     try { w.money.import(g.money); w.passengers.import(g.pax); w.ratings.import(g.pax.ratings); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }
     try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); w.industries.wood = g.wood.delivered; w.bulk.import(g.wood.bulk); w.stores.import(g.wood.stores); } catch (e) { throw new SaveError(`its industries are damaged (${e.message})`); }
     w.meta = s.meta;

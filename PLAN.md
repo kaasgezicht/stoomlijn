@@ -658,6 +658,14 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **J3a: towers and stages are choices in the Depot tool**, not two more buttons: the bar is already full on a phone.
 - **J3a: a train sent to a depot doesn't mend track on the way**, also when you send it there yourself.
 
+**J3b and the depot store (22 Dec 2026, §48):**
+- *Track repairs stay by hand at first:* the player picks the track and the train, as it was. The automatic way is a late upgrade, the track office, for the whole company: it unlocks after 300 pieces mended by hand (the automatic player gets there in year 4) and costs £20,000, 30 t of wood and 40 t of iron.
+- *Its conditions:* how worn (trains slowed to 45, 30 or 15 km/h), how many such pieces together (1, 5, 10, 20), iron to keep (0, 20, 50, 100 t), on or off, and per train whether it may be sent. These are what decides whether a repair is worth blocking the line for.
+- *Engines' own service and overhaul stay automatic* (the button is now "Auto service"): the request was about the track.
+- *The depot opens on a small panel with a Store button;* the store has Trains and Upgrades. The engine shed is per depot, the track office for all.
+- *Two kinds of breakdown:* the first since a depot the train's own crew mends, as before; the next one is a failure that needs the rescue. So a serviced or visited engine is never rescued, a neglected one is.
+- *The rescue comes by itself* on a pump trolley, not by a rescue train: a second train could lock with the failed one on single track. It costs 10 % of the engine's price, or what cash there is: never stuck for good.
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -788,3 +796,12 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Repair trains** with less than 30 % coal or water go to a depot first, then on with the job.
 - **Balance** (automatic player with the whole chain, £k after six years, long: eight): d1 388 (was 373), b2 222 (237), g7 175 (215; its iron line came half a year later), d1 long 124 (123). Two up, two down. Which part is water and which part is lines being built at other moments was not measured; no change to prices was made.
 - Save v29: `rail.lineside`, trains `water`, `served`; older saves start with full tanks.
+
+## 48. The engine shed, the rescue, the depot store and the track office (22 Dec 2026, step J3b)
+- **Depot panel** (`ui/store.js`): what the depot is, the train in it, **Store** and, once bought, **Automatic repairs**. Store tabs: Trains (engine picker, wagon editor) and Upgrades. Both upgrades are undone like a build.
+- **Engine shed** (`depot.shed`, `data/upkeep.json` shed): £4,000, 25 t wood, 15 t iron. A service costs 1 % of the engine's price and 10 s, and lasts 1,500 tiles: breakdowns to a quarter, wear to three quarters. Overhauls there cost 30 % less and take half the time. With "Auto service" on, a train past 20 % wear goes there after a call when its service has run out; without a way to a shed it goes to any depot for an overhaul only. Half its price comes back with the depot.
+- **Failure and rescue** (`sim/rail/rescue.js`): a second breakdown without a depot in between. Once the train stands, the shortest way over the track from a depot is worked out, whatever stands on it; the crew sets out after 5 s at 30 km/h, works 30 s, sends the bill, and the train limps to a depot. The trolley takes no track from anyone (it is lifted aside). Without a way over the track it comes over land at 12 km/h, without a depot from the next town. An alert names the train.
+- **Track office** (`sim/rail/trackoffice.js`, `world.office`, `data/track.json` office): every 5 s it looks for stretches of worn track that meet the conditions, worst first, adds the lighter wear beside them (from 20 %, at most 40 pieces), takes as much as the iron allows, and sends the nearest free repair train that has a way. It leaves out track a train stands on, trains stopped by the player on the line, and trains switched off in their Repair panel. A train it sent that waits a minute behind another gives up; that stretch waits 5 minutes. The panel says why nobody goes.
+- **Save v30:** depots add shed; trains care, hurt, rescue, gang, sent; `rail.office`.
+- **Balance** (automatic player, whole chain, cash less loan after six years, eight in a long game): d1 £388k, b2 £229k, g7 £195k, d1 long £124k; before this step 388, 222, 175 and 124. It buys neither upgrade.
+- **Tests** `tests/sim/engineshed.test.js`, `tests/sim/trackoffice.test.js`; **scene** `engineshed`.

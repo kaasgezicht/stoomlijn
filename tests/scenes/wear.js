@@ -29,7 +29,7 @@ export async function run(page, { shot, expect }) {
   });
   expect(!at.why, `track and a depot (${at.why})`);
   await settle(page); await shot('-stages');
-  await page.evaluate(d => game.trains.open('depot', d), at.d);
+  await page.evaluate(d => game.trains.open('store', d), at.d);
   await page.click('#trains [data-car="0"]'); await page.click('#trains [data-carmove="0"]'); await page.click('#trains [data-carmove="0"]');
   await page.click('#trains [data-add="works"]'); await page.click('#trains [data-act="buy"]');
   await page.click('#trains [data-act="repair"]');

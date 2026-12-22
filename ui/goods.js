@@ -3,6 +3,7 @@
 import { T } from './strings.js';
 import { STOCK, UPKEEP, CARGO } from '../sim/data.js';
 import { MINES } from '../sim/rail/industries.js';
+import { crewIn } from '../sim/rail/rescue.js';
 import { bunkerOf, tankOf } from '../sim/rail/upkeep.js';
 
 const R = T.rail, money = T.build.money, WAITS = 5;      // steps before the panel says what it waits for
@@ -52,7 +53,7 @@ export function goodsHtml(w, tr) {
 }
 
 /** Coal, water and condition of a train's engine. */
-export const conditionHtml = tr => `<span class="${tr.coal < bunkerOf(tr) * 0.15 ? 'red' : ''}">${R.coalLeft(tr.coal, bunkerOf(tr))}</span> · <span class="${tr.water < tankOf(tr) * 0.15 ? 'red' : ''}">${R.waterLeft(tr.water, tankOf(tr))}</span><br> <span class="${tr.wear > UPKEEP.wear.from ? 'red' : ''}">${R.condition(Math.round(100 * (1 - Math.min(1, tr.wear))))}</span>`;
+export const conditionHtml = tr => `<span class="${tr.coal < bunkerOf(tr) * 0.15 ? 'red' : ''}">${R.coalLeft(tr.coal, bunkerOf(tr))}</span> · <span class="${tr.water < tankOf(tr) * 0.15 ? 'red' : ''}">${R.waterLeft(tr.water, tankOf(tr))}</span><br> <span class="${tr.wear > UPKEEP.wear.from ? 'red' : ''}">${R.condition(Math.round(100 * (1 - Math.min(1, tr.wear))))}</span>${tr.care > 0 ? `, ${R.care(Math.ceil(tr.care / 100) * 100)}` : tr.wear >= UPKEEP.shed.from ? `, ${R.unserved}` : ''}`;
 
 /** Its Overhaul button (in a depot) and the switch for doing it by itself. */
 export function overhaulHtml(w, tr) {
@@ -66,6 +67,7 @@ export function ailState(w, tr) {
   if (tr.work) return S[tr.work];
   if (tr.load) { const s = w.stations.list.get(tr.load), i = s && w.industries.get(s.ind); return i ? S[i.type === 'workshop' || i.type === 'factory' ? 'unloading' : 'loading'](s.name) : null; }
   if (tr.pull > 0) return S.drawing(w.stations.list.get(tr.station)?.name ?? '');
+  if (tr.rescue?.go) return crewIn(tr) ? S.failed(Math.ceil(crewIn(tr) / 10)) : S.rescued(Math.ceil(tr.broke / 10));
   if (tr.broke > 0) return S.broke(Math.ceil(tr.broke / 10));
   return tr.coal <= 0 ? S.noCoal : tr.water <= 0 ? S.noWater : tr.limp > 0 ? S.limp : null;
 }

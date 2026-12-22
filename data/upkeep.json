@@ -5,5 +5,7 @@
   "topUp": 0.3,
   "crawl": 10,
   "limp": { "kmh": 25, "repair": 200, "tiles": 300 },
+  "rescue": { "kmh": 30, "walk": 12, "ready": 50, "steps": 300, "town": 60, "price": 0.1 },
+  "shed": { "price": 4000, "bill": "engineShed", "care": 1500, "from": 0.2, "chance": 0.25, "wear": 0.75, "cost": 0.01, "steps": 100, "overhaul": 0.7, "time": 0.5 },
   "wear": { "from": 0.5, "chance": 0.002, "max": 1.5, "auto": 0.6, "steps": 300, "price": 0.25, "iron": 0.25, "value": 0.5 }
 }

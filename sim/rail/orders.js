@@ -75,7 +75,7 @@ export class Orders {
   goals(tr, to = tr.orders[tr.at]?.id, lane = null) {
     const { stations: st, track, trains } = this.world;
     if (to === 'job') return [...tr.job.values()].map(([x, y, p]) => ({ x, y, p }));
-    if (to === 'depot') return [...st.depots.values()].filter(d => { const o = trains.occ.get(trains.key(d.x, d.y, d.p)); return !o || o === tr.id; }).map(d => ({ x: d.x, y: d.y, p: d.p }));
+    if (to === 'depot') return [...st.depots.values()].filter(d => { if (tr.depotRun === 'shed' && !d.shed) return false; const o = trains.occ.get(trains.key(d.x, d.y, d.p)); return !o || o === tr.id; }).map(d => ({ x: d.x, y: d.y, p: d.p }));
     const s = st.list.get(to), out = [];
     if (s && lane !== null && !this.lanes(s).includes(lane)) lane = null;       // that platform is gone
     if (s) for (const [x, y] of st.tiles(s)) if (lane === null || (s.axis ? x : y) === lane) { const p = s.axis ? 1 : 0; if (track.bitsAt(x, y) & (1 << p)) out.push({ x, y, p }); }
@@ -127,7 +127,7 @@ export class Orders {
       const o = tr.orders[tr.at], s = w.stations.list.get(tr.station);
       if (o && s && o.mode === 'full' && !this.isFull(tr, s)) { tr.wait = AGAIN; w.trains.callAt(tr, s); return true; }
       tr.calling = tr.any = false; tr.at = tr.orders.length ? (tr.at + 1) % tr.orders.length : 0; this.replan(tr);
-      if (!tr.depotRun && tr.auto && tr.wear >= UPKEEP.wear.auto && !w.upkeep.short(tr)) tr.depotRun = 'visit';
+      if (!tr.depotRun) tr.depotRun = w.upkeep.due(tr);
     }
     if (!tr.depotRun && !tr.job.size && tr.orders[tr.at] && !stops(tr.orders[tr.at])) {        // over a via point: on to the next
       let at = tr.at; for (const q of tr.path) at = this.after(tr, at, q);
@@ -141,7 +141,8 @@ export class Orders {
     if (tr.job.size) { w.repair.prune(tr); if (!routed(tr)) return false; }
     const way = this.way(tr, { turn: still });
     if (!way) {
-      if (tr.depotRun === 'visit') { tr.depotRun = ''; return this.hold(tr, true); }
+      if (tr.depotRun === 'shed' && tr.wear >= UPKEEP.wear.auto) { tr.depotRun = 'visit'; return this.hold(tr, true); }       // no way to a shed: any depot
+      if (tr.depotRun === 'visit' || tr.depotRun === 'shed') { tr.depotRun = ''; return this.hold(tr, true); }
       tr.plan = null; tr.lost = still ? -w.graph.version : w.graph.version;
       return true;
     }

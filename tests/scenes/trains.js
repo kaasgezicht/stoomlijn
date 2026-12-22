@@ -52,7 +52,7 @@ export async function run(page, { shot, expect }) {
   // tap the depot: buy a 4-4-0 with three coaches
   await page.mouse.click(...await at(P.x, P.y)); await frames(page);
   expect(await page.evaluate(() => game.trains.state.mode === 'depot'), 'tapping the depot opens it');
-  await page.click('#trains [data-loco="mixed"]'); await page.click('#trains [data-add="coach"]');
+  await page.click('#trains [data-act="store"]'); await page.click('#trains [data-loco="mixed"]'); await page.click('#trains [data-add="coach"]');
   await page.click('#trains [data-act="buy"]'); await frames(page);
   const n = await page.evaluate(() => game.world.trains.list.size);
   expect(n === 1, 'Buy puts a train on the line');
@@ -122,6 +122,6 @@ export async function run(page, { shot, expect }) {
     const w2 = World.fromSave(s, game.world.map);
     return { v: s.v, trains: w2.trains.list.size, stations: w2.stations.list.size, depots: w2.stations.depots.size, same: w2.hash() === game.world.hash() };
   });
-  expect(rt.v === 29 && rt.trains === 1 && rt.stations === 1 && rt.depots === 1 && rt.same, `save v29 keeps it all (${JSON.stringify(rt)})`);
+  expect(rt.v === 30 && rt.trains === 1 && rt.stations === 1 && rt.depots === 1 && rt.same, `save v30 keeps it all (${JSON.stringify(rt)})`);
   await page.screenshot({ path: 'shots/trains.png' });
 }

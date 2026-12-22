@@ -6,6 +6,7 @@ import { T } from './strings.js';
 import { MONEY } from '../sim/data.js';
 import { runningOf } from '../sim/money.js';
 import { lockRisks } from '../sim/rail/lockrisk.js';
+import { rescueCost } from '../sim/rail/rescue.js';
 import { roundOf } from './orders.js';
 import { ICONS } from './icons.js';
 
@@ -16,7 +17,7 @@ const names = (w, ids) => { const all = ids.map(id => w.trains.list.get(id)?.nam
 const profitOf = (w, id) => { const b = w.money.trains.get(id); return b ? b.year.income - b.year.costs : 0; };
 
 /** Why the train that holds up others stands still. */
-function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.hold : tr?.coal <= 0 ? L.why.coal : tr?.water <= 0 ? L.why.water : tr?.job.size ? L.why.repair : tr?.calling && tr.orders[tr.at]?.mode === 'full' ? L.why.full : L.why.other; }
+function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.hold : tr?.rescue ? L.why.failed : tr?.coal <= 0 ? L.why.coal : tr?.water <= 0 ? L.why.water : tr?.job.size ? L.why.repair : tr?.calling && tr.orders[tr.at]?.mode === 'full' ? L.why.full : L.why.other; }
 
 /** Which train to send away, looked up again every few seconds of game time. */
 const outs = new Map();
@@ -31,6 +32,7 @@ export function alertText(w, a) {
   const behind = a.behind.length ? ' ' + L.behind(a.behind.length) : '';
   if (a.kind === 'circle') return `${L.circle(names(w, a.ids))}${behind} ${cure(w, a)}`;
   const tr = w.trains.list.get(a.ids[0]);
+  if (a.kind === 'failed') return L.failed(tr?.name, money(w.money.cost(rescueCost(tr)))) + behind;
   if (a.kind === 'held') return L.held(tr?.name, names(w, a.behind), why(w, a.ids[0]));
   const o = tr?.orders[tr.at];
   return (tr?.depotRun ? L.lostDepot(tr.name) : tr?.job.size ? L.lostJob(tr.name) : L.lost(tr?.name, w.stations.list.get(o?.id)?.name ?? L.via)) + behind;

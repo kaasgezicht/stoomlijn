@@ -18,7 +18,7 @@ import { Steam } from './steam.js';
 import { crowdSprites, doorSprites, drawPopups } from './people.js';
 import { woodSprites } from './gantry.js';
 import { bulkSprites } from './bulk.js';
-import { linesideSprites } from './lineside.js';
+import { linesideSprites, trolleySprite } from './lineside.js';
 import { signalSprites } from './signals.js';
 import { pieceLine } from './wearline.js';
 import { isYard } from '../sim/rail/yardplan.js';
@@ -72,11 +72,12 @@ export function railSprites(world, atlas, cam, alpha) {
   bulkSprites(world, alpha, add, person, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
   for (const d of st.depots.values()) {            // over the middle of its piece, open where the trains leave
     const [a, b] = PIECES[d.p].sides.map(s => MID[s]);
-    add('depot.shed', headingOut(d.p, d.out) * Math.PI / 4, (d.x + (a[0] + b[0]) / 2) * TILE, (d.y + (a[1] + b[1]) / 2) * TILE, tr.pieceZ(d.x, d.y, d.p)[0] * 2);
+    add(d.shed ? 'depot.engines' : 'depot.shed', headingOut(d.p, d.out) * Math.PI / 4, (d.x + (a[0] + b[0]) / 2) * TILE, (d.y + (a[1] + b[1]) / 2) * TILE, tr.pieceZ(d.x, d.y, d.p)[0] * 2);
   }
   for (const t of world.trains.list.values()) {
-    if (!trainNear(world, cam, t)) continue;
+    if (!trainNear(world, cam, t)) { trolleySprite(world, t, alpha, add); continue; }
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
+    trolleySprite(world, t, alpha, add);
     const cs = carsOf(world, t, lag); doorSprites(world, t, cs, alpha, person);
     for (const c of cs) add(c.model, c.th, c.X, c.Y, c.Z, c.wheel ? wheelPhase(t, lag, c.wheel) : ph);
   }

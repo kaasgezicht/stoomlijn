@@ -173,6 +173,7 @@ function frame(now) {
       if (same && on && !unlocked[cls]) hud.notice(T.build.unlocked[cls], 7000);
       unlocked[cls] = on;
     }
+    const office = !w.office.locked; if (same && office && !unlocked.office) hud.notice(T.depot.unlocked, 7000); unlocked.office = office;
   }
   moneyPanel.update(now);
   hud.tickNotice();
