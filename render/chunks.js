@@ -4,6 +4,10 @@ import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
 import { SKIRT, ABOVE, SIDE } from './terrain.js';
 import { stampedInit } from '../workers/load.js';
 
+const LEAD = 60;                     // frames the ring outside the view looks ahead: chunks the view moves towards come first
+
+const AHEAD = 2;                     // chunks a worker has at once: the next one waits there, so it never idles until a frame ends
+
 export class ChunkCache {
   constructor(map, { workers = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)), budgetMB = 160 } = {}) {
     this.map = map;
@@ -14,13 +18,14 @@ export class ChunkCache {
     this.bytes = 0;
     this.stats = { drawn: 0, ms: 0 };
     this.frameNo = 0;
+    this.move = { x: 0, y: 0, vx: 0, vy: 0, level: -1 };       // the view's middle and its movement per frame (world px)
     this.onArrive = () => {};
     this.version = new Map();        // chunk "cx,cy" -> edit count, so old results are not shown as new
     this.pool = [];
     const init = stampedInit('./render/terrain.js'), url = new URL(init.map['./workers/chunk.worker.js'] || './workers/chunk.worker.js', init.base);
     for (let i = 0; i < workers; i++) {
       const w = new Worker(url, { type: 'module' });
-      const slot = { w, ready: false, job: null };
+      const slot = { w, ready: false, jobs: 0 };
       w.onmessage = e => this.receive(slot, e.data);
       w.postMessage({ init });
       this.pool.push(slot);
@@ -42,19 +47,23 @@ export class ChunkCache {
 
   receive(slot, msg) {
     if (msg.ready) { slot.ready = true; this.pump(); return; }
-    slot.job = null;
+    slot.jobs--;
     this.busy.delete(msg.key);
     this.stats.drawn++; this.stats.ms += msg.ms;
     const [cx, cy] = msg.key.split(',').map(Number);
     if (msg.id !== (this.version.get(`${cx},${cy}`) || 0)) { this.pump(); return; }   // edited meanwhile
-    const old = this.cache.get(msg.key);
-    if (old) this.bytes -= old.bytes;
-    const bytes = msg.img.col.byteLength + msg.img.dep.byteLength + msg.img.wat.byteLength + msg.img.rows.byteLength;
-    this.cache.set(msg.key, { img: msg.img, bytes, used: this.frameNo, stale: false });
-    this.bytes += bytes;
+    this.keep(msg.key, msg.img);
+    if (msg.next) { const k = `${cx},${cy},${+msg.key.split(',')[2] + 1}`; this.keep(k, msg.next); this.queue.delete(k); }
     this.evict();
     this.onArrive();
     this.pump();
+  }
+
+  keep(key, img) {
+    const old = this.cache.get(key), bytes = img.col.byteLength + img.dep.byteLength + img.wat.byteLength + img.rows.byteLength;
+    if (old) this.bytes -= old.bytes;
+    this.cache.set(key, { img, bytes, used: this.frameNo, stale: false });
+    this.bytes += bytes;
   }
 
   evict() {
@@ -64,15 +73,16 @@ export class ChunkCache {
   }
 
   pump() {
-    for (const slot of this.pool) {
-      if (!slot.ready || slot.job || !this.queue.size) continue;
+    for (let n = 0; n < AHEAD; n++) for (const slot of this.pool) {          // every worker one, then every worker its next
+      if (!slot.ready || slot.jobs > n || !this.queue.size) continue;
       let best = null;
       for (const [k, q] of this.queue) if (!best || q.prio < best[1].prio) best = [k, q];
       const [key, q] = best;
       this.queue.delete(key);
       this.busy.add(key);
-      slot.job = key;
-      slot.w.postMessage({ id: this.version.get(`${q.cx},${q.cy}`) || 0, key, level: q.level, data: this.map.chunkData(q.cx, q.cy) });
+      slot.jobs++;
+      const out = this.cache.get(`${q.cx},${q.cy},${q.level + 1}`);
+      slot.w.postMessage({ id: this.version.get(`${q.cx},${q.cy}`) || 0, key, next: !out || out.stale, level: q.level, data: this.map.chunkData(q.cx, q.cy) });
     }
   }
 
@@ -108,6 +118,9 @@ export class ChunkCache {
     const f = 1 << level, { W, H, FB, FD } = frame;
     const vis = this.visible(ox * f, oy * f, (ox + W) * f, (oy + H) * f);
     const ccx = (ox + W / 2) * f, ccy = (oy + H / 2) * f;
+    const mv = this.move, dx = ccx - mv.x, dy = ccy - mv.y, jump = mv.level !== level || Math.hypot(dx, dy) > W * f / 4;
+    mv.vx = jump ? 0 : mv.vx * 0.8 + dx * 0.2; mv.vy = jump ? 0 : mv.vy * 0.8 + dy * 0.2; mv.x = ccx; mv.y = ccy; mv.level = level;
+    const lead = Math.min(LEAD, W * f / (1e-6 + Math.hypot(mv.vx, mv.vy))), acx = ccx + mv.vx * lead, acy = ccy + mv.vy * lead;   // where it will be soon
     const want = new Set();
     const ask = (cx, cy, far) => {
       const key = `${cx},${cy},${level}`;
@@ -115,7 +128,7 @@ export class ChunkCache {
       const e = this.cache.get(key);
       if ((!e || e.stale) && !this.busy.has(key)) {
         const r = ChunkCache.chunkRect(cx, cy);
-        this.queue.set(key, { cx, cy, level, prio: Math.hypot((r[0] + r[2]) / 2 - ccx, (r[1] + r[3]) / 2 - ccy) + (far ? 1e7 : 0) });
+        this.queue.set(key, { cx, cy, level, prio: Math.hypot((r[0] + r[2]) / 2 - (far ? acx : ccx), (r[1] + r[3]) / 2 - (far ? acy : ccy)) + (far ? 1e7 : 0) });
       }
       return e;
     };

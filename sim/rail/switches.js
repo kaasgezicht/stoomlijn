@@ -20,11 +20,11 @@ export class Switches {
     if (k) this.switches.set(Switches.endKey(node.ends[i]), Switches.endKey(bs[k])); else this.switches.delete(Switches.endKey(node.ends[i]));
     return true;
   }
-  /** Every switch on the map: [{ node, i (facing end), n, k (set way), to (that end) }]. */
-  switchList() {
+  /** Every switch on the map (or only at the nodes for which seen(node) is true): [{ node, i (facing end), n, k (set way), to (that end) }]. */
+  switchList(seen = null) {
     const out = [];
     for (const node of this.world.graph.nodes.values()) {
-      if (node.kind !== 'switch' && node.kind !== 'junction') continue;
+      if ((node.kind !== 'switch' && node.kind !== 'junction') || (seen && !seen(node))) continue;
       node.partners.forEach((ps, i) => { if (ps.length > 1) { const k = this.setIndex(node, i); out.push({ node, i, n: ps.length, k, to: this.branches(node, i)[k] }); } });
     }
     return out;

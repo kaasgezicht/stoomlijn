@@ -31,7 +31,7 @@ export class Claims {
   }
   /** Let go of what train tr has claimed ahead. */
   release(tr) { for (const k of tr.res) if (this.res.get(k) === tr.id) this.res.delete(k); tr.res = []; }
-  hold(tr, k) { this.res.set(k, tr.id); tr.res.push(k); }
+  hold(tr, k) { this.res.set(k, tr.id); tr.res.push(k); const s = this.world.signals; if (s.use && this.world.trains.stepping) s.uses(tr, k); }
 
   /**
    * The track ahead of the head: [{ q, at (where it starts, tiles from the head) }], the head's own

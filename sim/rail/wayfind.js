@@ -26,15 +26,49 @@ class Heap {
   }
 }
 
-const edgeOf = (g, q) => g.edges.get(g.pieceEdge.get(g.pieceKey(q.x, q.y, q.p)));
+const keyOf = (g, q) => g.pieceKey(q.x, q.y, q.p);
+const edgeOf = (g, q) => g.at.get(keyOf(g, q))?.e;
 
 /** Piece q (entered through q.s) on its edge: { e, dir (0: as the edge lists its pieces), off (tiles from where that direction starts to the piece) }. */
 function place(g, q) {
-  const e = edgeOf(g, q); if (!e) return null;
-  const k = e.pieces.findIndex(([x, y, p]) => x === q.x && y === q.y && p === q.p), dir = e.pieces[k][3] === q.s ? 0 : 1;
-  let off = 0;
-  if (dir === 0) for (let i = 0; i < k; i++) off += PIECES[e.pieces[i][2]].len; else for (let i = e.pieces.length - 1; i > k; i--) off += PIECES[e.pieces[i][2]].len;
-  return { e, dir, off };
+  const at = g.at.get(keyOf(g, q)); if (!at) return null;
+  const { e, k, off } = at, dir = e.pieces[k][3] === q.s ? 0 : 1;
+  return { e, dir, off: dir === 0 ? off : e.len - off - PIECES[q.p].len };
+}
+
+/** One-way signals seen from behind: Map edge id -> [[direction, tiles in that direction]]. Kept until track or signals change. */
+function wallsOf(world) {
+  const g = world.graph, t = world.trains;
+  if (t.walls?.version === g.version) return t.walls.map;
+  const walls = new Map();
+  for (const q of world.signals.list.values()) if (q.kind === 'oneway') {
+    const at = place(g, { x: q.x, y: q.y, p: q.p, s: otherSide(q.p, q.s) }); if (!at) continue;
+    if (!walls.has(at.e.id)) walls.set(at.e.id, []);
+    walls.get(at.e.id).push([1 - at.dir, at.e.len - at.off - plen(q)]);
+  }
+  t.walls = { version: g.version, map: walls };
+  return walls;
+}
+
+/**
+ * Where the trains are, by edge id: busy (tiles from the edge's start, and the train's id) and
+ * oncoming ([direction in which it is in the way, tiles from the start, id]). Within a step of the
+ * trains it is made once, for all that look for a way in that step.
+ */
+function trafficOf(world) {
+  const g = world.graph, t = world.trains;
+  if (t.stepping && t.traffic) return t.traffic;
+  const busy = new Map(), oncoming = new Map(), put = (m, id, v) => { const l = m.get(id); if (l) l.push(v); else m.set(id, [v]); };
+  for (const o of t.list.values()) {
+    for (const q of o.path) {
+      const at = place(g, q); if (!at) continue;
+      const from = at.dir === 0 ? at.off : at.e.len - at.off - plen(q);
+      put(busy, at.e.id, [from, o.id]); put(oncoming, at.e.id, [1 - at.dir, at.dir === 0 ? at.off : at.e.len - at.off, o.id]);
+    }
+    let last = null;
+    for (const k of o.res) { const e = g.at.get(k)?.e; if (e && e !== last) { put(oncoming, e.id, [0, e.len, o.id]); put(oncoming, e.id, [1, 0, o.id]); last = e; } }      // what it has claimed ahead
+  }
+  return (t.traffic = { busy, oncoming });
 }
 
 /**
@@ -57,28 +91,12 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
   if (!goalOn.size) return null;
   gx /= goals.length; gy /= goals.length;
   for (const q of goals) spread = Math.max(spread, Math.hypot(q.x - gx, q.y - gy));
-  const walls = new Map();                                   // edge id -> one-way signals seen from behind: [direction, tiles in that direction]
-  for (const q of world.signals.list.values()) if (q.kind === 'oneway') {
-    const at = place(g, { x: q.x, y: q.y, p: q.p, s: otherSide(q.p, q.s) }); if (!at) continue;
-    if (!walls.has(at.e.id)) walls.set(at.e.id, []);
-    walls.get(at.e.id).push([1 - at.dir, at.e.len - at.off - plen(q)]);
-  }
+  const walls = wallsOf(world), { busy, oncoming } = trafficOf(world), me = tr.id;
   const wallAt = (e, dir, off) => { let m = Infinity; for (const [d, at] of walls.get(e.id) || []) if (d === dir && at >= off - 1e-6) m = Math.min(m, at); return m; };
-  const oncoming = new Map(), against = (e, dir, at) => { if (!oncoming.has(e.id)) oncoming.set(e.id, []); oncoming.get(e.id).push([dir, at]); };   // edge id -> [direction in which it is in the way, tiles from its a]
-  const busy = new Map();                                    // edge id -> where other trains stand on it (tiles from its a)
-  for (const o of trains.list.values()) if (o.id !== tr.id) for (const q of o.path) {
-    const at = place(g, { ...q, s: PIECES[q.p].sides[0] }); if (!at) continue;
-    if (!busy.has(at.e.id)) busy.set(at.e.id, []);
-    busy.get(at.e.id).push(at.dir === 0 ? at.off : at.e.len - at.off - plen(q));
-  }
-  for (const o of trains.list.values()) if (o.id !== tr.id) {
-    for (const q of o.path) { const at = place(g, q); if (at) against(at.e, 1 - at.dir, at.dir === 0 ? at.off : at.e.len - at.off); }
-    for (const k of o.res) { const e = g.edges.get(g.pieceEdge.get(k)); if (e) { against(e, 0, e.len); against(e, 1, 0); } }      // what it has claimed ahead
-  }
   /** What a train coming the other way on this edge, beyond `off`, adds. */
-  const meets = (e, dir, off) => ((oncoming.get(e.id) || []).some(([d, at]) => d === dir && (dir === 0 ? at : e.len - at) > off + 1e-6) ? ONCOMING : 0);
+  const meets = (e, dir, off) => (oncoming.get(e.id)?.some(([d, at, id]) => id !== me && d === dir && (dir === 0 ? at : e.len - at) > off + 1e-6) ? ONCOMING : 0);
   /** Tiles into the edge where another train stands in the way (Infinity: none). */
-  const blockAt = (e, dir, off) => { let m = Infinity; for (const o of busy.get(e.id) || []) { const at = dir === 0 ? o : e.len - o - 1; if (at >= off - 1e-6) m = Math.min(m, at); } return m; };
+  const blockAt = (e, dir, off) => { let m = Infinity; const l = busy.get(e.id); if (l) for (const [o, id] of l) if (id !== me) { const at = dir === 0 ? o : e.len - o - 1; if (at >= off - 1e-6) m = Math.min(m, at); } return m; };
   const exit = n => { const [x, y, p, s] = n.dir === 0 ? n.e.pieces[n.e.pieces.length - 1] : n.e.pieces[0]; return { x, y, p, out: n.dir === 0 ? otherSide(p, s) : s }; };
   const rate = e => Math.max(1, FAST / Math.min(FAST, e.vmax));
   const push = (e, dir, off, cost, prev, rev) => {
@@ -92,7 +110,7 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
       heap.push(c, { ...n, goal: true, at: at + L, g: c });
     }
     if (wall < Infinity) return;
-    const out = cost + (e.len - off) * rate(e) + (busy.has(e.id) ? BUSY_COST : 0);
+    const out = cost + (e.len - off) * rate(e) + (busy.get(e.id)?.some(([, id]) => id !== me) ? BUSY_COST : 0);
     heap.push(out + Math.max(0, Math.hypot(x.x - gx, x.y - gy) - spread - 2), { ...n, exit: x, out });
   };
   const start = (q, d, cost, rev) => { const at = place(g, q); if (at) push(at.e, at.dir, at.off + d, cost, null, rev); };

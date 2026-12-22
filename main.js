@@ -139,7 +139,7 @@ function frame(now) {
   const realDt = (now - last) / 1000;
   last = now;
   const n = loop.frame(realDt);
-  if (loop.slowed) hud.notice(T.slowed);
+  if (loop.tooMuch) hud.notice(T.slowed);
   secAcc += realDt; secSteps += n;
   if (secAcc >= 1) { stepsPerSec = secSteps / secAcc; secAcc = 0; secSteps = 0; }
   fps += (1 / Math.max(realDt, 1e-3) - fps) * 0.05;

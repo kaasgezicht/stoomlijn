@@ -15,6 +15,7 @@ export function nextPiece(world, q, tr = null) {
   const out = otherSide(q.p, q.s), pt = world.graph.point(q.x, q.y, out, q.p);
   const i = pt.ends.findIndex(e => e.x === q.x && e.y === q.y && e.p === q.p);
   if (i < 0) return null;
+  if (pt.partners[i].length === 1) { const e = pt.ends[pt.partners[i][0]]; return { x: e.x, y: e.y, p: e.p, s: e.s }; }      // plain track
   const k = tr?.plan?.turns.get(`${q.x},${q.y},${q.p}`), j = k ? pt.partners[i].find(j => `${pt.ends[j].x},${pt.ends[j].y},${pt.ends[j].p}` === k) : undefined;
   const e = j === undefined ? world.trains.way(pt, i) : pt.ends[j];
   return e && { x: e.x, y: e.y, p: e.p, s: e.s };

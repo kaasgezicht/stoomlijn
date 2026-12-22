@@ -72,14 +72,20 @@ function stationSprites(world, s, add) {
   }
 }
 
+/** May any of a train be on the screen? */
+function trainNear(world, cam, t) { const [X, Y, Z] = pointBack(world.track, t, 0); return onScreen(cam, X, Y, Z, 120 + (t.len + 2) * TILE * 1.5 * Math.max(1, cam.vis)); }
+
 /** Sprites for the world view's depth compositor (full-size pixels only). */
 export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
   const out = [], st = world.stations, tr = world.track;
   const add = (name, th, X, Y, Z, ph = 0) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th, ph), X, Y, Z }); };
   const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
-  for (const s of st.list.values()) if (!isYard(s.cls)) { stationSprites(world, s, add); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); }
-  signalSprites(world, add);
+  // things far off the screen are left out before their parts are worked out
+  const near = (X, Y, Z, tiles) => onScreen(cam, X, Y, Z, 120 + tiles * TILE * 1.5 * Math.max(1, cam.vis));
+  const stnNear = s => near((s.x + 0.5) * TILE, (s.y + 0.5) * TILE, tr.pieceZ(...st.tiles(s)[0], s.axis)[0] * 2, s.len + 6);
+  for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, add); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); }
+  signalSprites(world, add, (X, Y, Z) => onScreen(cam, X, Y, Z));
   const cars = t => carsOf(world, t, (1 - alpha) * t.lastMove);
   woodSprites(world, alpha, add, person, cars);
   bulkSprites(world, alpha, add, person, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
@@ -88,6 +94,7 @@ export function railSprites(world, atlas, cam, alpha) {
     add('depot.shed', headingOut(d.p, d.out) * Math.PI / 4, (d.x + (a[0] + b[0]) / 2) * TILE, (d.y + (a[1] + b[1]) / 2) * TILE, tr.pieceZ(d.x, d.y, d.p)[0] * 2);
   }
   for (const t of world.trains.list.values()) {
+    if (!trainNear(world, cam, t)) continue;
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
     const cs = carsOf(world, t, lag); doorSprites(world, t, cs, alpha, person);
     for (const c of cs) add(c.model, c.th, c.X, c.Y, c.Z, c.wheel ? wheelPhase(t, lag, c.wheel) : ph);
@@ -106,7 +113,7 @@ export class RailOverlay {
     const fade = cam.isMap ? 1 : 1 - cam.frameAlpha;
     if (fade > 0) { ctx.globalAlpha = fade; this.flat(ctx, world, cam, alpha, selected); ctx.globalAlpha = 1; }
     if (!cam.isMap) {
-      this.steam.draw(ctx, world, cam, dt, t => carsOf(world, t, (1 - alpha) * t.lastMove));
+      this.steam.draw(ctx, world, cam, dt, t => trainNear(world, cam, t) && carsOf(world, t, (1 - alpha) * t.lastMove));
       drawPopups(ctx, world, cam, id => { const t = world.trains.list.get(id); return t ? carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco) : null; });
     } else this.steam.clear();
     if (selected) this.claimed(ctx, world, cam, world.trains.list.get(selected));
@@ -128,6 +135,7 @@ export class RailOverlay {
       ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.stroke();
     }
     for (const t of world.trains.list.values()) {
+      if (!trainNear(world, cam, t)) continue;
       const cars = carsOf(world, t, (1 - alpha) * t.lastMove);
       for (const c of cars) {
         const dx = Math.cos(c.th) * c.len * 7, dy = Math.sin(c.th) * c.len * 7;
@@ -141,7 +149,8 @@ export class RailOverlay {
   switches(ctx, world, cam) {
     if (cam.vis < 0.4) return;
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, 2.5 * cam.vis);
-    for (const s of world.trains.switchList()) {
+    const seen = n => { const X = n.x * TILE, Y = n.y * TILE; return onScreen(cam, X, Y, landAt(world.map, X, Y), 80 * Math.max(1, cam.vis) + 40); };
+    for (const s of world.trains.switchList(seen)) {
       const e = s.node.ends[s.i], to = s.to;
       const px = (e.x + MID[e.s][0]) * TILE, py = (e.y + MID[e.s][1]) * TILE, z = world.track.sideZ(e.x, e.y, e.s, e.p >= 6 ? 1 : 0) * 2 + 3;
       const far = (q, f) => { const m = MID[q.s], o = MID[otherSide(q.p, q.s)]; return [(q.x + m[0] + (o[0] - m[0]) * f) * TILE, (q.y + m[1] + (o[1] - m[1]) * f) * TILE]; };

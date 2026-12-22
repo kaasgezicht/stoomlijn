@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§29)
+## Decided (PLAN §9.1, §10–§30)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h. Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes/turntables lift it.
@@ -47,7 +47,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - wood (FT1b, PLAN §23): `sim/rail/industries.js` stock and growth (`world.industries`) · `sim/rail/yardplan.js` placement and unlock of all yard stations · `sim/rail/gantry.js` the crane, loads, pay (`world.gantry`) · `data/cargo.json` · `models/wood/gantry.js` · `render/gantry.js`
 - resources (PLAN §26): `sim/stores.js` wood, iron, coal, bills, market prices (`world.stores`) · `data/stores.json` · `ui/market.js` Market panel, stores in the top bar
 - routes (PLAN §26.5): `sim/rail/orders.js` stop lists, via points, platforms, Go to depot, plans (`world.orders`) · `sim/rail/wayfind.js` A* over the graph · `ui/orders.js` Route panel · `render/routeline.js`
-- keeping apart (PLAN §27): `sim/rail/claims.js` track claimed ahead (`world.claims`) · `sim/rail/switches.js` switch settings (base of Trains) · `sim/track/signals.js` signals, blocks, what they show (`world.signals`) · `sim/build/signalplan.js` rows, whole lines, taps (`builder.signals`) · `ui/signaltool.js` Signals tool, signal panel · `models/signals.js` · `render/signals.js` sprites, marks, block overlay · `tests/sim/layouts.js` random layouts, `touching`
+- keeping apart (PLAN §27): `sim/rail/claims.js` track claimed ahead (`world.claims`) · `sim/rail/switches.js` switch settings (base of Trains) · `sim/track/signals.js` signals, blocks, what they show (`world.signals`) · `sim/build/signalplan.js` rows, whole lines, taps (`builder.signals`) · `ui/signaltool.js` Signals tool, signal panel · `models/signals.js` · `render/signals.js` sprites, marks, block overlay · `tests/sim/layouts.js` random layouts, `bigNetwork` (hundreds of trains), `touching`
 - track wear (PLAN §26.6): `sim/track/wear.js` (`world.wear`) · `sim/rail/repair.js` repair trains (`world.repair`) · `data/track.json` · `ui/repair.js` Repair panel, drag to select · `render/wearline.js` · `models/wagons/works.js`
 - coal, iron, upkeep (FT2, PLAN §25): `sim/rail/bulk.js` chute and pit (`world.bulk`) · `sim/rail/upkeep.js` fuel, engine wear, overhauls (`world.upkeep`) · `data/upkeep.json` · `models/bulk/` (`layout.js` shared positions) · `render/bulk.js` · `ui/goods.js` their panel texts
 - `core/audio.js` train sounds (Web Audio, unlocked by the first tap) · `core/soundmix.js` loudness, pan, chuff beat, events (pure, tested) · `sounds/` CC0 recordings (sources in its README)
@@ -58,5 +58,5 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 ## Commands
 - `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?preset=` `?speed=` `?debug=1` `?view=gallery`)
 - `bash tools/check.sh [--fast]` all checks, failures only · `node tools/shot.js [scene]` → `shots/`
-- `node tools/bake-atlas.js` after changing `models/` · `node tools/bench.js [--save] [--no-track]` at phase end
+- `node tools/bake-atlas.js` after changing `models/` · `node tools/bench.js [--save] [--no-track] [--trains 100]` at phase end
 - Console: `game.info()`, `game.world.map`, `game.view.cam`

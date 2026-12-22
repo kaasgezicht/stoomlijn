@@ -533,6 +533,9 @@ Settled with the user. This replaces §25's iron ore, smelting, depot coal stage
 4. **Path signals** (E2): a train passes one only when it can claim its whole way to the next signal, or to its stop; else it claims nothing and waits. Trains whose ways don't touch go through one junction together, and a train is planned to a free platform. A **one-way** signal is a path signal that nothing passes from behind; routes go round it.
 5. **The Signals tool** (E2, `ui/signaltool.js`, `sim/build/signalplan.js`): tap for one signal (its direction, the other, both, none), drag for a row every 4-24 tiles, or Whole line from switch to switch with Turn round. A row puts path signals before switches and crossings and at the end of platforms by itself. Prices: block £150, path and one-way £250, half back; Undo. The tool colours the blocks; red with white dashes is a block with a train.
 6. **Looks:** semaphores on the left of the way they are for; one arm = block, two arms = path, two arms and a round plate = one-way; level = stop, up = go. Tapping one says why it is red.
+- **E3: one step split in two.** a: speed with many trains (the "Done when" of the step); b: stuck trains, warnings and the train list.
+- **E3a: the benchmark with trains runs on level land**, with a network of 512×512 tiles in the 2048² map, because a random network can't be laid over hills. The other benchmark still flies over real land.
+- **E3a: "Too much to simulate" shows only when the game keeps falling behind** (half a second in total), not after one slow step.
 
 ## 29. Build tools: the rest (22 Dec 2026, step D5)
 ### 29.1 Route tool, via points, undo (D5a)
@@ -573,3 +576,9 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **D5b: a double-line layout on a single line still lays its second track**, because the layout needs it; the status line now says so.
 - **D5b: diagonal double lines lie as close as the grid's diagonals allow** (0.7 tile), as they already did when two parallel lines turn.
 - **D5b: Route search times on a phone aren't measured.** Only a real phone can tell, so the debug lines show them.
+
+## 30. Many trains (22 Dec 2026, step E3)
+- **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
+- **Drawing** skips what is off the screen before working out its parts.
+- **Chunks at 1/2 and 1/4** are shaded only where the small picture keeps the pixel (the same picture, about twice as fast); every chunk also brings the next smaller size, so zooming out finds the middle of the view ready; chunks the view moves towards come first.
+- **When it is too much** a frame stops stepping after 8 ms; the game slows down and says so.

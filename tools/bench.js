@@ -5,6 +5,8 @@
 //   node tools/bench.js          run and compare with bench/baseline.json
 //   node tools/bench.js --save   run and store the result as the new baseline
 //   node tools/bench.js --no-track   the same flight over bare land, to compare (never saved)
+//   node tools/bench.js --trains 100   the flight over a network of 512x512 tiles with that many trains and
+//                                signals, at 1x and at 4x game speed (never saved; on level land)
 //   SPEED=0 node tools/bench.js  with the game paused
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -29,7 +31,8 @@ await page.goto(`http://127.0.0.1:${PORT}/index.html?map=2048&seed=bench&speed=$
 await page.waitForFunction(() => window.game?.view);
 
 const NO_TRACK = process.argv.includes('--no-track');   // the same flight over bare land, to compare
-const result = await page.evaluate(async ([legs, noTrack]) => {
+const TRAINS = process.argv.includes('--trains') ? +process.argv[process.argv.indexOf('--trains') + 1] || 100 : 0;
+const result = await page.evaluate(async ([legs, noTrack, trains]) => {
   const g = window.game, wv = g.view, cam = wv.cam;
   const draw = wv.draw.bind(wv);
   let drawMs = [];
@@ -41,14 +44,26 @@ const result = await page.evaluate(async ([legs, noTrack]) => {
   const { planPieces, headOnGround } = await import('./sim/build/pieces.js');
   const w = g.world, t0 = performance.now();
   w.money.cash = 1e9; Object.assign(w.stores.have, { wood: 1e7, iron: 1e7, coal: 1e7 });      // building costs these
-  if (!noTrack) for (let y = 296; y <= 416 && w.track.count < 5000; y += 10) for (let x = 300; x < 1400 && w.track.count < 5000; x += 20) {
+  if (trains) {
+    const { bigNetwork } = await import('./tests/sim/layouts.js'), m = w.map;
+    m.heights.fill(4); m.ground.fill(0); m.setSites([], { ...m.sites, industries: [], villages: m.sites.villages });
+    for (let i = 0; i < m.flags.length; i++) m.flags[i] &= 0x3f00;                     // trees and rocks stay
+    m.changed(0, 0, m.w - 1, m.h - 1);
+    const net = bigNetwork(w, 1, { x0: 200, y0: 200, signals: 'path' });
+    for (let i = 0; w.trains.list.size < trains && i < 6000; i++) { if (i % 10 === 0) net.add(); w.step(); }
+    const ms = []; for (let i = 0; i < 300; i++) { const t = performance.now(); w.step(); ms.push(performance.now() - t); }
+    out.trains = { n: w.trains.list.size, signals: w.signals.size, stepP50: pct(ms, 0.5), stepP95: pct(ms, 0.95) };
+    legs = [1, 4].flatMap(sp => legs.map(l => ({ ...l, speed: sp, name: `${l.name} ${sp}×` })));
+  } else if (!noTrack) for (let y = 296; y <= 416 && w.track.count < 5000; y += 10) for (let x = 300; x < 1400 && w.track.count < 5000; x += 20) {
     const p = planPieces(w.track, { ...headOnGround(w.map, x, y, 0) }, [['20S']]);
     if (!p.error) w.builder.build(p.pieces, p.spans);
   }
   out.track = { tiles: w.track.count, edges: w.graph.edges.size, layMs: +(performance.now() - t0).toFixed(0) };
   cam.lookAtTile(300, 300, 1);
   for (const leg of legs) {
+    if (trains) { cam.lookAtTile(300, 300, 1); g.loop.setSpeed(leg.speed); }
     cam.step(leg.zoom - cam.zoom);
+    const step0 = g.loop.totalSteps; let slowed = 0;
     drawMs = []; let frames = [], missing = 0, n = 0, last = performance.now();
     const t0 = last, drawn0 = wv.chunks.stats.drawn;
     await new Promise(done => {
@@ -56,7 +71,7 @@ const result = await page.evaluate(async ([legs, noTrack]) => {
         const dt = (now - last) / 1000; last = now;
         frames.push(dt * 1000);
         cam.pan(leg.v * dt * 0.8, leg.v * dt * 0.45);   // fly south-east, across the map
-        n++; if (wv.last.missing) missing++;
+        n++; if (wv.last.missing) missing++; if (g.loop.slowed) slowed++;
         if (now - t0 < leg.s * 1000) requestAnimationFrame(tick); else done();
       };
       requestAnimationFrame(tick);
@@ -64,12 +79,12 @@ const result = await page.evaluate(async ([legs, noTrack]) => {
     const ci = wv.chunks.info();
     out.legs[leg.name] = { fps: +(n / leg.s).toFixed(1), frameP50: pct(frames, 0.5), frameP95: pct(frames, 0.95),
       drawP50: pct(drawMs, 0.5), drawP95: pct(drawMs, 0.95), missingFrames: +(100 * missing / n).toFixed(1),
-      chunksDrawn: ci.drawn - drawn0, chunkMs: ci.avgMs, cacheMB: ci.mb };
+      chunksDrawn: ci.drawn - drawn0, chunkMs: ci.avgMs, cacheMB: ci.mb, stepsPerS: +((g.loop.totalSteps - step0) / leg.s).toFixed(1), slowedFrames: +(100 * slowed / n).toFixed(1) };
   }
   out.heapMB = performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(0) : null;
   out.workers = wv.chunks.pool.length;
   return out;
-}, [LEGS, NO_TRACK]);
+}, [LEGS, NO_TRACK, TRAINS]);
 
 await browser.close();
 server.close();
@@ -78,11 +93,12 @@ result.machine = 'headless Chromium (software rendering); compare like with like
 
 const file = join(ROOT, 'bench/baseline.json');
 console.log(`map 2048² generated in ${result.genMs} ms · ${result.workers} workers · heap ${result.heapMB} MB · track ${result.track.tiles} tiles, ${result.track.edges} edges, laid in ${result.track.layMs} ms`);
-const base = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+if (TRAINS) console.log(`${result.trains.n} trains, ${result.trains.signals} signals; a step takes p50/p95 ${result.trains.stepP50}/${result.trains.stepP95} ms`);
+const base = !TRAINS && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 for (const [name, r] of Object.entries(result.legs)) {
   const b = base?.legs?.[name];
   const vs = b ? `  (baseline draw p95 ${b.drawP95} ms, ${b.fps} fps)` : '';
-  console.log(`${name.padEnd(4)} ${String(r.fps).padStart(5)} fps · frame p95 ${r.frameP95} ms · draw p50/p95 ${r.drawP50}/${r.drawP95} ms · missing ${r.missingFrames}% · ${r.chunksDrawn} chunks @ ${r.chunkMs} ms · cache ${r.cacheMB} MB${vs}`);
+  console.log(`${name.padEnd(TRAINS ? 7 : 4)} ${String(r.fps).padStart(5)} fps · frame p95 ${r.frameP95} ms · draw p50/p95 ${r.drawP50}/${r.drawP95} ms · missing ${r.missingFrames}% · ${r.chunksDrawn} chunks @ ${r.chunkMs} ms · cache ${r.cacheMB} MB${TRAINS ? ` · ${r.stepsPerS} steps/s, slowed in ${r.slowedFrames}% of frames` : ''}${vs}`);
 }
 if (errors.length) { console.log('ERRORS\n  ' + errors.join('\n  ')); process.exit(1); }
-if (process.argv.includes('--save') && !NO_TRACK) { mkdirSync(join(ROOT, 'bench'), { recursive: true }); writeFileSync(file, JSON.stringify(result, null, 1) + '\n'); console.log('saved bench/baseline.json'); }
+if (process.argv.includes('--save') && !NO_TRACK && !TRAINS) { mkdirSync(join(ROOT, 'bench'), { recursive: true }); writeFileSync(file, JSON.stringify(result, null, 1) + '\n'); console.log('saved bench/baseline.json'); }

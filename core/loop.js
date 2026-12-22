@@ -25,6 +25,7 @@ export class Loop {
     this.acc = 0;          // pending steps (fractional)
     this.alpha = 0;
     this.slowed = false;   // true if the last frame ran out of budget
+    this.behind = 0;       // seconds it has been falling behind, less the seconds it kept up since (0..2)
     this.totalSteps = 0;
   }
 
@@ -32,6 +33,9 @@ export class Loop {
     this.speed = s;
     if (s === 0) this.acc = Math.min(this.acc, 1 - EPS); // keep alpha, drop backlog
   }
+
+  /** Worth telling the player: it keeps falling behind, not just one slow step. */
+  get tooMuch() { return this.behind > 0.5; }
 
   /** Advance by one real frame of `realDt` seconds. Returns the number of steps run. */
   frame(realDt) {
@@ -52,6 +56,7 @@ export class Loop {
     }
     if (this.acc < 0) this.acc = 0;
     this.alpha = Math.min(this.acc, 1);
+    this.behind = Math.max(0, Math.min(2, this.behind + (this.slowed ? dt : -dt / 2)));
     this.totalSteps += n;
     return n;
   }

@@ -21,6 +21,8 @@ export class TrackGraph {
     this.edges = new Map();          // edge id -> edge (see trace)
     this.pieceEdge = new Map();      // piece key -> edge id
     this.pointEdges = new Map();     // point id -> Set of edge ids touching or passing it
+    this.seen = new Map();           // points worked out before: (tile * 4 + side) -> points(), until a tile there changes
+    this.at = new Map();             // piece key -> { e (its edge), k (which of its pieces), off (tiles from its start) }
     this.nextId = 1; this.version = 0;    // version: counts changes (routes are planned again)
     track.onChange(tiles => (tiles ? this.update(tiles) : this.rebuild()));
     this.rebuild();
@@ -31,6 +33,12 @@ export class TrackGraph {
 
   /** The points at side s of tile (x, y), one per height: [{ id, ends, partners, pass, kind }]. */
   points(x, y, s) {
+    const k = (y * this.w + x) * 4 + s, inside = this.track.inside(x, y);
+    let pts = inside && this.seen.get(k);
+    if (!pts) { pts = this.work(x, y, s); if (inside) this.seen.set(k, pts); }
+    return pts;
+  }
+  work(x, y, s) {
     const all = endsAt(this.bitsAt, x, y, s, this.track.zAt), base = pointId(this.w, x, y, s), out = [];
     for (const z of new Set(all.map(e => e.z))) {
       const ends = all.filter(e => e.z === z), partners = partnersAt(ends);
@@ -49,8 +57,8 @@ export class TrackGraph {
   /** The point that piece (x, y, p)'s end at side s belongs to (an empty one if the piece is gone). */
   point(x, y, s, p = null) {
     const pts = this.points(x, y, s);
-    const pt = p === null ? pts[0] : pts.find(q => q.ends.some(e => e.x === x && e.y === y && e.p === p));
-    return pt || { id: pointId(this.w, x, y, s), ends: [], partners: [], pass: false, kind: null };
+    for (const pt of pts) { if (p === null) return pt; for (const e of pt.ends) if (e.p === p && e.x === x && e.y === y) return pt; }
+    return { id: pointId(this.w, x, y, s), ends: [], partners: [], pass: false, kind: null };
   }
 
   /** Id of the point at piece (x, y, p)'s end at side s. */
@@ -58,7 +66,7 @@ export class TrackGraph {
 
   rebuild() {
     this.version++;
-    this.nodes.clear(); this.edges.clear(); this.pieceEdge.clear(); this.pointEdges.clear();
+    this.nodes.clear(); this.edges.clear(); this.pieceEdge.clear(); this.at.clear(); this.seen.clear(); this.pointEdges.clear();
     const t = this.track, all = [];
     for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
       const b = this.bitsAt(x, y);
@@ -74,6 +82,7 @@ export class TrackGraph {
   update(tiles) {
     const redo = [], seen = new Set();
     this.version++;
+    for (const [x, y] of tiles) for (let s = 0; s < 4; s++) { this.seen.delete((y * this.w + x) * 4 + s); this.seen.delete(((y + DY[s]) * this.w + x + DX[s]) * 4 + ((s + 2) & 3)); }
     for (const [x, y] of tiles) for (let s = 0; s < 4; s++) {
       const id = pointId(this.w, x, y, s);
       if (seen.has(id)) continue;
@@ -96,7 +105,7 @@ export class TrackGraph {
     const e = this.edges.get(id);
     if (!e) return [];
     this.edges.delete(id);
-    for (const [x, y, p] of e.pieces) this.pieceEdge.delete(this.pieceKey(x, y, p));
+    for (const [x, y, p] of e.pieces) { const k = this.pieceKey(x, y, p); this.pieceEdge.delete(k); this.at.delete(k); }
     for (const pt of e.points) this.pointEdges.get(pt)?.delete(id);
     if (e.loop) this.nodes.delete(e.a);
     return e.pieces.map(([x, y, p]) => [x, y, p]);
@@ -163,7 +172,8 @@ export class TrackGraph {
     const id = this.nextId++;
     const e = { id, a, b, loop, pieces, points: [...points], len, rise, grade, vmax: this.speed(pieces, heads, len, loop, x, y, p, sIn, last) };
     this.edges.set(id, e);
-    for (const [px, py, pp] of pieces) this.pieceEdge.set(this.pieceKey(px, py, pp), id);
+    let off = 0;
+    pieces.forEach(([px, py, pp], k) => { const key = this.pieceKey(px, py, pp); this.pieceEdge.set(key, id); this.at.set(key, { e, k, off }); off += PIECES[pp].len; });
     for (const pt of points) { if (!this.pointEdges.has(pt)) this.pointEdges.set(pt, new Set()); this.pointEdges.get(pt).add(id); }
   }
 

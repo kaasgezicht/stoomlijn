@@ -66,3 +66,12 @@ test('when steps are too slow, the budget stops them and the game slows down', (
   loop.frame(1 / 60);
   assert.equal(loop.slowed, false);
 });
+
+test('the slowdown is told only when it lasts, and no longer once it keeps up again', () => {
+  const { loop } = make({ stepMs: 5, budgetMs: 8 });
+  loop.setSpeed(4); loop.frame(0.25); assert.equal(loop.tooMuch, false);     // one slow frame
+  for (let i = 0; i < 4; i++) loop.frame(0.25);
+  assert.equal(loop.tooMuch, true);
+  loop.setSpeed(1); for (let i = 0; i < 200; i++) loop.frame(1 / 60);
+  assert.equal(loop.tooMuch, false);
+});

@@ -149,7 +149,9 @@ export class Trains extends Switches {
 
   step() {
     this.refreshOcc();
+    this.stepping = true; this.traffic = this.world.signals.use = null;       // wayfind.js notes once per step where the trains are
     for (const tr of this.list.values()) this.run(tr);
+    this.stepping = false; this.traffic = this.world.signals.use = null;
     this.refreshOcc();
   }
 
@@ -166,15 +168,17 @@ export class Trains extends Switches {
   }
   /** Going from piece q into piece n through a point where more than two ends meet, off the straight: 40 km/h. */
   turnLimit(q, n) {
-    const pt = this.world.graph.point(q.x, q.y, otherSide(q.p, q.s), q.p);
+    const g = this.world.graph, a = g.at.get(this.key(q.x, q.y, q.p)), b = g.at.get(this.key(n.x, n.y, n.p));
+    if (a && b && a.e === b.e && (a.k - b.k === 1 || b.k - a.k === 1)) return Infinity;       // plain track
+    const pt = g.point(q.x, q.y, otherSide(q.p, q.s), q.p);
     if (pt.ends.length <= 2) return Infinity;
     const i = pt.ends.findIndex(e => e.x === q.x && e.y === q.y && e.p === q.p), j = pt.ends.findIndex(e => e.x === n.x && e.y === n.y && e.p === n.p);
     if (i < 0 || j < 0) return Infinity;
     return turn(pt.ends[i].h, (pt.ends[j].h + 4) % 8) !== 0 ? SWITCH_KMH * KMH : Infinity;
   }
   trackLimit(q) {
-    const g = this.world.graph, e = g.edges.get(g.pieceEdge.get(g.pieceKey(q.x, q.y, q.p)));
-    return Math.min(e && Number.isFinite(e.vmax) ? e.vmax * KMH : Infinity, this.world.wear.limit(this.key(q.x, q.y, q.p)));
+    const k = this.key(q.x, q.y, q.p), v = this.world.graph.at.get(k)?.e.vmax ?? Infinity;
+    return Math.min(v * KMH, this.world.wear.limit(k));
   }
 
   /** What the train must slow for ahead: [{ at (tiles from the head), v (m/s), kind, id }]; claims the track up to there. */

@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 22 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next E3, then phases F-M.
+**Progress (22 Dec 2026):** 22 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, and half of E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next E3b, then phases F-M.
 
 ## Next up
-**E3** (phase E below).
+**E3b** (phase E below).
 
-Handover from D5b Build tools: Draw and junction layouts (22 Dec 2026, PLAN §29.2, §28):
-- Done: `clearOfItself` in `sim/build/draw.js`, `ownCrossings` and level crossings in `heights.js`, `tick` (live ghost) in `ui/draw.js`; `diag` strokes, `snapAt`, `hasSecond` in `sim/build/templates.js`; `route.times`. No save change. Tests `draw`, `templates`; scenes `strokes`, `draw`, `templates`.
-- Phase D is done; benchmark over 5 000 tiles of track: 60 fps at 1x, 1/2 and 1/4 as before; drawing a frame (p95) 4.9 / 4.0 / 8.1 ms against 3.2 / 3.1 / 6.4 in the baseline of 21 Dec; at 1/4 chunks missing in 43 % of frames (20 % over bare land), the open item in E3. It ran out of money since building costs goods (500 tiles only): fixed in `tools/bench.js`. Baseline not replaced.
-- Open, for the player: Route search times on a real phone (Settings → debug lines); Costs 10 makes a first line unaffordable (PLAN §28).
-- Next: E3.
+Handover from E3a Many trains: speed (22 Dec 2026, PLAN §30, §28):
+- Done: points kept and `graph.at` in `sim/track/graph.js`, traffic noted once per step in `wayfind.js`, `signals.users`, off-screen trains, stations, signals and switches skipped in `render/`; chunks shaded at the size they are shown, the next smaller size made along with them, two at once per worker, the ring ahead of the movement first (`render/chunks.js`, `terrain.js`); the slowdown notice only when it lasts (`loop.tooMuch`). No save change, the same world hash. Tests `many`, `chunksizes`, `loop`; `bigNetwork` in `tests/sim/layouts.js`; `node tools/bench.js --trains 100`.
+- Measured: a step with 200 trains 13 → 4 ms; benchmark with 100 trains and 4 483 signals: 60 fps and full speed at 1× and 4×; 1/4 over 5 000 tiles of track misses chunks in 10-13 % of frames (before 23-51 %). Baseline not replaced: that is for the end of the phase.
+- Open, moved to E3b: `parts()` in `signals.js` works all blocks out again after every track or signal change (not measured on big networks).
+- Next: E3b.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -223,14 +223,17 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Tools: single, drag to place every N tiles, "signal this line"; sprites with moving arms and night lamps, shapes per type; the block overlay; tap a signal to see why it's red.
 - *Done when:* signal tests (path signals let crossing routes pass, one-way blocks wrong-way entry); picture of each signal type and of the block overlay.
 
-**E3 Many trains.** ⚠ Refs: §2.4 (platform choice), §5.2, §9.2, §9.3
-- Carried over (E1): trains that wait on each other in a circle (badly placed signals, single lines without loops) can stand for good: name them and show the spot. `signals.taken` looks at every train for each red signal asked: measure with many trains.
-- Carried over (E2): the warning "this layout can deadlock" (§5.2). Three trains with one platform at each end and one loop between do lock (all in the loop's direction): a test case. `signals.shows` runs per signal per frame: measure.
-- Platform choice at multi-track stations; deadlock detection and warnings; stuck and lost handling.
+**E3a Many trains: speed.** ⚠ Refs: §9.2, §9.3, §30 · done 22 Dec 2026
+- The simulation and drawing with hundreds of trains and thousands of signals; the 1/4 chunk drawing carried over from C6b; the slowdown notice.
+- *Done when:* 200 random trains run 1 game day without collisions; the benchmark with 100 trains on 2048² holds 60 fps at 1× and the target at 4×. (Both met.)
+
+**E3b Many trains: stuck trains and the list.** ⚠ Refs: §2.4 (platform choice), §5.2, §9.2, §9.3
+- Carried over (E1): trains that wait on each other in a circle (badly placed signals, single lines without loops) can stand for good: name them and show the spot.
+- Carried over (E2): the warning "this layout can deadlock" (§5.2). Three trains with one platform at each end and one loop between do lock (all in the loop's direction): a test case.
+- Platform choice at multi-track stations: check that D3 and E2 cover §2.4; stuck and lost handling with messages that jump to the place.
 - Train list (status, profit, running costs, go-to).
-- Simulation time budget with an automatic slowdown notice.
-- Carried over (C6b): at 1/4 the benchmark flight over 5 000 tiles of track misses chunks in more frames than over bare land (headless: 8-56 % against 7-17 %, very noisy). Track drawing is only about 10 % of a chunk with track; in the slow runs chunks without track are slower too. Profile the chunk workers during the 1/4 leg (Chromium worker profiles); ideas: draw 1/4 chunks at lower resolution directly, more or fewer workers, priority of chunks near the centre.
-- *Done when:* 200 random trains run 1 game day without collisions; the benchmark with 100 trains on 2048² holds 60 fps at 1× and the target at 4×.
+- Carried over (E3a): `parts()` in `sim/track/signals.js` works all blocks out again after every change: measure while building on a big network.
+- *Done when:* the three-train lock is named with its spot in a test and in a scene; the list shows every train's state and profit; end of phase E: benchmark compared.
 
 ## Phase F: Stations grow (3 steps)
 

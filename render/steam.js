@@ -33,7 +33,8 @@ export class Steam {
     this.watch(world);
     const R = Math.random, add = p => this.parts.push({ age: 0, vx: 0, vy: 0, vz: 0, ...p });
     for (const t of world.trains.list.values()) {
-      const cars = carsFor(t), loco = cars.find(c => c.loco), spec = STOCK.locos[t.loco], acc = this.seen.get(t.id)?.acc || 0;
+      const cars = carsFor(t); if (!cars) continue;         // far off the screen
+      const loco = cars.find(c => c.loco), spec = STOCK.locos[t.loco], acc = this.seen.get(t.id)?.acc || 0;
       const fx = Math.cos(loco.th), fy = Math.sin(loco.th), k = spec.chimney || 12;
       const standing = t.v < 0.3, at = (d, side = 0, z = 0) => ({ X: loco.X + fx * d - fy * side, Y: loco.Y + fy * d + fx * side, Z: loco.Z + z });
       if (R() < dt * (standing ? 0.25 : 4 + t.v * 1.2)) add({ kind: 'smoke', ...at(k, 0, 19), vz: 9, vx: 3, life: 1.6 + R(), r: 2 + R() * 1.5, grow: 4 });

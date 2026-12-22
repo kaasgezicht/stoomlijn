@@ -15,6 +15,7 @@ export class Signals {
     this.world = world;
     this.list = new Map();                   // end key -> signal
     this.version = 0; this.blocks = null; this.made = '';
+    this.use = null; this.useAt = ''; this.red = new Map();
     world.track.onChange(tiles => { if (tiles && this.list.size) this.check(); });
   }
   get size() { return this.list.size; }
@@ -69,10 +70,27 @@ export class Signals {
     this.made = made;
     return this.blocks;
   }
+  /**
+   * Block -> the trains that may be in it (Set). Made once per step of the trains, kept up by
+   * claims.js hold(); and between steps once, for what the signals show. red: piece a train stands on
+   * at a red signal -> the train it waits for.
+   */
+  users() {
+    const T = this.world.trains, now = T.stepping ? 'step' : `${this.world.tick},${T.next},${T.list.size},${this.world.graph.version}`;
+    if (this.use && this.useAt === now) return this.use;
+    this.use = new Map(); this.useAt = now; this.red = new Map();
+    for (const tr of T.list.values()) {
+      for (const q of tr.path) this.uses(tr, this.world.claims.key(q));
+      for (const k of tr.res) this.uses(tr, k);
+      if (tr.atRed && tr.behind) this.red.set(this.world.claims.key(tr.path[tr.path.length - 1]), tr.behind);
+    }
+    return this.use;
+  }
+  uses(tr, k) { const b = this.parts().get(k), u = this.use.get(b); if (u) u.add(tr); else this.use.set(b, new Set([tr])); }
   /** Another train than `id` in the block of piece q (its id), or 0. */
   taken(q, id) {
     const b = this.parts(), c = this.world.claims, block = b.get(c.key(q));
-    for (const tr of this.world.trains.list.values()) if (tr.id !== id && (tr.path.some(a => b.get(c.key(a)) === block) || tr.res.some(k => b.get(k) === block))) return tr.id;
+    for (const tr of this.users().get(block) || []) if (tr.id !== id && (tr.path.some(a => b.get(c.key(a)) === block) || tr.res.some(k => b.get(k) === block))) return tr.id;
     return 0;
   }
 
@@ -88,8 +106,7 @@ export class Signals {
     const c = this.world.claims, k = c.key(q), r = c.res.get(k), list = this.world.trains.list;
     if (r !== undefined && !this.world.trains.occ.has(k)) { const near = list.get(r), i = near.res.indexOf(k); if (i === 0 || near.res[i - 1] === c.key(g) || near.path.some(a => c.key(a) === c.key(g))) return { go: true, id: 0 }; }
     if (g.kind === 'block') { const id = this.taken(q, 0); return { go: !id, id }; }
-    for (const tr of list.values()) if (tr.atRed && tr.behind) { const h = tr.path[tr.path.length - 1]; if (c.key(h) === c.key(g)) return { go: false, id: tr.behind }; }
-    return { go: false, id: 0 };
+    this.users(); return { go: false, id: this.red.get(c.key(g)) || 0 };
   }
 
   /** Signals on these pieces ([{ x, y, p }]) and their neighbours, to put back when lifting them is undone. */

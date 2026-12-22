@@ -54,13 +54,16 @@ function bounds(d) {
 /**
  * Render chunk data (TileMap.chunkData / areaData) ->
  * { x, y, w, h, col: Uint32Array, dep: Float32Array, wat: Uint8Array (water codes), water: bool }.
+ * levels: which sizes will be made of it (downsample). Without the full size (0) among them, only the
+ * pixels those sizes keep are shaded, most of the work; the others get their depth only.
  */
-export function renderChunk(d) {
+export function renderChunk(d, levels = [0]) {
   const b = bounds(d), { w, h } = b;
   const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity), wat = new Uint8Array(w * h);
   const { x0, y0, n, heights, ground } = d, vn = n + 1;
   const SF = d.mh ? shadowField(d) : null;        // shadow height per corner
   let water = false;
+  const own = levels.includes(0) ? null : new Uint16Array(w * h), shaders = [null];      // pixel -> the triangle that is to shade it
   const patch = smoothAt(29, 15), clump = smoothAt(7, 4), ripple = smoothAt(40, 3);   // texture noise
   // trees, rocks and buildings, with their shadows on a 1-unit ground grid
   const P = props(d), underTree = P.under, tshTile = P.tshTile;
@@ -103,6 +106,27 @@ export function renderChunk(d) {
     const rock = (g === GROUND.rock || g === GROUND.earth) && steepFace, grass = g === GROUND.grass;
     const field = (g === GROUND.wheat || g === GROUND.plough) && tile ? tile.f : -1;
     const base = flat !== undefined ? flat : li0, rl = r.length;
+    // the colour of pixel k at (px, py), depth D
+    const shadeAt = (k, px, py, D) => {
+      const Px = px + 0.5, Py = py + 0.5;
+      // the world point under this pixel
+      const Z = (D - 2 * Py) / 3, X = (D - Z + Px) / 2, Y = (D - Z - Px) / 2;
+      let li = base;
+      if (shadeAll || (shadePix && qA * Px + qB * Py + qC > SHADOW_EPS) || (treeSh && underTree(X, Y))) li = 0.3 + (li - 0.3) * SHADE;
+      // texture: clumps of 2x1 px plus soft patches, all in global pixels
+      li += (hash(px >> 1, py) - 0.5) * tex;
+      if (grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
+      else if (isWater) li += (ripple(px, py) - 0.5) * 0.16;
+      else if (rock) li += strata(X, Y, Z);
+      else if (field >= 0) li += rowsAt(g, field, X, Y);
+      let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (bay(px, py) - 0.5) * 0.6);
+      shade = shade < 0 ? 0 : shade >= rl ? rl - 1 : shade;
+      col[k] = r[shade];
+      if (isWater) { wat[k] = waterKind(tile, X / TILE - tile.tx, Y / TILE - tile.ty, X, Y, Z, px, py) | ((shade < 5 ? shade : 5) << 3); water = true; }
+      else wat[k] = 0;
+    };
+    const id = shaders.length;
+    if (own) shaders.push((k, px, py) => { const D = dA * (px + 0.5) + dB * (py + 0.5) + dC; if (Math.fround(D) === dep[k]) shadeAt(k, px, py, D); });      // else track lies over it now
     for (let py = minY; py <= maxY; py++) {
       const Py = py + 0.5;
       // the span of this row inside all three edges (rounded outwards; the exact test follows)
@@ -120,21 +144,7 @@ export function renderChunk(d) {
         const D = dA * Px + dB * Py + dC, k = row + px;
         if (D <= dep[k]) continue;
         dep[k] = D;
-        // the world point under this pixel
-        const Z = (D - 2 * Py) / 3, X = (D - Z + Px) / 2, Y = (D - Z - Px) / 2;
-        let li = base;
-        if (shadeAll || (shadePix && qA * Px + qB * Py + qC > SHADOW_EPS) || (treeSh && underTree(X, Y))) li = 0.3 + (li - 0.3) * SHADE;
-        // texture: clumps of 2x1 px plus soft patches, all in global pixels
-        li += (hash(px >> 1, py) - 0.5) * tex;
-        if (grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
-        else if (isWater) li += (ripple(px, py) - 0.5) * 0.16;
-        else if (rock) li += strata(X, Y, Z);
-        else if (field >= 0) li += rowsAt(g, field, X, Y);
-        let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (bay(px, py) - 0.5) * 0.6);
-        shade = shade < 0 ? 0 : shade >= rl ? rl - 1 : shade;
-        col[k] = r[shade];
-        if (isWater) { wat[k] = waterKind(tile, X / TILE - tile.tx, Y / TILE - tile.ty, X, Y, Z, px, py) | ((shade < 5 ? shade : 5) << 3); water = true; }
-        else wat[k] = 0;
+        if (own) own[k] = id; else shadeAt(k, px, py, D);
       }
     }
   }
@@ -183,6 +193,13 @@ export function renderChunk(d) {
       || (tshTile[Math.min(n - 1, Math.max(0, Math.floor(Y / TILE) - y0)) * n + Math.min(n - 1, Math.max(0, Math.floor(X / TILE) - x0))] === 1 && underTree(X, Y));
     drawTrack(d, b, col, dep, wat, inShade);
   }
+  if (own) for (const level of levels) {
+    const f = 1 << level;
+    for (let y = 0; y < h; y += f) for (let x = 0; x < w; x += f) {
+      const k = nearest(dep, w, x, y, f);
+      if (k >= 0 && own[k]) { shaders[own[k]](k, b.x + k % w, b.y + Math.floor(k / w)); own[k] = 0; }
+    }
+  }
   return crop({ x: b.x, y: b.y, w, h, col, dep, wat, water });
 }
 
@@ -225,18 +242,20 @@ function cropBox(im) {
   return { x: im.x + x0, y: im.y + y0, w: cw, h: ch, col, dep: dp, wat, water: im.water };
 }
 
+/** The nearest pixel of the f x f block at (x, y), or -1 if it is empty. */
+function nearest(dep, w, x, y, f) {
+  let bd = -Infinity, bk = -1;
+  for (let j = 0; j < f; j++) for (let i = 0, k = (y + j) * w + x; i < f; i++, k++) if (dep[k] > bd) { bd = dep[k]; bk = k; }
+  return bk;
+}
+
 /** Half (level 1) or quarter (level 2) size copy: of each f x f block keep the nearest pixel. */
 export function downsample(img, level) {
   const f = 1 << level, w = img.w / f, h = img.h / f;
   const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity), wat = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let bd = -Infinity, bk = -1;
-    for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) {
-      const k = (y * f + j) * img.w + x * f + i;
-      if (img.dep[k] > bd) { bd = img.dep[k]; bk = k; }
-    }
-    if (bk >= 0) { col[y * w + x] = img.col[bk]; wat[y * w + x] = img.wat ? img.wat[bk] : 0; }
-    dep[y * w + x] = bd;
+    const bk = nearest(img.dep, img.w, x * f, y * f, f);
+    if (bk >= 0) { col[y * w + x] = img.col[bk]; wat[y * w + x] = img.wat ? img.wat[bk] : 0; dep[y * w + x] = img.dep[bk]; }
   }
   return { x: img.x / f, y: img.y / f, w, h, col, dep, wat, water: !!img.water, rows: spans(w, h, dep) };
 }
