@@ -68,6 +68,7 @@ const DRAWN = {
   // the menus
   pick: 'c F 3 6 13 6 8 11',  play: 'g F 3 1 14 8 3 15;w L 4 4 4 11', save: 'O R 2 1 12 14;R R 3 1 11 13;r R 3 1 2 13;c R 7 3 5 3;b R 12 5 2 2;b R 12 10 2 2;w R 4 14 10 1', load: 'O R 1 4 14 10;o R 1 3 6 2;c R 3 2 10 6;w R 3 2 10 1;o R 1 7 14 7;O R 6 9 4 2',
   world: 'U D 8 8 7;u D 8 8 6;G F 3 4 8 3 9 7 6 10 3 8;g F 3 4 8 3 8 6 4 7;G F 9 9 13 8 12 12 10 13', exportFile: 'O R 2 9 12 6;o R 2 9 12 1;y R 7 5 2 7;y F 8 0 3 6 13 6', importFile: 'O R 2 9 12 6;o R 2 9 12 1;y R 7 1 2 6;y F 3 6 13 6 8 12',
+  install: 'd R 2 11 12 4;i R 2 11 12 1;s R 4 13 8 1;y R 7 1 2 6;y F 3 5 13 5 8 11',
   gear: 'i R 7 1 2 14;i R 1 7 14 2;i W 3 3 11 11;i W 11 3 3 11;s D 8 8 5;d D 8 8 2.2', bug: 'c R 2 1 11 14;w R 2 1 11 1;C R 4 4 7 1;C R 4 6 7 1;C R 4 8 4 1;r W 8 13 13 7;R L 8 14 9 12', dice: 'w R 2 2 12 12;c R 2 12 12 2;c R 12 2 2 12;k R 4 4 2 2;k R 10 4 2 2;k R 7 7 2 2;k R 4 10 2 2;k R 10 10 2 2',
   up: 'g F 8 2 14 10 2 10;g R 6 9 4 5', down: 'r F 8 14 14 6 2 6;r R 6 2 4 5', same: 'c R 2 5 12 2;c R 2 9 12 2',
   goto: 'w C 8 8 5.5;w R 7 1 2 4;w R 7 11 2 4;w R 1 7 4 2;w R 11 7 4 2', flip: 'y R 7 1 2 14;w F 1 8 6 3 6 13;w F 15 8 10 3 10 13',

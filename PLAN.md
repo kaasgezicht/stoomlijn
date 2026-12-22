@@ -734,6 +734,9 @@ U3a, menus, Money and Market:
 - V1b: the date and the time stand above each other, and from a million on a narrow phone shows £98.76M; the Money panel has the whole amount. Reason: room for one row.
 - V1b: the Trains button stands in the top bar, with its name only on a wide screen. Reason: it hung in the world and pushed every panel down.
 - V1b: on a phone on its side a train's panel shows its buttons first and leaves out its picture. Reason: only 240 pixels are free there, and the train itself is on the map.
+- V2: a stored game starts from what is on the device, and the notice "A new version is available" comes once the new one is stored whole; Reload brings it. Reason: it starts at once, also on a bad connection, and never runs half a version.
+- V2: the app runs full screen, on a phone without the status bar. Reason: the plan says full screen, and the map gains the room.
+- V2: "Install as an app" stands in the menu only while the browser offers it; Chrome's own menu always works. Reason: other browsers can't be asked.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1012,3 +1015,10 @@ Height of the top bar with its edge, before → now, in CSS pixels:
 - The Trains button (another 65 px below the bar on wide screens) moved into the bar, so panels begin right under it. On a phone on its side a panel has 240 px instead of 125.
 - 40 px for a button is the floor, so on its side the bar itself saves a quarter, not a third; with the Trains button it is well over a third.
 - A message that can be tapped: beside the panel on a phone on its side, above it elsewhere; it no longer runs off a narrow screen.
+
+## 65. The game as an app (22 Dec 2026, step V2)
+- **What Chrome wants** (web.dev "install criteria", developer.chrome.com "Richer PWA installation UI"): a name, icons of 192 and 512 px, a start page, display full screen or standalone; one picture for wide and one for narrow screens gives the larger install dialog. All in `manifest.json`; the game lives under /stoomlijn/, so start and scope are relative.
+- **Icons** (`tools/icons.js`): the front of an engine under steam, drawn by strokes on 64 x 64 art pixels, at whole multiples. Two kinds: with a brass rim, and filled to the edge for phones that cut a shape out of it. `tools/appshots.js` takes the two pictures of the install dialog.
+- **Without a network** (`sw.js`, `core/install.js`): `tools/stamp.js` writes `files.json`, every file with a hash of its bytes. The worker stores a version completely, checks every hash, and marks it complete last. The page comes from the newest complete version; everything else is asked for with its stamp, so an open game keeps its own version. A half uploaded version fails the check and is tried again later. Files that did not change are copied, not fetched. The current and the previous version are kept.
+- **Never stuck on an old version:** the game looks for a new one at the start, every five minutes and on coming back to it. If storing fails three times (a full disk), the worker is removed and a reload asks the network, as before this step.
+- **Size:** about 6.6 MB for the first visit; each version is stored whole, two at most. Saves are in IndexedDB and are not touched.

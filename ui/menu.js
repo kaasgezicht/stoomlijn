@@ -7,6 +7,7 @@ import { settingsHTML, applySetting } from './settings.js';
 import { bugReport } from './bug.js';
 import { ICONS } from './icons.js';
 import { stockArt } from './portrait.js';
+import { installing } from '../core/install.js';
 import { backdrop } from './backdrop.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -22,6 +23,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
   let view = null, inGame = false, msg = null, doomed = null;      // doomed: the save whose Delete was pressed once
 
   const preview = createPreview(el);
+  installing.onChange(() => { if (view === 'main' || view === 'pause') render(); });
   const settingsNow = () => ({ size: Number(el.querySelector('[data-f=size]').value), seed: el.querySelector('[data-f=seed]').value.trim(), gen: readGen(el) });
   const redraw = delay => { if (view === 'new') preview.ask(settingsNow(), delay); };
   const panel = html => { el.innerHTML = `<div class="panel">${msg ? `<p class="msg ${msg.err ? 'err' : ''}"><i class="ico ${msg.err ? 'warn' : 'good'}"></i><span>${esc(msg.text)}</span></p>` : ''}${html}</div>`; };
@@ -44,6 +46,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
         ${view === 'pause' ? item('data-act="export"', 'exportFile', T.exportFile) : ''}
         <label class="btn">${ICONS.importFile}<span>${T.importFile}</span><input type="file" data-act="import" accept=".stoom,.stoombug,.json,.gz" hidden></label>
         ${item('data-act="settings"', 'gear', T.settings)}
+        ${installing.ready ? item('data-act="install"', 'install', T.install) : ''}
         ${view === 'pause' ? item('data-act="bug"', 'bug', T.reportBug) : ''}
         <a class="small" href="demo/ashby.html">${T.demo}</a>`);
     } else if (view === 'new') {
@@ -93,6 +96,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
       if (act === 'close') close();
       else if (act === 'back') open(home());
       else if (act === 'new' || act === 'loadlist' || act === 'settings' || act === 'bug') open(act);
+      else if (act === 'install') await installing.ask();
       else if (act === 'dice') { el.querySelector('[data-f=seed]').value = randomSeed(); redraw(0); }
       else if (act === 'enlarge') preview.enlarge();
       else if (act === 'shrink') preview.shrink();

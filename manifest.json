@@ -1,0 +1,26 @@
+{
+  "id": "/stoomlijn/",
+  "name": "Stoomlijn",
+  "short_name": "Stoomlijn",
+  "description": "Build a steam railway in a Victorian pixel world: lay track, run trains, watch the villages grow.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#1c2226",
+  "theme_color": "#1c2226",
+  "categories": ["games", "simulation"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "icons/shot-wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "A railway through the hills" },
+    { "src": "icons/shot-phone.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "On a phone" }
+  ]
+}

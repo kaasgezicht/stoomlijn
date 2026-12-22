@@ -13,7 +13,7 @@ export const T = {
   speedTip: s => (s === 0 ? 'Pause (Space)' : `${s}x speed (${s === 4 ? 3 : s})`),
   slowed: 'Too much to simulate: the game has slowed down',
   newVersion: 'A new version is available.',
-  reload: 'Reload',
+  reload: 'Reload', install: 'Install as an app',
   demo: 'Ashby & Mere Vale demo',
   zoomIn: 'Zoom in (+)', zoomOut: 'Zoom out (−)', mapView: 'Map view (M)', map: 'Map',
   menu: 'Menu (Esc)',

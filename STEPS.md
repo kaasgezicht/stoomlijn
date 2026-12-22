@@ -2,14 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b done) (the player's wishes, not in that count), then L and M.
+**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2 done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V2 Installable** (phase V below). After phase V: L1b Seasons.
+**V3 Turning loops** (phase V below). After phase V: L1b Seasons.
 
-Handover from V1b The top of the screen tighter (22 Dec 2026, PLAN §64, §28):
-- Done: one low bar at every size with the Trains button in it; two speed buttons on a narrow phone; messages and panels make room for each other. No save change (still v34). Test interface (brief amounts); scene topbar checks five sizes for overlap, cut-off text and small buttons.
-- A new thing in the top bar must keep scene topbar green at 360 px wide: there is no room left there.
+Handover from V2 Installable (22 Dec 2026, PLAN §65, §28):
+- Done: manifest, own icons, a service worker that stores each version whole, an Install item in the menu, a new version offered once it is stored. No save change (still v34). Test install; scene install (on a copy of the site, with the server stopped).
+- `node tools/stamp.js` now also writes files.json. A new kind of file (another folder, another ending) must be added there, or it is missing without a network; test install checks the known kinds.
+- On localhost the worker is off unless `?sw=1`, so files can change without a stamp while building.
+- The pictures in the install dialog are to be taken again after the art steps: carried over to V12.
 - Next: phase V, then L1b. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
@@ -393,7 +395,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Carried over from V1: on a phone on its side (844 x 390) an open panel shows only two rows between the top bar and the build bar; the freed height should go there.
 - *Done when:* before and after pictures at the four sizes; the top takes clearly less height on a phone (aim: a third less); nothing overlaps or is cut off (test); all of it works by touch (scene).
 
-**V2 Installable.** Refs: §62.1
+**V2 Installable.** ✅ 22 Dec 2026. Refs: §62.1
 - Chrome's "Install and create shortcut" installs the game as an app: a web app manifest (name, own pixel icons in all sizes incl. maskable, full screen, start page and scope under /stoomlijn/), on phone and computer.
 - Plays without a network after the first visit: a service worker that keeps the files of one version together and works with the version stamp and reload notice (`core/version.js`), so nobody stays on an old version. Saves are untouched. An Install item in the menu when the browser offers it.
 - *Done when:* Chromium finds it installable without warnings (test); it starts with the network off (scene); a new version arrives after a reload (test).
@@ -450,6 +452,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **V12 The world looks better.** ⚠ may become two. Refs: §61.6
 - Starts with a look at the whole game at every zoom and sample pictures of improvements for the player to choose from: land and grass, trees, water, track and ballast, steam and smoke, people.
 - Then build what was chosen, finer at close zoom where it shows.
+- Carried over from V2: take the pictures of the install dialog again (`node tools/appshots.js`).
 - *Done when:* before and after pictures of the same six views; the direction chosen as in PLAN §62.7; the benchmark doesn't drop by more than 10 %.
 
 ## Phase L: Living world (3 steps)
