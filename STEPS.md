@@ -2,16 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 34 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-H are done. I1 too. Next I2, then the rest of phases I-M.
+**Progress (22 Dec 2026):** 35 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-H are done. I1 and I2 too. Next I3, then the rest of phases I-M.
 
 ## Next up
-**I2 The iron mine station** (phase I below).
+**I3 The factory station** (phase I below), the end of phase I.
 
-Handover from I1 The coal mine station (22 Dec 2026, PLAN §44, §28):
-- Done: a train longer than a coal, iron or wood station draws forward until every wagon is served, if there is track beyond (`sim/rail/drawup.js`; `idle` and `wants` in `bulk.js` and `gantry.js`). Panels say so. The colliery has a boiler house and a lamp room. Save v28 (`pull`). Tests drawup, scene coalmine.
-- Measured: PLAN §44. Eight wagons earned less than four before; now as much or more.
+Handover from I2 The iron mine station (22 Dec 2026, PLAN §45, §28):
+- Done: the adit in a rock cutting that joins the hill behind, crusher house in front of it, pocket chutes on the bin (`models/sites/industry.js`). No new state: save stays v28. Tests ironmine, scene ironmine (on a mountain site, strip of one loading cycle).
 - Open, for the player: Route search times on a real phone.
-- Next: I2, mostly done in FT2a. Left: a hillside site for the iron mine, a strip of one loading cycle, polish.
+- Next: I3, mostly done in FT2a. Left: the full coal and iron chain in the automatic player, the balance of iron, coal and freight prices, a strip of unloading. Then the benchmark (end of phase I; last numbers in LOG.md).
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -304,7 +303,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Headframe with turning winding wheels, tubs, tipple, bunker over the track, chute; the coal heap rising in each hopper; the train drawing forward.
 - *Done when:* a frame strip of one loading cycle; the amounts match on and off screen.
 
-**I2 The iron mine station.** Mostly done in FT2a (PLAN §25). Left: a hillside site, polish from play. Refs: §3 (iron mine)
+**I2 The iron mine station.** Mostly done in FT2a (PLAN §25). Left: a hillside site, polish from play. Refs: §3 (iron mine), §45 · done 22 Dec 2026
 - Adit in a hillside, ore tubs on a trestle, ore bins with pocket chutes, crusher house; reuses I1's loading logic.
 - *Done when:* a frame strip of one loading cycle; a picture on a hillside site.
 

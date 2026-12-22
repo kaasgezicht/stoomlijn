@@ -645,6 +645,8 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **I1: no track beyond the station, no drawing forward.** The train serves the wagons in reach and goes on, as before; the panels say that track beyond is needed. Held up by a red signal or another train it waits 15 seconds (as anywhere before turning back), then leaves with what it has, also with "Until full": waiting longer could lock a line.
 - **I1: it draws forward at 20 km/h at most**, the way it will leave by, claiming its track and obeying signals like any move.
 - **I1: longer goods trains now earn more, prices unchanged.** Eight wagons used to earn less than four; see §44 for the numbers. The market and the works' size keep a long train from running away with it.
+- **I2: the hillside is part of the mine's picture, not of the land.** The rock cutting around the adit stands on the mine's own tiles. Raising the land itself would change the maps of saves already made.
+- **I2: iron mines keep their places.** They already look for rising ground behind them; on flat maps the rock bank makes the hill.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -752,3 +754,9 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Balance** (one goods train, 3 years, stations of 8 tiles, woods all round, freight a year before → after): four hoppers £73k/71k/43k, unchanged; eight hoppers £58k/36k/13k → £81k/67k/39k (long game £29k/27k/26k → £41k/41k/34k); eight timber wagons £57k/43k/19k → £64k/65k/53k. These runs had full-grown industries, so they are an upper bound.
 - **The colliery** also has its boiler house and lamp room now (§3).
 - Save v28: each train's `pull` (tiles still to go, -1: given up at this station).
+
+## 45. The iron mine in its hillside (22 Dec 2026, step I2)
+- **The adit** goes into a cutting: a bank of bare rock in ledges along the back of the site, highest over the adit, joining the hill that rises behind. The crusher house stands in front of it, under the tub trestle.
+- **Pocket chutes** hang on the front of the ore bin.
+- **The cycle**: a tub climbs out of the adit, tips into the bin and goes back; the chute carriage goes to a hopper, comes down, pours, and the iron rises in the wagon. Longer trains draw forward (§44). The same tonnes at the same moment whether you look or not.
+- Drawing only: nothing new in the save, income unchanged.

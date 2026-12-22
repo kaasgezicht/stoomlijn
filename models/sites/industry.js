@@ -104,9 +104,15 @@ export function ironmine() {
   };
   const pr = [box(-hx + 1, ax + 3, ay - 9, ay + 9, -2, 15, portal), box(-hx, ax + 4, ay - 10, ay + 10, 15, 16.5, 'stone'),
     P([-hx, ay - 11, 16, ax + 2, ay + 11, 23], (X, Y, Z) => (Z - 16) / 7 < 1 - ((X + hx) / (ax + hx + 2)) ** 2 * 0.7 - ((Y - ay) / 11) ** 2 * 0.6 + 0.12 * Math.sin(X * 1.1 + Y), 'rock')];
+  // the cutting: a bank of bare rock along the back, high over the adit and running down past the crusher house, so the
+  // adit goes into the hill that rises behind the site
+  const top = x => 25 - 17 * Math.max(0, Math.min(1, (x + 30) / 56)) ** 0.8 + 1.1 * Math.sin(x * 0.45) + 0.7 * Math.sin(x * 1.3);
+  const face = (x, z) => back + (x < ax + 5 ? 13 : 9) + 1.2 * Math.sin(x * 0.55) - 1.9 * Math.floor((z + 1.6 * Math.sin(x * 0.31) + Math.sin(x * 0.9)) / 4.5);   // in ledges
+  pr.push(P([-hx, back, -2, hx - 28, back + 14, 28], (X, Y, Z) => Z <= top(X) - (Y - back) * 0.12 && Y <= Math.max(back + 2, face(X, Z)), (X, Y, Z) => (Math.sin(X * 0.23 + Z * 0.5) + Math.sin(X * 0.7 - Z * 0.3) > 0.9 ? 'stone' : 'rock')));
   const b = MINE.ironmine.bunker;
+  for (const x of [b.x0 + 5, (b.x0 + b.x1) / 2, b.x1 - 5]) pr.push(bar([x, b.y1 - 0.5, BUNKER_Z + 3], [x, b.y1 + 4, BUNKER_Z - 2], 1.5, 'iron'));   // pocket chutes
   pr.push(...tubway(ax + 3, 2, b.x0 + 3, TUB_Z, ay), ...bunker(b.x0, b.x1, b.y0, b.y1, x => ((Math.floor(x + 99) % 6) < 1 ? 'timber' : 'rust'), 'ore'));
-  pr.push(...shed(-hx + 22, -hx + 44, back + 1, back + 11, 9, 'rust', 'roof', 5), heap(-hx + 9, back + 25, 7, 6, 'ore'));                          // crusher house
+  pr.push(...shed(-7, 17, back + 8, back + 15, 9, (x, y, z) => (y > back + 14 && z > 3 && z < 7 && Math.abs(((x + 200) % 7) - 3.5) < 1.4 ? 'glass' : 'rust'), 'roof', 4), heap(-hx + 9, back + 25, 7, 6, 'ore'));                          // crusher house
   pr.push(box(b.x1 - 6, b.x1 - 1, b.y0 - 5, b.y0 + 1, 0, TUB_Z + 7, (x, y, z) => (z > TUB_Z + 1 && z < TUB_Z + 5 ? 'glass' : 'timber')), box(b.x1 - 7, b.x1, b.y0 - 6, b.y0 + 2, TUB_Z + 7, TUB_Z + 8, 'roof'));   // the haulage hut
   return pr;
 }
