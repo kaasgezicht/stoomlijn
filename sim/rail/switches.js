@@ -3,14 +3,27 @@
 // keyed by tile and piece, so the setting does not depend on which side of the point the graph lists
 // first. A train's route sets a switch once it has claimed the track (claims.js); by hand it can be
 // set while no train stands on it or has claimed it.
+import { PIECES } from '../track/bits.js';
+import { wallsOf } from './wayfind.js';
+
 export class Switches {
   constructor() { this.switches = new Map(); }     // facing end -> chosen end (endKey)
 
   static endKey(e) { return `${e.x},${e.y},${e.p}`; }
   /** The ways on from end i of point pt, in a fixed order. */
   branches(pt, i) { return pt.partners[i].map(j => pt.ends[j]).sort((a, b) => (Switches.endKey(a) < Switches.endKey(b) ? -1 : 1)); }
-  /** Index of the set way among branches(pt, i). */
-  setIndex(pt, i) { const k = this.switches.get(Switches.endKey(pt.ends[i])); return Math.max(0, this.branches(pt, i).findIndex(e => Switches.endKey(e) === k)); }
+  /** Index of the set way among branches(pt, i); a way that a one-way signal closes further on is passed over: the switch sets itself. */
+  setIndex(pt, i) {
+    const k = this.switches.get(Switches.endKey(pt.ends[i])), bs = this.branches(pt, i), set = Math.max(0, bs.findIndex(e => Switches.endKey(e) === k));
+    if (bs.length < 2 || !this.world.signals.size || !this.shut(bs[set])) return set;
+    const open = bs.findIndex(e => !this.shut(e)); return open < 0 ? set : open;
+  }
+  /** Would a train that runs into end e come at a one-way signal from behind before the next switch? */
+  shut(e) {
+    const at = this.world.graph.at.get(this.key(e.x, e.y, e.p)); if (!at) return false;
+    const dir = at.e.pieces[at.k][3] === e.s ? 0 : 1, off = dir === 0 ? at.off : at.e.len - at.off - PIECES[e.p].len;
+    return !!wallsOf(this.world).get(at.e.id)?.some(([d, o]) => d === dir && o >= off - 1e-6);
+  }
   /** The end a train leaving through end i of point pt runs into (null at a track end). */
   way(pt, i) { const bs = this.branches(pt, i); return bs.length ? bs[bs.length > 1 ? this.setIndex(pt, i) : 0] : null; }
   /** Set switch (node, facing end i) to its next way. Refused while a train stands on it or is coming over it. */

@@ -33,6 +33,15 @@ export class Claims {
   release(tr) { for (const k of tr.res) if (this.res.get(k) === tr.id) this.res.delete(k); tr.res = []; }
   hold(tr, k) { this.res.set(k, tr.id); tr.res.push(k); const s = this.world.signals; if (s.use && this.world.trains.stepping) s.uses(tr, k); }
 
+  /** Will the train's own tail still be on piece q (or one it crosses) when its head gets there, `at` tiles on? Then the loop is too short for it, and this is the end of its way. */
+  tail(tr, q, at) {
+    if (this.world.trains.occ.get(this.key(q)) !== tr.id && !this.crossing(q).some(p => this.world.trains.occ.get(this.key(q) - q.p + p) === tr.id)) return false;
+    const hits = a => a.x === q.x && a.y === q.y && (a.p === q.p || CROSS[q.p].includes(a.p));
+    let back = tr.d;                                       // from the head back to where piece i ends
+    for (let i = tr.path.length - 2; i >= 0 && back + at < tr.len; i--) { if (hits(tr.path[i])) return true; back += plen(tr.path[i]); }
+    return false;
+  }
+
   /** Does tr stand at a station with a path signal for its way under it (it is longer than the platform)? Then it needs the way that signal guards before it leaves. */
   astride(tr) {
     const sig = this.world.signals; if (!sig.size || tr.v > 0 || !tr.station) return false;
@@ -54,7 +63,7 @@ export class Claims {
     for (let n = 0; n < 4000; n++) {
       at += plen(q);
       const next = nextPiece(this.world, q, tr);
-      if (!next || (sig.size && sig.barred(next))) return { pieces: out, end: at };
+      if (!next || (sig.size && sig.barred(next)) || this.tail(tr, next, at)) return { pieces: out, end: at };
       const g = sig.size ? sig.at(q) : null;
       if (g) { if (at > max) break; way = g.kind !== 'block' && !had.has(this.key(next)); }
       else if (at > max && !way && !(at > 0 && this.crossing(next).length)) break;

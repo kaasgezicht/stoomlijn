@@ -737,6 +737,10 @@ U3a, menus, Money and Market:
 - V2: a stored game starts from what is on the device, and the notice "A new version is available" comes once the new one is stored whole; Reload brings it. Reason: it starts at once, also on a bad connection, and never runs half a version.
 - V2: the app runs full screen, on a phone without the status bar. Reason: the plan says full screen, and the map gains the room.
 - V2: "Install as an app" stands in the menu only while the browser offers it; Chrome's own menu always works. Reason: other browsers can't be asked.
+- V3: the turning loop is in the Junctions tool, not a tool of its own; there a tap on a gold ring takes it at once. Reason: the build bar is full on a phone on its side, and it is still two taps.
+- V3: a loop comes with two one-way signals (£500). Reason: a second train can wait in it, so two trains on a single line don't lock each other in.
+- V3: a train with a route makes a detour of up to some 60 tiles for a loop. Reason: you build a loop to see trains use it, and tender first they are slow.
+- V3: a train too long for a loop backs out again; the tool warns of it. Reason: otherwise it would run through its own tail.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1022,3 +1026,10 @@ Height of the top bar with its edge, before → now, in CSS pixels:
 - **Without a network** (`sw.js`, `core/install.js`): `tools/stamp.js` writes `files.json`, every file with a hash of its bytes. The worker stores a version completely, checks every hash, and marks it complete last. The page comes from the newest complete version; everything else is asked for with its stamp, so an open game keeps its own version. A half uploaded version fails the check and is tried again later. Files that did not change are copied, not fetched. The current and the previous version are kept.
 - **Never stuck on an old version:** the game looks for a new one at the start, every five minutes and on coming back to it. If storing fails three times (a full disk), the worker is removed and a reload asks the network, as before this step.
 - **Size:** about 6.6 MB for the first visit; each version is stored whole, two at most. Saves are in IndexedDB and are not touched.
+
+## 66. Turning loops (22 Dec 2026, step V3)
+- **Shape** (`sim/build/turnloop.js`): a pear, as real balloon loops are: straight on, five turns of 45 degrees, and back on a slant to the point where it began. The lengths of the six straights were found by trying them all for the roundest shape that closes, for lines along the grid and diagonal ones. Small, medium, large: 22, 31 and 46 tiles round.
+- **Where:** on a line's end (the gold ring), or beside straight track: then it runs along the line first and leaves it at a second switch, which is set straight on.
+- **Two trains:** one-way signals halfway and before the way out make two waiting places, each half a loop long. The tool says how many coaches two trains may have. The warning for lines that can lock (§31) counts the loop as two tracks.
+- **Finding the way:** turning on the spot costs 135 tiles in the search (it was 25), so a loop nearby is cheaper. A way through a loop shorter than the train is left out.
+- **Switches** pass over a way that a one-way signal closes further on, for trains without a route.

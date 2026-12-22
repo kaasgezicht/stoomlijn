@@ -57,7 +57,7 @@ export function createBuild({ getWorld, getCam }) {
   const onPlan = r => { st.msg = ''; st.head = r && !r.error ? r.head : null; st.steps = r && !r.error ? r.steps : []; st.drawErr = r?.error || null; recompute(); };
   const draw = new DrawTool({ world, cam: getCam, startAt, onPlan });
   const route = new RouteTool({ world, cam: getCam, startAt, plan: () => st.plan, onPlan, onChange: () => refresh() });
-  const tpl = new TemplateTool({ world, cam: getCam }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() }), sig = new SignalTool({ world, cam: getCam }), line = new LinesideTool({ world, cam: getCam });
+  const tpl = new TemplateTool({ world, cam: getCam, ringAt: (x, y) => ringAt(x, y) }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() }), sig = new SignalTool({ world, cam: getCam }), line = new LinesideTool({ world, cam: getCam });
   // tools with a bar of their own; own(): those that plan and build by themselves (not through a track plan)
   const own = () => (st.tool === 'terraform' ? terra : st.tool === 'signals' ? sig : st.tool === 'depot' && line.kind ? line : STATION_CLASSES[st.tool] ? stn : null);
   const extra = () => (st.tool === 'template' ? tpl : st.tool === 'depot' ? line : own());
@@ -79,7 +79,7 @@ export function createBuild({ getWorld, getCam }) {
       st.plan = planPieces(w.track, st.head, st.steps);
       if (st.steps.length) st.check = w.builder.check(st.plan.pieces, st.plan.spans);
     }
-    if (w && st.tool === 'template') { tpl.replan(); st.plan = tpl.plan; st.check = st.plan && w.builder.check(st.plan.pieces, st.plan.spans); }
+    if (w && st.tool === 'template') { tpl.replan(); st.plan = tpl.plan; st.check = tpl.check(); }
     if (st.tool === 'terraform') terra.replan();
     refresh();
   }
@@ -160,7 +160,7 @@ export function createBuild({ getWorld, getCam }) {
     if (st.tool === 'terraform') { if (terra.result?.status !== 'green') return; const r = terra.build(); recompute(); if (r.status !== 'red') say(B.built(B.money(r.cost.total))); return; }
     if (own()) { if (own().result?.status !== 'green') return; const r = own().build(); recompute(); if (!r.why) say(B.stationBuilt(r.name)); return; }
     if (!st.check || st.check.status === 'red' || (st.tool === 'template' && !tpl.fixed)) return;
-    const r = w.builder.build(st.plan.pieces, st.plan.spans);
+    const r = st.tool === 'template' ? tpl.build() : w.builder.build(st.plan.pieces, st.plan.spans);
     if (r.status === 'red') { recompute(); return; }
     if (st.tool === 'draw' || st.tool === 'route' || st.tool === 'template') { clearPlan(); recompute(); say(B.built(B.money(r.cost.total))); return; }
     st.last = st.steps.map(x => (Array.isArray(x) ? [...x] : { ...x }));
@@ -197,7 +197,7 @@ export function createBuild({ getWorld, getCam }) {
 
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.closest('.toolbar')) { if (extra()?.click(b)) recompute(); return; }
+    if (b.closest('.toolbar')) { if (extra()?.click(b)) { recompute(); if (extra() === tpl) tpl.bring(); } return; }
     if (b.dataset.mode) { st.mode = b.dataset.mode; if (draw.last) draw.plan(st.mode); else refresh(); return; }
     if (b.dataset.pref) { st.pref = b.dataset.pref; route.pref = st.pref; if (route.goal) route.search(st.pref); else refresh(); return; }
     if (b.dataset.tool) setTool(b.dataset.tool);
@@ -219,7 +219,7 @@ export function createBuild({ getWorld, getCam }) {
       return;
     }
     if (st.tool === 'route') { route.pref = st.pref; if (route.tap(px, py)) refresh(); return; }
-    if (extra()) { st.msg = ''; extra().tap(px, py); recompute(); return; }
+    if (extra()) { st.msg = ''; extra().tap(px, py); recompute(); if (extra() === tpl) tpl.bring(); return; }
     if (st.tool !== 'pieces') return;
     const ring = ringAt(px, py);
     if (ring) { st.head = ring; st.steps = []; prefill(); recompute(); return; }
@@ -318,7 +318,7 @@ export function createBuild({ getWorld, getCam }) {
       if (!w || !cam || cam.isMap || !st.tool) { st.rings = []; return; }
       drawTunnels(ctx, cam, [...w.track.spans.values()], '#ffffff');            // hidden track shows while building
       if (planning() && st.plan?.spans.length) drawTunnels(ctx, cam, st.plan.spans.map(q => q.span), STATUS_LINE[st.check ? st.check.status : 'red']);
-      if (planning()) {
+      if (planning() || st.tool === 'template') {
         const ends = openEnds(w.track, w.graph);
         st.ringHeads = ends.map(({ x, y, side, h, z }) => ({ x, y, side, h, z }));
         st.rings = drawRings(ctx, cam, ends);
@@ -326,9 +326,7 @@ export function createBuild({ getWorld, getCam }) {
         if (st.plan?.pieces.length) drawPlan(ctx, cam, [], st.check ? st.check.status : 'red', st.check?.reasons || [], w.map);
         if (st.tool === 'pieces') drawHead(ctx, cam, st.plan ? st.plan.head : st.head);
         else if (st.tool === 'draw') draw.drawLive(ctx);
-        else route.drawMarks(ctx);
-      } else if (st.tool === 'template') {
-        if (st.plan?.pieces.length) drawPlan(ctx, cam, [], st.check ? st.check.status : 'red', st.check?.reasons || [], w.map);
+        else if (st.tool === 'route') route.drawMarks(ctx);
       } else if (st.tool === 'depot' && !line.kind) {
         const ends = w.stations.depotEnds();
         st.ringHeads = ends.map(({ from: [x, y] }) => ({ x, y }));

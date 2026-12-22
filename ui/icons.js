@@ -59,6 +59,7 @@ const DRAWN = {
   // junction templates and terraform (C6)
   crossover: `${LINES};y W 4 4 10 11`, scissors: `${LINES};y W 4 4 10 11;y W 10 4 4 11`, loop: 's R 1 11 14 2;y W 2 11 5 5 9 5 12 11', junction: 's R 1 2 14 2;s R 1 6 14 2;y W 3 6 7 7 10 10 11 13',
   throat: 's R 1 5 14 2;s R 1 9 14 2;y W 5 5 9 2 13 2;y W 5 9 9 12 13 12', flying: 's R 1 8 14 2;s R 1 12 14 2;h R 9 6 2 8;y W 1 8 5 3 10 3 12 5 12 13', wye: 's R 1 2 14 2;y W 2 3 7 8 7 13;y W 12 3 7 8',
+  turnloop: 'y C 10 8 5.5;s R 0 7 5 2;y F 8 0 12 3.5 8 7', loop_small: 'y C 11 8 3.5;s R 1 7 7 2', loop_medium: 'y C 10.5 8 4.7;s R 1 7 5 2', loop_large: 'y C 9 8 6.5;s R 0 7 3 2',
   terraform: 'G F 0 15 5 7 8 11 11 8 16 15;g F 2 11 5 7 7 10;y R 10 3 2 5;y F 11 0 7 5 15 5',
   carLeft: 'w F 1 8 8 1 8 15;w R 7 6 8 4', bin: 'i R 3 5 10 10;s R 4 6 2 8;d R 7 6 2 8;d R 10 6 2 8;s R 1 3 14 2;s R 6 1 4 2', seats: 'r R 3 1 3 9;R R 3 9 10 3;r R 3 8 10 2;o R 3 12 2 3;o R 11 12 2 3',
   // what a train or station can do

@@ -2,16 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2 done) (the player's wishes, not in that count), then L and M.
+**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3 done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V3 Turning loops** (phase V below). After phase V: L1b Seasons.
+**V4 Driving a train yourself** (phase V below). After phase V: L1b Seasons.
 
-Handover from V2 Installable (22 Dec 2026, PLAN §65, §28):
-- Done: manifest, own icons, a service worker that stores each version whole, an Install item in the menu, a new version offered once it is stored. No save change (still v34). Test install; scene install (on a copy of the site, with the server stopped).
-- `node tools/stamp.js` now also writes files.json. A new kind of file (another folder, another ending) must be added there, or it is missing without a network; test install checks the known kinds.
-- On localhost the worker is off unless `?sw=1`, so files can change without a stamp while building.
-- The pictures in the install dialog are to be taken again after the art steps: carried over to V12.
+Handover from V3 Turning loops (22 Dec 2026, PLAN §66, §28):
+- Done: a turning loop in the Junctions tool, in three sizes, on a line's gold ring or beside straight track, with two one-way signals and one undo. Trains with a route run round a loop within some 60 tiles instead of turning on the spot. No save change (still v34). Test turnloop; scene turnloop (phone by touch, computer by mouse).
+- New rules for all track: a switch never sends a train without a route against a one-way signal; a train whose tail would still be in its way treats that as the end of the line.
+- For V4: a train driven by hand meets both rules in `claims.ahead` (its `end`).
 - Next: phase V, then L1b. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
@@ -400,7 +399,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Plays without a network after the first visit: a service worker that keeps the files of one version together and works with the version stamp and reload notice (`core/version.js`), so nobody stays on an old version. Saves are untouched. An Install item in the menu when the browser offers it.
 - *Done when:* Chromium finds it installable without warnings (test); it starts with the network off (scene); a new version arrives after a reload (test).
 
-**V3 Turning loops.** Refs: §61.3
+**V3 Turning loops.** ✅ 22 Dec 2026. Refs: §61.3
 - A turning loop placed in one go: tap the gold ring at a line's end, or plain straight track; the ghost shows the loop, with its side and size to choose, its price, and undo.
 - The train goes in, runs round and comes out facing the other way, with its engine in front; the switch sets itself. Trains with a route use it when they have to turn. Red with the reason if there is no room.
 - *Done when:* by touch on a phone, a loop at a line's end takes two taps (scene); a train turns in it and goes back at full speed (test); two trains on that line don't lock each other in (test).

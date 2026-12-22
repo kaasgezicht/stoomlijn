@@ -8,7 +8,7 @@ import { goodsList } from './market.js';
 const B = T.build;
 
 /** "Track 1,200 · Earthworks 300 · …" for a check result. */
-export const costList = c => ['track', 'joint', 'earth', 'clear', 'houses', 'bridge', 'tunnel'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
+export const costList = c => ['track', 'joint', 'earth', 'clear', 'houses', 'bridge', 'tunnel', 'signals'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
 
 /** The status line's HTML. st: the build bar's state; w: the world; route: the Route tool. */
 export function statusHtml(st, w, route, planning) {

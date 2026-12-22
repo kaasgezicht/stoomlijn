@@ -31,7 +31,8 @@ export class Builder {
   }
 
   get track() { return this.world.track; }
-  check(pieces, spans = []) {
+  /** signals: what the plan puts up on its track (turnloop.js), in the price. */
+  check(pieces, spans = [], signals = []) {
     const r = checkPlan(this.track, pieces, spans, true), st = this.world.stations, tr = this.world.trains;
     for (const q of pieces) {
       const why = st?.blocks(q.x, q.y) ? 'station' : tr?.occupied(q.x, q.y) ? 'train' : null;
@@ -41,6 +42,7 @@ export class Builder {
     if (!m) return { ...r, bill: {} };
     r.cost.total = 0;
     for (const k in r.cost) if (k !== 'total') r.cost.total += r.cost[k] = m.cost(r.cost[k]);
+    if (signals.length) r.cost.total += r.cost.signals = this.signalCost(signals);
     r.bill = this.billOf(pieces.filter(q => q.span === undefined), spans.map(s => s.span));
     const short = stores.short(r.bill);
     if (!m.can(r.cost.total)) r.reasons.push({ code: 'money' });
@@ -53,6 +55,17 @@ export class Builder {
   billOf(pieces, spans, share = 1) {
     const len = ps => ps.reduce((a, q) => a + PIECES[q.p].len, 0);
     return trackBill(len(pieces), spans.map(s => ({ type: s.type, len: len(spanPieces(s)?.pieces || []) })), (this.world.money?.costs ?? 1) * share);
+  }
+
+  /** Build a turning loop (planLoop's plan): track and signals, undone as one; on a line that goes on, its switch is set straight on. */
+  loop(plan) {
+    const r = this.check(plan.pieces, plan.spans, plan.signals); if (r.status === 'red') return r;
+    const stood = this.world.signals.note(), parts = [];
+    this.build(plan.pieces); parts.push(this.undoList.pop());
+    if (!this.signals(plan.signals).why) parts.push(this.undoList.pop());
+    this.push({ kind: 'works', id: 0, parts, signals: stood });
+    if (plan.set) this.world.trains.switches.set(...plan.set);
+    return r;
   }
 
   /** Build a plan (pieces and spans as planPieces gives them). Returns the check; nothing changes unless it is green or amber. */
@@ -233,7 +246,7 @@ export class Builder {
 
   /** Undo the newest build or demolition. Returns its kind, or null. */
   undo() {
-    const st0 = this.world.stations, gone = a => (a?.kind === 'works' && !st0.list.has(a.id)) || (a?.kind === 'station' && !st0.list.has(a.id)) || (['depot', 'shed'].includes(a?.kind) && !st0.depots.has(a.id)) || (a?.kind === 'lineside' && !this.world.lineside.list.has(a.id));
+    const st0 = this.world.stations, gone = a => (a?.kind === 'works' && a.id && !st0.list.has(a.id)) || (a?.kind === 'station' && !st0.list.has(a.id)) || (['depot', 'shed'].includes(a?.kind) && !st0.depots.has(a.id)) || (a?.kind === 'lineside' && !this.world.lineside.list.has(a.id));
     while (gone(this.undoList.at(-1))) this.undoList.pop();                 // taken away some other way: nothing left to undo
     const a = this.undoList[this.undoList.length - 1];
     if (!a) return null;

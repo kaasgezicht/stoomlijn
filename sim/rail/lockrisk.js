@@ -44,8 +44,9 @@ export function singleLines(graph) {
 export function lockRisks(world, rounds) {
   const g = world.graph, { single, part, tracks } = singleLines(g), st = world.stations, dirs = new Map(), users = new Map();
   for (const [id, r] of rounds) for (const [e, d] of r.dirs) { dirs.set(e, (dirs.get(e) || 0) | d); if (!users.has(e)) users.set(e, new Set()); users.get(e).add(id); }
+  const round = new Map();                                   // parts with a turning loop -> its one-way signals: as many trains can wait in it
   const oneway = new Set();                                  // parts whose tracks are kept apart by one-way signals
-  for (const q of world.signals.list.values()) if (q.kind === 'oneway') { const e = g.at.get(g.pieceKey(q.x, q.y, q.p))?.e; if (e && !single.has(e.id)) oneway.add(part.get(e.a)); }
+  for (const q of world.signals.list.values()) if (q.kind === 'oneway') { const e = g.at.get(g.pieceKey(q.x, q.y, q.p))?.e; if (e?.a === e?.b) { if (e) round.set(part.get(e.a), (round.get(part.get(e.a)) || 0) + 1); } else if (!single.has(e.id)) oneway.add(part.get(e.a)); }
   // the tree of single lines run in both directions, between the parts
   const near = new Map(), join = (a, b, e) => { if (!near.has(a)) near.set(a, []); near.get(a).push([b, e]); };
   for (const [id, d] of dirs) { const e = g.edges.get(id); if (e && d === 3 && single.has(id)) { join(part.get(e.a), part.get(e.b), e); join(part.get(e.b), part.get(e.a), e); } }
@@ -53,6 +54,7 @@ export function lockRisks(world, rounds) {
   for (const [p, ways] of near) {
     if (tracks.get(p) > 1) { places.set(p, { key: p, tracks: tracks.get(p), oneway: oneway.has(p) }); continue; }
     if (ways.length > 1) continue;
+    if (round.has(p)) { places.set(p, { key: p, tracks: round.get(p) }); continue; }
     const e = ways[0][1], from = part.get(e.a) === p ? e.pieces : [...e.pieces].reverse();
     for (const [x, y] of from) { const s = st.stationAt(x, y); if (s) { places.set(p, { key: `s${s.id}`, tracks: s.tracks.length }); break; } }      // the end of the line
   }

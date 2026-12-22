@@ -50,7 +50,7 @@ export async function run(page, { expect }) {
 
   await click('[data-tool="template"]');
   const hint = await page.evaluate(() => document.querySelector('#build .status').innerText);
-  expect(/Pick a layout/.test(hint), `the Junctions tool starts with its hint (${hint})`);
+  expect(/pick a layout/.test(hint), `the Junctions tool starts with its hint (${hint})`);
   let k = 0;
   for (const ground of ['flat', 'slope', 'diagonal']) {
     const dg = ground === 'diagonal', [x0, y0] = spots[ground], line = dg ? y0 + 2 : y0 + 7, ax = x0 + (dg ? 6 : 4), ay = dg ? line + 4 : line;

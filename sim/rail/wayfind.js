@@ -7,7 +7,8 @@
 import { PIECES, otherSide } from '../track/bits.js';
 import { along, flipPiece, plen } from './path.js';
 
-const TURN_COST = 25, BUSY_COST = 40, ONCOMING = 300, FAST = 60;          // tiles; km/h that counts as full speed
+// Turning round costs so much that a turning loop within some 60 tiles is taken instead (PLAN §66).
+const TURN_COST = 135, BUSY_COST = 40, ONCOMING = 300, FAST = 60;          // tiles; km/h that counts as full speed
 export const endKey = e => `${e.x},${e.y},${e.p}`;
 
 /** A small binary heap of [cost, serial, node], cheapest first, ties in order of adding. */
@@ -37,7 +38,7 @@ function place(g, q) {
 }
 
 /** One-way signals seen from behind: Map edge id -> [[direction, tiles in that direction]]. Kept until track or signals change. */
-function wallsOf(world) {
+export function wallsOf(world) {
   const g = world.graph, t = world.trains;
   if (t.walls?.version === g.version) return t.walls.map;
   const walls = new Map();
@@ -131,6 +132,7 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
     seen.add(key);
     const { x, y, p, out } = n.exit, pt = g.point(x, y, out, p), i = pt.ends.findIndex(e => e.x === x && e.y === y && e.p === p);
     const ways = i < 0 ? [] : pt.partners[i].map(j => pt.ends[j]);
+    n.pt = pt.id; if (ways.length && bites(n, tr.len)) continue;
     if (!ways.length) { back({ ...n, at: n.e.len }, tr.len, (e, dir, off) => push(e, dir, off, n.out + TURN_COST + tr.len, n, true)); continue; }
     for (const w of ways) {
       const e = edgeOf(g, w); if (!e) continue;
@@ -138,6 +140,13 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
       push(e, dir, 0, n.out, { ...n, to: w, choice: ways.length > 1 }, false);
     }
   }
+}
+
+/** Does the train meet its own tail at the end of node n? It came past there less than its length ago (a loop too short for it). */
+function bites(n, len) {
+  let d = 0;
+  for (let m = n; m.prev && !m.rev; m = m.prev) { d += m.e.len - m.off; if (d >= len + 0.5) return false; if (m.prev.pt === n.pt) return true; }
+  return false;
 }
 
 /** Turned round at n.at tiles into n's edge: the head is then `len` back along the way: f(edge, dir, off). */
