@@ -12,11 +12,13 @@ import { spanPieces } from '../sim/track/spans.js';
 import { drawSpans } from './bridges.js';
 import { landOf } from './terrainfx.js';
 
+/** The measures of the track, for the finer one of the closest zoom too (render/finetrack.js). */
+export const MEASURE = { Q: 2, BED: 1.5, HALF: 6.6, SHOULDER: 3, DROP: 2.5, SLEEPER: 4.2, SL_W: 1.9, SL_HALF: 4.9, SL_UP: 0.4, GAUGE: 3, RAIL_W: 1.1, RAIL_UP: 1.4 };
+/** Track pixels carry this in their alpha byte, which nobody can see: the finer track finds them by it. */
+export const TRACK_LIT = 0xfe, TRACK_DARK = 0xfd;
 const STEP = 0.35;                          // world units between samples (< 0.5 px: no holes)
-const Q = 2;                                // world units per quarter level
-const BED = 1.5, HALF = 6.6, SHOULDER = 3, DROP = 2.5;   // ballast top above the track height, half-width, shoulder
-const SLEEPER = 4.2, SL_W = 1.9, SL_HALF = 4.9, SL_UP = 0.4;
-const GAUGE = 3, RAIL_W = 1.1, RAIL_UP = 1.4;
+// Q: world units per quarter level; BED: ballast top above the track height, HALF its half-width, SHOULDER its slope
+const { Q, BED, HALF, SHOULDER, DROP, SLEEPER, SL_W, SL_HALF, SL_UP, GAUGE, RAIL_W, RAIL_UP } = MEASURE;
 const ramp = a => a.map(C);
 // wear 0..3: rust and weeds (sim/track/wear.js, per piece)
 const BASE = {
@@ -36,6 +38,7 @@ const LOOKS = [0, 1, 2, 3].map(wr => ({
   rail: ramp(BASE.rail.map((c, i) => mix(c, RUST[i] || RUST[4], wr * 0.3 * (i < 3 ? 1 : 0.85)))),
   weeds: [0, 0.06, 0.17, 0.34][wr],
 }));
+export const WEEDS = WEED;
 /** Colours for a wear stage 0..3. */
 export const trackLook = wear => LOOKS[Math.max(0, Math.min(3, wear | 0))];
 
@@ -47,8 +50,8 @@ export function trackTop(t) {
   return Math.ceil(hi / 4) + 1;
 }
 
-/** The chunk's track as an object with the Track interface (bitsAt, sideZ), in map tiles. */
-function view(d) {
+/** The chunk's track (d: { track, x0, y0 }) as an object with the Track interface (bitsAt, sideZ), in map tiles. */
+export function view(d) {
   const t = d.track, ox = d.x0 - t.pad, oy = d.y0 - t.pad, an = t.an;
   const inside = (x, y) => x >= ox && y >= oy && x < ox + an && y < oy + an;
   const bitsAt = (x, y) => (inside(x, y) ? t.bits[(y - oy) * an + x - ox] : 0);
@@ -76,6 +79,26 @@ function endTangent(v, x, y, p, s, u, arriving) {
   return l < 1e-6 ? u : [tx / l, ty / l];
 }
 
+/** A piece's course: its end points from its tile's corner, their heights, the tangents there, its wear; null in a tunnel. */
+export function courseOf(v, x, y, p) {
+  const [sa, sb] = PIECES[p].sides, l = PIECES[p].layer, za = v.sideZ(x, y, sa, l) * Q, zb = v.sideZ(x, y, sb, l) * Q, sp = l ? v.spanAt(x, y) : null;
+  if (sp?.kind === 'tunnel') return null;                     // underground: only the portals show (bridges.js)
+  const A = [MID[sa][0] * TILE, MID[sa][1] * TILE], B = [MID[sb][0] * TILE, MID[sb][1] * TILE];
+  const len = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / len, (B[1] - A[1]) / len];
+  return { sa, sb, A, B, za, zb, sp, ta: endTangent(v, x, y, p, sa, u, true), tb: endTangent(v, x, y, p, sb, u, false), wear: v.wearAt(x, y, p) };
+}
+
+/** The curve of a course: n + 1 points and the length up to each. */
+export function curveOf({ A, B, ta, tb }, n = 48) {
+  const k = Math.hypot(B[0] - A[0], B[1] - A[1]) / 3, P1 = [A[0] + ta[0] * k, A[1] + ta[1] * k], P2 = [B[0] - tb[0] * k, B[1] - tb[1] * k], pts = [], acc = [0];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, m = 1 - t, a = m * m * m, bq = 3 * m * m * t, c = 3 * m * t * t, e = t * t * t;
+    pts.push([a * A[0] + bq * P1[0] + c * P2[0] + e * B[0], a * A[1] + bq * P1[1] + c * P2[1] + e * B[1]]);
+    if (i) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  }
+  return { pts, acc };
+}
+
 // ---- stamps: every piece shape is sampled once (at tile 0, 0, height 0) and kept ----
 // A shape is a piece with its grade and the tangents at its ends (and the wear). Moving it to a
 // tile moves its samples by whole world units, and so its pixels by whole pixels: the stamp keeps,
@@ -90,8 +113,7 @@ function shapeOf(p, dz, ta, tb, wear, L, lit, TOP) {
   if (sh) return sh;
   if (SHAPES.size >= MAX_SHAPES) SHAPES.clear();
   const [sa, sb] = PIECES[p].sides, A = [MID[sa][0] * TILE, MID[sa][1] * TILE], B = [MID[sb][0] * TILE, MID[sb][1] * TILE];
-  const len = Math.hypot(B[0] - A[0], B[1] - A[1]), k = len / 3, za = 0, zb = dz;
-  const P1 = [A[0] + ta[0] * k, A[1] + ta[1] * k], P2 = [B[0] - tb[0] * k, B[1] - tb[1] * k];
+  const za = 0, zb = dz;
   const best = new Map(), centre = [];
   // ramp: 0 ballast top, 1 shoulder, 2 sleeper, 3 rail top, 4 rail side (ROUGH); weedy: the top ballast
   const emit = (X, Y, Z, r, li, weedy) => {
@@ -101,12 +123,7 @@ function shapeOf(p, dz, ta, tb, wear, L, lit, TOP) {
     if (!old || D > old[5]) best.set(id, [px, py, X, Y, Z, D, r, li, weedy ? 1 : 0]);
   };
   // arc-length table of the cubic
-  const N = 48, pts = [], acc = [0];
-  for (let i = 0; i <= N; i++) {
-    const t = i / N, m = 1 - t, a = m * m * m, bq = 3 * m * m * t, c = 3 * m * t * t, e = t * t * t;
-    pts.push([a * A[0] + bq * P1[0] + c * P2[0] + e * B[0], a * A[1] + bq * P1[1] + c * P2[1] + e * B[1]]);
-    if (i) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  }
+  const N = 48, { pts, acc } = curveOf({ A, B, ta, tb }, N);
   const S = acc[N], nSl = Math.max(1, Math.round(S / SLEEPER)), gap = S / nSl;
   let seg = 0;
   for (let s = STEP / 2; s < S; s += STEP) {
@@ -187,13 +204,8 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
   drawSpans({ spans }, put, lit, pick, landZ);
 
   function drawPiece(x, y, p) {
-    const [sa, sb] = PIECES[p].sides;
-    const l = PIECES[p].layer, za = v.sideZ(x, y, sa, l) * Q, zb = v.sideZ(x, y, sb, l) * Q, sp = l ? v.spanAt(x, y) : null;
-    if (sp?.kind === 'tunnel') return;                     // underground: only the portals show (bridges.js)
-    const A = [MID[sa][0] * TILE, MID[sa][1] * TILE], B = [MID[sb][0] * TILE, MID[sb][1] * TILE];
-    const len = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / len, (B[1] - A[1]) / len];
-    const ta = endTangent(v, x, y, p, sa, u, true), tb = endTangent(v, x, y, p, sb, u, false);
-    const wear = v.wearAt(x, y, p), L = trackLook(wear), sh = shapeOf(p, zb - za, ta, tb, wear, L, lit, TOP);
+    const q0 = courseOf(v, x, y, p); if (!q0) return;
+    const { sa, sb, A, B, za, zb, sp, ta, tb, wear } = q0, L = trackLook(wear), sh = shapeOf(p, zb - za, ta, tb, wear, L, lit, TOP);
     // the stamp, moved to this tile: whole pixels and whole world units, so nothing shifts
     const ox = x * TILE, oy = y * TILE, dpx = (ox - oy) | 0, dpy = ((ox + oy) / 2 - za) | 0, dD = ox + oy + za, I = sh.iv, F = sh.fv;
     // a stamp's samples stay within a tile of its own: pieces further out only bring banks
@@ -207,7 +219,8 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
       if (D <= dep[k]) continue;
       dep[k] = D; wat[k] = 0;
       const shade = inShade(X, Y, F[o + 2] + za), r = I[q + 2];
-      col[k] = I[q + 3] && L.weeds && hash(px * 7, py * 3) < L.weeds ? WEED[(hash(px, py) * 3) | 0] : pick(sh.ramps[r], F[o + 4], px, py, shade, ROUGH[r]);
+      const c = I[q + 3] && L.weeds && hash(px * 7, py * 3) < L.weeds ? WEED[(hash(px, py) * 3) | 0] : pick(sh.ramps[r], F[o + 4], px, py, shade, ROUGH[r]);
+      col[k] = ((c & 0xffffff) | ((shade ? TRACK_DARK : TRACK_LIT) << 24)) >>> 0;
     }
     // a bank down to the land where the track stands above it (1:1 beyond the shoulder)
     if (!sp) {

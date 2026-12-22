@@ -27,13 +27,31 @@ export class Frame {
   /** Copy a background (Uint32 colours + optional depth) into the frame. */
   setBackground(col, dep) { this.FB.set(col); if (dep) this.FD.set(dep); else this.FD.fill(-Infinity); }
 
-  /** Fill this frame with one half its size, every pixel doubled. */
-  double(f) {
+  /** Fill this frame with one m times smaller, every pixel m x m. */
+  enlarge(f, m) {
     const { W, H, FB, FD } = this, w = f.W;
-    for (let y = 0; y < H; y += 2) {
-      const o = y * W; for (let x = 0, k = (y >> 1) * w; x < W; x += 2, k++) { FB[o + x] = FB[o + x + 1] = f.FB[k]; FD[o + x] = FD[o + x + 1] = f.FD[k]; }
-      FB.copyWithin(o + W, o, o + W); FD.copyWithin(o + W, o, o + W);
+    for (let y = 0; y < H; y += m) {
+      const o = y * W; for (let x = 0, k = (y / m) * w; x < W; k++) { const c = f.FB[k], d = f.FD[k]; for (const e = x + m; x < e; x++) { FB[o + x] = c; FD[o + x] = d; } }
+      for (let j = 1; j < m; j++) { FB.copyWithin(o + j * W, o, o + W); FD.copyWithin(o + j * W, o, o + W); }
     }
+  }
+
+  /** comp() with every pixel of the sprite m x m pixels here; sx, sy in this frame's pixels. */
+  compUp(spr, sx, sy, dOff, m, xray = null) {
+    if (m === 1) return this.comp(spr, sx, sy, dOff, xray);
+    const { W, H, FB, FD } = this, bx = Math.round(sx) + spr.ox * m, by = Math.round(sy) + spr.oy * m, { w, h, dep, col } = spr;
+    if (bx >= W || by >= H || bx + w * m <= 0 || by + h * m <= 0) return null;
+    const none = (x, y) => x < 0 || y < 0 || x >= w || y >= h || dep[y * w + x] === -Infinity;
+    for (let y = Math.max(0, Math.floor(-by / m)); y < h; y++) {
+      const y0 = Math.max(0, by + y * m), y1 = Math.min(H, by + y * m + m); if (y0 >= H) break;
+      for (let x = Math.max(0, Math.floor(-bx / m)); x < w; x++) {
+        const k = y * w + x, d = dep[k]; if (d === -Infinity) continue;
+        const x0 = Math.max(0, bx + x * m), x1 = Math.min(W, bx + x * m + m), D = d + dOff, c = col[k]; if (x0 >= W) break;
+        const rim = xray !== null && (none(x - 1, y) || none(x + 1, y) || none(x, y - 1) || none(x, y + 1));
+        for (let v = y0; v < y1; v++) for (let q = v * W + x0, e = v * W + x1; q < e; q++) if (D > FD[q]) { FD[q] = D; FB[q] = c; } else if (rim && D < FD[q] - XRAY_GAP) FB[q] = xray;
+      }
+    }
+    return [bx, by];
   }
 
   /** Draw sprite with its origin at screen (sx, sy); dOff is added to its depth
@@ -84,6 +102,23 @@ export class Frame {
         if ((bx + x) % scale) continue; const X = (bx + x) / scale - ox; if (X < 0 || X >= W) continue;
         const k = y * spr.w + x, q = Y * W + X; if (spr.dep[k] + dOff > FD[q]) FB[q] = mix(spr.col[k], FB[q], f);
       }
+    }
+  }
+
+  /** tint() with every pixel of the sprite m x m pixels here. */
+  tintUp(spr, sx, sy, dOff, f, m) {
+    const { W, H, FB, FD } = this, bx = Math.round(sx) + spr.ox * m, by = Math.round(sy) + spr.oy * m;
+    for (let y = Math.max(0, by); y < Math.min(H, by + spr.h * m); y++) for (let x = Math.max(0, bx); x < Math.min(W, bx + spr.w * m); x++) {
+      const k = Math.floor((y - by) / m) * spr.w + Math.floor((x - bx) / m), q = y * W + x; if (spr.dep[k] + dOff > FD[q]) FB[q] = mix(spr.col[k], FB[q], f);
+    }
+  }
+
+  /** The shadow of something (render/detail.js shadowOf) on level ground at height Z: only what lies about there is
+   *  darkened, once; `done`: a byte a pixel shared by the shadows of a frame, whose 4 says it already is. */
+  shadow(g, sx, sy, Z, S, oy, dark, done) {
+    const { W, H, FB, FD } = this, bx = Math.round(sx) + g.ox, by = Math.round(sy) + g.oy;
+    for (let y = Math.max(0, -by); y < g.h && by + y < H; y++) for (let x = Math.max(0, -bx); x < g.w && bx + x < W; x++) if (g.on[y * g.w + x]) {
+      const q = (by + y) * W + bx + x, z = (FD[q] - 2 * ((by + y + 0.5) / S + oy)) / 3; if (z < Z + 4 && z > Z - 5 && !(done[q] & 4)) { done[q] |= 4; FB[q] = dark(FB[q]); }
     }
   }
 

@@ -35,7 +35,7 @@ export async function run(page, { shot, expect }) {
       let f = new Frame(cw, ch); f.clear(0xff5a4a3a);
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const p = by + y, q = bx + x; if (p >= 0 && q >= 0 && p < base.H && q < base.W) { f.FB[y * cw + x] = base.FB[p * base.W + q]; f.FD[y * cw + x] = base.FD[p * base.W + q]; } }
       if (!before) for (const [n] of SPOTS) sprite(n, d, style);
-      for (let k = 1; k < d; k *= 2) { const n = new Frame(f.W * 2, f.H * 2); n.double(f); f = n; }
+      for (let k = 1; k < d; k *= 2) { const n = new Frame(f.W * 2, f.H * 2); n.enlarge(f, 2); f = n; }
       const t0 = performance.now(), put = (o, X, Y, Zz) => {
         const sx = (X - Y) * d - ox * d, sy = ((X + Y) / 2 - Zz) * d - oy * d, s = o.shade;
         if (s) { const gy = ((X + Y) / 2 - Z) * d - oy * d; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) if (s.on[j * s.w + i]) { const px = Math.round(sx) + s.ox + i, py = Math.round(gy) + s.oy + j; if (px >= 0 && py >= 0 && px < f.W && py < f.H) { const q = py * f.W + px; f.FB[q] = inShade(f.FB[q]); } } }

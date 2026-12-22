@@ -31,7 +31,7 @@ test('track shows: rails, sleepers, ballast and a buffer stop; nothing without t
   const before = renderChunk(m.chunkData(0, 0));
   layPath(t, { x: 4, y: 8, side: 2, h: 0, z: 8 }, '6S');
   const after = renderChunk(m.chunkData(0, 0)), L = trackLook(0);
-  const count = (im, ramp) => { let c = 0; for (let k = 0; k < im.col.length; k++) if (im.dep[k] > -Infinity && ramp.includes(im.col[k])) c++; return c; };
+  const count = (im, ramp) => { let c = 0; for (let k = 0; k < im.col.length; k++) if (im.dep[k] > -Infinity && ramp.includes((im.col[k] | 0xff000000) >>> 0)) c++; return c; };
   assert.equal(count(before, L.rail), 0);
   assert.ok(count(after, L.rail) > 100, 'rails');
   assert.ok(count(after, L.sleeper) > 100, 'sleepers (and buffer posts)');

@@ -22,6 +22,7 @@ import { bulkSprites } from './bulk.js';
 import { linesideSprites, trolleySprite } from './lineside.js';
 import { signalSprites } from './signals.js';
 import { pieceLine } from './wearline.js';
+import { DETAILED } from '../models/detailed.js';
 import { isYard } from '../sim/rail/yardplan.js';
 
 const RAIL = 1.5;                                  // model origin above the track height (world units)
@@ -44,6 +45,9 @@ export function carsOf(world, tr, back0 = 0) {
  * Driving-wheel turns of a train's loco as drawn now (0..1 of a turn); the tender's wheels follow it.
  * With r (a wagon's wheel radius) the phase runs through one spoke spacing (an eighth of a turn).
  */
+/** How far a train has rolled as drawn now (world units, backwards while it runs tender first). */
+export const rolled = (tr, lag = 0) => (tr.odo - (tr.flip ? -lag : lag)) * TILE;
+
 export function wheelPhase(tr, lag = 0, r = 0) {
   const odo = tr.odo - (tr.flip ? -lag : lag);
   const t = r ? odo * TILE / (2 * Math.PI * r) * 8 : odo * TILE / (2 * Math.PI * (STOCK.locos[tr.loco].wheel || 4));
@@ -59,7 +63,11 @@ function trainNear(world, cam, t) { const [X, Y, Z] = pointBack(world.track, t, 
 export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
   const out = [], st = world.stations, tr = world.track;
-  const add = (name, th, X, Y, Z, ph = 0) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th, ph), fine: cam.vis > 1 ? atlas.fine(name, th, ph) : null, X, Y, Z }); };
+  const at4 = cam.vis > 2; if (at4) atlas.close.frame();                  // the closest zoom: sprites made by a worker (finesprites.js)
+  const add = (name, th, X, Y, Z, ph = 0, dist = 0) => {
+    if (!onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) return;
+    const made = at4 ? atlas.close.get(name, th) : null; out.push({ spr: atlas.sprite(name, th, ph), fine: cam.vis > 1 && !made ? atlas.fine(name, th, ph) : null, made, gear: made && (() => DETAILED[name].gear(dist)), X, Y, Z });
+  };
   const put = (o) => { if (onScreen(cam, o.X, o.Y, o.Z)) out.push(o.name ? { ...o, spr: atlas.sprite(o.name, o.th) } : o); };
   const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
   // things far off the screen are left out before their parts are worked out
@@ -80,7 +88,7 @@ export function railSprites(world, atlas, cam, alpha) {
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
     trolleySprite(world, t, alpha, add);
     const cs = carsOf(world, t, lag); doorSprites(world, t, cs, alpha, person);
-    for (const c of cs) add(c.model, c.th, c.X, c.Y, c.Z, c.wheel ? wheelPhase(t, lag, c.wheel) : ph);
+    for (const c of cs) add(c.model, c.th, c.X, c.Y, c.Z, c.wheel ? wheelPhase(t, lag, c.wheel) : ph, rolled(t, lag));
   }
   return out;
 }
@@ -134,7 +142,7 @@ export class RailOverlay {
       const far = (q, f) => { const m = MID[q.s], o = MID[otherSide(q.p, q.s)]; return [(q.x + m[0] + (o[0] - m[0]) * f) * TILE, (q.y + m[1] + (o[1] - m[1]) * f) * TILE]; };
       const back = far(e, 0.45), on = far(to, 0.6);
       const busy = s.node.ends.some(q => world.claims.owner(q, 0)), pts = [[...back, z], [px, py, z], [...on, z]].map(q => toScreen(cam, ...q)), [m, tip] = pts.slice(1), l = Math.hypot(tip[0] - m[0], tip[1] - m[1]) || 1;
-      pxRimmed(ctx, pts, busy ? '#ff7a5a' : GOLD, Math.max(4, 2 * cam.vis)); if (cam.vis > 0.7) pxArrow(ctx, ...tip, (tip[0] - m[0]) / l, (tip[1] - m[1]) / l, 4 * Math.max(1, cam.vis), busy ? '#ff7a5a' : GOLD);
+      pxRimmed(ctx, pts, busy ? '#ff7a5a' : GOLD, Math.max(4, 2 * Math.min(2, cam.vis))); if (cam.vis > 0.7) pxArrow(ctx, ...tip, (tip[0] - m[0]) / l, (tip[1] - m[1]) / l, 4 * Math.max(1, Math.min(2, cam.vis)), busy ? '#ff7a5a' : GOLD);
     }
   }
 

@@ -69,8 +69,10 @@ export async function run(page, { shot, expect }) {
   await pinch(cdp, [206, 420], 100, 150); await page.waitForTimeout(500);
   const m1 = await sc();
   expect((await cam(page)).zoom !== 4 && m1 > m0 * 1.3, `a pinch on the map view zooms in a little, no snap (${m0.toFixed(3)} -> ${m1.toFixed(3)})`);
-  for (let i = 0; i < 6 && (await sc()) < 2; i++) await pinch(cdp, [206, 420], 80, 300);
-  expect((await sc()) === 2, 'and keeps zooming in by pinching, up to 2x');
+  for (let i = 0; i < 7 && (await sc()) < 4; i++) await pinch(cdp, [206, 420], 80, 300);
+  expect((await sc()) === 4, 'and keeps zooming in by pinching, up to 4x');
+  await page.tap('#zoom [data-zoom="1"]'); await page.waitForTimeout(400);
+  expect((await cam(page)).zoom === 0, 'the − button from 4x goes to 2x');
   await page.tap('#zoom [data-zoom="1"]'); await page.waitForTimeout(400);
   expect((await cam(page)).zoom === 1, 'the − button from 2x goes to 1x');
 

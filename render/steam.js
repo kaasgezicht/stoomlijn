@@ -21,6 +21,8 @@ import { WOOD_TYPES } from '../sim/rail/industries.js';
 const SPARK_DECEL = 0.9;            // m/s² of falling speed that strike sparks
 const COLOURS = { smoke: [225, 225, 230], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255], dust: [226, 190, 122] };
 
+const BILLOW = ['smoke', 'soot', 'steam', 'valve'];
+
 export class Steam {
   constructor() { this.parts = []; this.seen = new Map(); }
 
@@ -77,7 +79,9 @@ export class Steam {
       if (p.kind === 'spark' || p.kind === 'dust') p.vz -= 60 * dt; else { p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; }
     }
     this.parts = this.parts.filter(p => p.age < p.life);
+    if (cam.vis > 1.5) this.billows(ctx, cam, L);
     for (const p of this.parts) {
+      if (cam.vis > 1.5 && BILLOW.includes(p.kind)) continue;
       const [x, y] = toScreen(cam, p.X, p.Y, p.Z), f = 1 - p.age / p.life;
       if (p.kind === 'spark') {
         ctx.fillStyle = f > 0.5 ? '#fff2a8' : '#ff9a30';
@@ -88,6 +92,23 @@ export class Steam {
       const [r, g, b] = COLOURS[p.kind], a = (p.kind === 'smoke' || p.kind === 'soot' ? 0.55 : 0.75) * f;
       ctx.fillStyle = `rgba(${Math.round(r * L[0])}, ${Math.round(g * L[1])}, ${Math.round(b * L[2])}, ${a.toFixed(3)})`;
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), Math.max(0.6, p.r * cam.vis), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  /** Zoomed in: clouds in flat tones and square pixels, lit from the upper left, that shrink away instead of turning into mist. */
+  billows(ctx, cam, L) {
+    const P = Math.max(1, Math.round(cam.vis / 2)), snap = v => Math.round(v / P) * P, list = [];
+    for (const p of this.parts) {
+      if (!BILLOW.includes(p.kind)) continue;
+      p.turn ??= Math.random() * 6.28; const f = 1 - p.age / p.life, [x, y] = toScreen(cam, p.X, p.Y, p.Z), r = p.r * cam.vis * 0.8 * Math.min(1, f * 1.8);
+      if (r >= P * 0.6 && x > -r * 2 && y > -r * 2 && x < cam.W + r * 2 && y < cam.H + r * 2) list.push({ x, y, r, turn: p.turn, c: COLOURS[p.kind] });
+    }
+    for (const [tone, size, off] of [[0.76, 1, 0], [0.9, 0.86, 0.13], [1, 0.6, 0.3]]) for (const q of list) {
+      const [r, g, b] = q.c.map((v, i) => Math.round(Math.min(255, v * (tone + (i === 2 && tone < 1 ? 0.05 : 0))) * L[i])); ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      for (const [d, k] of [[0, 1], [0.75, 0.55], [0.75, 0.5]]) {                         // a puff is a big lump with two small ones
+        const a = q.turn + k * 21, R = q.r * k * size, X = snap(q.x + Math.cos(a) * q.r * d - off * q.r * k), Y = snap(q.y + Math.sin(a) * q.r * d - off * q.r * k * 1.1);
+        for (let y = -snap(R); y <= R; y += P) { const h = snap(Math.sqrt(Math.max(0, R * R - y * y))); if (h) ctx.fillRect(X - h, Y + y, 2 * h, P); }
+      }
     }
   }
 

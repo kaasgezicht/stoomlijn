@@ -1,6 +1,6 @@
 // Camera controls. Mouse: drag to pan (any button for now; left becomes the build tool
 // later), wheel to zoom at the cursor. Keys: arrows/WASD pan, + and - zoom, M map view.
-// Touch: drag to pan, pinch to zoom freely from 2x out to the whole map (stays where it is let go). A drag that is
+// Touch: drag to pan, pinch to zoom freely from 4x out to the whole map (stays where it is let go). A drag that is
 // released while moving keeps gliding and slows down. Edge panning is optional.
 // getCam() returns the camera of whichever game is running (games can be swapped).
 // Tools (ui/build.js): onTap(px, py) for a click or tap without a drag, onHover(px, py | null)

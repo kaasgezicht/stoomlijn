@@ -133,7 +133,7 @@ test('one pinch goes all the way out to the map view and back in, resting anywhe
   assert.ok(Math.abs(c.vis - c.mapScale * 1.3) < 1e-9, 'a small pinch on the map view opens it a little');
   assert.equal(c.isMap, false);
   c.pinchStart(320, 180); c.pinchMove(100, 320, 180); c.pinchEnd(); run(c, 1000);
-  assert.equal(c.vis, 2, 'and on in to 2x');
+  assert.equal(c.vis, 4, 'and on in to 4x');
 });
 
 test('a pinch takes over from the glide into the map view', () => {

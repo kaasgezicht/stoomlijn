@@ -1,13 +1,16 @@
 // The camera: centre in world screen px (sx = X - Y, sy = (X + Y)/2 - Z) and a zoom step.
-// Zoom steps are whole numbers only (pixels stay crisp): 2x, 1x, 1/2 (half-size chunk
+// Zoom steps are whole numbers only (pixels stay crisp): 4x, 2x, 1x, 1/2 (half-size chunk
 // images), 1/4 (quarter size), then the map view: the whole map on screen, its scale set by
 // the screen and map size. Zooming between any two is one smooth glide (the map view fades
 // in under the 1/4 frame), and the map view is the same camera: centre and scale.
 // Buttons, keys and the wheel go step by step; a pinch (or a touchpad pinch) is free: it
-// stays exactly where it is let go, anywhere from 2x to the whole map (`free`: at rest
+// stays exactly where it is let go, anywhere from 4x to the whole map (`free`: at rest
 // between steps, the frame is scaled).
 import { TILE } from '../sim/map.js';
 
+/** The closest step, 4x (PLAN §69), is number -1: it came later, and all the others kept their numbers. */
+export const CLOSE = -1;
+const CLOSEUP = { name: '4x', scale: 4, level: 0 };
 export const ZOOMS = [
   { name: '2x', scale: 2, level: 0 },
   { name: '1x', scale: 1, level: 0 },
@@ -21,7 +24,8 @@ const ZOOM_MS = 220;                         // one step; longer glides take a b
 const MAP = ZOOMS.length - 1;
 export const FADE = [0.125, 0.25];           // below 1/4 the frame fades out over the map view
 const FRICTION = 3.2;                        // glide: speed falls to 1/e in ~0.3 s
-const crisp = ZOOMS.filter(z => z.level >= 0);
+const crisp = [CLOSEUP, ...ZOOMS.filter(z => z.level >= 0)], NEAREST = CLOSEUP.scale;
+const stepAt = i => (i === CLOSE ? CLOSEUP : ZOOMS[i]);
 
 export class Camera {
   constructor(map, W, H) {
@@ -49,7 +53,7 @@ export class Camera {
   }
   /** The map view's centre, in world screen px. */
   get mapCentre() { return [0, this.map.h * TILE / 2]; }
-  scaleOf(i) { return i === MAP ? this.mapScale : ZOOMS[i].scale; }
+  scaleOf(i) { return i === MAP ? this.mapScale : stepAt(i).scale; }
   /** Without animation: show the current step exactly (after a load or a jump). */
   snap() {
     this.anim = this.pinch = null; this.free = false;
@@ -58,7 +62,7 @@ export class Camera {
     this.moved = true;
   }
 
-  get z() { return ZOOMS[this.zoom]; }
+  get z() { return stepAt(this.zoom); }
   get isMap() { return this.z.level < 0; }
   /** Moving between steps (animation or pinch): pixels are not exactly crisp right now. */
   get zooming() { return !!(this.anim || this.pinch || this.free); }
@@ -91,8 +95,8 @@ export class Camera {
   /** Zoom one step in (-1) or out (+1) around screen point (px, py), animated. Into the map view
    *  the centre glides to the map's centre; out of it, back to where it was (or to (px, py)). */
   step(dir, px, py) {
-    let nz = Math.max(0, Math.min(MAP, this.zoom + dir));
-    if (this.free) { const above = this.above(); nz = dir < 0 ? Math.max(0, above) : above + 1; }   // the next step that way
+    let nz = Math.max(CLOSE, Math.min(MAP, this.zoom + dir));
+    if (this.free) { const above = this.above(); nz = dir < 0 ? Math.max(CLOSE, above) : above + 1; }   // the next step that way
     else if (nz === this.zoom) return;
     this.pinch = null; this.free = false;
     if (nz === MAP) return this.toMap();
@@ -100,10 +104,10 @@ export class Camera {
     this.zoomTo(nz, px ?? this.W / 2, py ?? this.H / 2);
   }
 
-  /** Glide out to the map view. */
-  /** The index of the most zoomed-out step that is still bigger than the shown scale (-1: none). */
-  above() { let i = -1; while (i + 1 <= MAP && this.scaleOf(i + 1) > this.vis + 1e-9) i++; return i; }
+  /** The index of the most zoomed-out step that is still bigger than the shown scale (CLOSE - 1: none). */
+  above() { let i = CLOSE - 1; while (i + 1 <= MAP && this.scaleOf(i + 1) > this.vis + 1e-9) i++; return i; }
 
+  /** Glide out to the map view. */
   toMap() {
     if (!this.isMap) this.back = [this.x, this.y];
     const [cx, cy] = this.mapCentre;
@@ -137,10 +141,10 @@ export class Camera {
     this.pinch = { start: this.vis, anchor: [px, py, ...this.toWorld(px, py)], back };
   }
   /** Pinch: fingers are `ratio` times as far apart as at the start, their middle at (px, py).
-   *  One continuous range, from 2x all the way out to the whole map. */
+   *  One continuous range, from 4x all the way out to the whole map. */
   pinchMove(ratio, px, py) {
     const p = this.pinch; if (!p) return;
-    this.vis = Math.max(this.minScale, Math.min(2, p.start * ratio));
+    this.vis = Math.max(this.minScale, Math.min(NEAREST, p.start * ratio));
     p.anchor[0] = px; p.anchor[1] = py;
     this.hold(p.anchor);
     this.zoom = this.renderStep();
@@ -159,7 +163,7 @@ export class Camera {
       if (back) this.back = back;
     } else {
       this.zoom = this.renderStep();
-      this.free = Math.abs(this.vis - ZOOMS[this.zoom].scale) > 1e-9;
+      this.free = Math.abs(this.vis - this.z.scale) > 1e-9;
     }
     this.moved = true;
   }
@@ -167,7 +171,7 @@ export class Camera {
   zoomBy(f, px, py) {
     if (this.anim || this.pinch) return;
     const back = this.isMap ? null : [this.x, this.y], a = [px, py, ...this.toWorld(px, py)];
-    this.vis = Math.max(this.minScale, Math.min(2, this.vis * f));
+    this.vis = Math.max(this.minScale, Math.min(NEAREST, this.vis * f));
     this.hold(a);
     this.rest(back);
   }
@@ -177,7 +181,7 @@ export class Camera {
   renderStep() {
     let i = 0;
     while (i + 1 < crisp.length && crisp[i].scale > this.vis + 1e-9) i++;
-    return ZOOMS.indexOf(crisp[i]);
+    return i + CLOSE;
   }
 
   /** Screen px -> world screen px, and back. */
@@ -220,10 +224,14 @@ export class Camera {
   /** The frame to compose: origin in level pixels, size, and how to show it.
    *  u = world px per frame px; the screen shows W/vis x H/vis world px around the centre. */
   frameRect() {
-    const rz = ZOOMS[this.renderStep()], { scale, level } = rz, f = 1 << level;
+    const { scale, level } = stepAt(this.renderStep()), f = 1 << level;
+    if (scale > 1) {                                   // closer than 1x: to the pixel of the screen, so that following a train is smooth
+      const w = this.W / this.vis, h = this.H / this.vis, fit = v => Math.round(v * scale) / scale, x = fit(this.x - w / 2), y = fit(this.y - h / 2), ox = Math.floor(x), oy = Math.floor(y);
+      return { ox, oy, fw: Math.ceil(this.W / scale) + 2, fh: Math.ceil(this.H / scale) + 2, level, scale, src: [x - ox, y - oy, w, h] };
+    }
     const big = this.vis < scale - 1e-9 ? 2 : 1;       // below 1/4: twice the screen, so the edges stay off it while it fades
-    const fw = scale >= 1 ? this.W / scale : this.W * big, fh = scale >= 1 ? this.H / scale : this.H * big;
-    const u = scale >= 1 ? 1 : f;
+    const fw = this.W * (scale === 1 ? 1 : big), fh = this.H * (scale === 1 ? 1 : big);
+    const u = f;
     const ox = Math.round(this.x / u - fw / 2), oy = Math.round(this.y / u - fh / 2);
     const sw = this.W / this.vis / u, sh = this.H / this.vis / u;
     const src = this.zooming ? [this.x / u - ox - sw / 2, this.y / u - oy - sh / 2, sw, sh] : [0, 0, fw, fh];   // at rest: exact pixels

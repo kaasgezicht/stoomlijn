@@ -4,8 +4,12 @@
 // phase: 0..1 of a driving-wheel turn (8 are baked). fine: the double-density version, with what is too small for the other.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
 import { motion, rod, spoked, smallTurn } from './motion.js';
+import { fixedGear } from './gear.js';
 
 const R = 4.4, AXLES = [-1.6, 7.4, -10.6], BZ = 13.3;           // the driven one first; the boiler's axis
+/** Its running gear for gear.js: the closest zoom draws that for the exact position of the wheels (PLAN §69). */
+export const GEAR = { drivers: AXLES, R, rc: 1.9, L: 11, cyl: [13.3, 17.6], cz: 5, rcyl: 1.75, yc: 5.4, link: [3.1, 7.3], yw: 3.6, small: [[12.9, 1.8, 9], [18, 1.8, 9], [-17.3, 2.3, 11]] };
+export const TENDER_GEAR = { yw: 3.5, small: [-7.8, 7.6].flatMap(c => [c - 2.6, c + 2.6]).map(x => [x, 2.2, 10]) };
 const both = f => [1, -1].flatMap(f), side = (s, a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)];
 const every = (v, n, w = 0.25) => ((v % n) + n) % n < w;
 /** A low dome, longer than wide, with a flat top and a small foot. */
@@ -80,7 +84,8 @@ function cab(fine) {
   ];
 }
 
-export function expressLoco(phase = 0, fine = false) {
+/** still: only what stands still; its wheels and rods are drawn live. */
+export function expressLoco(phase = 0, fine = false, still = false) {
   const pr = [
     box(-19.8, 19.4, -2.6, 2.6, 2.8, 7.6, X => (X > 18 || X < -15 ? 'verm' : 'soot')), box(12, 19, -2, 2, 1.4, 3.4, 'soot'),                      // frames, leading bogie
     box(-19.6, -13, -4, 4, 5.4, 8.6, 'soot'),                                                             // ashpan
@@ -92,14 +97,14 @@ export function expressLoco(phase = 0, fine = false) {
       ...AXLES.map(x => rod(x - 4.5, 3, x - 4.6, 7, ...side(s, 2.9, 3.4), 0.35, 'verm')),                         // brake shoes
     ]),
     ...boiler(fine), ...front(fine), ...cab(fine), ...deflectors(fine),
-    ...motion({ phase, drivers: AXLES, R, rc: 1.9, L: 11, cyl: [13.3, 17.6], cz: 5, yw: 3.6, yr: 4.25, yc: 5.4, rcyl: 1.75, paint: 'verm', cylinder: 'soot', spokes: fine ? 10 : 16, fine, small: [[12.9, 1.8], [18, 1.8], [-17.3, 2.3]] }),
+    ...still ? fixedGear(GEAR) : motion({ phase, drivers: AXLES, R, rc: 1.9, L: 11, cyl: [13.3, 17.6], cz: 5, yw: 3.6, yr: 4.25, yc: 5.4, rcyl: 1.75, paint: 'verm', cylinder: 'soot', spokes: fine ? 10 : 16, fine, small: [[12.9, 1.8], [18, 1.8], [-17.3, 2.3]] }),
     ...both(s => [box(15, 16.2, ...side(s, 6.6, 7.3), 5.6, 6.5, (X, Y, Z) => (Math.abs(Y) < 7.25 ? 'verm' : null))]),            // maker's plate
   ];
   return pr;
 }
 
 /** Its tender: a riveted black box, a narrower coal bunker with ribs and a rail on top, two red bogies. */
-export function expressTender(phase = 0, fine = false) {
+export function expressTender(phase = 0, fine = false, still = false) {
   const H = 13.4, F = 13.4, top = 16.8, r = 2.2, a = phase * Math.PI * 2 * smallTurn(R, r, fine ? 6 : 10);
   const skin = (X, Y, Z) => (Math.abs(Z - H) < 0.35 || Z < 6.6 ? 'ash' : fine && (Math.abs(Z - 12.4) < 0.13 || Math.abs(Z - 7.4) < 0.13 || Math.abs(X + 4.4) < 0.13 || Math.abs(X - 4.6) < 0.13) && every(X + Z, 0.75) ? 'ash' : 'soot');
   const bunker = (X, Y, Z) => (Z > top - 0.4 || every(X + 9, 2.6, fine ? 0.35 : 0.5) ? 'ash' : 'soot');
@@ -116,7 +121,7 @@ export function expressTender(phase = 0, fine = false) {
     box(-F - 0.5, -F, -5, 5, 3.6, 6.2, 'verm'), box(-F - 1.2, -F, -0.4, 0.4, 4.2, 5.2, 'iron'), box(F, F + 0.8, -0.5, 0.5, 3.6, 4.6, 'iron'),
   ];
   for (const s of [1, -1]) for (const c of [-7.8, 7.6]) {
-    for (const x of [c - 2.6, c + 2.6]) pr.push(spoked(x, s * 3.5, r, a, { spokes: fine ? 6 : 10, paint: 'verm', half: 0.5, fine }), box(x - 0.8, x + 0.8, ...side(s, 4.1, 4.9), 1.7, 3.5, 'verm'), box(x - 0.35, x + 0.35, ...side(s, 4.8, 5.1), 2, 2.8, 'steel'));
+    for (const x of [c - 2.6, c + 2.6]) pr.push(...(still ? [] : [spoked(x, s * 3.5, r, a, { spokes: fine ? 6 : 10, paint: 'verm', half: 0.5, fine })]), box(x - 0.8, x + 0.8, ...side(s, 4.1, 4.9), 1.7, 3.5, 'verm'), box(x - 0.35, x + 0.35, ...side(s, 4.8, 5.1), 2, 2.8, 'steel'));
     pr.push(box(c - 4, c + 4, ...side(s, 4.1, 4.6), 3.3, 4.3, 'verm'), rod(c - 1.6, 3, c, 2.3, ...side(s, 4.2, 4.8), 0.35, 'verm'), rod(c + 1.6, 3, c, 2.3, ...side(s, 4.2, 4.8), 0.35, 'verm'), box(c - 0.7, c + 0.7, ...side(s, 4.2, 4.9), 1.9, 4, (X, Y, Z) => (every(Z, 0.5) ? 'soot' : 'verm')));       // side frame, springs
   }
   return pr;

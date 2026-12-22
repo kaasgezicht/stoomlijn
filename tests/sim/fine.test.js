@@ -19,7 +19,7 @@ test('a fine sprite stands where the plain one does, with far more pixels', () =
 test('a frame doubled shows every pixel four times, and hides fine sprites behind what is nearer', () => {
   const s = { w: 1, h: 1, ox: -1, oy: 2, col: Uint32Array.of(0xff112233), dep: Float32Array.of(3) }, d = doubled(s);
   assert.deepEqual([d.w, d.h, d.ox, d.oy, [...d.dep]], [2, 2, -2, 4, [3, 3, 3, 3]]); assert.equal(doubled(s), d);
-  const f = new Frame(2, 2), g = new Frame(4, 4); f.clear(0xff000000, 0); f.FB[3] = 0xffffffff; f.FD[3] = 10; g.double(f);
+  const f = new Frame(2, 2), g = new Frame(4, 4); f.clear(0xff000000, 0); f.FB[3] = 0xffffffff; f.FD[3] = 10; g.enlarge(f, 2);
   assert.deepEqual([...g.FB].map(c => +(c === 0xffffffff)), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1]);
   g.comp({ w: 1, h: 1, ox: 0, oy: 0, col: Uint32Array.of(0xff0000ff), dep: Float32Array.of(5) }, 2, 2); assert.equal(g.FB[10], 0xffffffff);
   g.comp({ w: 1, h: 1, ox: 0, oy: 0, col: Uint32Array.of(0xff0000ff), dep: Float32Array.of(5) }, 1, 1); assert.equal(g.FB[5], 0xff0000ff);

@@ -68,6 +68,8 @@ export const PALETTE = makePalette([
   ['sawdust', ['#6a5532', '#8e7448', '#b0935f', '#ccb07a', '#e0c896'], {tex: .3}],
   ['steel', ['#4f545e', '#7d838f', '#a9afba', '#d0d5dd', '#f2f4f7'], {spec: .9}],
   ['fire', ['#c2410c', '#ea6a12', '#fb923c', '#fdc04a', '#fff3b0'], {tex: .4}],
+  // the rods of the running gear (models/locos/gear.js), less bright than `steel`: the connecting rod, coupling rods, valve gear
+  ['rodS', ['#3d4150', '#5a606e', '#7c838f', '#9ea5af', '#c0c6cd', '#dee2e6']], ['rodC', ['#343845', '#4c5260', '#69707d', '#878e9a', '#a5acb6', '#c3c9d0']], ['rodV', ['#2b2e3a', '#3f4451', '#575d6b', '#717885', '#8d94a0', '#abb2bc']],
   ['spoke', ['#5c1611', '#8c241a', '#b83826', '#d95a40', '#f08466']],
   // the detailed style (PLAN §68): seven steps, shadows towards blue and violet, lights towards yellow
   ['wallR', ['#35141f', '#561d26', '#782c2b', '#964032', '#b2563e', '#ca7150', '#de946e']],          // red brick, and bricks fired darker and lighter

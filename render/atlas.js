@@ -1,3 +1,5 @@
+import { FineSprites4 } from './finesprites.js';
+
 // Loads the baked sprite atlas (tools/bake-atlas.js) into sprites the compositor uses:
 // { w, h, ox, oy, col: Uint32Array, dep: Float32Array (-Infinity = empty) }.
 async function pixels(url) {
@@ -62,5 +64,7 @@ export async function loadAtlas(base = 'atlas/main', stamp = '') {
     },
     /** The same at double density, or null: it has none, or they aren't here yet. */
     fine: (name, th = 0, phase = 0) => fine.sprite(name, th, phase),
+    /** The sprites for the closest zoom, made on the device. */
+    close: new FineSprites4(),
   };
 }

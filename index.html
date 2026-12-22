@@ -10,7 +10,7 @@
 <link rel="icon" href="icons/tab-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/maskable-192.png">
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="6b21df5c84">
+<meta name="version" content="ea563f35cb">
 <script type="importmap">
 {
  "imports": {
@@ -39,11 +39,13 @@
   "./models/bulk/hopper.js": "./models/bulk/hopper.js?v=5c9e4f2d",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=ff88b48f",
   "./models/bulk/machines.js": "./models/bulk/machines.js?v=4efb143e",
+  "./models/detailed.js": "./models/detailed.js?v=047e9e4b",
   "./models/index.js": "./models/index.js?v=bae4ea2b",
   "./models/kit.js": "./models/kit.js?v=c4a1aeaf",
   "./models/lineside/places.js": "./models/lineside/places.js?v=cc8d928f",
   "./models/lineside/trolley.js": "./models/lineside/trolley.js?v=931e1619",
-  "./models/locos/express.js": "./models/locos/express.js?v=1db551d5",
+  "./models/locos/express.js": "./models/locos/express.js?v=c3db95cf",
+  "./models/locos/gear.js": "./models/locos/gear.js?v=83d7a022",
   "./models/locos/goods.js": "./models/locos/goods.js?v=7de5a919",
   "./models/locos/heavy.js": "./models/locos/heavy.js?v=f6f42dca",
   "./models/locos/mixed.js": "./models/locos/mixed.js?v=b0b44104",
@@ -51,7 +53,7 @@
   "./models/locos/tank.js": "./models/locos/tank.js?v=aee1a8b4",
   "./models/locos/tankengine.js": "./models/locos/tankengine.js?v=dbc11b0f",
   "./models/locos/tender.js": "./models/locos/tender.js?v=9e379fde",
-  "./models/palette.js": "./models/palette.js?v=07918c9e",
+  "./models/palette.js": "./models/palette.js?v=7f6f38f4",
   "./models/scenery/animals.js": "./models/scenery/animals.js?v=6277284f",
   "./models/scenery/people.js": "./models/scenery/people.js?v=35b643d1",
   "./models/scenery/trees.js": "./models/scenery/trees.js?v=5b807952",
@@ -76,20 +78,24 @@
   "./models/wood/pit.js": "./models/wood/pit.js?v=0becad87",
   "./render/alerts.js": "./render/alerts.js?v=a5e83b59",
   "./render/animals.js": "./render/animals.js?v=212f3e3c",
-  "./render/atlas.js": "./render/atlas.js?v=08d45604",
+  "./render/atlas.js": "./render/atlas.js?v=d50e19fc",
   "./render/bridges.js": "./render/bridges.js?v=021af9ba",
   "./render/bulk.js": "./render/bulk.js?v=2114298a",
-  "./render/camera.js": "./render/camera.js?v=a7cb8157",
+  "./render/camera.js": "./render/camera.js?v=ee01d158",
   "./render/chunks.js": "./render/chunks.js?v=f5441c18",
   "./render/detail.js": "./render/detail.js?v=ebece7bc",
+  "./render/finemake.js": "./render/finemake.js?v=f7621a6f",
+  "./render/finesprites.js": "./render/finesprites.js?v=bc7aea23",
+  "./render/finetrack.js": "./render/finetrack.js?v=21a6e11c",
   "./render/font.js": "./render/font.js?v=eede50b2",
-  "./render/frame.js": "./render/frame.js?v=4c965ead",
+  "./render/frame.js": "./render/frame.js?v=0fe8a69f",
   "./render/gallery.js": "./render/gallery.js?v=4075d208",
   "./render/gantry.js": "./render/gantry.js?v=0d911ffd",
   "./render/ghost.js": "./render/ghost.js?v=11ceac97",
   "./render/ghosttrack.js": "./render/ghosttrack.js?v=f71473f3",
   "./render/light.js": "./render/light.js?v=34176c93",
   "./render/lineside.js": "./render/lineside.js?v=f30f33fe",
+  "./render/live.js": "./render/live.js?v=6a29dc0c",
   "./render/mapview.js": "./render/mapview.js?v=bd8da163",
   "./render/marks.js": "./render/marks.js?v=536d482c",
   "./render/objects.js": "./render/objects.js?v=d7d17fb0",
@@ -101,18 +107,18 @@
   "./render/signals.js": "./render/signals.js?v=6fb01924",
   "./render/stationlabels.js": "./render/stationlabels.js?v=f3fbd88d",
   "./render/stations.js": "./render/stations.js?v=0ce20019",
-  "./render/steam.js": "./render/steam.js?v=91dbebee",
+  "./render/steam.js": "./render/steam.js?v=e0390061",
   "./render/terrain.js": "./render/terrain.js?v=bec0b0ea",
   "./render/terrainfx.js": "./render/terrainfx.js?v=9ba73ca3",
-  "./render/track.js": "./render/track.js?v=42d7a651",
-  "./render/trains.js": "./render/trains.js?v=5b173626",
+  "./render/track.js": "./render/track.js?v=23e7cb3d",
+  "./render/trains.js": "./render/trains.js?v=21f62d70",
   "./render/trees.js": "./render/trees.js?v=fc78fa0d",
   "./render/voxel.js": "./render/voxel.js?v=40c1fc06",
   "./render/walkers.js": "./render/walkers.js?v=3233278e",
   "./render/water.js": "./render/water.js?v=71f5fb31",
   "./render/wearline.js": "./render/wearline.js?v=e98062dd",
   "./render/woodwork.js": "./render/woodwork.js?v=fa9ece73",
-  "./render/worldview.js": "./render/worldview.js?v=d49cd7c4",
+  "./render/worldview.js": "./render/worldview.js?v=71083894",
   "./sim/books.js": "./sim/books.js?v=0212375f",
   "./sim/build/bridges.js": "./sim/build/bridges.js?v=caea9198",
   "./sim/build/builder.js": "./sim/build/builder.js?v=b0fcc60f",
@@ -206,7 +212,7 @@
   "./ui/buildstatus.js": "./ui/buildstatus.js?v=c7f75d97",
   "./ui/cab.js": "./ui/cab.js?v=0c501a82",
   "./ui/consist.js": "./ui/consist.js?v=4f978884",
-  "./ui/controls.js": "./ui/controls.js?v=caf00773",
+  "./ui/controls.js": "./ui/controls.js?v=6ee7761d",
   "./ui/draw.js": "./ui/draw.js?v=bc5ee8ec",
   "./ui/going.js": "./ui/going.js?v=b7c09504",
   "./ui/goods.js": "./ui/goods.js?v=9f3d7ab1",
@@ -249,7 +255,8 @@
   "./workers/chunk.worker.js": "./workers/chunk.worker.js?v=c77b6e8b",
   "./workers/gen.worker.js": "./workers/gen.worker.js?v=452ee247",
   "./workers/load.js": "./workers/load.js?v=725238d2",
-  "./workers/route.worker.js": "./workers/route.worker.js?v=52c6a7b0"
+  "./workers/route.worker.js": "./workers/route.worker.js?v=52c6a7b0",
+  "./workers/sprite.worker.js": "./workers/sprite.worker.js?v=194e4b65"
  }
 }
 </script>

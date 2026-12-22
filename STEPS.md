@@ -2,17 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3, V4, V5 done) (the player's wishes, not in that count), then L and M.
+**Progress (22 Dec 2026):** 47 of 56 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V6 The DR Class 01 in full detail** (phase V below). After phase V: L1b Seasons.
+**V6b The DR Class 01: every detail** (phase V below). After phase V: L1b Seasons.
 
-Handover from V5 The style study (22 Dec 2026, PLAN §68, §28):
-- Done: research, a house, a station front and the 01 at four resolutions in four styles in the game's own world; the choice (4 pixels a unit at a new 4x zoom, style `rich`); `docs/style.md` rewritten with do's, don'ts and pictures (`docs/style/`). Test detail; scene study. Nothing in the game itself has changed yet, no save change.
-- `render/detail.js`: `solid(prims, PALETTE, S)` fills, `draw(grid, th, PALETTE)` makes the sprite, `shadowOf` its shadow on level ground. The 01's present recipe already gains a lot by it.
-- Still to build in V6: the 4x zoom step (put before 2x in `ZOOMS`, `render/camera.js`: indexes shift, look for `setZoom`, `zoom: 1`, `lookAtTile(.., n)` in scenes and bench), the worker that makes sprites and its cache, `worldview.js` for 4 pixels a unit.
-- The cab's dial and icons were looked at again: the interface style stays as it is.
-- Next: phase V, then L1b. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
+Handover from V6a The closest zoom (22 Dec 2026, PLAN §69, §28):
+- Done: 4x zoom (button, wheel, pinch), the 01 and its tender made on the device at 128 headings, wheels, rods and valve gear drawn live for the exact wheel position, their shadow on the ground, finer track, pixel smoke from 2x. Tests closeup, camera; scene closeup (day, night, curve, bridge, strip of 32, phone). No save change.
+- The body is still the recipe of §59 (`expressLoco(0, true, true)`), so its number plates are dashes and the coal is too regular: V6b.
+- Next: V6b, then V7. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -417,13 +415,15 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Choose the resolution and the style; rewrite `docs/style.md` with do's and don'ts and examples; settle how finer sprites are stored, loaded and drawn (size, memory, speed on a phone).
 - *Done when:* the picture sheet and the new style guide are there and V6 to V12 can follow them; measured cost in memory and frame time.
 
-**V6 The DR Class 01 in full detail.** ⚠ may become two (the drawing, then the engine). Refs: §61.5, §62.2, docs/style.md
-- Four times as fine as now, with everything that moves really moving: wheels, coupling and connecting rods, pistons, crossheads, the whole Walschaerts valve gear, brake gear; also rivets, pipes, lettering you can read (01 118), the crew in the cab.
-- Very smooth: the moving parts are drawn for the exact position of the wheels in every frame, no longer one of 8 baked frames; more than 32 headings, so it doesn't jump in curves.
-- A closer zoom step to see it all, and the same picture in the store.
-- Ask first: with a sample picture, how fine, and is a closer zoom step right for it?
+**V6a The closest zoom.** ✅ 22 Dec 2026. Refs: PLAN §69
+- 4x zoom, sprites made in a worker with a cache of 48 MB, moving parts drawn live, finer track, smoke in pixels.
+
+**V6b The DR Class 01: every detail.** Refs: §61.5, §62.2, §69, docs/style.md
+- The body redrawn at 4 pixels a unit, compared with photos: rivets, pipes, pumps, valves, brake gear, lettering you can read (01 118 on cab, smokebox and tender), the crew in the cab, the glow of the fire, natural coal; at least three rounds.
+- The valve gear easier to read from the front left, where rods cross.
+- The same picture in the store, with its wheels turning on the turntable.
+- The 2x sprites from the same recipe and style (`render/detail.js` at S 2) instead of `atlas/fine.*`, if that looks better and the download does not grow.
 - *Done when:* a film strip of one wheel turn in 32 pictures without a jump; 60 fps on the test machine with several of them in view; the download grows by at most a few MB.
-- Carried over from V5: the 4x zoom step, the worker and cache for fine sprites (at most 48 MB), and the track at 4 pixels a unit, which looks coarse under a fine engine.
 
 **V7 Four real steam engines.** ⚠ may become two (two engines each). Refs: §62.3, docs/style.md
 - Four new engines after real ones, each with the care of the 01: LB&SCR "Terrier" tank engine (1872), Great Northern Stirling Single (1870), Bavarian S 3/6 (1908), LNER A4 "Mallard" (1938).
@@ -453,7 +453,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **V12 The world looks better.** ⚠ may become two. Refs: §61.6
 - Starts with a look at the whole game at every zoom and sample pictures of improvements for the player to choose from: land and grass, trees, water, track and ballast, steam and smoke, people.
 - Then build what was chosen, finer at close zoom where it shows.
-- Carried over from V5: at 4x zoom the land, trees and water are still one pixel a unit and look coarse beside the models.
+- Carried over from V5 and V6a: at 4x zoom the land, trees, water, bridges and buffer stops are still one pixel a unit and look coarse beside the models.
 - Carried over from V2: take the pictures of the install dialog again (`node tools/appshots.js`).
 - *Done when:* before and after pictures of the same six views; the direction chosen as in PLAN §62.7; the benchmark doesn't drop by more than 10 %.
 

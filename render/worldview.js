@@ -1,14 +1,18 @@
 // Draws the world for the camera: terrain chunks composited with depth into a frame
 // in "level pixels", then shown crisply at the zoom's scale. Below 1/4 the map view
 // shows under it and the frame fades out, so zooming out to the whole map is one glide.
-import { Frame, doubled } from './frame.js';
+import { Frame } from './frame.js';
 import { Camera } from './camera.js';
 import { ChunkCache } from './chunks.js';
 import { MapView } from './mapview.js';
 import { pick } from './ghost.js';
 import { WATER_LUTS, waterFrame } from './water.js';
 import { Animals } from './animals.js';
-import { Light } from './light.js';
+import { Light, inShade } from './light.js';
+import { FineTrack } from './finetrack.js';
+import { drawLive } from './live.js';
+import { darkOf } from './finemake.js';
+import { PALETTE } from '../models/palette.js';
 
 const ANIMAL_FPS = 10;     // animals move in steps of 1/10 s (pixel art; also caps redraws)
 
@@ -21,6 +25,7 @@ export class WorldView {
     this.cam = new Camera(map, screen.W, screen.H);
     this.chunks = new ChunkCache(map);
     this.mapView = new MapView(map);
+    this.track = new FineTrack(map);
     this.frames = new Map();          // "w x h" -> { frame, canvas }
     this.light = new Light([XRAY]);
     this.hour = null;                 // the hour of the day (0..24) the world is lit for; null: always day
@@ -59,35 +64,13 @@ export class WorldView {
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
     this.level = r.level;
     const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour);
-    if (this.dirty || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
+    if (this.dirty || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
       f.frame.clear(alpha < 1 ? 0 : SKY);
       this.waterF = wf; this.lit = lit;
       this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf]);
       this.animalF = af;
       this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
-      const ghost = () => {                               // a build plan: full size, or shrunk like the trains
-        if (r.level === 0) f.frame.comp(this.ghost.spr, -r.ox, -r.oy, 0, this.ghost.xray);
-        else f.frame.compScaled(this.ghost.spr, 0, 0, 0, 1 << r.level, r.ox, r.oy, this.ghost.xray);
-      };
-      if (this.ghost && lit < 0) ghost();
-      const fine = r.scale === 2 && this.extra.some(s => s.fine);      // 2x: such sprites have a pixel for every pixel of the screen (PLAN §59)
-      if (r.level === 0) for (const s of this.sprites.concat(this.extra)) {
-        if (s.glass || (fine && s.fine)) continue;
-        f.frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
-      } else for (const s of this.extra) {                // zoomed out: shrunk into level pixels (trains down to 1/4)
-        if (!s.glass) f.frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, 1 << r.level, r.ox, r.oy);
-      }
-      const m = fine ? 2 : 1, out = fine ? this.frameFor(r.fw * 2, r.fh * 2) : f, ox = r.ox * m, oy = r.oy * m, own = s => (fine ? doubled(s) : s);
-      if (fine) {
-        out.frame.double(f.frame);
-        for (const s of this.extra) if (s.fine) out.frame.comp(s.fine, (s.X - s.Y) * 2 - ox, s.X + s.Y - s.Z * 2 - oy, s.X + s.Y + s.Z);
-      }
-      for (const s of this.extra) if (s.glass) {          // glass last: it tints what is behind it
-        const x = s.X - s.Y, y = (s.X + s.Y) / 2 - s.Z, d = s.X + s.Y + s.Z;
-        if (r.level === 0) out.frame.tint(own(s.spr), Math.round(x - r.ox) * m, Math.round(y - r.oy) * m, d, s.glass); else out.frame.tint(s.spr, x, y, d, s.glass, 1 << r.level, r.ox, r.oy);
-      }
-      this.light.grade(out.frame, lit, ox, oy, fine ? -1 : r.level);
-      if (this.ghost && lit >= 0) { if (fine) out.frame.comp(doubled(this.ghost.spr), -ox, -oy, 0, this.ghost.xray); else ghost(); }                // after dark a plan is as bright as by day
+      const { out, m } = r.scale > 1 ? this.close(f, r, lit) : this.far(f, r, lit);
       this.shown = { out, m };
       this.dirty = false; cam.moved = false;
       out.canvas.getContext('2d').putImageData(out.frame.img, 0, 0);
@@ -97,6 +80,50 @@ export class WorldView {
     ctx.globalAlpha = alpha;
     ctx.drawImage(out.canvas, sx, sy, sw, sh, 0, 0, W, H);
     ctx.globalAlpha = 1;
+  }
+
+  /** 1x and further out: everything in the pixels of the chunk images. Returns the frame and its pixels a pixel of `f`. */
+  far(f, r, lit) {
+    const { frame } = f, L = r.level, k = 1 << L, G = this.ghost;
+    const ghost = () => {                               // a build plan: full size, or shrunk like the trains
+      if (L === 0) frame.comp(G.spr, -r.ox, -r.oy, 0, G.xray); else frame.compScaled(G.spr, 0, 0, 0, k, r.ox, r.oy, G.xray);
+    };
+    if (G && lit < 0) ghost();
+    if (L === 0) for (const s of this.sprites.concat(this.extra)) {
+      if (!s.glass) frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
+    } else for (const s of this.extra) {                // zoomed out: shrunk into level pixels (trains down to 1/4)
+      if (!s.glass) frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, k, r.ox, r.oy);
+    }
+    for (const s of this.extra) if (s.glass) {          // glass last: it tints what is behind it
+      const x = s.X - s.Y, y = (s.X + s.Y) / 2 - s.Z, d = s.X + s.Y + s.Z;
+      if (L === 0) frame.tint(s.spr, x - r.ox, y - r.oy, d, s.glass); else frame.tint(s.spr, x, y, d, s.glass, k, r.ox, r.oy);
+    }
+    this.light.grade(frame, lit, r.ox, r.oy, L);
+    if (G && lit >= 0) ghost();                         // after dark a plan is as bright as by day
+    return { out: f, m: 1 };
+  }
+
+  /** 2x and 4x: the land enlarged to the pixels of the screen, then every sprite as fine as there is one, to the pixel
+   *  (PLAN §59, §69): at 4x with finer track, and engines made by a worker with their running gear drawn for this very moment. */
+  close(f, r, lit) {
+    const m = r.scale, out = this.frameFor(r.fw * m, r.fh * m), { frame } = out, ox = r.ox * m, oy = r.oy * m, G = this.ghost;
+    const at = s => [(s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - s.Z) * m - oy, s.X + s.Y + s.Z], ghost = () => frame.compUp(G.spr, -ox, -oy, 0, m, G.xray);
+    frame.enlarge(f.frame, m);
+    if (m === 4) {
+      this.last.waiting = this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
+      const done = this.track.mask; for (const s of this.extra) if (s.made) { const g = s.Z - 1.5; frame.shadow(s.made.ground, (s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - g) * m - oy, g, m, r.oy, inShade, done); }
+    }
+    if (G && lit < 0) ghost();
+    for (const s of this.sprites.concat(this.extra)) {
+      if (s.glass) continue;
+      const [x, y, d] = at(s);
+      if (m === 4 && s.made) { frame.comp(s.made.spr, x, y, d); drawLive(frame, s.gear(), s.made.th, x, y, d, m, PALETTE, darkOf(s.made.shade)); }
+      else if (s.fine) frame.compUp(s.fine, x, y, d, m / 2); else frame.compUp(s.spr, x, y, d, m, s.xray ? XRAY : null);
+    }
+    for (const s of this.extra) if (s.glass) frame.tintUp(s.spr, ...at(s), s.glass, m);
+    this.light.grade(frame, lit, ox, oy, m === 4 ? -2 : -1);
+    if (G && lit >= 0) ghost();
+    return { out, m };
   }
 
   /** Show a ghost (or null); redraws only when it changes. */

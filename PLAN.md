@@ -749,6 +749,10 @@ U3a, menus, Money and Market:
 - V5: 4 pixels a world unit, with one closer zoom step (4x) in which they fit. Reason: wheels, windows and rods become clear; 8 looks like a small photo, not pixel art, and costs six times as much. It is four times the pixels of the fine 01, as asked.
 - V5: the style "rich": shadows a thing casts on itself, darker corners, a soft outline, no dither. Reason: buildings looked flat, and that is what gives them depth (docs/style/styles.png).
 - V5: fine sprites are made on the device, not downloaded. Reason: as files, all engines and wagons in 64 headings would be tens of MB.
+- V6: split in two: V6a the closest zoom with everything that moves drawn live, V6b the 01's own details. Reason: the step said it may, and each half works by itself.
+- V6: 4x is the closest zoom, with four pixels a unit. Reason: settled in the style study (§68).
+- V6: 128 headings, not 32. Reason: the ends of an engine then move two pixels at most from one to the next.
+- V6: smoke is now clouds of square pixels from 2x on. Reason: at 4x the old blur did not fit the engine.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1073,3 +1077,15 @@ Nothing in the game itself looks different yet; V6 to V12 follow this. The guide
 
 - A phone was not measured. If it is four times slower, a new model takes about a second in the worker and a heading a quarter of a second, so V6 makes the next headings ahead of a curve.
 - At 4x the ground and the track are still one pixel a unit and look coarse next to the models: track goes with V6, land with V12.
+
+## 69. The closest zoom, and the 01 in it (22 Dec 2026, step V6a)
+A new zoom step of 4x, four pixels a world unit. The DR Class 01 is the first model for it; the other stock follows in V7 and V8, buildings in V9, land in V12. Until then they are shown enlarged.
+- **The step** is number −1 in `render/camera.js` (`CLOSE`), so all other steps kept their numbers. At 2x and 4x the view rests on whole pixels of the screen, no longer on whole world units: following a train is smooth.
+- **An engine is two things** (`models/detailed.js`): `body()`, a recipe for `render/detail.js`, and `gear(dist)`, everything that moves for the distance rolled.
+  - The body is drawn by `workers/sprite.worker.js` (`render/finemake.js`), at 128 headings, when first needed; `render/finesprites.js` keeps at most 48 MB, makes the headings either side ahead, and shows the nearest one meanwhile, before that the baked double-density sprite. With it come its shadow on the ground and a table of where the body shades the gear.
+  - The gear (`models/locos/gear.js`) is worked out as the real linkage for any wheel angle and drawn into the frame every time (`render/live.js`): flat shapes with a thickness, a ray a pixel.
+- **The gear as on the real one:** piston stroke 660 mm (en.wikipedia.org DRG Class 01). Walschaerts: the return crank stands about 90 degrees from the crank pin and rocks the expansion link through the eccentric rod; the radius rod's block slides in the link; the crosshead moves the foot of the combination lever through the union link (en.wikipedia.org "Walschaerts valve gear", firgelliauto.com, model-engineer.co.uk "Walschaerts Valve Gear", D. Webster). With inside admission the return crank trails the pin and the radius rod holds the lever above the valve. Our engine stands in full forward gear, always.
+- **Track** (`render/finetrack.js`): separate stones, sleepers with grain, chairs and bolts, rails with foot, web and head. Each piece shape is drawn once. It finds the coarser track in the frame by a mark in the alpha byte of its pixels (254, or 253 in shade), so hills, trees, bridges and shadows need nothing new.
+- **Smoke** from 2x on is clouds in three flat tones with square pixels, which shrink away; it was a blur of see-through discs.
+- **Measured** in Chromium on the test machine, 1280 x 800: a frame at 4x 7 ms with one 01 and its tender in view, 13 ms with four of each (16 at night), 1.7 ms at 2x; the running gear of one engine about 2 ms; a heading made in 75 ms, 187 KB. Nothing added to the download but about 35 KB of code. A phone's game screen has about a quarter of those pixels; not measured on a real one.
+- **Still coarse at 4x:** coaches, other engines, buildings, people, trees, land, buffer stops, bridges.
