@@ -961,3 +961,12 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 ## 60. Testing switch (feedback, 22 Dec 2026)
 - **Settings, "Testing: unlimited money and resources, everything unlocked"** (`sim/testing.js`): off by default; cash is kept at £10,000,000 and each store at 100,000 t; yard stations, upgrades and the track office are unlocked. A player setting (localStorage), so it holds for every game on the device.
 - **The real company is set aside** (`world.real`): a save holds those sums and they come back when the switch is off, so no save change. What was built or bought while testing stays.
+
+## 61. The player's wishes, planned (22 Dec 2026, phase V)
+Asked for by the player; nothing of it is built yet.
+1. **No ring** around the followed train: the yellow circle goes.
+2. **Trains 4 times as fast by default**, all of them. A tile stands for 16 m, so true speeds look slow. Proposal: the ground covered per step is 4 times as much and the km/h shown stay believable. Fares, ratings, costs, wear and claims depend on speed, so they are balanced again.
+3. **Turning loops the easy way:** the Junctions tool has a wye, but a train must reverse in it and the player must place it well. A loop is one tap on a line's end.
+4. **Driving by hand:** regulator, brake, direction, whistle and switches. It was under "Later, if wanted". Proposal: the safety rules stay on.
+5. **The 01, far more detailed:** four times the resolution of §59 (2 pixels a world unit, so 8). Baking all of that would be far too large (16 times the pixels, times many more frames), so: the body baked once a heading, the moving gear drawn live from the same geometry as `models/locos/motion.js`. At 2x zoom there are not enough screen pixels for it: a closer zoom step, or drawing in the screen's own pixels.
+6. **The look of the game** goes further: all stock in the new detail, then the world, by sample pictures the player chooses from.

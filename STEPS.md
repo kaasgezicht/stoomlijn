@@ -2,18 +2,18 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then L and M.
+**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the six new steps of phase V (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**L1b Seasons** (phase L below).
+**V1 Faster trains, no ring** (phase V below; ask its question first). After phase V: L1b Seasons.
 
 Handover from L1a Day and night (22 Dec 2026, PLAN §58, §28):
 - Done: light through the day, lit windows, lamps, signals and furnace, bridge shadows, the switch in Settings. No save change (still v34). Tests light; scene night. L1 was split: the seasons are L1b.
 - Benchmark: end of PLAN §58; `HOUR=22 node tools/bench.js` flies by night, `HOUR=12` by day.
 - Open, for the player: whether nights are light enough on their phone, and how smooth they are there (now in M1); 60 fps at 2048² on their Mac (M2).
-- Next: L1b. The benchmark may not drop by more than 10 %.
+- Next: phase V, then L1b. The benchmark may not drop by more than 10 %.
 
-Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. Open for the player: the other engines and wagons at double density (if yes: a step of its own before L1b).
+Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V5.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
 
 ## Fast track (PLAN §21): a playable base game first
@@ -377,6 +377,44 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - The end of phase K: run the benchmark and compare it with PLAN §53.
 - *Done when:* the guided start can be completed and skipped, with the mouse and by touch.
 
+## Phase V: The player's wishes (6 steps, added 22 Dec 2026; before L1b)
+
+Refs for all: PLAN §61. Questions marked "Ask first" are for the player, before the step is built.
+
+**V1 Faster trains, no ring.** Refs: §61.1, §61.2
+- Remove the yellow circle around a followed or selected train (`mark` in `render/trains.js`).
+- All trains cover the ground 4 times as fast by default; speeding up and braking go along.
+- Set right again what depends on it: fares and ratings by speed, running costs, coal, water and wear for the distance, how far ahead a train claims track, time at platforms, wheel turns, chuffs, smoke. Old saves keep running.
+- Ask first: may the km/h shown stay as they are (only the ground covered is 4 times as much), or should they become 4 times as high too?
+- *Done when:* a train crosses the same line in about a quarter of the time (test); no collisions in the random test; balance runs over six years, Normal and Long game, earn about what they did.
+
+**V2 Turning loops.** Refs: §61.3
+- A turning loop placed in one go: tap the gold ring at a line's end, or plain straight track; the ghost shows the loop, with its side and size to choose, its price, and undo.
+- The train goes in, runs round and comes out facing the other way, with its engine in front; the switch sets itself. Trains with a route use it when they have to turn. Red with the reason if there is no room.
+- *Done when:* by touch on a phone, a loop at a line's end takes two taps (scene); a train turns in it and goes back at full speed (test); two trains on that line don't lock each other in (test).
+
+**V3 Driving a train yourself.** Refs: §61.4
+- "Drive" in a train's panel: regulator, brake, forwards and backwards, whistle, with a speedometer, the limit ahead and the next signal; the view follows. Touch, mouse and keys. "Hand back" lets the train go on by itself.
+- Choose the way at the next switch; stop at a platform by hand and passengers get on and off.
+- Ask first: should a train you drive still brake for red signals, other trains and the end of the track (safe), or may you go wrong?
+- *Done when:* a train is driven by touch from one station to the next and earns its fares (scene); other trains keep clear of it (random test); a save holds it.
+
+**V4 The DR Class 01 in full detail.** ⚠ may become two (the drawing, then the engine). Refs: §61.5
+- Four times as fine as now, with everything that moves really moving: wheels, coupling and connecting rods, pistons, crossheads, the whole Walschaerts valve gear, brake gear; also rivets, pipes, lettering you can read (01 118), the crew in the cab.
+- Very smooth: the moving parts are drawn for the exact position of the wheels in every frame, no longer one of 8 baked frames; more than 32 headings, so it doesn't jump in curves.
+- A closer zoom step to see it all, and the same picture in the store.
+- Ask first: with a sample picture, how fine, and is a closer zoom step right for it?
+- *Done when:* a film strip of one wheel turn in 32 pictures without a jump; 60 fps on the test machine with several of them in view; the download grows by at most a few MB.
+
+**V5 All engines and wagons in the new detail.** Refs: §59, §61.5, §61.6
+- The tank engine, 4-4-0, 0-6-0, 2-8-0 and every wagon in the style of V4: crisp and less round, moving parts included, so that a train looks like one piece.
+- *Done when:* a picture sheet of all stock, side on and at an angle; the benchmark doesn't drop by more than 10 %.
+
+**V6 The world looks better.** ⚠ may become two. Refs: §61.6
+- Starts with a look at the whole game at every zoom and sample pictures of improvements for the player to choose from: land and grass, trees, water, track and ballast, stations and houses, light and shadow, steam and smoke, people.
+- Then build what was chosen, finer at close zoom where it shows.
+- *Done when:* before and after pictures of the same six views; the player picked the direction; the benchmark doesn't drop by more than 10 %.
+
 ## Phase L: Living world (3 steps)
 
 **L1a Day and night. DONE 22 Dec 2026** (PLAN §58). Refs: §1 (seasons)
@@ -411,7 +449,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - *Done when:* all checks green; a list of remaining issues, each fixed or planned.
 
 ## Later, if wanted
-- Roads; turnable views; manual train control; more cargo; scenery ships and balloons.
+- Roads; turnable views; more cargo; scenery ships and balloons.
 
 ---
 
