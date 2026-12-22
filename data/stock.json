@@ -18,6 +18,7 @@
       "running": 60,
       "iron": 40,
       "bunker": 10,
+      "water": 5.5,
       "life": 5000
     },
     "mixed": {
@@ -43,6 +44,7 @@
       "running": 120,
       "iron": 80,
       "bunker": 25,
+      "water": 14,
       "life": 8000
     }
   },

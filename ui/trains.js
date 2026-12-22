@@ -13,7 +13,7 @@ import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { STOCK, MONEY } from '../sim/data.js';
 import { isYard } from '../sim/rail/yardplan.js';
-import { yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } from './goods.js';
+import { placeHtml, yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } from './goods.js';
 import { stationGoing, trainGoing } from './going.js';
 import { villageAt, villageHtml, newsHtml, NewsWatch } from './village.js';
 import { listHtml, riskHtml, Watch } from './trainlist.js';
@@ -97,6 +97,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via, riskHtml(w, tr)); }
     if (st.mode === 'repair') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
     if (st.mode === 'signal') { if (![...w.signals.list.values()].includes(st.id)) { st.mode = null; return ''; } return signalHtml(w, st.id); }
+    if (st.mode === 'place') { const o = w.lineside.list.get(st.id); if (!o) { st.mode = null; return ''; } return placeHtml(w, o); }
     if (st.mode === 'news') return newsHtml(w);
     if (st.mode === 'village') { const v = w.map.sites.villages.find(q => q.id === st.id); if (!v) { st.mode = null; return ''; } return villageHtml(w, v); }
     if (st.mode === 'station') {
@@ -226,6 +227,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const [x, y] = toScreen(cam, c.X, c.Y, c.Z + 6);
       if (Math.hypot(x - px, y - py) < Math.max(16, 14 * cam.vis)) { open('train', tr.id); return true; }
     }
+    for (const o of w.lineside.list.values()) { const [x, y] = toScreen(cam, (o.x + 0.5) * 16, (o.y + 0.5) * 16, w.map.corner(o.x, o.y) * 8), z = Math.max(1, cam.vis); if (Math.abs(x - px) < 9 * z && py < y + 5 * z && py > y - 33 * z) { open('place', o.id); return true; } }
     const hit = pick(w.map, cam, px, py); if (!hit) return false;
     const d = w.stations.depotAt(hit.x, hit.y); if (d) { open('depot', d.id); return true; }
     const s = w.stations.stationAt(hit.x, hit.y); if (s) { open('station', s.id); return true; }

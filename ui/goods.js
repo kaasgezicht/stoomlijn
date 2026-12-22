@@ -3,7 +3,7 @@
 import { T } from './strings.js';
 import { STOCK, UPKEEP, CARGO } from '../sim/data.js';
 import { MINES } from '../sim/rail/industries.js';
-import { bunkerOf } from '../sim/rail/upkeep.js';
+import { bunkerOf, tankOf } from '../sim/rail/upkeep.js';
 
 const R = T.rail, money = T.build.money, WAITS = 5;      // steps before the panel says what it waits for
 const r1 = v => Math.round(v * 10) / 10;
@@ -51,8 +51,8 @@ export function goodsHtml(w, tr) {
   return out.map(l => l + '<br>').join('');
 }
 
-/** Coal and condition of a train's engine. */
-export const conditionHtml = tr => `<span class="${tr.coal < bunkerOf(tr) * 0.15 ? 'red' : ''}">${R.coalLeft(tr.coal, bunkerOf(tr))}</span> · <span class="${tr.wear > UPKEEP.wear.from ? 'red' : ''}">${R.condition(Math.round(100 * (1 - Math.min(1, tr.wear))))}</span>`;
+/** Coal, water and condition of a train's engine. */
+export const conditionHtml = tr => `<span class="${tr.coal < bunkerOf(tr) * 0.15 ? 'red' : ''}">${R.coalLeft(tr.coal, bunkerOf(tr))}</span> · <span class="${tr.water < tankOf(tr) * 0.15 ? 'red' : ''}">${R.waterLeft(tr.water, tankOf(tr))}</span><br> <span class="${tr.wear > UPKEEP.wear.from ? 'red' : ''}">${R.condition(Math.round(100 * (1 - Math.min(1, tr.wear))))}</span>`;
 
 /** Its Overhaul button (in a depot) and the switch for doing it by itself. */
 export function overhaulHtml(w, tr) {
@@ -67,7 +67,13 @@ export function ailState(w, tr) {
   if (tr.load) { const s = w.stations.list.get(tr.load), i = s && w.industries.get(s.ind); return i ? S[i.type === 'workshop' || i.type === 'factory' ? 'unloading' : 'loading'](s.name) : null; }
   if (tr.pull > 0) return S.drawing(w.stations.list.get(tr.station)?.name ?? '');
   if (tr.broke > 0) return S.broke(Math.ceil(tr.broke / 10));
-  return tr.coal <= 0 ? S.noCoal : tr.limp > 0 ? S.limp : null;
+  return tr.coal <= 0 ? S.noCoal : tr.water <= 0 ? S.noWater : tr.limp > 0 ? S.limp : null;
+}
+
+/** The panel of a water tower or coal stage. */
+export function placeHtml(w, o) {
+  const L = UPKEEP.lineside, pc = v => Math.round(v * 100), tr = o.by && w.trains.list.get(o.by), idle = !(w.track.bitsAt(o.tx, o.ty) & (1 << o.p));
+  return `<h3>${T.build.line.names[o.type]}</h3>${idle ? `<p class="red">${R.place.idle}</p>` : ''}${tr?.served === o.id && tr.work === o.type ? `<p class="live">${R.place.now(tr.name)}</p>` : ''}<p><small>${R.place[o.type](pc(L.below[o.type]), pc(L.via))}</small></p>`;
 }
 
 /** Iron a purchase takes, red when there is not enough. */

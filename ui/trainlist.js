@@ -16,7 +16,7 @@ const names = (w, ids) => { const all = ids.map(id => w.trains.list.get(id)?.nam
 const profitOf = (w, id) => { const b = w.money.trains.get(id); return b ? b.year.income - b.year.costs : 0; };
 
 /** Why the train that holds up others stands still. */
-function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.hold : tr?.coal <= 0 ? L.why.coal : tr?.job.size ? L.why.repair : tr?.calling && tr.orders[tr.at]?.mode === 'full' ? L.why.full : L.why.other; }
+function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.hold : tr?.coal <= 0 ? L.why.coal : tr?.water <= 0 ? L.why.water : tr?.job.size ? L.why.repair : tr?.calling && tr.orders[tr.at]?.mode === 'full' ? L.why.full : L.why.other; }
 
 /** Which train to send away, looked up again every few seconds of game time. */
 const outs = new Map();

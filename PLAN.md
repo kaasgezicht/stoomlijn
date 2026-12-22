@@ -650,6 +650,13 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **I3: "works best with both" is money, not iron.** §3 wants a reason to serve both mines; §26 says a delivery gives 1 t for 1 t. So the factory pays 20 % more freight for a kind while the other lies in its yard, and the stores get what was brought.
 - **I3: coal and iron freight up, to about what wood pays** (coal £0.70 → 0.85, iron 0.80 → 0.95; wood stays 0.90). It is a small step: the same automatic player ends £17,000 to £47,000 richer after six (long game: eight) years. The two lines remain a big investment that pays off late. Iron still pays more than coal.
 - **I3: the two lines share one factory track, a signal at each end.** That is what the automatic player builds: without signals the trains meet head-on in the station and are stuck. The game doesn't place them for the player; the message about stuck trains does its work (§31).
+- **J3 split into a and b.** J3a: water, water towers, coal stages, the repair train that ran dry. J3b: the engine shed, breakdowns, the rescue.
+- **J3a: trains stop at a water tower or coal stage by themselves** when their tank is under half, or their bunker under 40 %. A via point on that track in the Route makes a train call each round (when under 90 %). That follows your earlier answer "automatic, can be changed", and needs no new kind of stop.
+- **J3a: water is free, and every station but a halt has it**, like coal. So existing lines with a station keep running; towers matter on lines of halts and long, hilly ones.
+- **J3a: out of water is a crawl at 10 km/h**, the same as out of coal: a train is never stuck for good.
+- **J3a: the coal stage beside the track takes from the company's stores** (§26 replaced the depots' own heaps) and buys when they are empty, if buying coal by itself is on.
+- **J3a: towers and stages are choices in the Depot tool**, not two more buttons: the bar is already full on a phone.
+- **J3a: a train sent to a depot doesn't mend track on the way**, also when you send it there yourself.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -772,3 +779,12 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Other maps** (normal game, sixth year, with the chain against without): b2 gains £92k against £39k a year, with £237k in hand against £287k; g7 £106k against £82k, £215k against £425k (its iron line came only in the fourth year).
 - **What went wrong on the way**: both trains head-on in the factory without signals; an engine that ran dry while mending track, because stopping and starting for every piece burns a lot of coal (carried to J3).
 - Nothing new in the save (v28).
+
+## 47. Water, water towers and coal stages (22 Dec 2026, step J3a)
+- **Water**: every engine has a tank (tank engine 5.5 m³, 4-4-0 express 14 m³) that empties with the work it does, faster than the bunker. Full tanks last, on the flat: with a halt every 60 tiles about 150-240 tiles, without stops 800-1,800. It is filled in a depot and at each call at a station that isn't a halt, without extra time. Without water: a crawl at 10 km/h, "Out of water".
+- **Water tower** (£600, 8 t wood, 4 t iron) and **coal stage** (£900, 12 t wood, 3 t iron): on a free tile beside plain, straight, level track, on either side. The land there is levelled if that takes little earth. Half back when demolished; both can be undone. `sim/rail/lineside.js`, `world.lineside`.
+- **Calling**: §28. The train stops with its tender (or tanks) at the spout, whichever way round it runs, 3 s plus 0.6 s a tonne. It doesn't stop when it is too late to brake, or for coal that nobody can pay.
+- **To see**: the arm or chute swings out, water or coal runs, it swings back (`models/lineside/places.js`, `render/lineside.js`). A tap opens a panel that explains it; the train's panel shows its water.
+- **Repair trains** with less than 30 % coal or water go to a depot first, then on with the job.
+- **Balance** (automatic player with the whole chain, £k after six years, long: eight): d1 388 (was 373), b2 222 (237), g7 175 (215; its iron line came half a year later), d1 long 124 (123). Two up, two down. Which part is water and which part is lines being built at other moments was not measured; no change to prices was made.
+- Save v29: `rail.lineside`, trains `water`, `served`; older saves start with full tanks.

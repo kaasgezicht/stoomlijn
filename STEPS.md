@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 36 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-I are done. Next J3, then phases K-M.
+**Progress (22 Dec 2026):** 36 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-I are done, and J3a. Next J3b, then phases K-M.
 
 ## Next up
-**J3 Coal, water and the engine shed** (phase J below; J1 and J2 are done).
+**J3b The engine shed, breakdowns and the rescue** (phase J below), the end of phase J.
 
-Handover from I3 The factory station (22 Dec 2026, PLAN §46, §28), the end of phase I:
-- Done: wagon doors that open over the pit with the load running out (`bulk.doors`), 20 % more freight with both kinds in the yard (`industries.worth`), coal and iron freight up to wood's, panel texts. The automatic player builds the whole chain (`AutoPlayer.works`, with signals at the factory). No new state: save stays v28. Tests factory, scene factory.
-- Measured: PLAN §46. Benchmark at the end of phase I: 60 fps at 1x, ½ and ¼, map 41; draw p95 4.0/4.4/7.3 ms (end of phase H: 3.7/3.6/7.8); 100 trains 59-60 (map 43; 55 at ¼ and 4× speed), grand 60 (map 43), cities 60 (map 43). The same as phase H. Baseline not replaced.
+Handover from J3a Water, towers and coal stages (22 Dec 2026, PLAN §47, §28):
+- Done: tanks, water towers and coal stages beside the track (`world.lineside`, the Depot tool's bar), trains call by themselves or by a via point, repair trains fill up first. Save v29. Tests lineside, scene lineside.
+- Carried over: the repair train that locks at a worn platform stays with J2; nothing new.
 - Open, for the player: Route search times on a real phone.
-- Next: J3. It has a carried-over item: a repair train can run out of coal while it mends.
+- Next: J3b. Then the benchmark, as the end of phase J (last one: end of phase I, 60 fps at 1x, ½ and ¼, map 41; draw p95 4.0/4.4/7.3 ms; 100 trains 59-60, grand 60, cities 60).
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -322,11 +322,12 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Left: the crane and gang moving while they work; trains or the crew stepping aside; upgrades (stronger track).
 - Carried over (F2b): a repair train can lock with a train that stands on the worn platform track and waits for the line; the crew should leave that piece for later.
 
-**J3 Coal, water and the engine shed.** Refs: §1 (fuel and breakdowns)
-- Carried over (I3, §46): stopping and starting for every piece of track burns much coal, so a repair train on a long line can run dry and then crawls at 10 km/h for a third of a year. Let it fill up first, or break off in time.
-- Coal use, coal stages at depots, breakdowns and overhauls are done (FT2b, PLAN §25). Carried over: water, the engine shed, coal stages beside the track, a rescue for a broken-down train.
-- Coal and water use; water towers and coal stages beside the track as stops in orders; the engine shed as a depot upgrade; breakdowns and ageing.
-- *Done when:* tests (a train without servicing stops and is rescued, servicing lowers breakdowns); a picture of a loco taking water.
+**J3a Water, water towers and coal stages.** Refs: §1 (fuel and breakdowns), §47 · done 22 Dec 2026
+- Tanks, towers and coal stages beside the track as stops in a route; a repair train fills up before it runs dry.
+
+**J3b The engine shed, breakdowns and the rescue.** Refs: §1 (fuel and breakdowns), §25, §47
+- The engine shed as a depot upgrade that services engines and cuts breakdowns; a rescue for a broken-down train; breakdowns and ageing (built in FT2b, PLAN §25: they come with wear, the crew mends it, it limps to a depot).
+- *Done when:* tests (a train without servicing stops and is rescued, servicing lowers breakdowns).
 
 ## Phase K: Progression (2 steps)
 

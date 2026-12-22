@@ -55,6 +55,8 @@ export const PALETTE = makePalette([
   ['thatch', ['#4a3a1c', '#6e5726', '#927634', '#b39445', '#cfb35e'], {tex: .35}],
   ['timber', ['#2c2622', '#433a33', '#5b5047', '#73675b', '#8d8070'], {tex: .12}],
   ['rust', ['#3a1a10', '#5e2a17', '#80391e', '#a04d29', '#bf6a3c'], {tex: .15}],
+  ['stream', ['#2f6f96', '#4a93ba', '#72b6d6', '#a2d6ea', '#dcf4fb']],                  // water from a tower's spout
+  ['foam', ['#8fc0d4', '#b4dbe8', '#d3edf5', '#ebf8fc', '#ffffff']],
   ['ore', ['#2e140e', '#4d2015', '#6e2e1c', '#8e4027', '#ad5835'], {tex: .55}],
   ['spoil', ['#24211f', '#36322e', '#4a4540', '#5e5852', '#756e66'], {tex: .5}],
   ['hay', ['#5a4614', '#856a1e', '#ad8d2c', '#cfae42', '#e6cb66'], {tex: .4}],

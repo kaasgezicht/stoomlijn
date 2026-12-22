@@ -24,6 +24,8 @@ export const ICONS = {
   bulk: svg(p('M3 21h18M4 9h16l-3 7H7z') + '<circle cx="8" cy="18.5" r="1.6"/><circle cx="16" cy="18.5" r="1.6"/>' + p('M6 9c1-3 3-4 6-4s5 1 6 4')),
   separate: svg(p('M3 18h7M14 18h7M3 9h7M14 9h7') + p('M12 4v18')),
   depot: svg(p('M3 21V9l9-6 9 6v12') + p('M7 21v-8h10v8M7 17h10')),
+  tower: svg(p('M7 21l1-9M17 21l-1-9M7.5 17h9') + p('M6 12V5h12v7zM5 5l7-3 7 3') + p('M18 9h3v4')),
+  stage: svg(p('M4 21V11M14 21V11M2 11h14M4 11V7h10v4') + p('M14 9l7 5v3') + p('M5 7c1-3 3-4 4-4s3 1 4 4')),
   trains: svg(p('M6 3h9a3 3 0 0 1 3 3v9H6zM6 9h12M4 21l3-4M20 21l-3-4') + '<circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/>'),
   follow: svg(p('M12 3v4M12 17v4M3 12h4M17 12h4') + '<circle cx="12" cy="12" r="4"/>'),
   undo: svg(p('M9 14L4 9l5-5') + p('M4 9h10a6 6 0 0 1 0 12h-3')),

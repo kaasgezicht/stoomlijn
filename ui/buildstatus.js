@@ -18,6 +18,7 @@ export function statusHtml(st, w, route, planning) {
     const h = st.hover, d = h && w ? w.builder.demolishInfo(h.x, h.y) : null;
     if (d?.station) return B.liftsStation(d.station);
     if (d?.depot) return B.liftsDepot;
+    if (d?.lineside) return B.line.lifts[d.lineside];
     if (d?.train) return B.underTrain;
     return d?.pieces ? B.lifts(d.pieces, B.money(d.refund), d.span && B.spanInfo[d.span === 'tunnel' ? 'tunnel' : w.track.spanAt(h.x, h.y).type]) : B.hintDemolish;
   }

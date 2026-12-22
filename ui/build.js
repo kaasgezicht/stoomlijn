@@ -20,6 +20,7 @@ import { statusHtml, costList, checkHtml } from './buildstatus.js';
 import { TemplateTool } from './templates.js';
 import { TerraTool } from './terraform.js';
 import { StationTool } from './stationtool.js';
+import { LinesideTool } from './linesidetool.js';
 import { SignalTool } from './signaltool.js';
 import { STATION_CLASSES } from '../sim/data.js';
 import { ROUTE_PREFS } from '../sim/build/prefs.js';
@@ -56,11 +57,11 @@ export function createBuild({ getWorld, getCam }) {
   const onPlan = r => { st.msg = ''; st.head = r && !r.error ? r.head : null; st.steps = r && !r.error ? r.steps : []; st.drawErr = r?.error || null; recompute(); };
   const draw = new DrawTool({ world, cam: getCam, startAt, onPlan });
   const route = new RouteTool({ world, cam: getCam, startAt, plan: () => st.plan, onPlan, onChange: () => refresh() });
-  const tpl = new TemplateTool({ world, cam: getCam }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() }), sig = new SignalTool({ world, cam: getCam });
+  const tpl = new TemplateTool({ world, cam: getCam }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() }), sig = new SignalTool({ world, cam: getCam }), line = new LinesideTool({ world, cam: getCam });
   // tools with a bar of their own; own(): those that plan and build by themselves (not through a track plan)
-  const own = () => (st.tool === 'terraform' ? terra : st.tool === 'signals' ? sig : STATION_CLASSES[st.tool] ? stn : null);
-  const extra = () => (st.tool === 'template' ? tpl : own());
-  const clearPlan = () => { st.head = null; st.steps = []; st.drawErr = null; draw.forget(); route.forget(); tpl.forget(); terra.forget(); stn.forget(); sig.forget(); };
+  const own = () => (st.tool === 'terraform' ? terra : st.tool === 'signals' ? sig : st.tool === 'depot' && line.kind ? line : STATION_CLASSES[st.tool] ? stn : null);
+  const extra = () => (st.tool === 'template' ? tpl : st.tool === 'depot' ? line : own());
+  const clearPlan = () => { st.head = null; st.steps = []; st.drawErr = null; draw.forget(); route.forget(); tpl.forget(); terra.forget(); stn.forget(); sig.forget(); line.forget(); };
   const ringAt = (px, py) => { let i = -1, near = RING_PX; st.rings.forEach(([x, y], k) => { const d = Math.hypot(x - px, y - py); if (d < near) { near = d; i = k; } }); return i >= 0 ? st.ringHeads[i] : null; };
 
   /** With nothing planned, the last built pieces are planned again: Build repeats them. */
@@ -121,7 +122,7 @@ export function createBuild({ getWorld, getCam }) {
     go.title = c ? `${st.repeat ? B.repeatTip : B.buildTip}: ${costList(c)}` : B.buildTip;
     go.classList.toggle('again', st.repeat);
     $('[data-act="undo"]').disabled = !w?.builder.canUndo;
-    $('.status').innerHTML = st.msg || (st.tool === 'template' ? tpl.status(c, (k, p) => checkHtml(st, k, p)) : x ? x.status() : statusHtml(st, w, route, planning()));
+    $('.status').innerHTML = st.msg || (st.tool === 'template' ? tpl.status(c, (k, p) => checkHtml(st, k, p)) : x && !(x === line && !line.kind) ? x.status() : statusHtml(st, w, route, planning()));
   }
 
   function say(m) { st.msg = m; refresh(); setTimeout(() => { if (st.msg === m) { st.msg = ''; refresh(); } }, 4000); }
@@ -209,7 +210,7 @@ export function createBuild({ getWorld, getCam }) {
   function tap(px, py) {
     const w = world(), cam = getCam(); if (!w || !cam) return;
     if (st.tool === 'demolish') { st.dragSeen.clear(); demolishAt(px, py, null); return; }
-    if (st.tool === 'depot') {
+    if (st.tool === 'depot' && !line.kind) {
       const hit = ringAt(px, py) || pick(w.map, cam, px, py); if (!hit) return;       // a ring, or the end's tile itself
       const r = w.builder.depot(hit.x, hit.y);
       say(r.why ? `<b class="red">${B.placeWhy[r.why]}</b>` : B.depotBuilt);
@@ -235,6 +236,7 @@ export function createBuild({ getWorld, getCam }) {
     const info = w.builder.demolishInfo(hit.x, hit.y);
     const r = w.builder.demolish(hit.x, hit.y, group);
     if (info.station || info.depot) { say(info.station ? B.lifted.station(info.station) : B.lifted.depot); return; }
+    if (info.lineside) { say(B.line.lifted[info.lineside]); return; }
     if (info.train) { say(B.underTrain); return; }
     if (r !== null) { st.dragRefund = (group !== null && group === st.dragGroup ? st.dragRefund : 0) + r; st.dragGroup = group; say(B.refunded(B.money(st.dragRefund))); }
   }
@@ -245,7 +247,7 @@ export function createBuild({ getWorld, getCam }) {
     hover(px, py) {
       const w = world(), cam = getCam(), old = st.hover;
       st.hover = px === null || !w || !cam ? null : pick(w.map, cam, px, py);
-      if (own() === stn && !stn.fixed) { stn.hover(px, py); refresh(); }
+      const o = own(); if ((o === stn || o === line) && !o.fixed) { o.hover(px, py); refresh(); }
       if (st.tool === 'template' && tpl.hover(st.hover)) recompute();
       if (st.tool === 'demolish' && (old?.x !== st.hover?.x || old?.y !== st.hover?.y) && !st.dragging) { st.msg = ''; refresh(); }
     },
@@ -321,12 +323,12 @@ export function createBuild({ getWorld, getCam }) {
         else route.drawMarks(ctx);
       } else if (st.tool === 'template') {
         if (st.plan?.pieces.length) drawPlan(ctx, cam, [], st.check ? st.check.status : 'red', st.check?.reasons || [], w.map);
-      } else if (st.tool === 'depot') {
+      } else if (st.tool === 'depot' && !line.kind) {
         const ends = w.stations.depotEnds();
         st.ringHeads = ends.map(({ from: [x, y] }) => ({ x, y }));
         st.rings = drawRings(ctx, cam, ends);
       } else if (own()) own().draw(ctx);
-      else if (st.hover && st.tool === 'demolish' && w.track.bitsAt(st.hover.x, st.hover.y)) {
+      else if (st.hover && st.tool === 'demolish' && (w.track.bitsAt(st.hover.x, st.hover.y) || w.lineside.at(st.hover.x, st.hover.y))) {
         ctx.save(); ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis);
         tileOutline(ctx, cam, st.hover.x, st.hover.y, 'rgba(230,60,50,0.3)', w.map); ctx.restore();
       }

@@ -54,7 +54,7 @@ export class Repair {
   }
   /** Tiles ahead where the train should stop to work, or Infinity. pieces: from claims.js ahead(). */
   target(tr, pieces, brake) {
-    if (!tr.job.size) return Infinity;
+    if (!tr.job.size || tr.depotRun) return Infinity;        // on its way to a depot it mends nothing
     const has = ({ q }) => tr.job.has(this.world.trains.key(q.x, q.y, q.p)), rear = this.under(tr)[0], first = pieces.find(a => a.at > 0 && has(a));
     if (!rear && !first) return Infinity;
     const limit = (rear ? -rear.back : first.at) + tr.len;
@@ -65,7 +65,7 @@ export class Repair {
   }
   /** One step of a standing train: true while it is busy (or waits for iron). */
   work(tr) {
-    const c = tr.job.size ? this.under(tr)[0] : null;
+    const c = tr.job.size && !tr.depotRun ? this.under(tr)[0] : null;
     if (!c) return false;
     const bill = { iron: this.iron(c.key) };
     if (this.world.stores.short(bill)) return true;
@@ -79,7 +79,7 @@ export class Repair {
   /** What a train with a job is doing: 'iron' (none), 'work', 'way', or null. */
   state(tr) {
     if (!tr.job.size) return null;
-    const c = tr.v === 0 && this.under(tr)[0];
+    const c = tr.v === 0 && !tr.depotRun && this.under(tr)[0];
     return !c ? 'way' : this.world.stores.short({ iron: this.iron(c.key) }) ? 'iron' : 'work';
   }
 }

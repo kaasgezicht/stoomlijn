@@ -120,8 +120,9 @@ export class Orders {
    * Before a routed train moves: false to go on, true when it stays where it is this step (it called
    * again, begins to turn round, or has no way).
    */
-  hold(tr) {
+  hold(tr, tried = false) {
     const w = this.world, still = tr.v === 0;
+    if (still && !tried && !tr.lost && tr.job.size && !tr.depotRun && w.upkeep.low(tr) && !w.trains.inDepot(tr)) { tr.depotRun = 'visit'; this.replan(tr); }      // a repair train fills up first
     if (tr.calling) {
       const o = tr.orders[tr.at], s = w.stations.list.get(tr.station);
       if (o && s && o.mode === 'full' && !this.isFull(tr, s)) { tr.wait = AGAIN; w.trains.callAt(tr, s); return true; }
@@ -140,7 +141,7 @@ export class Orders {
     if (tr.job.size) { w.repair.prune(tr); if (!routed(tr)) return false; }
     const way = this.way(tr, { turn: still });
     if (!way) {
-      if (tr.depotRun === 'visit') { tr.depotRun = ''; return this.hold(tr); }
+      if (tr.depotRun === 'visit') { tr.depotRun = ''; return this.hold(tr, true); }
       tr.plan = null; tr.lost = still ? -w.graph.version : w.graph.version;
       return true;
     }

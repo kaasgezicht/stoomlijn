@@ -18,6 +18,7 @@ import { Steam } from './steam.js';
 import { crowdSprites, doorSprites, drawPopups } from './people.js';
 import { woodSprites } from './gantry.js';
 import { bulkSprites } from './bulk.js';
+import { linesideSprites } from './lineside.js';
 import { signalSprites } from './signals.js';
 import { pieceLine } from './wearline.js';
 import { isYard } from '../sim/rail/yardplan.js';
@@ -65,6 +66,7 @@ export function railSprites(world, atlas, cam, alpha) {
   const stnNear = s => near((s.x + 0.5) * TILE, (s.y + 0.5) * TILE, tr.pieceZ(...st.tiles(s)[0], s.axis)[0] * 2, s.len + 6);
   for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, put, cam.vis < 0.75); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); walkerSprites(world, s, (world.tick - 1 + alpha) / 10, person); }
   signalSprites(world, add, (X, Y, Z) => onScreen(cam, X, Y, Z));
+  linesideSprites(world, alpha, add);
   const cars = t => carsOf(world, t, (1 - alpha) * t.lastMove);
   woodSprites(world, alpha, add, person, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
   bulkSprites(world, alpha, add, person, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));

@@ -99,7 +99,8 @@ export class Builder {
   demolish(x, y, group = null) {
     const st = this.world.stations;
     if (st) {                                           // a station or depot goes first, the track stays
-      const s = st.stationAt(x, y), d = st.depotAt(x, y);
+      const s = st.stationAt(x, y), d = st.depotAt(x, y), l = this.world.lineside.at(x, y);
+      if (l) { this.push({ kind: 'linesideGone', old: l, ...this.booked(() => this.world.lineside.remove(l.id)) }); return 0; }
       if (s) {
         const old = { ...s, tracks: [...s.tracks] }, routes = this.world.orders.note(s.id);
         this.push({ kind: 'stationGone', old, routes, ...this.booked(() => st.remove(s.id)) }); return 0;
@@ -153,6 +154,13 @@ export class Builder {
     return d;
   }
 
+  /** Put a water tower or coal stage by its plan (lineside.js), undone like track. Returns it or { why }. */
+  lineside(plan) {
+    const b = this.booked(() => this.world.lineside.build(plan)), o = this.did;
+    if (!o.why) this.push({ kind: 'lineside', id: o.id, land: o.was, ...b });
+    return o;
+  }
+
   /** What a list of signal changes ({ x, y, p, s, kind, or null to take it away }) costs: new ones less half of what they replace. */
   signalCost(list) {
     const sig = this.world.signals, price = k => (k ? this.world.money.cost(COSTS.signals[k]) : 0);
@@ -177,6 +185,7 @@ export class Builder {
   /** What demolishing tile (x, y) would lift and return: { pieces, refund, span (its kind, or null) }. */
   demolishInfo(x, y) {
     const st = this.world.stations, s = st?.stationAt(x, y), d = st?.depotAt(x, y);
+    const l = this.world.lineside?.at(x, y); if (l) return { pieces: 0, refund: 0, span: null, lineside: l.type };
     if (s || d) return { pieces: 0, refund: 0, span: null, station: s?.name ?? null, depot: !!d };
     if (this.world.trains?.occupied(x, y)) return { pieces: 0, refund: 0, span: null, train: true };
     const sp = this.track.spanAt(x, y), pieces = sp ? [] : piecesOn(this.track, x, y);
@@ -196,7 +205,7 @@ export class Builder {
 
   /** Undo the newest build or demolition. Returns its kind, or null. */
   undo() {
-    const st0 = this.world.stations, gone = a => (a?.kind === 'works' && !st0.list.has(a.id)) || (a?.kind === 'station' && !st0.list.has(a.id)) || (a?.kind === 'depot' && !st0.depots.has(a.id));
+    const st0 = this.world.stations, gone = a => (a?.kind === 'works' && !st0.list.has(a.id)) || (a?.kind === 'station' && !st0.list.has(a.id)) || (a?.kind === 'depot' && !st0.depots.has(a.id)) || (a?.kind === 'lineside' && !this.world.lineside.list.has(a.id));
     while (gone(this.undoList.at(-1))) this.undoList.pop();                 // taken away some other way: nothing left to undo
     const a = this.undoList[this.undoList.length - 1];
     if (!a) return null;
@@ -206,7 +215,9 @@ export class Builder {
       const st = this.world.stations, s = st.list.get(a.id);
       if (a.kind === 'depot' && [...this.world.trains.list.values()].some(t => t.depot === a.id)) return 'depotUsed';
       this.undoList.pop();
-      if (a.kind === 'depot') st.dropDepot(a.id);
+      if (a.kind === 'lineside') { this.world.lineside.drop(a.id); putBack(this.world.map, a.land); }
+      else if (a.kind === 'linesideGone') this.world.lineside.put(a.old);
+      else if (a.kind === 'depot') st.dropDepot(a.id);
       else if (a.kind === 'depotGone') st.putDepot(a.old);
       else if (a.kind === 'stationGone') { st.put(a.old); this.world.orders.restore(a.routes); }
       else if (a.old) { st.unput(s); putBack(this.world.map, a.land); const { name, own } = s; st.put(Object.assign(s, a.old, { name, own })); }

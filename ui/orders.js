@@ -38,12 +38,15 @@ export function shortHtml(w, ids) {
   return [['warn', O.short, ss.filter(s => !isYard(s.cls))], ['', O.long, ss.filter(s => isYard(s.cls))]].map(([c, text, l]) => (l.length ? `<p class="${c}"><small>${text(list(l))}</small></p>` : '')).join('');
 }
 
+/** What a via point is called: the track, or the water tower or coal stage beside it. */
+function viaName(w, via) { const id = w.lineside.pieceOf.get(w.trains.key(...via))?.[0]; return id ? O.viaPlace[w.lineside.list.get(id).type] : O.via; }
+
 /** via: the next tap on track adds a via point; more: further warnings. */
 export function ordersHtml(w, tr, via = false, more = '') {
   const { missing } = roundOf(w, tr), shared = sharedWith(w, tr).trains;
   const rows = tr.orders.map((o, i) => {
     const s = w.stations.list.get(o.id), lanes = s ? w.orders.lanes(s) : [];
-    return `<li class="${i === tr.at && !tr.depotRun ? 'now' : ''}"><button data-stop="${i}" class="n" title="${O.goTip}">${i + 1}</button><span class="${missing.includes(i) ? 'red' : ''}">${o.via ? O.via : esc(s?.name ?? '?')}</span><span class="how">${lanes.length > 1 ? `<button data-lane="${i}" class="mode" title="${O.laneTip}">${O.lane(lanes.indexOf(o.lane) + 1)}</button>` : ''}${o.via ? '' : `
+    return `<li class="${i === tr.at && !tr.depotRun ? 'now' : ''}"><button data-stop="${i}" class="n" title="${O.goTip}">${i + 1}</button><span class="${missing.includes(i) ? 'red' : ''}">${o.via ? viaName(w, o.via) : esc(s?.name ?? '?')}</span><span class="how">${lanes.length > 1 ? `<button data-lane="${i}" class="mode" title="${O.laneTip}">${O.lane(lanes.indexOf(o.lane) + 1)}</button>` : ''}${o.via ? '' : `
       <button data-mode="${i}" class="mode" title="${O.modeTips[o.mode]}">${isYard(s?.cls || 'station') || o.mode !== 'auto' ? O.modes[o.mode] : O.modes.stop}</button>`}</span><button data-drop="${i}" class="x" title="${O.drop}">×</button></li>`;
   }).join('');
   return `<h3>${R.train(tr.name)}: ${O.title}</h3>${rows ? `<ol class="stops">${rows}</ol>` : `<p>${O.none}</p>`}

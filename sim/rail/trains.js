@@ -190,6 +190,7 @@ export class Trains extends Switches {
       && w.orders.choose(tr)) ({ pieces, end } = w.claims.ahead(tr, max, had));
     if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: 'end' });
     const work = w.repair.target(tr, pieces, brake); if (work < Infinity) out.push({ at: Math.min(work, end), v: 0, kind: 'work' });
+    const fill = tr.pull > 0 ? null : w.lineside.target(tr, pieces); if (fill) out.push({ at: Math.max(0, Math.min(fill.at, end - 0.06)), v: 0, kind: 'fill', id: fill.id });
     if (tr.pull > 0) out.push({ at: tr.pull, v: 0, kind: 'pull' });           // drawing forward (drawup.js)
     let stn = null, stnEnd = 0, closed = false;      // the next station to call at: its platform end
     const route = routed(tr); let at0 = tr.at, goal = w.orders.goal(tr);
@@ -215,6 +216,7 @@ export class Trains extends Switches {
     w.claims.release(tr); tr.behind = 0; tr.atRed = false;                      // claimed again below, if it goes on
     // a station it has wholly left can be called at again
     if (tr.station && !tr.path.some(q => w.stations.stationAt(q.x, q.y)?.id === tr.station)) tr.station = tr.pull = 0;
+    if (tr.served) w.lineside.leave(tr);
     if (tr.load) { tr.v = 0; tr.lastMove = 0; return; }        // held by a yard's machinery (gantry.js, bulk.js)
     if (tr.wait > 0) {
       tr.v = 0; tr.lastMove = 0;
@@ -267,7 +269,8 @@ export class Trains extends Switches {
       const s = this.world.stations.list.get(stop.id);
       tr.wait = Math.round(DWELL * Math.min(3, Math.max(1, s ? carsLen(tr.loco, tr.wagons) / s.len : 1))); tr.calling = routed(tr);
       if (s) this.callAt(tr, s);
-    } else if (kind === 'end') {
+    } else if (kind === 'fill') this.world.lineside.call(tr, stop.id);
+    else if (kind === 'end') {
       tr.wait = TURN_WAIT; tr.turn = true; tr.blocked = 0;
       if (!this.inDepot(tr)) return;
       if (tr.depotRun === 'stay') tr.hold = true;
@@ -302,7 +305,7 @@ export class Trains extends Switches {
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
       flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0, pull: t.pull,
-      coal: t.coal, wear: t.wear, broke: t.broke, limp: t.limp, auto: t.auto, work: t.work, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) })) };
+      coal: t.coal, water: t.water, served: t.served, wear: t.wear, broke: t.broke, limp: t.limp, auto: t.auto, work: t.work, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) })) };
   }
   import(o) {
     if (!o) return;
