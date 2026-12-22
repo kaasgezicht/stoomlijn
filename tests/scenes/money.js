@@ -72,9 +72,10 @@ export async function run(page, { shot, expect }) {
   // the Money panel: Borrow adds to cash and loan
   await page.click('#cash'); await frames(page);
   const before = await cash();
-  await page.click('#money [data-act="borrow"]'); await frames(page);
-  const fin = await page.evaluate(() => document.getElementById('money').innerText);
-  expect(await cash() === before + 10000 && /Fares/.test(fin) && /£10,000/.test(fin), `Borrow (${before} → ${await cash()}; ${fin.replace(/\s+/g, ' ')})`);
+  const panel = () => page.evaluate(() => document.getElementById('money').innerText);
+  await page.click('#money [data-act="borrow"]'); await frames(page); const loan = await panel();
+  await page.click('#money [data-tab="books"]'); await frames(page); const fin = await panel();
+  expect(await cash() === before + 10000 && /Fares/.test(fin) && /Loan £10,000/.test(loan), `Borrow (${before} → ${await cash()}; ${fin.replace(/\s+/g, ' ')})`);
   await shot('-panel');
   await page.click('#money [data-act="close"]');
 

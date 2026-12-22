@@ -203,6 +203,13 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #money table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 6px; }
 #money th { text-align: left; font-weight: normal; opacity: .85; padding: 2px 4px 2px 0; }
 #money td { text-align: right; padding: 2px 0 2px 6px; white-space: nowrap; }
+#money .tabs { display: flex; gap: 3px; margin: 0 30px 8px 0; } #money .tabs button { flex: 1; min-width: 0; min-height: 34px; padding: 2px 3px; font-size: 12px; } #money .tabs .on { background: #b5852e; border-color: #d9a648; color: #1c2226; }
+#money:has(.wide) { width: min(620px, calc(100vw - 24px)); background: #1c2226; } #money .wide { overflow-x: auto; } #money .wide th { white-space: nowrap; } #money .wide tr:first-child th { text-align: right; padding-left: 8px; }
+#money .wide th:first-child { position: sticky; left: 0; background: #1c2226; opacity: 1; }
+#money .chart { position: relative; margin: 2px 0 10px; } #money .chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; outline-offset: 2px; } #money .chart text { fill: #c9c2b2; font-size: 10px; font-variant-numeric: tabular-nums; }
+#money .chart .tip { position: absolute; bottom: calc(100% - 1px); padding: 4px 7px; background: #11171b; border: 1px solid #56616a; border-radius: 5px; font-size: 12px; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; } #money .chart .tip:not([hidden]) { display: flex; gap: 10px; }
+#money .key { display: flex; gap: 12px; font-size: 12px; margin: 0 0 2px; } #money .key i, #money .tip i { display: inline-block; width: 12px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 5px; }
+#money button.row { display: grid; grid-template-columns: 1fr 72px auto; gap: 1px 8px; align-items: center; width: 100%; text-align: left; margin: 4px 0; padding: 6px 8px; } #money .row b:last-of-type { min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; } #money .row small { grid-column: 1; } #money .row svg { grid-row: span 2; }
 #money tr.sum { border-top: 1px solid #56616a; } #money tr.sum th, #money tr.sum td { font-weight: bold; opacity: 1; }
 
 /* the map view's legend (ui/maplegend.js), top left; taps go through to the map */

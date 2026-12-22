@@ -16,7 +16,7 @@ const MAX_NODES = 1200000, WEIGHT = 2.5, PROGRESS_EVERY = 20000;
 
 // piece entering through side s at heading h (layer 0), -1 if none
 const PF = [0, 1, 2, 3].map(s => Array.from({ length: 8 }, (_, h) => { for (let p = 0; p < 6; p++) if (PIECES[p].sides.includes(s) && headingOut(p, otherSide(p, s)) === h) return p; return -1; }));
-const PERP = [2, 1];
+const PERP = [2, 1], STUB = 6;
 const SHUN = 3000;                    // per piece on a tile to keep away from                  // the bit of the other axis piece (X crosses Y)
 
 class Heap {
@@ -41,7 +41,18 @@ class Heap {
 /** Is there track at the point (side s of tile x, y) that a piece arriving at heading h runs on into? */
 function joinsAt(rm, x, y, s, h) {
   const nx = x + DX[s], ny = y + DY[s], o = opposite(s), bits = rm.bitsAt(nx, ny) & 63;
-  return bits && [h, (h + 1) % 8, (h + 7) % 8].some(h2 => { const p = PF[o][h2]; return p >= 0 && bits & PIECES[p].bit; });
+  if (!bits || ![h, (h + 1) % 8, (h + 7) % 8].some(h2 => { const p = PF[o][h2]; return p >= 0 && bits & PIECES[p].bit; })) return false;
+  const on = runOn(rm, nx, ny, o, h);                                       // not onto a stub too short for a train, while the line lies the other way
+  return on >= STUB || on >= runOn(rm, x, y, s, (h + 4) % 8);
+}
+/** How many tiles of track lie on from side s of tile (x, y), entered at about heading h (up to STUB; a station counts as enough). */
+function runOn(rm, x, y, s, h) {
+  for (let n = 0; n < STUB; n++) {
+    const bits = rm.bitsAt(x, y) & 63, p = [h, (h + 1) % 8, (h + 7) % 8].map(h2 => PF[s][h2]).find(q => q >= 0 && bits & PIECES[q].bit); if (p === undefined) return n;
+    if (rm.blocked(x, y)) return STUB;
+    const out = otherSide(p, s); h = headingOut(p, out); x += DX[out]; y += DY[out]; s = opposite(out);
+  }
+  return STUB;
 }
 
 /**

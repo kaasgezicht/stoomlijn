@@ -23,7 +23,7 @@ export class Stores {
   /** @param {import('./world.js').World} world */
   constructor(world) {
     this.world = world;
-    this.have = { ...D.start };
+    this.have = Object.fromEntries(Object.entries(D.start).map(([k, n]) => [k, Math.round(n * Math.max(1, world.money.costs))]));      // more where everything takes more
     this.level = each(1);                      // the market's prices, times the base price
     this.autoCoal = true;                      // buy coal when an engine needs it and there is none
     this.month = { in: each(0), out: each(0) }; this.last = { in: each(0), out: each(0) };   // hauled in, used up

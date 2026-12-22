@@ -1,7 +1,7 @@
 // The menu overlay: start screen, pause menu, new game, load list, settings, bug report.
 // Opening it pauses the game; every action reports problems in plain words.
 import { T } from './strings.js';
-import { newGameHTML, readGen, readRules, showRule, syncNewGame, makingHTML, showProgress, randomSeed } from './newgame.js';
+import { newGameHTML, readGen, readRules, syncLevel, syncNewGame, makingHTML, showProgress, randomSeed } from './newgame.js';
 import { createPreview } from './preview.js';
 import { settingsHTML, applySetting } from './settings.js';
 import { bugReport } from './bug.js';
@@ -115,7 +115,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
     }
   });
   el.addEventListener('input', e => {
-    if (e.target.dataset.rule) showRule(e.target);
+    if (e.target.dataset.rule || e.target.dataset.f === 'level') syncLevel(el, e.target);
     else if (e.target.dataset.g) { syncNewGame(el, e.target); redraw(); }
     else if (e.target.dataset.f === 'seed') redraw();
   });

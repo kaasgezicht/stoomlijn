@@ -55,7 +55,7 @@ const menu = createMenu({
 // ---- building (the bar at the bottom; hidden on the start screen) ----
 const build = createBuild({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam });
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
-const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500) });
+const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), openOne: (mode, id) => trains.open(mode, id) });
 const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: t => hud.notice(t, 3500),
   alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => audio.whistle(session.world, id) });
 /** Bring a tile into the middle of the view, at least at half size. */

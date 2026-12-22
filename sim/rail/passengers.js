@@ -175,7 +175,7 @@ export class Passengers {
       const from = w.stations.list.get(g.from);
       if (!from) continue;
       const steps = w.tick - g.t, fac = w.money.factor; w.ratings.trip(from.id, id, kmhOf(from, s, steps));
-      paid += (g.n - g.f) * fareOf(from, s, steps, false, fac) + g.f * fareOf(from, s, steps, true, fac);
+      const got = (g.n - g.f) * fareOf(from, s, steps, false, fac) + g.f * fareOf(from, s, steps, true, fac); paid += got; w.books.trip(from.id, id, got);
     }
     if (paid > 0) w.money.earn(paid, tr.id);
     // board: up to the free seats. Those who go anywhere: half for one stop and half for two
@@ -191,7 +191,7 @@ export class Passengers {
       if (m - a > 0) keep.push({ n: m - a, f: f - fa, from: id, t: w.tick, stops: 2, to: null });
     }
     for (const g of change) this.join(q, g.n, g.to);
-    w.villages.served(id, own, off + on);
+    w.villages.served(id, own, off + on); if (off || on) w.books.people(id, on, off);
     keep = keep.filter(g => g.n > 0);
     if (keep.length) this.riders.set(tr.id, keep); else this.riders.delete(tr.id);
     const doors = off || on ? this.doorsAt(tr, s) : [];

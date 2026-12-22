@@ -575,7 +575,13 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **D3: only the wagons are measured against the platform**, not the engine. The standard engine with two coaches is 5.6 tiles and a normal station 4, so counting the engine would slow almost every train.
 - **D4: fares are paid when the train stops**, not one by one at the doors, so a sum stays one "+£" over the train and a save half way can't lose money.
 - **D4: ten people a second per coach.** Slower would make every normal stop longer: the standard train has only one of its two coaches along a normal 4-tile platform, and a full exchange there now takes 13 s instead of 8.
-- **D4: Costs 10 was left as it is.** The automatic player can't afford any first line there (all prices ×4, and buying the missing iron drives its price up). Lowering the slider's top or giving more starting goods would fix it; say so if you want that.
+- **D4: Costs 10** made any first line unaffordable; solved in G3 (below).
+- **G3: the prices stay as they were.** Measured with the automatic player: a company grows steadily and never runs away (PLAN §40), and a flat line of only 30 tiles earns itself back in about half a year.
+- **G3: with Costs above normal the bank lends more and the stores start fuller**, in step with the prices (×4 at Costs 10). A first line is then possible at Costs 10, but it stays very hard. Lower costs change neither.
+- **G3: difficulty is a name for the two sliders**: Relaxed (Income 6, Costs 4), Normal (5, 5), Hard (4, 6); anything else is Custom. The sliders already did the work, so no third factor.
+- **G3: a trip's pay is split in half between the station where it began and the one where it ended**, so a station at the far end doesn't look worthless.
+- **G3: the company value counts what you would get back** (track and stations at half price, trains by age, stores at the market's buying price), not what you paid.
+- **G3: Route avoids joining a line just before its end when that leads away from it**, on a stub too short for a train. That is what stranded the train of seed d1.
 - **D5a: one step split in two.** a: the Route tool, via points and undo for stations; b: Draw and the junction layouts.
 - **D5a: "Cross lines" is on by default**, as you answered before; off means neither flat nor on a bridge.
 - **D5a: undo gives a placed station's full price back**, like track; Demolish still gives half. A depot that trains belong to can't be undone.
@@ -698,3 +704,11 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **When routes change**: people on the way look again at the next stop; if no train goes on, their trip ends there. People waiting for a train that no longer goes there take any train.
 - **Panels**: a station and a train show "Going to" with numbers per village, where people change, and which places no train takes people to.
 - **Saves** (v25) keep everyone's destination; people in older games go anywhere, new ones choose.
+
+## 40. Money panel, books and balance (22 Dec 2026, step G3)
+- **Tabs** in the Money panel: Money (cash, company value, loan with Repay all and the interest a month, pace, difficulty), Books (by kind: this month, last month, the last three years, all time), Graphs, Trains, Stations.
+- **Graphs**: company value and cash by month (20 years kept); what was earned by month, or by year after three years. Point, tap or use the arrow keys for the numbers.
+- **Trains and stations**: what each earned in the last 12 months with a small line; a tap opens its own panel.
+- **Company value**: cash less the loan, plus what trains, stations, depots, track and stores would bring in.
+- **Balance** (automatic player, normal difficulty, cash less loan from £100k): one or two lines on a small map £213-332k after 4-8 years; two or three lines on a 1024 map £271-647k after 8 years, with dips while it pays for a new line; the same world ended at £314k in a normal game (company value £387k) and at £102k in a Long game (£175k), both with two lines. Two lines that share a station earned about 45 % more in fares than two apart. A year in which a train mends its own line earns about half.
+- **Saves** (v26) keep the books over time; in older games they begin now.

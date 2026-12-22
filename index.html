@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Stoomlijn</title>
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="d686b706be">
+<meta name="version" content="cd2df4542b">
 <script type="importmap">
 {
  "imports": {
@@ -20,7 +20,7 @@
   "./core/version.js": "./core/version.js?v=09d1a12f",
   "./core/worldgen.js": "./core/worldgen.js?v=b1106584",
   "./data/cargo.json": "./data/cargo.json?v=587c8412",
-  "./data/money.json": "./data/money.json?v=020a9d7c",
+  "./data/money.json": "./data/money.json?v=a043d0e6",
   "./data/names.json": "./data/names.json?v=11ec3c18",
   "./data/prices.json": "./data/prices.json?v=5e1b765e",
   "./data/ratings.json": "./data/ratings.json?v=856a742c",
@@ -30,7 +30,7 @@
   "./data/track.json": "./data/track.json?v=b59b01f8",
   "./data/upkeep.json": "./data/upkeep.json?v=e9394e0c",
   "./data/villages.json": "./data/villages.json?v=3af06d99",
-  "./main.js": "./main.js?v=e61b1dc3",
+  "./main.js": "./main.js?v=d971e63c",
   "./models/bulk/hopper.js": "./models/bulk/hopper.js?v=5c9e4f2d",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=ff88b48f",
   "./models/bulk/machines.js": "./models/bulk/machines.js?v=3b00d04d",
@@ -91,6 +91,7 @@
   "./render/water.js": "./render/water.js?v=71f5fb31",
   "./render/wearline.js": "./render/wearline.js?v=04130d81",
   "./render/worldview.js": "./render/worldview.js?v=27346fcb",
+  "./sim/books.js": "./sim/books.js?v=43a4e298",
   "./sim/build/bridges.js": "./sim/build/bridges.js?v=ffbed116",
   "./sim/build/builder.js": "./sim/build/builder.js?v=c5df6de7",
   "./sim/build/costs.js": "./sim/build/costs.js?v=dd7e1968",
@@ -100,7 +101,7 @@
   "./sim/build/pieces.js": "./sim/build/pieces.js?v=fd7b9479",
   "./sim/build/plan.js": "./sim/build/plan.js?v=8f1c3047",
   "./sim/build/prefs.js": "./sim/build/prefs.js?v=17ca2f44",
-  "./sim/build/route.js": "./sim/build/route.js?v=e13a353a",
+  "./sim/build/route.js": "./sim/build/route.js?v=2837f6cf",
   "./sim/build/routemap.js": "./sim/build/routemap.js?v=bc4ca3ab",
   "./sim/build/routesteps.js": "./sim/build/routesteps.js?v=a5a2d3a7",
   "./sim/build/settle.js": "./sim/build/settle.js?v=c5d72800",
@@ -124,18 +125,18 @@
   "./sim/gen/village.js": "./sim/gen/village.js?v=84ee6867",
   "./sim/gen/water.js": "./sim/gen/water.js?v=c39012ed",
   "./sim/map.js": "./sim/map.js?v=65316424",
-  "./sim/money.js": "./sim/money.js?v=f295982e",
+  "./sim/money.js": "./sim/money.js?v=fefdb006",
   "./sim/news.js": "./sim/news.js?v=31a120ba",
   "./sim/noise.js": "./sim/noise.js?v=140f973f",
-  "./sim/rail/bulk.js": "./sim/rail/bulk.js?v=6c761099",
+  "./sim/rail/bulk.js": "./sim/rail/bulk.js?v=749b21ae",
   "./sim/rail/claims.js": "./sim/rail/claims.js?v=44c28df7",
   "./sim/rail/footbridge.js": "./sim/rail/footbridge.js?v=b58d1f51",
-  "./sim/rail/gantry.js": "./sim/rail/gantry.js?v=49a0b84a",
+  "./sim/rail/gantry.js": "./sim/rail/gantry.js?v=fd55587f",
   "./sim/rail/industries.js": "./sim/rail/industries.js?v=0f37ceb1",
   "./sim/rail/journeys.js": "./sim/rail/journeys.js?v=1d93f0e7",
   "./sim/rail/lockrisk.js": "./sim/rail/lockrisk.js?v=f9a43951",
   "./sim/rail/orders.js": "./sim/rail/orders.js?v=1db8032d",
-  "./sim/rail/passengers.js": "./sim/rail/passengers.js?v=99f64503",
+  "./sim/rail/passengers.js": "./sim/rail/passengers.js?v=0a39f6f5",
   "./sim/rail/path.js": "./sim/rail/path.js?v=e003ac90",
   "./sim/rail/ratings.js": "./sim/rail/ratings.js?v=34afeb99",
   "./sim/rail/repair.js": "./sim/rail/repair.js?v=c4164988",
@@ -154,8 +155,8 @@
   "./sim/rail/wayfind.js": "./sim/rail/wayfind.js?v=6d6731f4",
   "./sim/rail/yardplan.js": "./sim/rail/yardplan.js?v=2b141d36",
   "./sim/rng.js": "./sim/rng.js?v=0b6d79a0",
-  "./sim/save.js": "./sim/save.js?v=91019d9f",
-  "./sim/stores.js": "./sim/stores.js?v=95506cc2",
+  "./sim/save.js": "./sim/save.js?v=8e26e546",
+  "./sim/stores.js": "./sim/stores.js?v=3603fb7b",
   "./sim/track/bits.js": "./sim/track/bits.js?v=96d21c30",
   "./sim/track/graph.js": "./sim/track/graph.js?v=2a5ddf30",
   "./sim/track/lay.js": "./sim/track/lay.js?v=f36edddf",
@@ -164,7 +165,7 @@
   "./sim/track/track.js": "./sim/track/track.js?v=781916e0",
   "./sim/track/wear.js": "./sim/track/wear.js?v=bab55b34",
   "./sim/villages.js": "./sim/villages.js?v=1746a081",
-  "./sim/world.js": "./sim/world.js?v=55590353",
+  "./sim/world.js": "./sim/world.js?v=da1611b3",
   "./ui/bug.js": "./ui/bug.js?v=3f5e52e1",
   "./ui/build.js": "./ui/build.js?v=bdf3711d",
   "./ui/buildstatus.js": "./ui/buildstatus.js?v=adc61d52",
@@ -173,13 +174,14 @@
   "./ui/draw.js": "./ui/draw.js?v=289880d3",
   "./ui/going.js": "./ui/going.js?v=b7c09504",
   "./ui/goods.js": "./ui/goods.js?v=71416d78",
+  "./ui/graphs.js": "./ui/graphs.js?v=dadd507f",
   "./ui/hud.js": "./ui/hud.js?v=9d844e41",
   "./ui/icons.js": "./ui/icons.js?v=f00ff287",
   "./ui/maplegend.js": "./ui/maplegend.js?v=066c8a9f",
   "./ui/market.js": "./ui/market.js?v=8c181941",
-  "./ui/menu.js": "./ui/menu.js?v=9343b6fa",
-  "./ui/money.js": "./ui/money.js?v=5ff4c102",
-  "./ui/newgame.js": "./ui/newgame.js?v=8bfb9bc8",
+  "./ui/menu.js": "./ui/menu.js?v=bd44e909",
+  "./ui/money.js": "./ui/money.js?v=091a21ef",
+  "./ui/newgame.js": "./ui/newgame.js?v=a1c462ce",
   "./ui/orders.js": "./ui/orders.js?v=34078085",
   "./ui/preview.js": "./ui/preview.js?v=6cd5f81c",
   "./ui/profile.js": "./ui/profile.js?v=5053eb3f",
@@ -191,7 +193,8 @@
   "./ui/stationends.js": "./ui/stationends.js?v=0058e6b8",
   "./ui/stationtool.js": "./ui/stationtool.js?v=29a0c2a0",
   "./ui/stationtracks.js": "./ui/stationtracks.js?v=dc12de07",
-  "./ui/strings.js": "./ui/strings.js?v=21cec8fc",
+  "./ui/strings-company.js": "./ui/strings-company.js?v=10f6622b",
+  "./ui/strings.js": "./ui/strings.js?v=ffa225db",
   "./ui/templates.js": "./ui/templates.js?v=3febce4b",
   "./ui/terraform.js": "./ui/terraform.js?v=04984a7c",
   "./ui/trainlist.js": "./ui/trainlist.js?v=367329ca",
@@ -205,7 +208,7 @@
 }
 </script>
 <!-- stamp:end -->
-<link rel="stylesheet" href="style.css?v=2288c077">
+<link rel="stylesheet" href="style.css?v=7fd2f5df">
 </head>
 <body>
 <div id="hud"></div>

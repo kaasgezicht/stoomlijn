@@ -101,7 +101,7 @@ export class Bulk {
     if (t <= 0) return 0;
     l.t -= t; w.industries.drop(ind, l.k, t);
     if (from?.id !== s.id) { m.got += w.stores.deliver(l.k, t); m.kind = l.k; }
-    if (from && from.id !== s.id) m.due += haulPay(l.k, from, s, t, w.tick - l.tick, w.money.factor);
+    if (from && from.id !== s.id) { const pay = haulPay(l.k, from, s, t, w.tick - l.tick, w.money.factor); m.due += pay; w.books.trip(from.id, s.id, pay); }
     if (l.t <= EPS) { if (from && from.id !== s.id) w.ratings.trip(from.id, s.id, kmhOf(from, s, w.tick - l.tick)); l.t = 0; l.from = 0; }
     return t;
   }

@@ -2,7 +2,7 @@
 // A preset sets the shape and sliders; touching any of them turns the preset into "Custom".
 import { T } from './strings.js';
 import { SIZES } from '../sim/save.js';
-import { PACES, RULES, ruleFactor } from '../sim/money.js';
+import { PACES, RULES, ruleFactor, levelOf } from '../sim/money.js';
 import { MONEY } from '../sim/data.js';
 import { PRESETS, SHAPES, SLIDERS, SLIDER_MAX, GEN_VERSION, DEFAULT_PRESET, presetOf } from '../sim/gen/params.js';
 
@@ -19,6 +19,7 @@ export function newGameHTML() {
     <label class="row">${T.mapSize}<select data-f="size">${SIZES.map(s => `<option value="${s}" ${s === DEFAULT_SIZE ? 'selected' : ''}>${s} × ${s}${s >= 2048 ? ' ' + T.huge : ''}</option>`).join('')}</select></label>
     <label class="row">${T.seed}<input data-f="seed" value="${randomSeed()}" maxlength="24" autocomplete="off"><button data-act="dice" title="${T.randomSeed}">🎲</button></label>
     <label class="row" title="${T.fin.paceTips.normal} ${T.fin.paceTips.long}">${T.fin.pace}<select data-f="pace">${PACES.map(k => `<option value="${k}" title="${T.fin.paceTips[k]}">${T.fin.paces[k]}</option>`).join('')}</select></label>
+    <label class="row" title="${T.fin.levelTip}">${T.fin.level}<select data-f="level">${[...Object.keys(MONEY.levels), 'custom'].map(k => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${T.fin.levels[k]}</option>`).join('')}</select></label>
     <div class="sliders">${RULES.map(k => `<label class="slider rule" title="${T.fin[`${k}Tip`]}"><span>${T.fin[k]}</span>
       <small>${T.fin.times(ruleFactor(0))}</small><input type="range" min="0" max="${MONEY.rules.max}" step="1" value="${MONEY.rules.base}" data-rule="${k}"><small>${T.fin.times(1)}</small></label>`).join('')}</div>
     <label class="row">${T.preset}${sel('preset', [...Object.keys(PRESETS).map(k => [k, T.presets[k]]), ['custom', T.custom]], DEFAULT_PRESET)}</label>
@@ -40,6 +41,13 @@ export function readGen(el) {
 export const readRules = el => Object.fromEntries(RULES.map(k => [k, Number(el.querySelector(`[data-rule=${k}]`).value)]));
 /** Show what a moved Income or Costs slider multiplies by. */
 export const showRule = input => { input.nextElementSibling.textContent = T.fin.times(ruleFactor(Number(input.value))); };
+
+/** Keep the difficulty and the Income and Costs sliders in step after the player changed one. */
+export function syncLevel(el, target) {
+  if (target.dataset.rule) { showRule(target); el.querySelector('[data-f=level]').value = levelOf(readRules(el)); return; }
+  const l = MONEY.levels[target.value]; if (target.dataset.f !== 'level' || !l) return;
+  for (const k of RULES) { const i = el.querySelector(`[data-rule=${k}]`); i.value = l[k]; showRule(i); }
+}
 
 /** Keep preset, shape and sliders in step after the player changed one. */
 export function syncNewGame(el, target) {

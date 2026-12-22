@@ -13,6 +13,7 @@ import { Trains } from './rail/trains.js';
 import { Passengers } from './rail/passengers.js';
 import { Ratings } from './rail/ratings.js';
 import { Villages } from './villages.js';
+import { Books } from './books.js';
 import { News } from './news.js';
 import { Money } from './money.js';
 import { Industries } from './rail/industries.js';
@@ -55,6 +56,7 @@ export class World {
     this.passengers = new Passengers(this); // waiting, riding, fares (FT1)
     this.ratings = new Ratings(this);      // what people think of a station (§36)
     this.news = new News(this);
+    this.books = new Books(this);
     this.villages = new Villages(this);    // their buildings by level, houses taken down (§37)
     this.money = new Money(this, pace, rules);
     this.orders = new Orders(this);        // routes: stops in turn, finding the way (§26.5)
@@ -84,7 +86,7 @@ export class World {
   /** A save: seed + changes. meta is the shell's (name, camera, ...). */
   toSave(meta = {}) {
     return { format: FORMAT, v: SAVE_VERSION,
-      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave(), villages: this.villages.export(), news: this.news.export() }, meta };
+      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave(), villages: this.villages.export(), news: this.news.export(), books: this.books.export() }, meta };
   }
 
   /** Industries, their stations' machinery, goods on trains, the stores (save v12). */
@@ -107,7 +109,7 @@ export class World {
     w.tick = g.tick;
     w.rng = Rng.from(g.rng);
     try { w.map.applyEdits(g.edits); } catch (e) { throw new SaveError(e.message); }
-    try { w.villages.import(g.villages); w.news.import(g.news); } catch (e) { throw new SaveError(`its villages are damaged (${e.message})`); }
+    try { w.villages.import(g.villages); w.news.import(g.news); w.books.import(g.books); } catch (e) { throw new SaveError(`its villages are damaged (${e.message})`); }
     try { w.track.import(g.track); w.track.importSpans(g.spans); w.wear.import(g.wear); w.signals.import(g.signals); } catch (e) { throw new SaveError(e.message); }
     try { w.stations.import(g.rail.stations); w.trains.import(g.rail.trains); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
     try { w.money.import(g.money); w.passengers.import(g.pax); w.ratings.import(g.pax.ratings); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }
@@ -124,7 +126,7 @@ export class World {
 
   /** Short hash of the snapshot, for tests and the debug overlay. */
   hash() {
-    const s = JSON.stringify(this.snapshot()) + this.map.hash() + this.track.hash() + JSON.stringify(this.railSave()) + JSON.stringify(this.money.export()) + JSON.stringify(this.passengers.export()) + JSON.stringify(this.ratings.export()) + JSON.stringify(this.woodSave()) + JSON.stringify([this.villages.export().points, this.news.export()]);
+    const s = JSON.stringify(this.snapshot()) + this.map.hash() + this.track.hash() + JSON.stringify(this.railSave()) + JSON.stringify(this.money.export()) + JSON.stringify(this.passengers.export()) + JSON.stringify(this.ratings.export()) + JSON.stringify(this.woodSave()) + JSON.stringify([this.villages.export().points, this.news.export(), this.books.export()]);
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return (h >>> 0).toString(16).padStart(8, '0');

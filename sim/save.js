@@ -20,6 +20,7 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v26 (§40): game.books = Books.export()
 // v25 (§39): game.pax: waiting [id, n, acc, wait, seq, [[village, n]]], riders [n, f, from, t, stops, village or null]
 // v24 (§38): game.villages = { list (as v23), points: [[id, growth points]] }; game.news = News.export()
 // v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
@@ -27,7 +28,7 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -55,6 +56,8 @@ const MIGRATIONS = {
   // v10 -> v11: full bunkers, new engines, the starting iron
   10: s => ({ ...s, v: 11, game: { ...s.game, wood: { ...s.game.wood, delivered: 0, bulk: [], upkeep: { iron: STORES.start.iron, stages: [] } },
     rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, coal: STOCK.locos[t.loco].bunker, wear: 0, broke: 0, limp: 0, auto: true, work: '' })) } } } }),
+  // v25 -> v26: the books over time begin now
+  25: s => ({ ...s, v: 26, game: { ...s.game, books: { months: [], stations: [], trains: [] } } }),
   // v24 -> v25: the people of older games go anywhere
   24: s => ({ ...s, v: 25, game: { ...s.game, pax: { ...s.game.pax, waiting: s.game.pax.waiting.map(q => [...q.slice(0, 4), 0, []]), riders: s.game.pax.riders.map(([id, gs]) => [id, gs.map(g => [...g.slice(0, 5), null])]) } } }),
   // v23 -> v24: no village has earned growth points yet, no news
@@ -120,7 +123,7 @@ export function readSave(s) {
   if (!g.rng || !Array.isArray(g.rng.s) || g.rng.s.length !== 4) throw new SaveError('its random state is damaged');
   if (!g.edits || !Array.isArray(g.edits.corners) || !Array.isArray(g.edits.ground) || !Array.isArray(g.edits.flags)) throw new SaveError('its terrain edits are damaged');
   if (!Array.isArray(g.track)) throw new SaveError('its track is damaged');
-  if (!g.villages || !Array.isArray(g.villages.list) || !Array.isArray(g.villages.points) || !Array.isArray(g.news)) throw new SaveError('its villages are damaged');
+  if (!g.villages || !Array.isArray(g.villages.list) || !Array.isArray(g.villages.points) || !Array.isArray(g.news) || !g.books || !['months', 'stations', 'trains'].every(k => Array.isArray(g.books[k]))) throw new SaveError('its villages are damaged');
   if (!Array.isArray(g.spans)) throw new SaveError('its bridges and tunnels are damaged');
   if (!g.rail || !g.rail.stations || !g.rail.trains) throw new SaveError('its stations and trains are damaged');
   if (!g.wood || !Array.isArray(g.wood.industries) || !g.wood.gantry || !Array.isArray(g.wood.gantry.cranes) || !Array.isArray(g.wood.bulk) || !g.wood.stores) throw new SaveError('its industries are damaged');

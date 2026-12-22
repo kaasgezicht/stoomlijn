@@ -133,6 +133,7 @@ export class Gantries {
     if (from?.id === s.id) return;
     if (from) w.ratings.trip(from.id, s.id, kmhOf(from, s, w.tick - carry.tick));
     const got = w.stores.deliver('wood', CARGO.bundle), pay = from ? woodPay(from, s, CARGO.bundle, w.tick - carry.tick, w.money.factor) : 0;
+    if (from) w.books.trip(from.id, s.id, pay);
     w.money.earn(pay, tr ? tr.id : 0, 'freight', ['wood', got]);
   }
 

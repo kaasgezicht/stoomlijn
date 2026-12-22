@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 29 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-F are done, G1 and G2. Next G3, then the rest of phases G-M.
+**Progress (22 Dec 2026):** 30 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-G are done. Next phase H, then I-M.
 
 ## Next up
-**G3** (phase G below).
+**H1 Cargo and wagons** (phase H below).
 
-Handover from G2b Passenger destinations (22 Dec 2026, PLAN §39, §28):
-- Done: `sim/rail/journeys.js` (`world.passengers.journeys`: network of routes, `pick`, `reach`, `good`, `changeAt`); queues and riders with a village (`passengers.queue`, `take`, `goingFrom`, `goingIn`); `ui/going.js`; save v25. A tap that opens a panel no longer presses the button that appears under the finger; on a phone a panel makes room for a message.
-- Measured: income of the automatic player's games unchanged (one and two separate lines); the network of 200 trains takes 0.3 ms to work out, a call 0.26 ms.
-- Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone. A repair train locked at a worn platform is written in J2; unlocking stations by Town and City in K2.
-- Next: G3, the end of phase G (benchmark).
+Handover from G3 Money panel and balance (22 Dec 2026, PLAN §40, §28):
+- Done: `sim/books.js` (`world.books`: months of the company, trains and stations, company value); `ui/money.js` in tabs, `ui/graphs.js` (SVG graphs with a readout); difficulty in New game; loan and starting goods grow with Costs; Route no longer joins onto a stub that leads away from the line; the company's texts are in `ui/strings-company.js`; save v26.
+- Measured: see PLAN §40; prices unchanged. Benchmark at the end of phase G: 60 fps at 1x, 1/2 and 1/4, draw p95 2.6/2.1/4.7 ms (phase F 4.2/5.7/7.7), map view 47 fps (39); 100 trains 60 fps, map 45; grand station 60, map 45; 40 cities 60, map 49. Baseline not replaced.
+- Open, for the player: Route search times on a real phone. A repair train locked at a worn platform is written in J2; unlocking stations by Town and City in K2.
+- Next: H1.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -270,7 +270,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Passengers with a destination village; they take trains that go there and change at shared stations, paying per ride; "Going to" in the station and train panels.
 - *Done when:* tests for boarding by destination, a change at a shared station and the fare over both legs; the balance tests pass.
 
-**G3 Money panel and balance.** Refs: §1 (money), §9.2
+**G3 Money panel and balance.** Refs: §1 (money), §9.2, §40 · done 22 Dec 2026
 - Ledger and graphs per train, per station and for the company; company value; loans panel; difficulty setting.
 - Prices tuned with the auto-player.
 - Carried over (G2b): with seed d1 and two lines the automatic player ends with a train that has no way (`play('d1', 3, { lines: 2 })`, `tr.lost`; it did before G2b too): find out why, then use lines that share a station to balance changes.

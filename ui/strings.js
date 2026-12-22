@@ -1,6 +1,9 @@
 // All text the player sees, in one place, so a Dutch version can follow.
 const days = d => (d < 1.5 ? 'day' : `${Math.round(d)} days`);
+import { COMPANY } from './strings-company.js';
+
 export const T = {
+  ...COMPANY,
   title: 'Stoomlijn',
   months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
@@ -256,17 +259,6 @@ export const T = {
     craneBusy: n => `The crane is working ${n}.`, wood: (t, cap) => `${t} of ${cap} t of logs`,
   },
   // money (FT1)
-  fin: {
-    title: 'Money', tip: 'Money: cash, loan and the books', cash: 'Cash', loan: 'Loan', of: m => `of ${m}`,
-    borrow: s => `Borrow ${s}`, repay: s => `Repay ${s}`, borrowed: s => `Borrowed ${s}.`, repaid: s => `Repaid ${s}.`,
-    cantBorrow: 'That is the most the bank will lend.', cantRepay: 'Not enough cash to repay.',
-    interest: p => `Interest ${p}% a year, paid each month.`, broke: 'Out of money: you can\'t build or buy until the fares bring cash in. Trains keep running.',
-    thisMonth: 'This month', lastMonth: 'Last month', allTime: 'All time',
-    kinds: { fares: 'Fares', freight: 'Freight', running: 'Running costs', upkeep: 'Overhauls', market: 'Market', interest: 'Interest', build: 'Building', trains: 'Trains bought and sold' },
-    net: 'Total', pace: 'Pace', paces: { normal: 'Normal', long: 'Long game' },
-    paceTips: { normal: 'A train between two villages pays for itself in about 5 minutes.', long: 'Everything trains bring in, and running costs, are halved: about 10 minutes.' },
-    income: 'Income', costs: 'Costs', incomeTip: 'Fares, freight pay and the goods you deliver', costsTip: 'Building, trains, repairs, running costs and coal, in money and in goods', times: f => `×${f < 1 ? f.toFixed(2) : f.toFixed(1)}`,
-  },
   // routes (PLAN §26.5)
   orders: {
     title: 'Route', tip: 'The stops this train calls at, in turn', done: 'Done', clear: 'Clear', drop: 'Take this stop off', goTip: 'Go here next',
@@ -304,17 +296,6 @@ export const T = {
     auto: 'Buy coal by itself when the store is empty', note: 'Prices rise as you buy and fall as you sell, and go back to normal over the months.',
     bought: (n, k, m) => `Bought ${n} t of ${k} for ${m}.`, sold: (n, k, m) => `Sold ${n} t of ${k} for ${m}.`, short: k => `You don't have that much ${k}.`,
   },
-  // villages and news (PLAN §38)
-  village: {
-    levels: ['hamlet', 'village', 'town', 'city'], info: (l, n) => `A ${l} with ${n} homes.`,
-    next: (l, p) => `${p}% of the way to a ${l}`, top: 'It has grown as far as it can.',
-    how: 'It grows with every passenger on or off here, faster when its stations are rated well, and with goods brought to a wood workshop or factory nearby.', none: 'No station serves it yet. It grows once passengers come and go.',
-    more: n => `(and ${n} more)`, newsTitle: 'News', newsTip: 'News', noNews: 'Nothing yet. Bring a train to a village.',
-    news: { first: n => `The first train serves ${n}!`, grew: (n, l) => `${n} has grown into a ${l}!` },
-  },
-  // where passengers are going (PLAN §39)
-  going: { title: 'Going to', anywhere: 'anywhere', others: 'other places', change: s => `change at ${s}`,
-    none: (names, more) => `No train takes people to ${names.join(more > 0 ? ', ' : ' or ')}${more > 0 ? ` or ${more} more ${more > 1 ? 'places' : 'place'}` : ''}.` },
   // bugs and crashes
   reportBug: 'Report a bug', saveReport: 'Save bug report', reportSaved: 'Bug report downloaded: send that file along with your message.',
   bugText: 'This downloads one file with the game, the view, a picture of the screen and your note, so the exact moment can be loaded again.',

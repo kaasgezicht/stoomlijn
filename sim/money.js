@@ -10,6 +10,8 @@ import { MONEY, STOCK } from './data.js';
 import { TICKS_PER_DAY, TICKS_PER_MONTH, TICKS_PER_YEAR, MONTHS_PER_YEAR } from './clock.js';
 
 export const KINDS = ['fares', 'freight', 'running', 'upkeep', 'market', 'interest', 'build', 'trains'];
+/** The difficulty these rules are (money.json `levels`), or 'custom'. */
+export const levelOf = r => Object.keys(MONEY.levels).find(k => RULES.every(q => MONEY.levels[k][q] === r[q])) || 'custom';
 export const PACES = Object.keys(MONEY.paces), RULES = ['income', 'costs'];
 /** What a rule slider's value multiplies by (5: 1). */
 export const ruleFactor = v => 2 ** ((v - MONEY.rules.base) / MONEY.rules.double);
@@ -38,6 +40,8 @@ export class Money {
   /** Times what things cost: building, trains, overhauls, coal burnt (money and goods). */
   get pacing() { return MONEY.paces[this.pace]; }         // wear of the track goes with it
   get costs() { return ruleFactor(this.rules.costs); }
+  /** The most the bank lends: more when everything is dearer. */
+  get loanMax() { return Math.round(MONEY.loanMax * Math.max(1, this.costs) / MONEY.loanStep) * MONEY.loanStep; }
   cost(n) { return Math.round(n * this.costs); }
   /** Can the company pay this now? (A refund always can.) */
   can(amount) { return amount <= 0 || amount <= this.cash; }
@@ -51,6 +55,7 @@ export class Money {
     if (train) {
       const t = this.trainBooks(train);
       if (amount > 0) t.year.income += amount; else t.year.costs -= amount;
+      this.world.books.train(train, amount);
     }
   }
   /** Spend if the cash is there: true when paid. */
@@ -76,7 +81,7 @@ export class Money {
   // ---- the loan ----
   /** Borrow one step (or what is left under the limit). Returns the amount borrowed. */
   borrow(n = MONEY.loanStep) {
-    n = Math.min(n, MONEY.loanMax - this.loan);
+    n = Math.min(n, this.loanMax - this.loan);
     if (n <= 0) return 0;
     this.loan += n; this.cash += n;
     return n;
@@ -97,6 +102,7 @@ export class Money {
     for (const id of this.trains.keys()) if (!w.trains.list.has(id)) this.trains.delete(id);
     if (t % TICKS_PER_MONTH) return;
     this.book('interest', -this.loan * MONEY.interest / MONTHS_PER_YEAR);
+    w.books.month();
     this.last = this.month; this.month = empty();
     if (t % TICKS_PER_YEAR) return;
     for (const b of this.trains.values()) { b.last = b.year; b.year = { income: 0, costs: 0 }; }
