@@ -59,13 +59,13 @@ function trainNear(world, cam, t) { const [X, Y, Z] = pointBack(world.track, t, 
 export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
   const out = [], st = world.stations, tr = world.track;
-  const add = (name, th, X, Y, Z, ph = 0) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th, ph), X, Y, Z }); };
+  const add = (name, th, X, Y, Z, ph = 0) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th, ph), fine: cam.vis > 1 ? atlas.fine(name, th, ph) : null, X, Y, Z }); };
   const put = (o) => { if (onScreen(cam, o.X, o.Y, o.Z)) out.push(o.name ? { ...o, spr: atlas.sprite(o.name, o.th) } : o); };
   const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
   // things far off the screen are left out before their parts are worked out
   const near = (X, Y, Z, tiles) => onScreen(cam, X, Y, Z, 120 + tiles * TILE * 1.5 * Math.max(1, cam.vis));
   const stnNear = s => near((s.x + 0.5) * TILE, (s.y + 0.5) * TILE, tr.pieceZ(...st.tiles(s)[0], s.axis)[0] * 2, s.len + 6);
-  for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, put, cam.vis < 0.75); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); walkerSprites(world, s, (world.tick - 1 + alpha) / 10, person); }
+  for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, put); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); walkerSprites(world, s, (world.tick - 1 + alpha) / 10, person); }
   signalSprites(world, add, (X, Y, Z) => onScreen(cam, X, Y, Z));
   linesideSprites(world, alpha, add);
   const cars = t => carsOf(world, t, (1 - alpha) * t.lastMove);

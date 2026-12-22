@@ -76,14 +76,14 @@ export class Light {
     this.seen.fill(0);
   }
 
-  /** Grade frame (its corner at ox, oy in level pixels) for a step of stepOf. */
+  /** Grade frame (its corner at ox, oy in level pixels) for a step of stepOf. level -1: double density. */
   grade(frame, step, ox, oy, level) {
     if (step < 0) return;
     this.tables(step);
     const { W, H } = frame, px = frame.I32 || (frame.I32 = new Int32Array(frame.FB.buffer)), { lut, keys, of, on, kind, lit, seen, out } = this, M = this.mul, n = W * H;
-    const S = level ? 4 : 8, sx = ((ox % S) + S) % S, sy = ((oy % S) + S) % S, gw = Math.ceil((W + sx) / S) + 3, gh = Math.ceil((H + sy) / S) + 3;
+    const S = level > 0 ? 4 : level ? 16 : 8, half = level < 0 ? 1 : 0, sx = ((ox % S) + S) % S, sy = ((oy % S) + S) % S, gw = Math.ceil((W + sx) / S) + 3, gh = Math.ceil((H + sy) / S) + 3;
     if (this.grid.length < gw * gh) { this.grid = new Float32Array(gw * gh); this.tmp = new Float32Array(gw * gh); }
-    const g = this.grid.fill(0), each = level ? 4 : 1;
+    const g = this.grid.fill(0), each = level > 0 ? 4 : level ? 0.25 : 1;
     let at = this.at, found = 0, glow = false;
     // 1. every pixel in the light of the hour (a frame has few colours: the last answers are remembered), and what shines
     // is noted, its light added up in cells that stand still in the world
@@ -107,7 +107,7 @@ export class Light {
       for (let i = (sx + S / 2) / S | 0, x = 0; x < W; i++) {
         const end = Math.min(W, (i + 1) * S - sx - S / 2), a = g[r + i] * (1 - fv) + g[r + i + gw] * fv, b = g[r + i + 1] * (1 - fv) + g[r + i + gw + 1] * fv;
         if (a + b > 0.02) for (; x < end; x++) {
-          const u = (x + sx + S / 2) / S - i, q = (a + (b - a) * u) * (LEVELS - 1) + bay(x + sx, y + sy) - 0.5;
+          const u = (x + sx + S / 2) / S - i, q = (a + (b - a) * u) * (LEVELS - 1) + bay((x + sx) >> half, (y + sy) >> half) - 0.5;
           if (q < 1) continue;
           const o = (q | 0) * 768, c = px[row + x];
           px[row + x] = lut[o + (c & 255)] | lut[o + 256 + ((c >>> 8) & 255)] | lut[o + 512 + ((c >>> 16) & 255)] | (c & 0xff000000);
@@ -118,7 +118,7 @@ export class Light {
     // 3. what shines has its own colour; a signal lamp a small halo
     for (let q = 0; q < found; q += 2) {
       const k = at[q], e = at[q + 1], t = kind[e], x = k % W;
-      if ((t === RED || t === GREEN) && !level) for (const [dx, dy, f] of HALO) { const p = k + dx + dy * W; if (x + dx >= 0 && x + dx < W && p >= 0 && p < n) px[p] = mix(px[p], lit[e], f); }
+      if ((t === RED || t === GREEN) && level <= 0) for (const [dx, dy, f] of HALO) { const p = k + dx + dy * W; if (x + dx >= 0 && x + dx < W && p >= 0 && p < n) px[p] = mix(px[p], lit[e], f); }
     }
     for (let q = 0; q < found; q += 2) px[at[q]] = lit[at[q + 1]];
   }

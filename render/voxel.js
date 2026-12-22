@@ -73,17 +73,22 @@ export function build(prims, pal, st = VOXEL) {
   return { p: new Float32Array(pts), n: pts.length / 7 };
 }
 
+/** How the double-density sprites are drawn (PLAN §59): 2 pixels a world unit, hardly any dither, crisp edges. */
+export const FINE = { S: 2, dither: 0.12, step: 1.1, bevel: 1.1 };
+
 /** Render a model turned by `th` radians about z. Returns a sprite
  *  { w, h, ox, oy, col: Uint32Array, dep: Float32Array } with dep = -Infinity where empty.
  *  Shading: lambert + texture noise + specular, quantized to the ramp with Bayer
  *  dither, edge darkening at depth steps, and a 1 px outline in the material's dark colour.
+ *  o: S pixels a world unit (build with voxels of VOXEL / S), dither its strength, step the depth step that darkens an
+ *  edge, bevel the one that lights an upper edge (0: none).
  *  vox: per pixel, the voxel it shows (its outline pixels: the voxel they surround), -1 if empty. */
-export function render(m, th, pal) {
+export function render(m, th, pal, { S = 1, dither = 0.6, step = 2.5, bevel = 0 } = {}) {
   const MAT = pal.MAT;
   const c = Math.cos(th), s = Math.sin(th), p = m.p, n = m.n;
   const SX = new Float32Array(n), SY = new Float32Array(n), DD = new Float32Array(n);
   let a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9;
-  for (let q = 0; q < n; q++) { const o = q * 7, x = p[o], y = p[o + 1], z = p[o + 2], X = x * c - y * s, Y = x * s + y * c, sx = X - Y, sy = (X + Y) / 2 - z;
+  for (let q = 0; q < n; q++) { const o = q * 7, x = p[o], y = p[o + 1], z = p[o + 2], X = x * c - y * s, Y = x * s + y * c, sx = (X - Y) * S, sy = ((X + Y) / 2 - z) * S;
     SX[q] = sx; SY[q] = sy; DD[q] = X + Y + z; if (sx < a0) a0 = sx; if (sx > a1) a1 = sx; if (sy < b0) b0 = sy; if (sy > b1) b1 = sy; }
   const ox = Math.floor(a0) - 1, oy = Math.floor(b0) - 1, w = Math.ceil(a1) - ox + 2, h = Math.ceil(b1) - oy + 2;
   const dep = new Float32Array(w * h).fill(-Infinity), I = new Float32Array(w * h), M = new Uint8Array(w * h), Q = new Int32Array(w * h).fill(-1);
@@ -98,10 +103,11 @@ export function render(m, th, pal) {
   }
   const RI = new Int8Array(w * h).fill(-1);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x; if (!M[k]) continue; const r = MAT[M[k]].r;
-    RI[k] = clamp(Math.floor((I[k] - 0.28) / 0.86 * r.length + (bay(x, y) - 0.5) * 0.6), 0, r.length - 1); }
+    RI[k] = clamp(Math.floor((I[k] - 0.28) / 0.86 * r.length + (bay(x, y) - 0.5) * dither), 0, r.length - 1); }
   const R2 = RI.slice();
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const k = y * w + x; if (RI[k] < 0) continue; const d = dep[k];
-    if (dep[k - 1] - d > 2.5 || dep[k + 1] - d > 2.5 || dep[k - w] - d > 2.5 || dep[k + w] - d > 2.5) R2[k] = Math.max(0, RI[k] - 1); }
+    if (dep[k - 1] - d > step || dep[k + 1] - d > step || dep[k - w] - d > step || dep[k + w] - d > step) R2[k] = Math.max(0, RI[k] - 1);
+    else if (bevel && M[k - w] && d - dep[k - w] > bevel) R2[k] = Math.min(MAT[M[k]].r.length - 1, RI[k] + 1); }
   const col = new Uint32Array(w * h), D2 = dep.slice();
   for (let k = 0; k < w * h; k++) if (M[k]) col[k] = MAT[M[k]].r[R2[k]];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x; if (M[k]) continue; let best = -1, bd = -Infinity;

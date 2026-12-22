@@ -22,6 +22,10 @@ Everything in the world is a **voxel model** rendered to pixel sprites by `rende
 - **Outline**: a 1 px rim around every sprite in the material's darkest colour × (0.6, 0.6, 0.66).
 - **After dark** (PLAN §58) `glass`, `lamp`, `fire`, `siglit` and `siggreen` shine by themselves: use them for what should be lit, and never put one of their colours in another ramp.
 
+## Double density (PLAN §59)
+- A model may have a second recipe (`fine`) drawn at 2 pixels a world unit with voxels of 0.25: shown at 2x zoom and in the store. Details may be 0.25 to 0.5 thick there. Hardly any dither; upper edges a step lighter, so that plates and corners look crisp.
+- Both versions keep the same outline. Leave rivets, clamps and lettering out of the plain one. Spokes get a dark ground, or the far wheels show through.
+
 ## Palette rules
 - New colours go into `models/palette.js` as a new material with a full ramp, never as a raw colour in a recipe.
 - Ramps run dark → light with a slight hue shift (cooler shadows, warmer lights). 5 steps is the norm.

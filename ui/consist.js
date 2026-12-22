@@ -15,12 +15,12 @@ export const WAGON_KINDS = Object.keys(STOCK.wagons);
 const holds = k => { const g = STOCK.wagons[k]; return g.seats ? D.seats(g.seats) : g.capacity ? D.load(g.capacity) : D.mends; };
 
 /** w: the world, for prices; spare: the cash left after the train as it stands (a wagon dearer than that gets a red tag); note: warnings about the train. */
-export function consistHtml(ed, w, spare, note = '') {
+export function consistHtml(ed, w, spare, note = '', isNew = false) {
   const cars = ed.wagons.map((k, i) => `<button data-car="${i}" class="car ${k}${ed.sel === i ? ' on' : ''}" title="${R.wagonNames[k]}" aria-label="${R.wagonNames[k]}">${stockArt(k)}</button>`).join('');
   const seats = ed.wagons.reduce((s, k) => s + STOCK.wagons[k].seats, 0), len = lengthOf(partsOf(ed.loco, ed.wagons));
   const full = ed.wagons.length >= STOCK.maxWagons, sel = ed.sel >= 0 && ed.sel < ed.wagons.length;
   const card = k => { const p = w.money.cost(STOCK.wagons[k].price); return `<button class="card" data-add="${k}" title="${R.addTip(R.wagonNames[k])}: ${R.wagonInfo[k]}" ${full ? 'disabled' : ''}>${stockArt(k)}<b>${R.wagonNames[k]}</b><small>${holds(k)}</small>${tag(`+ ${T.build.money(p)}`, p > spare)}</button>`; };
-  return `<h4>${D.train}</h4><div class="scene strip"><span class="car engine" title="${R.locos[ed.loco]}">${stockArt(ed.loco)}</span>${cars}</div>
+  return `<h4>${isNew ? D.newTrain : D.train}</h4><div class="scene strip"><span class="car engine" title="${R.locos[ed.loco]}">${stockArt(ed.loco)}</span>${cars}</div>
     <div class="adds"><button data-carmove="-1" title="${R.carLeft}" aria-label="${R.carLeft}" ${sel && ed.sel > 0 ? '' : 'disabled'}>${ICONS.carLeft}</button><button data-carmove="1" title="${R.carRight}" aria-label="${R.carRight}" ${sel && ed.sel < ed.wagons.length - 1 ? '' : 'disabled'}>${ICONS.carRight}</button><button data-carmove="0" title="${R.carRemove}" ${sel ? '' : 'disabled'}>${ICONS.bin}${D.takeOff}</button>
       ${sel ? '' : `<small>${R.pickCar}</small>`}</div>${sel ? `<div class="showroom small">${turnHtml(ed.wagons[ed.sel])}<div><h4>${R.wagonNames[ed.wagons[ed.sel]]}</h4><p>${R.wagonInfo[ed.wagons[ed.sel]]}</p></div></div>` : ''}
     <p class="sums"><small>${R.cars(ed.wagons.length + 1)} · ${R.summary(seats, len, STOCK.locos[ed.loco].vmax)}</small></p>${note}

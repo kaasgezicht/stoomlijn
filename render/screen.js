@@ -23,6 +23,7 @@ export function createScreen(canvas) {
     const vv = window.visualViewport, dpr = window.devicePixelRatio || 1;
     const cw = vv ? vv.width : innerWidth, ch = vv ? vv.height : innerHeight;
     const { W, H, k } = pickSize(cw, ch, dpr);
+    document.documentElement.style.setProperty('--vh', `${Math.min(innerHeight, ch)}px`);      // what a phone really shows: 100vh runs on behind the browser's own bars
     canvas.style.width = `${(W * k) / dpr}px`;
     canvas.style.height = `${(H * k) / dpr}px`;
     if (W === s.W && H === s.H) return;

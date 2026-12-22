@@ -1,7 +1,7 @@
 // Draws the world for the camera: terrain chunks composited with depth into a frame
 // in "level pixels", then shown crisply at the zoom's scale. Below 1/4 the map view
 // shows under it and the frame fades out, so zooming out to the whole map is one glide.
-import { Frame } from './frame.js';
+import { Frame, doubled } from './frame.js';
 import { Camera } from './camera.js';
 import { ChunkCache } from './chunks.js';
 import { MapView } from './mapview.js';
@@ -36,8 +36,9 @@ export class WorldView {
     this.clock = () => performance.now() / 1000;     // animal time in seconds (scenes may fix it)
     this.waterClock = () => performance.now();       // water ripple time in ms (scenes may fix it)
     this.chunks.onArrive = () => { this.dirty = true; };
+    this.shown = null;                // the frame as shown: { out, m (pixels a frame pixel) }
     map.onChange(() => { this.dirty = true; this.mapView.canvas = null; });
-    this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.frames.clear(); this.dirty = true; });
+    this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.frames.clear(); this.shown = null; this.dirty = true; });
   }
 
   frameFor(w, h) {
@@ -58,7 +59,7 @@ export class WorldView {
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
     this.level = r.level;
     const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour);
-    if (this.dirty || lit !== this.lit || cam.moved || this.last.missing || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
+    if (this.dirty || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
       f.frame.clear(alpha < 1 ? 0 : SKY);
       this.waterF = wf; this.lit = lit;
       this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf]);
@@ -69,25 +70,32 @@ export class WorldView {
         else f.frame.compScaled(this.ghost.spr, 0, 0, 0, 1 << r.level, r.ox, r.oy, this.ghost.xray);
       };
       if (this.ghost && lit < 0) ghost();
+      const fine = r.scale === 2 && this.extra.some(s => s.fine);      // 2x: such sprites have a pixel for every pixel of the screen (PLAN §59)
       if (r.level === 0) for (const s of this.sprites.concat(this.extra)) {
-        if (s.glass) continue;
+        if (s.glass || (fine && s.fine)) continue;
         f.frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
       } else for (const s of this.extra) {                // zoomed out: shrunk into level pixels (trains down to 1/4)
         if (!s.glass) f.frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, 1 << r.level, r.ox, r.oy);
       }
+      const m = fine ? 2 : 1, out = fine ? this.frameFor(r.fw * 2, r.fh * 2) : f, ox = r.ox * m, oy = r.oy * m, own = s => (fine ? doubled(s) : s);
+      if (fine) {
+        out.frame.double(f.frame);
+        for (const s of this.extra) if (s.fine) out.frame.comp(s.fine, (s.X - s.Y) * 2 - ox, s.X + s.Y - s.Z * 2 - oy, s.X + s.Y + s.Z);
+      }
       for (const s of this.extra) if (s.glass) {          // glass last: it tints what is behind it
         const x = s.X - s.Y, y = (s.X + s.Y) / 2 - s.Z, d = s.X + s.Y + s.Z;
-        if (r.level === 0) f.frame.tint(s.spr, x - r.ox, y - r.oy, d, s.glass); else f.frame.tint(s.spr, x, y, d, s.glass, 1 << r.level, r.ox, r.oy);
+        if (r.level === 0) out.frame.tint(own(s.spr), Math.round(x - r.ox) * m, Math.round(y - r.oy) * m, d, s.glass); else out.frame.tint(s.spr, x, y, d, s.glass, 1 << r.level, r.ox, r.oy);
       }
-      this.light.grade(f.frame, lit, r.ox, r.oy, r.level);
-      if (this.ghost && lit >= 0) ghost();                // after dark a plan is as bright as by day
+      this.light.grade(out.frame, lit, ox, oy, fine ? -1 : r.level);
+      if (this.ghost && lit >= 0) { if (fine) out.frame.comp(doubled(this.ghost.spr), -ox, -oy, 0, this.ghost.xray); else ghost(); }                // after dark a plan is as bright as by day
+      this.shown = { out, m };
       this.dirty = false; cam.moved = false;
-      f.canvas.getContext('2d').putImageData(f.frame.img, 0, 0);
+      out.canvas.getContext('2d').putImageData(out.frame.img, 0, 0);
     }
     ctx.imageSmoothingEnabled = false;
-    const [sx, sy, sw, sh] = r.src;                       // exact at rest, scaled while zooming
+    const { out, m } = this.shown, [sx, sy, sw, sh] = r.src.map(v => v * m);      // exact at rest, scaled while zooming
     ctx.globalAlpha = alpha;
-    ctx.drawImage(f.canvas, sx, sy, sw, sh, 0, 0, W, H);
+    ctx.drawImage(out.canvas, sx, sy, sw, sh, 0, 0, W, H);
     ctx.globalAlpha = 1;
   }
 

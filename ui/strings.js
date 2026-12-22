@@ -211,7 +211,7 @@ export const T = {
   rail: {
     trains: 'Trains', trainsTip: 'Your trains', none: 'No trains yet. Build a depot at the end of a line, tap it and open the Store.',
     depot: 'Depot', buy: 'Buy', loco: 'Engine', coaches: 'Coaches', price: 'Price', close: 'Close',
-    locos: { tank: 'Tank engine', mixed: '4-4-0 express', goods: '0-6-0 goods', heavy: '2-8-0 heavy', express: '01 express' },
+    locos: { tank: 'Tank engine', mixed: '4-4-0 express', goods: '0-6-0 goods', heavy: '2-8-0 heavy', express: 'DR Class 01' },
     locoInfo: { tank: 'Small and strong at the start; 60 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.', goods: 'Six driving wheels: pulls a loaded goods train uphill; 70 km/h.', heavy: 'Eight driving wheels: the strongest, for long heavy trains in the hills; 80 km/h.', express: 'Six wheels as tall as a man: a full express of long coaches at 130 km/h.' },
     wagons: { coach: 'coach', coaches: 'coaches' },
     // the wagon editor (D2)
@@ -225,7 +225,7 @@ export const T = {
     change: 'Change wagons', changeTip: 'Change the coaches while the train stands in the depot', apply: 'Apply', cancel: 'Cancel',
     changed: c => (c > 0 ? `Wagons changed: paid £${Math.round(c).toLocaleString('en')}.` : c < 0 ? `Wagons changed: £${Math.round(-c).toLocaleString('en')} back.` : 'Wagons changed.'),
     tenderFirst: v => `tender first, ${v} km/h`,
-    bought: n => `Train ${n} bought.`, train: n => `Train ${n}`,
+    bought: n => `Train ${n} bought.`, boughtFirst: n => `Train ${n} bought. It leaves the depot by itself and stops at every station.`, train: n => `Train ${n}`,
     why: { plans: 'Buy the plans of this engine first.', iron: 'Not enough iron: bring it to a factory, or buy it on the market (map view).', noDepot: 'That depot is gone.', depotBusy: 'A train is in the way at the depot.', noRoom: 'Not enough track in front of the depot for this train.',
       tooLong: 'Too many coaches.', money: 'Not enough money: borrow more or wait for the fares.', unknown: 'Unknown engine or coach.', noTrain: 'That train is gone.', notInDepot: 'The train must stand in a depot to change its wagons.' },
     stop: 'Stop', go: 'Go', turn: 'Turn round', turnTip: 'Turn round (when it stands still)', follow: 'Follow', unfollow: 'Stop following', whistle: 'Whistle', clone: 'Clone', sell: 'Sell',

@@ -762,7 +762,7 @@ U3a, menus, Money and Market:
 - **Terminus** in the station panel, where no track goes on at one end: a paved concourse one tile deep across the ends of the tracks. People walk round by it, so there is no footbridge. It costs £300-600 a tile by class. That end can't move and no track goes on there until **Remove concourse**.
 - It says what stops it: track that goes on past the platforms, something in the way, ground that can't be levelled. New tracks make it wider.
 - **Grand station**: up to 8 tracks and 16 tiles, serves villages 7 tiles away. A tall hall with arched windows, a clock tower at its end, arches of iron and glass over every platform and the concourse, columns on the islands, a subway.
-- **Nameboards** carry the station's name in the pixel font; zoomed out they are blank.
+- **Nameboards** carry the station's name in the pixel font; zoomed out they are blank. (Replaced in §59 by signs over the stations.)
 - **Height**: a station a few quarter levels above its ground has its building and concourse level with the platform, on brickwork.
 
 ## 36. Ratings and life at the station (22 Dec 2026, step F3)
@@ -950,3 +950,10 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Bridge shadows** (`spanShadows` in `render/bridges.js`): deck, posts, piers and the viaduct's walls are cast on the same ground grid as trees and buildings, on land and water; the bridge itself is not darkened by them. Trusses and arches above the deck cast none.
 - Scenes: night (`shots/night*.png`). URL: `?hour=22`; console: `game.hour = 22`.
 - **Benchmark** (same day, same machine; draw p95 at 1x, ½, ¼): version of phase K 3.7-5.2/4.1-5.1/8.2 ms, now by day 3.5/6.0/8.8, by night 5.6/8.1/12.1; typical frames (p50) 2.2-2.4/2.5/3.1-3.4, by day the same, by night 2.8/3.9/5.9. 60 fps at every zoom in all of them, map 38-40. Lighting itself: 0.8 ms for a frame of the night scene.
+
+## 59. Feedback: first train, station signs, a finer 01 (22 Dec 2026)
+- **The till on a phone:** heights in the interface came from `100vh`, which on a phone runs on behind the browser's own bars, so Buy could lie below the screen. Now `--vh` (set in `render/screen.js`) is what really shows. The store says "New train (not bought yet)"; after buying: "It leaves the depot by itself and stops at every station."
+- **Station names** float over the station as a small sign (`render/stationlabels.js`), from 1/2 zoom up, fading out just below it. The boards on the platforms (§35) are gone: they hid the station. A tap on a sign opens the station.
+- **Double density** (`fine` in `models/index.js`, `FINE` in `render/voxel.js`, `atlas/fine.*`): at 2x zoom a world pixel is 2 x 2 pixels of the screen, so a sprite with 2 pixels a world unit fits the screen's own grid. The frame is doubled, fine sprites are put in with depth, then glass and light. At 1x and further out the plain sprites. Also in the store. The files (1.2 MB) are fetched when the first fine sprite is asked for; until then the plain ones show.
+- **The DR Class 01** (`models/locos/express.js`) is made anew after a photo of 01 118 and is the first engine at double density. Data, price and saves are unchanged (still `express`).
+- Open, for the player: the other four engines and the wagons at double density too?

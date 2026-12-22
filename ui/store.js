@@ -49,7 +49,7 @@ function trainsHtml(w, st) {
   }
   const price = w.trains.price(st.loco, st.ed.wagons), bill = w.trains.bill(st.loco, st.ed.wagons), lack = lackOf(w, price, bill), len = carsLen(st.loco, st.ed.wagons);
   return `${shelf}
-    ${consistHtml(st.ed, w, w.money.cash - price, shortHtml(w, [...w.stations.list.values()].filter(s => !isYard(s.cls) && s.len < len).map(s => s.id)))}
+    ${consistHtml(st.ed, w, w.money.cash - price, shortHtml(w, [...w.stations.list.values()].filter(s => !isYard(s.cls) && s.len < len).map(s => s.id)), true)}
     <div class="till"><button data-act="depot">${D.back}</button><span class="tags">${tags(w, price, bill)}${lackHtml(lack) || `<small class="lack">${R.iron(bill.iron, Math.floor(w.stores.have.iron))}</small>`}</span>${buyButton('buy', R.buy, lack)}</div>`;
 }
 

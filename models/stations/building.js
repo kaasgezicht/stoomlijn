@@ -56,7 +56,7 @@ export function endPart(dir = -1, S = SMALL) {
   ];
 }
 
-/** The entrance: double door to the platform under a cross gable with the nameboard. */
+/** The entrance: double door to the platform under a cross gable with a sign. */
 export function doorPart(S = SMALL) {
   const WALL = S.H, w = wall(S.clock ? [-5, 5] : [], S), front = (X, Y, Z) => {
     if (Y < -D + 0.6 && Math.abs(X) < 1.7 && Z < 6.6) return 'door';

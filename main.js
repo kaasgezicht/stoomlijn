@@ -29,6 +29,7 @@ import { createTrains } from './ui/trains.js';
 import { createMoney } from './ui/money.js';
 import { createMapLegend } from './ui/maplegend.js';
 import { createMarket } from './ui/market.js';
+import { drawLabels } from './render/stationlabels.js';
 import { drawAlerts } from './render/alerts.js';
 import { railSprites, RailOverlay } from './render/trains.js';
 import { TrainAudio } from './core/audio.js';
@@ -61,7 +62,7 @@ const menu = createMenu({
 const build = createBuild({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam });
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
 const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), openOne: (mode, id) => trains.open(mode, id) });
-const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: t => hud.notice(t, 3500),
+const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: (t, ms = 3500) => hud.notice(t, ms),
   alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => audio.whistle(session.world, id), onGoals: () => moneyPanel.show('goals') });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
@@ -167,7 +168,9 @@ function frame(now) {
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour);
     if (w) trains.drawOrders(screen.ctx);
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
-    if (w && !build.state.tool) { drawCatchment(screen.ctx, wv.cam, w, trains.station); if (!trains.tracks.plan) trains.ends.draw(screen.ctx); trains.tracks.draw(screen.ctx, wv.cam); }
+    if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
+    if (w && !session.backdrop) drawLabels(screen.ctx, w, wv.cam);
+    if (w && !build.state.tool) { if (!trains.tracks.plan) trains.ends.draw(screen.ctx); trains.tracks.draw(screen.ctx, wv.cam); }
     build.draw(screen.ctx); if (!menu.isOpen) guide.draw(screen.ctx, now);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
     mapLegend.update(mapped ? wv.map : null); market.update(performance.now(), mapped);

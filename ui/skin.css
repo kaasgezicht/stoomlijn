@@ -104,9 +104,9 @@ body.rows2 #trains { top: calc(var(--hud) - 65px); }       /* phones: the Trains
 /* ---- the depot and its store (PLAN §51): a shop front, catalogue cards of paper, price tags ---- */
 #trains .panel.shop { width: min(720px, calc(100vw - 20px)); box-sizing: border-box; padding: 6px 8px 0; }
 
-#trains:has(.shop) { max-height: calc(100vh - var(--hud) - var(--bar) - 28px); }       /* the build bar stays in reach; not on a phone or a low screen */
-@media (max-width: 640px), (max-height: 560px) { #trains:has(.shop) { max-height: calc(100vh - var(--hud) - 14px); z-index: 3; } }
- body.rows2 #trains:has(.shop) { max-height: calc(100vh - var(--hud) + 57px); } #trains .toggle { flex: none; }
+#trains:has(.shop) { max-height: calc(var(--vh) - var(--hud) - var(--bar) - 28px); }       /* the build bar stays in reach; not on a phone or a low screen */
+@media (max-width: 640px), (max-height: 560px) { #trains:has(.shop) { max-height: calc(var(--vh) - var(--hud) - 14px); z-index: 3; } }
+ body.rows2 #trains:has(.shop) { max-height: calc(var(--vh) - var(--hud) + 57px); } #trains .toggle { flex: none; }
 #trains .shop .tabs { margin-top: 0; } #trains .shop .tabs button { min-height: 42px; } 
 .awning { height: 26px; margin: 0 -8px 8px; background: var(--awning) 0 0 / 32px 26px repeat-x; image-rendering: pixelated; }
 .shop h4 { margin: 10px 2px 4px; color: var(--gold); }
@@ -195,7 +195,7 @@ select, #menu select { appearance: none; -webkit-appearance: none; border-image:
 #trains header { position: sticky; top: -8px; z-index: 3; min-height: 38px; margin: -8px -10px 6px; padding: 8px 10px 4px; background: var(--boards); } #trains .shop header { top: -6px; margin: -6px -8px 0; }
 #trains header h3 { margin: 6px 48px 4px 0; font-size: 28.05px; } #trains header .close { min-width: 42px; min-height: 42px; top: 4px; right: 6px; } #trains header .rename { margin: 0 48px 0 0; } #trains .rename button { min-height: 40px; }
 #trains h3.sign { display: inline-block; margin: 0 48px 0 0; padding: 3px 12px 5px; border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); font-size: 24px; line-height: 1; }
-@media (max-width: 640px) { #trains { max-height: calc(100vh - var(--hud) - var(--bar) - 28px); } body.rows2 #trains { max-height: calc(100vh - var(--hud) - var(--bar) + 43px); } }
+@media (max-width: 640px) { #trains { max-height: calc(var(--vh) - var(--hud) - var(--bar) - 28px); } body.rows2 #trains { max-height: calc(var(--vh) - var(--hud) - var(--bar) + 43px); } }
 #trains .live { margin: 8px 0; padding: 5px 8px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; } #trains .live b { font: var(--px)/1 var(--px-font); }
 #trains .state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } #trains .state b { color: var(--gold); } #trains .state b.green { color: #8cf07c; } #trains .state b.red { color: #ff8a7e; }
 .lamp { flex: none; width: 16px; height: 16px; margin-right: 4px; background: #962424; box-shadow: inset 4px 4px 0 #dd6450, inset -2px -2px 0 #5a1414; clip-path: polygon(4px 0, 12px 0, 12px 2px, 14px 2px, 14px 4px, 16px 4px, 16px 12px, 14px 12px, 14px 14px, 12px 14px, 12px 16px, 4px 16px, 4px 14px, 2px 14px, 2px 12px, 0 12px, 0 4px, 2px 4px, 2px 2px, 4px 2px); } .lamp.go { background: #2a6430; box-shadow: inset 4px 4px 0 #7dbd5a, inset -2px -2px 0 #143a1a; } #trains .state:has(.lamp) { flex-wrap: nowrap; }

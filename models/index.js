@@ -1,5 +1,6 @@
 // Every model that goes into the atlas. angles: 32 for rolling stock (any heading),
 // 4 for buildings (quarter turns); phases: animation frames, recipe(phase 0..1) per frame.
+// fine: the recipe for the double-density sprites, shown at 2x and in the store (PLAN §59; atlas/fine.*).
 // Add a model here and run node tools/bake-atlas.js. loco.tank is the demo's engine (atlas scene).
 import { tankLoco } from './locos/tank.js';
 import { coach } from './wagons/coach.js';
@@ -37,7 +38,7 @@ export const MODELS = {
   'tender.mixed': { recipe: mixedTender, angles: 32, phases: 8 },
   'loco.goods': { recipe: goodsLoco, angles: 32, phases: 8 }, 'tender.goods': { recipe: goodsTender, angles: 32, phases: 8 },      // the goods engines (§54)
   'loco.heavy': { recipe: heavyLoco, angles: 32, phases: 8 }, 'tender.heavy': { recipe: heavyTender, angles: 32, phases: 8 },
-  'loco.express': { recipe: expressLoco, angles: 32, phases: 8 }, 'tender.express': { recipe: expressTender, angles: 32, phases: 8 },      // §55, and the long wagons
+  'loco.express': { recipe: ph => expressLoco(ph), fine: ph => expressLoco(ph, true), angles: 32, phases: 8 }, 'tender.express': { recipe: ph => expressTender(ph), fine: ph => expressTender(ph, true), angles: 32, phases: 8 },      // §55, and the long wagons
   'wagon.longCoach': { recipe: ph => longCoach('third', ph), angles: 32, phases: 4 }, 'wagon.longFirst': { recipe: ph => longCoach('first', ph), angles: 32, phases: 4 },
   'wagon.longTimber': { recipe: longTimber, angles: 32, phases: 4 }, 'wagon.bigHopper': { recipe: bigHopper, angles: 32, phases: 4 },
   ...kinds('load.big', m => ({ recipe: ph => bigLoad(m, ph), angles: 32, phases: 4 })),

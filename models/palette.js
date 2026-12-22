@@ -8,6 +8,10 @@ export const PALETTE = makePalette([
   ['brass', ['#4d3510', '#80601f', '#b38a33', '#ddb954', '#fbeaa2'], {spec: .9}],
   ['copper', ['#4a1f10', '#7a3519', '#a54f27', '#cc7340', '#efa874'], {spec: .9}],
   ['black', ['#0c0c0f', '#17171c', '#23232a', '#33333c', '#4a4a56']],
+  ['soot', ['#0d0d12', '#18191f', '#22242b', '#2f323b', '#40444f', '#575c68', '#7b818d']],               // painted black steel, clean and shiny (the 01)
+  ['ash', ['#23252b', '#3a3d45', '#535761', '#717681', '#969ba6']],
+  ['band', ['#5a5e68', '#747984', '#8f949f', '#a9aeb8', '#c4c8d0']],                                    // the lighter band on its deflectors
+  ['verm', ['#6a1012', '#9a1918', '#c4231d', '#e03f2e', '#f8705a']],                                // the bright red of German running gear
   ['iron', ['#1c1d22', '#30323a', '#4a4d58', '#6b6f7c', '#a3a8b5'], {spec: .93}],
   ['red', ['#3d0d0d', '#6a1717', '#962424', '#bb3a30', '#dd6450']],
   ['blue', ['#0d1930', '#182c50', '#264673', '#38629b', '#6590c4']],

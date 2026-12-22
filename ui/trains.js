@@ -32,6 +32,7 @@ import { canRepair } from '../sim/rail/repair.js';
 import { signalHtml } from './signaltool.js';
 import { ratingHtml } from './rating.js';
 import { signalSpots } from '../render/signals.js';
+import { labelAt } from '../render/stationlabels.js';
 import { drawRoute } from '../render/routeline.js';
 import { drawWear } from '../render/wearline.js';
 import { carsOf, switchSpots } from '../render/trains.js';
@@ -181,7 +182,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'buy': {
         const r = w.trains.buy(st.id, st.loco, st.ed.wagons);
         if (r.why) return notice(R.why[r.why]);
-        notice(R.bought(r.name)); return open('train', r.id);
+        notice(R.boughtFirst(r.name), 8000); return open('train', r.id);
       }
       case 'hold': if (tr) tr.hold = !tr.hold; return show();
       case 'turn': if (tr) w.trains.turnRound(tr.id); return show();
@@ -228,7 +229,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   function tap(px, py) {
     const w = world(), cam = getCam(); if (!w || !cam || cam.isMap) return false;
     if (st.mode === 'orders' && st.via) return addVia(px, py);
-    if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
+    if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || labelAt(px, py) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
+    const sign = labelAt(px, py); if (sign) { open('station', sign.id); return true; }
     const near = Math.max(14, 12 * cam.vis);
     let best = null;
     for (const sp of switchSpots(w, cam)) { const d = Math.hypot(sp.x - px, sp.y - py); if (d < near && (!best || d < best.d)) best = { d, sp }; }

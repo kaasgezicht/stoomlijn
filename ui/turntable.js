@@ -6,7 +6,7 @@ import { Frame } from '../render/frame.js';
 import { C } from '../render/voxel.js';
 import { STOCK } from '../sim/data.js';
 import { T } from './strings.js';
-import { stockParts, theAtlas } from './portrait.js';
+import { stockParts, theAtlas, fineParts, putParts } from './portrait.js';
 
 const N = 32, STEP = Math.PI * 2 / N, PACE = 260, REST = 4000, PX_STEP = 7;       // ms a heading; ms it waits after a drag; screen pixels a heading
 const COL = Object.fromEntries(Object.entries({ grass: '#5f9a48', tuft: '#74ac52', dark: '#4c8240', stone: '#8d8a86', edge: '#5c5a5c', pit: '#3a3330', pitlit: '#4a423c', plank: '#7a5a3a', gap: '#5b4028', rail: '#c9ced6', side: '#2a2622' }).map(([k, h]) => [k, C(h)]));
@@ -24,22 +24,23 @@ export function turnHtml(kind) {
 }
 
 /** The table under it: a stone ring, a pit, and a deck with rails at heading th. */
-function table(f, cx, cy, r, th) {
+function table(f, cx, cy, r, th, m) {
   const c = Math.cos(th), s = Math.sin(th);
-  for (let y = 0; y < f.H; y++) for (let x = 0; x < f.W; x++) {
+  for (let v0 = 0; v0 < f.H; v0++) for (let u0 = 0; u0 < f.W; u0++) {
+    const x = (u0 / m) | 0, y = (v0 / m) | 0;
     const a = x - cx, b = (y - cy) * 2, X = (a + b) / 2, Y = (b - a) / 2, d = Math.hypot(X, Y), u = X * c + Y * s, v = Math.abs(Y * c - X * s);
     let col = d < r + 3 ? 'stone' : ((x * 7 + y * 13 + ((x * y) >> 2)) % 23 === 0 ? 'tuft' : (x * 5 + y * 11) % 31 === 0 ? 'dark' : 'grass');
     if (d >= r + 2.2 && d < r + 3) col = 'edge';
     if (d < r) col = v < 6 ? (Math.abs(v - 3) < 0.6 ? 'rail' : ((u % 3) + 3) % 3 < 0.8 ? 'gap' : 'plank') : v < 7 ? 'side' : (x * 7 + y * 13 + ((x * y) >> 2)) % 19 ? 'pit' : 'pitlit';
-    f.FB[y * f.W + x] = COL[col];
+    f.FB[v0 * f.W + u0] = COL[col];
   }
 }
 const frames = new Map();
 function draw(canvas, k) {
-  const kind = canvas.dataset.turn, { W, H, r } = sizeOf(kind), th = k * STEP, atlas = theAtlas(); if (!atlas) return;
-  if (!frames.has(W)) frames.set(W, new Frame(W, H));
-  const f = frames.get(W), cx = W >> 1, cy = H - Math.ceil(r * 0.71) - 4; f.clear(0); table(f, cx, cy, r, th);
-  for (const { name, X, Y } of stockParts(kind, th)) f.comp(atlas.sprite(name, th), cx + X - Y, cy + (X + Y) / 2 - 1, X + Y);
+  const kind = canvas.dataset.turn, { W, H, r } = sizeOf(kind), th = k * STEP; if (!theAtlas()) return;
+  const parts = stockParts(kind, th), m = fineParts(parts) ? 2 : 1, key = W * m; if (!frames.has(key)) frames.set(key, new Frame(W * m, H * m));      // double density if it has that
+  const f = frames.get(key), cx = W >> 1, cy = H - Math.ceil(r * 0.71) - 4; f.clear(0); table(f, cx, cy, r, th, m); putParts(f, parts.map(p => ({ ...p, Z: 1 })), cx, cy, m);
+  if (canvas.width !== W * m) { canvas.width = W * m; canvas.height = H * m; }
   f.present(canvas.getContext('2d')); canvas.dataset.k = k;
 }
 

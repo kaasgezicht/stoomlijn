@@ -1,5 +1,5 @@
 // A passenger station's sprites (D1, F2a, F2c; PLAN §2.5, §33, §35): platforms, islands, canopies,
-// nameboards, footbridge or subway, the building, a terminus's concourse, a grand station's train shed.
+// footbridge or subway, the building, a terminus's concourse, a grand station's train shed.
 // put({ name, th, X, Y, Z, glass }) places a model of the atlas (glass: see-through, 0-256), put({ spr, X, Y, Z }) a sprite.
 import { TILE } from '../sim/map.js';
 import { layoutOf, laneTile } from '../sim/rail/stations.js';
@@ -8,7 +8,6 @@ import { concTiles, across } from '../sim/rail/terminus.js';
 import { past } from '../sim/rail/stationthroat.js';
 import { servedLevel } from '../sim/rail/stationnames.js';
 import { landAt } from './ghost.js';
-import { boardSprite, boardText } from './nameboard.js';
 
 const Q = Math.PI / 2, GLASS = 90;
 /** Angle of a part whose platform (its +y, a building's -y) looks to `side` across the axis. */
@@ -23,15 +22,7 @@ export function shedSpans(s) {
   return { lines, spans: lines.slice(1).map((b, i) => ({ o: (b + lines[i]) / 2, w: b - lines[i] })) };
 }
 
-/** Where the nameboards stand: [{ o: offset across, along: middle of the board (tiles from the station's start), text, low (under the front of a canopy) }]. One a platform, in the middle or clear of the footbridge; at both ends of a long one. */
-export function boardsOf(s) {
-  const { lanes, islands } = layoutOf(s), br = bridgeOf(s), out = [], { text, w } = boardText(s.name, s.len * TILE - 6), n = w / TILE;
-  const spots = s.len >= 3 * n + 2 && !br ? [n / 2 + 0.4, s.len - n / 2 - 0.4] : [s.cls === 'halt' || !br ? s.len / 2 : n / 2 + 0.2];
-  for (const o of [...lanes.filter(l => !islands.includes(l.o + l.side)).map(l => l.o + (l.side > 0 ? 0.47 : -0.28)), ...islands.map(o => o + 0.33)]) for (const along of spots) out.push({ o, along, text, low: lanes.some(l => o === l.o - 0.28) });
-  return out;
-}
-
-export function stationSprites(world, s, put, small = false) {
+export function stationSprites(world, s, put) {
   const st = world.stations, tr = world.track, l = layoutOf(s), grand = s.cls === 'grand', big = s.cls === 'junction', lo = big ? 1 : Math.floor(s.len / 3), hi = grand ? 0 : s.len - lo, br = bridgeOf(s);
   const ends = s.cls === 'halt' ? [] : [0, s.len - 1], under = i => br && (i === br.i || (!br.subway && i === br.i + 1));
   const Z = tr.pieceZ(...laneTile(s, s.tracks[0], 0), s.axis)[0] * 2, add = (name, th, x, y, z = Z, glass = 0) => put({ name, th, ...mid(x, y), Z: z, glass });
@@ -45,7 +36,6 @@ export function stationSprites(world, s, put, small = false) {
     const first = br.feet[0].o, last = br.feet[br.feet.length - 1].o, dir = side => ((side > 0) !== !!s.axis ? 'R' : 'L');       // the stairs run on along the station whichever way the part is turned
     for (let o = first; o <= last; o++) { const f = br.feet.find(q => q.o === o), side = f?.side || 1; add(`footbridge.${f?.kind || 'deck'}.${dir(side)}`, angle(s.axis, side), ...laneTile(s, o, br.i)); }
   }
-  for (const b of boardsOf(s)) put({ spr: boardSprite(b.text, s.axis, small), X: (s.x + (s.axis ? b.o + 0.5 : b.along)) * TILE, Y: (s.y + (s.axis ? b.along : b.o + 0.5)) * TILE, Z: b.low ? Z - 1.5 : Z });
   concourse(world, s, Z, add);
   if (grand) shed(s, Z, put);
   building(world, s, Z, add);
