@@ -11,7 +11,7 @@
 // odo (tiles rolled, chimney first = +) only turns the wheels and times the chuffs: not saved.
 // Money (FT1): buying pays the price ('money' when the cash isn't there), selling gives it back,
 // (an engine for less as it wears), changing wagons pays or refunds the difference; at each station call the passengers get off and on.
-// Coal, iron, wear and breakdowns are upkeep.js's; an engine that can't hold a gradient crawls over it.
+// A train driven by hand (tr.drive): driving.js. Coal, iron, wear and breakdowns are upkeep.js's; an engine that can't hold a gradient crawls over it.
 import { STOCK } from '../data.js';
 import { RUN_DT, PACE } from '../clock.js';
 import { otherSide, turn } from '../track/bits.js';
@@ -23,6 +23,7 @@ import { billOf } from '../stores.js';
 import { MINES } from './industries.js';
 import { isYard } from './yardplan.js';
 import { canRepair } from './repair.js';
+import { REG } from './driving.js';
 import { DRAW_MS, drawn } from './drawup.js';
 import { freshOrders, routed, stops, TURN_WAIT } from './orders.js';
 
@@ -88,7 +89,7 @@ export class Trains extends Switches {
   place(base, d) {
     const len = lengthOf(partsOf(base.loco, base.wagons));
     const tr = { ...base, depot: d.id, len, path: [{ x: d.x, y: d.y, p: d.p, s: otherSide(d.p, d.out) }],
-      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0, res: [], behind: 0, atRed: false, pull: 0 };
+      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0, res: [], behind: 0, atRed: false, pull: 0, drive: null };
     this.refreshOcc();
     if (this.world.claims.owner(tr.path[0], tr.id)) return { why: 'depotBusy' };
     const r = advance(this.world, tr, len);
@@ -187,15 +188,15 @@ export class Trains extends Switches {
   targets(tr, brake, was) {
     const w = this.world, had = new Set(was), max = (tr.v * tr.v) / (2 * brake) / TILE_M + 3 + (tr.job.size ? tr.len : 0);
     let { pieces, end } = w.claims.ahead(tr, max, had); const out = [];
-    if (tr.plan && !(tr.pull > 0) && (tr.v > 0 || w.tick % 10 === tr.id % 10) && pieces.some((a, i) => i && !had.has(w.claims.key(a.q)) && tr.plan.turns.has(Trains.endKey(pieces[i - 1].q)))
+    if (tr.plan && !tr.drive && !(tr.pull > 0) && (tr.v > 0 || w.tick % 10 === tr.id % 10) && pieces.some((a, i) => i && !had.has(w.claims.key(a.q)) && tr.plan.turns.has(Trains.endKey(pieces[i - 1].q)))
       && w.orders.choose(tr)) ({ pieces, end } = w.claims.ahead(tr, max, had));
     if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: 'end' });
-    const work = w.repair.target(tr, pieces, brake); if (work < Infinity) out.push({ at: Math.min(work, end), v: 0, kind: 'work' });
-    const fill = tr.pull > 0 ? null : w.lineside.target(tr, pieces); if (fill) out.push({ at: Math.max(0, Math.min(fill.at, end - 0.06)), v: 0, kind: 'fill', id: fill.id });
+    const work = tr.drive ? Infinity : w.repair.target(tr, pieces, brake); if (work < Infinity) out.push({ at: Math.min(work, end), v: 0, kind: 'work' });
+    const fill = tr.pull > 0 || tr.drive ? null : w.lineside.target(tr, pieces); if (fill) out.push({ at: Math.max(0, Math.min(fill.at, end - 0.06)), v: 0, kind: 'fill', id: fill.id });
     if (tr.pull > 0) out.push({ at: tr.pull, v: 0, kind: 'pull' });           // drawing forward (drawup.js)
     let stn = null, stnEnd = 0, closed = false;      // the next station to call at: its platform end
     const route = routed(tr); let at0 = tr.at, goal = w.orders.goal(tr);
-    for (const { q, at } of pieces) {
+    if (!tr.drive) for (const { q, at } of pieces) {
       if (route && !goal && !tr.depotRun && !tr.job.size) goal = w.orders.goal(tr, at0 = w.orders.after(tr, at0, q));      // over its via points
       const s = w.stations.stationAt(q.x, q.y);
       if (stn) { if (s && s.id === stn.id) stnEnd = at + plen(q); else { closed = true; break; } }
@@ -226,15 +227,16 @@ export class Trains extends Switches {
       return;
     }
     if (tr.broke > 0 && tr.v === 0) { tr.lastMove = 0; w.upkeep.mend(tr); return; }
-    if (tr.v === 0 && !tr.hold && w.repair.work(tr)) { tr.lastMove = 0; return; }
+    if (tr.v === 0 && !tr.hold && !tr.drive && w.repair.work(tr)) { tr.lastMove = 0; return; }
     if (tr.hold && tr.v === 0) { tr.lastMove = 0; return; }      // stopped by the player: it keeps no track ahead of it from the others
+    if (tr.drive && w.driving.stand(tr)) { tr.lastMove = 0; return; }
     const stay = !tr.hold && !(tr.pull > 0) && routed(tr) && w.orders.hold(tr);
     if (stay && tr.v === 0) { tr.lastMove = 0; return; }
     const mass = this.massOf(tr), ts = this.targets(tr, brake, had);
-    let allowed = tr.hold || stay ? 0 : tr.pull > 0 ? Math.min(DRAW_MS, this.limitHere(tr)) : this.limitHere(tr), stop = null;
+    let allowed = tr.hold || stay ? 0 : tr.pull > 0 ? Math.min(DRAW_MS, this.limitHere(tr)) : this.limitHere(tr), stop = null, why = 'limit';
     for (const t of ts) {
       const a = Math.sqrt(t.v * t.v + 2 * brake * Math.max(0, t.at - tr.v * RUN_DT / TILE_M) * TILE_M);   // where it will be after this step
-      if (a < allowed) allowed = a;
+      if (a < allowed) { allowed = a; why = t.kind; }
       if (t.v === 0 && (!stop || t.at < stop.at)) stop = t;
     }
     // forces: pull (effort, then power), gradient under the head, rolling resistance
@@ -244,7 +246,8 @@ export class Trains extends Switches {
     const pull = Math.min(spec.te * 1000, spec.power * 1000 / Math.max(tr.v, 1));
     const resist = mass * G * (grade + ROLL);
     let force = 0;
-    if (tr.v < allowed) {
+    if (tr.drive) { tr.v = w.driving.speed(tr, allowed, pull, resist, mass, brake, why); force = pull * tr.drive.reg / REG; }
+    else if (tr.v < allowed) {
       const v0 = tr.v;
       tr.v = Math.min(allowed, Math.max(0, v0 + (pull - resist) / mass * RUN_DT));
       if (pull <= resist && tr.v < CREEP) tr.v = Math.min(allowed, CREEP, v0 + 0.3 * RUN_DT);     // slips, but gets over the hill
@@ -255,11 +258,16 @@ export class Trains extends Switches {
     const was = tr.path[tr.path.length - 1], r = dist > 0 ? advance(w, tr, dist) : { moved: 0, end: false };
     for (let i = tr.path.length - 1; tr.path[i] !== was; i--) w.wear.pass(tr.path[i], mass / 1000 / PACE);
     tr.lastMove = r.moved; if (tr.pull > 0) tr.pull = Math.max(1e-9, tr.pull - r.moved);
+    if (tr.drive) tr.drive.since += r.moved;
     tr.odo += tr.flip ? -r.moved : r.moved;                  // tiles the loco has rolled, + = chimney first (wheels, chuffs)
     w.upkeep.ran(tr, force, r.moved / PACE);
     if (r.end) tr.v = 0;
-    if (tr.v === 0 && !tr.hold && !(tr.broke > 0)) this.arrive(tr, stop, r.end);
+    if (tr.v === 0 && tr.drive) w.driving.stopped(tr, stop);
+    else if (tr.v === 0 && !tr.hold && !(tr.broke > 0)) this.arrive(tr, stop, r.end);
   }
+
+  /** Steps a train stands at station s at least: longer when it is longer than the platform. */
+  dwell(tr, s) { return Math.round(DWELL * Math.min(3, Math.max(1, s ? carsLen(tr.loco, tr.wagons) / s.len : 1))); }
 
   /** Standing still: call at the station, turn round at a track end, or wait for the train ahead. */
   arrive(tr, stop, end) {
@@ -268,7 +276,7 @@ export class Trains extends Switches {
     if (tr.pull > 0 && drawn(this.world, tr, kind, stop?.id, GIVE_UP)) return;
     if (kind === 'station') {
       const s = this.world.stations.list.get(stop.id);
-      tr.wait = Math.round(DWELL * Math.min(3, Math.max(1, s ? carsLen(tr.loco, tr.wagons) / s.len : 1))); tr.calling = routed(tr);
+      tr.wait = this.dwell(tr, s); tr.calling = routed(tr);
       if (s) this.callAt(tr, s);
     } else if (kind === 'fill') this.world.lineside.call(tr, stop.id);
     else if (kind === 'end') {
@@ -290,22 +298,22 @@ export class Trains extends Switches {
       if (routed(tr)) this.world.orders.giveUp(tr); else { tr.wait = 1; tr.turn = true; }
     }
   }
-  /** Do what there is to do at station s, by the order's mode. */
-  callAt(tr, s) {
-    const w = this.world, mode = tr.orders[tr.at]?.mode || 'auto', ind = w.industries.get(s.ind);
+  /** Do what there is to do at station s, by the order's mode; off: a driver's stop that is not on its route (people only get off). */
+  callAt(tr, s, off = false) {
+    const w = this.world, mode = (!off && tr.orders[tr.at]?.mode) || 'auto', ind = w.industries.get(s.ind);
     if (tr.station !== s.id) tr.pull = 0;
     tr.station = s.id; tr.blocked = 0;
     w.upkeep.call(tr, s);
     if (mode === 'none') return;
     const loads = ind && (ind.type === 'sawmill' || MINES[ind.type]);
     if (isYard(s.cls)) { if (!(loads && mode === 'unload')) (s.cls === 'wood' ? w.gantry : w.bulk).arrive(tr, s); }
-    else tr.wait = Math.max(tr.wait, w.passengers.call(tr, s.id, { board: mode !== 'unload', next: tr.orders.some(stops) ? w.orders.nextFor(tr) : undefined }).time);
+    else tr.wait = Math.max(tr.wait, w.passengers.call(tr, s.id, { board: mode !== 'unload' && !off, next: tr.orders.some(stops) ? w.orders.nextFor(tr) : undefined }).time);
   }
 
   export() {
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
-      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0, pull: t.pull,
+      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0, pull: t.pull, drive: t.drive && { ...t.drive },
       coal: t.coal, water: t.water, served: t.served, wear: t.wear, broke: t.broke, limp: t.limp, care: t.care, hurt: t.hurt, rescue: t.rescue, auto: t.auto, work: t.work, gang: t.gang, sent: t.sent, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) })) };
   }
   import(o) {

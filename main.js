@@ -26,6 +26,7 @@ import { T } from './ui/strings.js';
 import { createBuild } from './ui/build.js';
 import { drawCatchment } from './ui/stationtool.js';
 import { createTrains } from './ui/trains.js';
+import { createCab } from './ui/cab.js';
 import { createMoney } from './ui/money.js';
 import { createMapLegend } from './ui/maplegend.js';
 import { createMarket } from './ui/market.js';
@@ -64,7 +65,8 @@ const build = createBuild({ getWorld: () => (session.backdrop ? null : session.w
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
 const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), openOne: (mode, id) => trains.open(mode, id) });
 const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: (t, ms = 3500) => hud.notice(t, ms),
-  alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => audio.whistle(session.world, id), onGoals: () => moneyPanel.show('goals') });
+  alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => audio.whistle(session.world, id), onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals') });
+const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, trains, notice: (t, ms = 3500) => hud.notice(t, ms), onTake: () => { while (build.cancel()); }, onWhistle: id => audio.whistle(session.world, id) });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
 const guide = createGuide({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, build, trains, goTo: (x, y) => showTile(x, y), onGoals: () => moneyPanel.show('goals'), onDone: () => { settings.guide = false; storeSettings(settings); } });
@@ -79,7 +81,7 @@ const railOverlay = new RailOverlay(), mapLegend = createMapLegend();
 const controls = attachControls(screen.canvas, () => session.wv?.cam, {
   onMapClick: (x, y) => { if (!trains.mapTap(x, y)) session.wv.mapClick(x, y); }, settings, blocked: () => menu.isOpen,
   onTap: (x, y) => { if (build.state.tool || !trains.tap(x, y)) build.tap(x, y); }, onPan: () => trains.stopFollow(), onHover: (x, y) => build.hover(x, y), toolDrag: (x, y, ph) => (build.state.tool ? build : trains).toolDrag(x, y, ph),
-  keyTaken: e => !menu.isOpen && build.key(e, true),
+  keyTaken: e => !menu.isOpen && (cab.key(e, true) || build.key(e, true)),
 });
 function zoomButton(z) {
   const c = session.wv?.cam; if (!c) return;
@@ -88,6 +90,7 @@ function zoomButton(z) {
 
 addEventListener('keydown', e => {
   if (e.target.closest?.('input,textarea,select')) return;
+  if (!menu.isOpen && cab.key(e)) { e.preventDefault(); return; }
   if (e.key === 'Escape') { if (menu.isOpen || !(build.cancel() || trains.cancel())) menu.toggle(); e.preventDefault(); return; }
   if (menu.isOpen) return;
   if (build.key(e)) { e.preventDefault(); return; }
@@ -162,12 +165,12 @@ function frame(now) {
   else if (session.wv) {
     if (session.backdrop) { const c = session.wv.cam; c.fx = 14; c.fy = 6; }   // keep drifting
     const wv = session.wv, w = session.world;
-    controls.update(Math.min(realDt, 0.1)); trains.update(now, loop.alpha); build.prepare(wv);
+    controls.update(Math.min(realDt, 0.1)); cab.update(now); trains.update(now, loop.alpha); build.prepare(wv);
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
     if (w && !session.backdrop) setUnlimited(w, settings.unlimited);
     wv.hour = !settings.night ? null : hourSet ?? (w && !session.backdrop ? lightHour(w.tick) : null);
     wv.draw();
-    if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf);
+    if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null));
     if (w) trains.drawOrders(screen.ctx);
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
@@ -208,7 +211,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Hook for tests and debugging in the console.
-window.game = {
+window.game = { cab,
   loop, setSpeed, version: VERSION, atlasReady, ready, session, menu, settings, frameTimes,
   get world() { return session.world; },
   get view() { return session.wv; },

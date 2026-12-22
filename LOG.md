@@ -78,3 +78,4 @@
 - 2026-12-22 V1b: the top bar is one low row at every size, with the Trains button in it (phone 114 → 52 px) (PLAN §64).
 - 2026-12-22 V2: installable as an app and playable without a network; a new version is stored whole before it is offered (PLAN §65).
 - 2026-12-22 V3: turning loops in two taps, with signals for a second train; routes use them to turn (PLAN §66).
+- 2026-12-22 V4: drive a train by hand from a cab with levers, dial and switches, by touch or keys; save v35 (PLAN §67).

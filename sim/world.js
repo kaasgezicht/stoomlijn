@@ -22,6 +22,7 @@ import { Bulk } from './rail/bulk.js';
 import { Upkeep } from './rail/upkeep.js';
 import { Stores } from './stores.js';
 import { Orders } from './rail/orders.js';
+import { Driving } from './rail/driving.js';
 import { Lineside } from './rail/lineside.js';
 import { Repair } from './rail/repair.js';
 import { Goals } from './goals.js';
@@ -66,6 +67,7 @@ export class World {
     this.villages = new Villages(this);    // their buildings by level, houses taken down (§37)
     this.money = new Money(this, pace, rules);
     this.orders = new Orders(this);        // routes: stops in turn, finding the way (§26.5)
+    this.driving = new Driving(this);      // the train the player drives (§67)
     this.wear = new Wear(this);            // the track's (§26.6)
     this.repair = new Repair(this);        // repair trains
     this.roster = new Roster(this);        // engines whose plans are bought (§54)

@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3 done) (the player's wishes, not in that count), then L and M.
+**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3, V4 done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V4 Driving a train yourself** (phase V below). After phase V: L1b Seasons.
+**V5 The style study** (phase V below). After phase V: L1b Seasons.
 
-Handover from V3 Turning loops (22 Dec 2026, PLAN §66, §28):
-- Done: a turning loop in the Junctions tool, in three sizes, on a line's gold ring or beside straight track, with two one-way signals and one undo. Trains with a route run round a loop within some 60 tiles instead of turning on the spot. No save change (still v34). Test turnloop; scene turnloop (phone by touch, computer by mouse).
-- New rules for all track: a switch never sends a train without a route against a one-way signal; a train whose tail would still be in its way treats that as the end of the line.
-- For V4: a train driven by hand meets both rules in `claims.ahead` (its `end`).
+Handover from V4 Driving a train yourself (22 Dec 2026, PLAN §67, §28):
+- Done: "Drive" in a train's panel opens the cab (levers, dial, way at the next switch, backwards, whistle, hand back), by touch, mouse and keys. Stops at platforms, yards, water and coal are made by hand; signals, other trains, track ends and speed limits stay safe by themselves. Save v35 (trains add `drive`). Test driving; scene driving (phone, narrow phone, phone on its side, computer).
+- `routed(tr)` is false while the player drives; what a driven train does is in `sim/rail/driving.js`.
+- For V5: the dial (`dial` in `ui/cab.js`) and the cab's icons follow docs/style.md as it is now; look at them again if the study changes the interface.
 - Next: phase V, then L1b. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
@@ -404,7 +404,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - The train goes in, runs round and comes out facing the other way, with its engine in front; the switch sets itself. Trains with a route use it when they have to turn. Red with the reason if there is no room.
 - *Done when:* by touch on a phone, a loop at a line's end takes two taps (scene); a train turns in it and goes back at full speed (test); two trains on that line don't lock each other in (test).
 
-**V4 Driving a train yourself.** Refs: §61.4
+**V4 Driving a train yourself.** ✅ 22 Dec 2026. Refs: §61.4
 - "Drive" in a train's panel: regulator, brake, forwards and backwards, whistle, with a speedometer, the limit ahead and the next signal; the view follows. Touch, mouse and keys. "Hand back" lets the train go on by itself.
 - Choose the way at the next switch; stop at a platform by hand and passengers get on and off.
 - Ask first: should a train you drive still brake for red signals, other trains and the end of the track (safe), or may you go wrong?

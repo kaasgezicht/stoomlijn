@@ -20,7 +20,8 @@ export const TURN_WAIT = 10, AGAIN = 25;                    // steps: standing b
 export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', plan: null, lost: false, job: new Map(), mending: 0 });
 /** Does the train stop for this order? */
 export const stops = o => o.mode !== 'pass';
-export const routed = tr => tr.orders.some(stops) || tr.depotRun !== '' || tr.job.size > 0;
+/** Does it find its own way? (Not while the player drives it.) */
+export const routed = tr => !tr.drive && (tr.orders.some(stops) || tr.depotRun !== '' || tr.job.size > 0);
 
 export class Orders {
   /** @param {import('../world.js').World} world */

@@ -20,6 +20,7 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v35 (§67): trains add drive ({ reg, brake, since, guard }: driven by hand) or null
 // v34 (§57): game.guide = Guide.export() (older games: off)
 // v33 (§56): game.goals = Goals.export() (old: just migrated), game.upgrades: the kinds bought; books.months rows add rewards
 // v32 (§55): bulk machines add bay (which hopper of the wagon)
@@ -36,13 +37,15 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 34;
+export const SAVE_VERSION = 35;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v34 -> v35: no train is driven by hand
+  34: s => ({ ...s, v: 35, game: { ...s.game, rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, drive: null })) } } } }),
   33: s => ({ ...s, v: 34, game: { ...s.game, guide: { on: false, plan: null } } }),
   // v32 -> v33: milestones reached already count, without their reward; who could build the larger stations still can
   32: s => {

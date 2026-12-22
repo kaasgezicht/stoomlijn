@@ -21,7 +21,7 @@ const PORT = Number(process.env.SHOT_PORT) || 8765;      // check.sh runs groups
 const server = await serve(PORT);
 const browser = await chromium.launch();
 mkdirSync(join(ROOT, 'shots'), { recursive: true });
-let failed = 0;
+let failed = 0; const LIMIT = 120000;
 
 for (const name of names) {
   const scene = await import(pathToFileURL(join(ROOT, 'tests/scenes', name + '.js')));
@@ -44,7 +44,8 @@ for (const name of names) {
     await page.goto(`http://127.0.0.1:${PORT}/index.html${scene.query || ''}`);
     await page.waitForFunction(() => window.game, null, { timeout: 5000 });
     await page.evaluate(() => window.game.ready);                  // a world from the URL is made in a worker
-    await scene.run(page, ctx);
+    let timer; const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`stalled: not done after ${LIMIT / 1000} s`)), LIMIT); });      // a browser that stalls fails, it doesn't hang
+    try { await Promise.race([scene.run(page, ctx), late]); } finally { clearTimeout(timer); }
   } catch (e) { errors.push(String(e)); }
   if (errors.length) { failed++; console.log(`FAIL scene ${name}\n  ` + errors.join('\n  ')); }
   else console.log(`ok   scene ${name}  -> shots/${name}.png  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

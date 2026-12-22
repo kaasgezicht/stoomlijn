@@ -741,6 +741,11 @@ U3a, menus, Money and Market:
 - V3: a loop comes with two one-way signals (£500). Reason: a second train can wait in it, so two trains on a single line don't lock each other in.
 - V3: a train with a route makes a detour of up to some 60 tiles for a loop. Reason: you build a loop to see trains use it, and tender first they are slow.
 - V3: a train too long for a loop backs out again; the tool warns of it. Reason: otherwise it would run through its own tail.
+- V4: a driven train also keeps to speed limits by itself, besides signals, trains and track ends (§62.7). Reason: there are no derailments, so going too fast would have no meaning.
+- V4: steam lets the brake off and the brake shuts the steam. Reason: one thumb is enough on a phone.
+- V4: a stop counts when any car, the engine too, stands at the platform. Reason: stopping to the metre by touch is no fun.
+- V4: at a station that is not on the train's route people only get off. Reason: nobody waits there for this train; a train without a route takes everyone.
+- V4: one train at a time is driven; taking another hands the first back. Reason: there is one cab and one view.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1033,3 +1038,11 @@ Height of the top bar with its edge, before → now, in CSS pixels:
 - **Two trains:** one-way signals halfway and before the way out make two waiting places, each half a loop long. The tool says how many coaches two trains may have. The warning for lines that can lock (§31) counts the loop as two tracks.
 - **Finding the way:** turning on the spot costs 135 tiles in the search (it was 25), so a loop nearby is cheaper. A way through a loop shorter than the train is left out.
 - **Switches** pass over a way that a one-way signal closes further on, for trains without a route.
+
+## 67. Driving a train by hand (22 Dec 2026, step V4)
+- **Rules** (`sim/rail/driving.js`, `world.driving`): regulator 0 to 4, brake 0 to 3. Pull is the engine's own times the regulator; hills, weight and rolling resistance are as for every train, so it coasts and runs away downhill. It claims its track like the others; what it must slow for becomes the safety brake, which says why.
+- **Standing with the levers at rest** it keeps no track ahead, and calls where it is: station, yard, water, coal, depot. Again at the same place only after a tile has been run. Its route moves on to the stop it called at. A yard's longer train is drawn forward by hand.
+- **The way:** left, ahead or right at the next switch, refused once it can't stop before it. Taken over, it keeps the way its route had planned. A tap on the switch itself works too.
+- **The cab** (`ui/cab.js`) stands where the build bar is. The dial is drawn on a 52 x 52 grid, 2 px a pixel, red from the limit on. Above it: what goes on, and the next limit, signal and station in metres. "Brake now" comes a little before the last moment.
+- **View:** it follows; dragging looks round, the next touch of a lever brings it back.
+- **Save v35:** trains add `drive`, so a loaded game opens with the cab.

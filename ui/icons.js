@@ -65,6 +65,8 @@ const DRAWN = {
   // what a train or station can do
   whistle: 'b R 6 6 4 8;y R 6 6 1 8;B R 5 5 6 1;b R 7 2 2 3;w L 12 3 14 2;w L 12 6 15 6;w L 12 9 14 10;w L 3 3 1 2;w L 3 6 0 6;w L 3 9 1 10', clone: 'U R 1 1 9 10;u R 2 2 7 8;U R 6 5 9 10;w R 7 6 7 8;U R 10 7 1 6;U R 8 9 5 1',
   wrench: 's W 4 11 10 5;s D 11.5 4.5 3.5;. R 11 0 2 5;s D 3.5 12.5 2.5;d R 3 12 1 1', pen: 'y W 4 11 11 4;r R 11 2 3 3;c R 2 12 2 2;d R 2 13 1 1', eye: 'w F 0 8 4 4 12 4 16 8 12 12 4 12;U D 8 8 3;k D 8 8 1.6', house: 'T F 0 8 8 1 16 8;c R 2 8 12 7;C R 2 14 12 1;O R 7 10 3 5;u R 3 9 2 2;u R 11 9 2 2',
+  drive: 'b D 8 8 7.5;w D 8 8 5.8;d R 7 3 2 1;d R 3 7 1 2;d R 12 7 1 2;r W 7 8 10 5;k R 7 7 2 2', wayLeft: 's W 11 14 11 9 5 4;y F 1 1 9 1 1 9', wayAhead: 's W 7 14 7 6;y F 8 0 14 7 2 7', wayRight: 's W 4 14 4 9 10 4;y F 15 1 7 1 15 9',
+  handBack: 'R R 1 6 9 5;r R 1 6 9 1;R R 7 2 5 9;u R 8 3 3 3;k R 2 3 2 3;d D 4 12.5 2;d D 9 12.5 2;y F 12 5 16 9 12 13', limit: 'r D 8 6.5 6;w D 8 6.5 4.2;k R 6 5 1 4;k R 9 5 1 4;O R 7 12 2 4', sigGo: 'O R 11 1 2 14;g D 6 6 4.5;w R 4 4 2 1', sigStop: 'O R 11 1 2 14;r D 6 6 4.5;w R 4 4 2 1',
   round: 'y C 8 8 6;. R 8 0 8 6;y F 7 0 13 3 7 7', buffer: 'r R 3 3 10 3;w R 5 3 2 3;w R 9 3 2 3;i R 3 6 2 8;i R 11 6 2 8;O R 1 14 14 1',
   // the menus
   pick: 'c F 3 6 13 6 8 11',  play: 'g F 3 1 14 8 3 15;w L 4 4 4 11', save: 'O R 2 1 12 14;R R 3 1 11 13;r R 3 1 2 13;c R 7 3 5 3;b R 12 5 2 2;b R 12 10 2 2;w R 4 14 10 1', load: 'O R 1 4 14 10;o R 1 3 6 2;c R 3 2 10 6;w R 3 2 10 1;o R 1 7 14 7;O R 6 9 4 2',

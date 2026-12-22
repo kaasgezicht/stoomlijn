@@ -30,7 +30,7 @@ function wayOn(w, tr, s) {
  * { d (tiles, 0: not at all), plan }. wants(wi): is there work for that wagon?
  */
 export function drawFor(w, tr, s, wants) {
-  const no = { d: 0 }; if (tr.pull < 0 || tr.job.size) return no;
+  const no = { d: 0 }; if (tr.pull < 0 || tr.job.size || tr.drive) return no;      // a driver draws forward by hand
   let back = tr.d, far = null;                               // tiles from the head to where the station begins
   for (let i = tr.path.length - 1; i >= 0; i--) { const q = tr.path[i]; if (w.stations.stationAt(q.x, q.y)?.id === s.id) far = back; else if (far !== null) break; if (i) back += plen(tr.path[i - 1]); }
   if (far === null) return no;

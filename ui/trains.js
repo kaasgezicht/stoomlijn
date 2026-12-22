@@ -45,7 +45,7 @@ const doorsText = (w, tr) => { const e = w.passengers.exchange(tr.id); return e 
 
 const R = T.rail, money = T.build.money;
 
-export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {}, onGoals = () => {} }) {
+export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {}, onDrive = () => {}, onGoals = () => {} }) {
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
@@ -97,7 +97,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
         <div class="gauges">${goodsHtml(w, tr)}${seats ? gauge(R.riders(riding, seats) + doorsText(w, tr), riding / seats) : ''}${conditionHtml(tr)}</div>
         <p><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>${trainGoing(w, tr)}
         <div class="acts wrap">${act('orders', 'route', T.orders.title + (tr.orders.length ? ` (${tr.orders.length})` : ''), { cls: 'go', tip: T.orders.tip })}${inside ? '' : act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : '', tip: T.orders.depotTip })}${canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: 'go', tip: T.repair.tip }) : ''}
-        ${act('hold', tr.hold ? 'play' : 'pause', tr.hold ? R.go : R.stop, { cls: tr.hold ? 'go' : '' })}${act('turn', 'round', R.turn, { tip: R.turnTip, off: tr.v > 0.05 })}${act('follow', 'eye', st.follow === tr.id ? R.unfollow : R.follow, { cls: st.follow === tr.id ? 'on' : '' })}${act('whistle', 'whistle', R.whistle)}${act('clone', 'clone', R.clone, { tip: lack || money(clone), dear: !!lack })}${inside ? act('change', 'seats', R.change, { tip: R.changeTip }) + act('sell', 'coin', R.sell) : ''}${overhaulHtml(w, tr)}</div>
+        ${act('drive', 'drive', T.drive.button, { tip: T.drive.tip, cls: tr.drive ? 'on' : 'go' })}${tr.drive ? '' : act('hold', tr.hold ? 'play' : 'pause', tr.hold ? R.go : R.stop, { cls: tr.hold ? 'go' : '' }) + act('turn', 'round', R.turn, { tip: R.turnTip, off: tr.v > 0.05 })}${act('follow', 'eye', st.follow === tr.id ? R.unfollow : R.follow, { cls: st.follow === tr.id ? 'on' : '' })}${act('whistle', 'whistle', R.whistle)}${act('clone', 'clone', R.clone, { tip: lack || money(clone), dear: !!lack })}${inside ? act('change', 'seats', R.change, { tip: R.changeTip }) + act('sell', 'coin', R.sell) : ''}${overhaulHtml(w, tr)}</div>
         ${st.selling ? `<div class="sure"><span>${R.confirmSell(money(w.trains.valueOf(tr)))}</span><button class="bad" data-act="sellYes">${R.sell}</button><button data-act="sellNo">${R.keep}</button></div>` : ''}`;
     }
     if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via, riskHtml(w, tr)); }
@@ -197,6 +197,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'gang': if (tr) tr.gang = !tr.gang; return show();
       case 'auto': if (tr) tr.auto = !tr.auto; return show();
       case 'overhaul': { if (!tr) return; const why = w.upkeep.overhaul(tr); notice(why ? R.why[why] : R.overhauled); return show(); }
+      case 'drive': if (tr) onDrive(tr); return show();
       case 'whistle': if (tr) onWhistle(tr.id); return;
       case 'clone': { if (!tr) return; const r = w.trains.clone(tr.id); if (r.why) return notice(R.why[r.why]); notice(R.bought(r.name)); return open('train', r.id); }
       case 'sell': st.selling = true; show(); return panel.querySelector('.sure')?.scrollIntoView({ block: 'nearest' });
@@ -273,6 +274,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
         cam.x = loco.X - loco.Y; cam.y = (loco.X + loco.Y) / 2 - loco.Z; cam.stopGlide(); cam.clamp(); cam.moved = true;
       }
     },
+    /** Follow a train (the one the player drives). */
+    follow(id) { st.follow = id; },
     /** The player dragged the map: stop following. */
     stopFollow() { if (st.follow) { st.follow = 0; show(); } },
     get panelOf() { return ['train', 'orders', 'repair'].includes(st.mode) ? st.id : null; },       // the train whose panel is open

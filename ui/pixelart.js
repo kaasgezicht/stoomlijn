@@ -46,4 +46,9 @@ export function toSvg(g, { colours = { ...INK, '#': RIM }, scale = 2, attrs = ''
   g.forEach((r, y) => { for (let x = 0; x < w;) { const c = r[x]; let n = 1; while (x + n < w && r[x + n] === c) n++; if (c !== '.') paths.set(c, `${paths.get(c) || ''}M${x} ${y}h${n}v1h-${n}z`); x += n; } });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${g.length}" width="${w * scale}" height="${g.length * scale}" shape-rendering="crispEdges"${attrs}>${[...paths].map(([c, d]) => `<path fill="${colours[c] || c}" d="${d}"/>`).join('')}</svg>`;
 }
+/** Draw a grid on a canvas of its size. */
+export function pixels(ctx, g, colours = { ...INK, '#': RIM }) {
+  ctx.clearRect(0, 0, g[0].length, g.length);
+  g.forEach((r, y) => r.forEach((c, x) => { if (c !== '.') { ctx.fillStyle = colours[c] || c; ctx.fillRect(x, y, 1, 1); } }));
+}
 export const toUrl = (g, opts) => `url("data:image/svg+xml,${encodeURIComponent(toSvg(g, opts))}")`;

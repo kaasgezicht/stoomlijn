@@ -57,7 +57,7 @@ export class TrackOffice {
   /** Repair trains that can go now. */
   free() {
     const T = this.world.trains;
-    return [...T.list.values()].filter(tr => canRepair(tr) && tr.gang && !tr.job.size && !tr.broke && !tr.limp && !(tr.hold && !T.inDepot(tr)) && !['visit', 'shed'].includes(tr.depotRun));
+    return [...T.list.values()].filter(tr => canRepair(tr) && tr.gang && !tr.drive && !tr.job.size && !tr.broke && !tr.limp && !(tr.hold && !T.inDepot(tr)) && !['visit', 'shed'].includes(tr.depotRun));
   }
   /** Worn stretches that meet the conditions, worst first: [[piece keys, from the worst piece out]]. */
   stretches() {

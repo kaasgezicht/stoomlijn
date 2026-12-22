@@ -10,7 +10,7 @@
 <link rel="icon" href="icons/tab-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/maskable-192.png">
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="af0bab26e9">
+<meta name="version" content="6503333f01">
 <script type="importmap">
 {
  "imports": {
@@ -35,7 +35,7 @@
   "./data/track.json": "./data/track.json?v=7a80cfe6",
   "./data/upkeep.json": "./data/upkeep.json?v=86ca4189",
   "./data/villages.json": "./data/villages.json?v=3af06d99",
-  "./main.js": "./main.js?v=68548a32",
+  "./main.js": "./main.js?v=9944b9a4",
   "./models/bulk/hopper.js": "./models/bulk/hopper.js?v=5c9e4f2d",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=ff88b48f",
   "./models/bulk/machines.js": "./models/bulk/machines.js?v=4efb143e",
@@ -151,14 +151,15 @@
   "./sim/rail/bays.js": "./sim/rail/bays.js?v=ba80cff8",
   "./sim/rail/bulk.js": "./sim/rail/bulk.js?v=b46ce546",
   "./sim/rail/claims.js": "./sim/rail/claims.js?v=1931f35d",
-  "./sim/rail/drawup.js": "./sim/rail/drawup.js?v=9ff6da79",
+  "./sim/rail/drawup.js": "./sim/rail/drawup.js?v=10a7f851",
+  "./sim/rail/driving.js": "./sim/rail/driving.js?v=49145ce8",
   "./sim/rail/footbridge.js": "./sim/rail/footbridge.js?v=b58d1f51",
   "./sim/rail/gantry.js": "./sim/rail/gantry.js?v=ec21bac7",
   "./sim/rail/industries.js": "./sim/rail/industries.js?v=14c49bb6",
   "./sim/rail/journeys.js": "./sim/rail/journeys.js?v=1d93f0e7",
   "./sim/rail/lineside.js": "./sim/rail/lineside.js?v=76e3ec2b",
   "./sim/rail/lockrisk.js": "./sim/rail/lockrisk.js?v=f1b99949",
-  "./sim/rail/orders.js": "./sim/rail/orders.js?v=ce274a09",
+  "./sim/rail/orders.js": "./sim/rail/orders.js?v=39266fcc",
   "./sim/rail/passengers.js": "./sim/rail/passengers.js?v=269fbdae",
   "./sim/rail/path.js": "./sim/rail/path.js?v=e003ac90",
   "./sim/rail/ratings.js": "./sim/rail/ratings.js?v=34afeb99",
@@ -173,16 +174,16 @@
   "./sim/rail/stationthroat.js": "./sim/rail/stationthroat.js?v=5ff1024d",
   "./sim/rail/stationtracks.js": "./sim/rail/stationtracks.js?v=837b2974",
   "./sim/rail/stuck.js": "./sim/rail/stuck.js?v=adb70a62",
-  "./sim/rail/switches.js": "./sim/rail/switches.js?v=30460f43",
+  "./sim/rail/switches.js": "./sim/rail/switches.js?v=f70cf82d",
   "./sim/rail/terminus.js": "./sim/rail/terminus.js?v=ca26b6ac",
-  "./sim/rail/trackoffice.js": "./sim/rail/trackoffice.js?v=7edb9a2e",
-  "./sim/rail/trains.js": "./sim/rail/trains.js?v=6ac18e99",
+  "./sim/rail/trackoffice.js": "./sim/rail/trackoffice.js?v=5002336a",
+  "./sim/rail/trains.js": "./sim/rail/trains.js?v=4c25b216",
   "./sim/rail/upgrades.js": "./sim/rail/upgrades.js?v=0d94a69e",
   "./sim/rail/upkeep.js": "./sim/rail/upkeep.js?v=ae0e406d",
   "./sim/rail/wayfind.js": "./sim/rail/wayfind.js?v=3b877f56",
   "./sim/rail/yardplan.js": "./sim/rail/yardplan.js?v=e952c955",
   "./sim/rng.js": "./sim/rng.js?v=0b6d79a0",
-  "./sim/save.js": "./sim/save.js?v=0cd5db5c",
+  "./sim/save.js": "./sim/save.js?v=2e2dcde6",
   "./sim/stores.js": "./sim/stores.js?v=46ee5323",
   "./sim/testing.js": "./sim/testing.js?v=58193014",
   "./sim/track/bits.js": "./sim/track/bits.js?v=96d21c30",
@@ -193,11 +194,12 @@
   "./sim/track/track.js": "./sim/track/track.js?v=781916e0",
   "./sim/track/wear.js": "./sim/track/wear.js?v=bab55b34",
   "./sim/villages.js": "./sim/villages.js?v=76d1064c",
-  "./sim/world.js": "./sim/world.js?v=2ce6e039",
+  "./sim/world.js": "./sim/world.js?v=d31008f0",
   "./ui/backdrop.js": "./ui/backdrop.js?v=467f87af",
   "./ui/bug.js": "./ui/bug.js?v=732ea4f1",
   "./ui/build.js": "./ui/build.js?v=655c7129",
   "./ui/buildstatus.js": "./ui/buildstatus.js?v=c7f75d97",
+  "./ui/cab.js": "./ui/cab.js?v=0c501a82",
   "./ui/consist.js": "./ui/consist.js?v=4f978884",
   "./ui/controls.js": "./ui/controls.js?v=caf00773",
   "./ui/draw.js": "./ui/draw.js?v=bc5ee8ec",
@@ -206,7 +208,7 @@
   "./ui/graphs.js": "./ui/graphs.js?v=e77daf78",
   "./ui/guide.js": "./ui/guide.js?v=63f04408",
   "./ui/hud.js": "./ui/hud.js?v=b4838d59",
-  "./ui/icons.js": "./ui/icons.js?v=dcb3a0d5",
+  "./ui/icons.js": "./ui/icons.js?v=597e76de",
   "./ui/linesidetool.js": "./ui/linesidetool.js?v=d11ca1ba",
   "./ui/maplegend.js": "./ui/maplegend.js?v=066c8a9f",
   "./ui/market.js": "./ui/market.js?v=5777ed20",
@@ -215,7 +217,7 @@
   "./ui/newgame.js": "./ui/newgame.js?v=7f09413c",
   "./ui/orders.js": "./ui/orders.js?v=b4f2e8a3",
   "./ui/parts.js": "./ui/parts.js?v=ac1f8f4e",
-  "./ui/pixelart.js": "./ui/pixelart.js?v=43fd5d0b",
+  "./ui/pixelart.js": "./ui/pixelart.js?v=aeef100f",
   "./ui/portrait.js": "./ui/portrait.js?v=31b05ddf",
   "./ui/preview.js": "./ui/preview.js?v=6cd5f81c",
   "./ui/profile.js": "./ui/profile.js?v=7f6089e2",
@@ -230,12 +232,12 @@
   "./ui/stationtool.js": "./ui/stationtool.js?v=8dc6e253",
   "./ui/stationtracks.js": "./ui/stationtracks.js?v=74fcc8a5",
   "./ui/store.js": "./ui/store.js?v=f770ecb8",
-  "./ui/strings-company.js": "./ui/strings-company.js?v=1c6b341c",
+  "./ui/strings-company.js": "./ui/strings-company.js?v=201bde95",
   "./ui/strings.js": "./ui/strings.js?v=80a10622",
   "./ui/templates.js": "./ui/templates.js?v=1b4f2e60",
   "./ui/terraform.js": "./ui/terraform.js?v=04984a7c",
   "./ui/trainlist.js": "./ui/trainlist.js?v=5101cd5d",
-  "./ui/trains.js": "./ui/trains.js?v=ec350ef1",
+  "./ui/trains.js": "./ui/trains.js?v=2291d4ff",
   "./ui/turntable.js": "./ui/turntable.js?v=a489ec33",
   "./ui/upgrades.js": "./ui/upgrades.js?v=a06f23b9",
   "./ui/village.js": "./ui/village.js?v=127699c7",
@@ -247,9 +249,9 @@
 }
 </script>
 <!-- stamp:end -->
-<link rel="stylesheet" href="style.css?v=40476e81">
+<link rel="stylesheet" href="style.css?v=c7ffb552">
 <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ui/skin.css?v=b02574a0">
+<link rel="stylesheet" href="ui/skin.css?v=b5ec3472">
 </head>
 <body>
 <div id="hud"></div>

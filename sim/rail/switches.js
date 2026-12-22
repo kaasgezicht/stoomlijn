@@ -31,7 +31,7 @@ export class Switches {
     if (node.ends.some(e => this.world.claims.owner(e, 0))) return false;
     const bs = this.branches(node, i), k = (this.setIndex(node, i) + 1) % bs.length;
     if (k) this.switches.set(Switches.endKey(node.ends[i]), Switches.endKey(bs[k])); else this.switches.delete(Switches.endKey(node.ends[i]));
-    return true;
+    this.world.driving.flipped(Switches.endKey(node.ends[i])); return true;
   }
   /** Every switch on the map (or only at the nodes for which seen(node) is true): [{ node, i (facing end), n, k (set way), to (that end) }]. */
   switchList(seen = null) {
