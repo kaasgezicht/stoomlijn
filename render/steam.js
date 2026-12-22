@@ -3,6 +3,7 @@
 // - smoke from the chimney while it runs (more the faster it goes), a puff now and then standing;
 // - steam from the cylinder drain cocks, low at the front on both sides, while it pulls away;
 // - a thin white feather from the safety valve while it stands at a station or a track end;
+// - smoke from a wood workshop's chimney and sawdust under its pit saw while it has logs;
 // - white puffs from a sawmill's engine and sawdust flying from its blade while it cuts;
 // - dark smoke from the chimneys of a colliery that winds and a factory in blast;
 // - sparks at the wheels of every car while the train brakes hard (read from the speed falling
@@ -12,7 +13,9 @@ import { DT } from '../sim/clock.js';
 import { toScreen, landAt } from './ghost.js';
 import { STACKS } from '../models/bulk/layout.js';
 import { MILL, millPose } from '../models/wood/mill.js';
-import { siteFrame, tripOf } from './gantry.js';
+import { PIT, PIT_R, pitPose } from '../models/wood/pit.js';
+import { siteFrame, tripOf } from './woodwork.js';
+import { WOOD_TYPES } from '../sim/rail/industries.js';
 
 const SPARK_DECEL = 0.9;            // m/s² of falling speed that strike sparks
 const COLOURS = { smoke: [225, 225, 230], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255], dust: [226, 190, 122] };
@@ -50,12 +53,17 @@ export class Steam {
       }
     }
     for (const site of world.map.sites.industries || []) {
-      const ind = world.industries.get(site.id), trip = ind && site.type === 'sawmill' ? tripOf(world, ind) : 0;
+      const ind = world.industries.get(site.id), trip = ind && WOOD_TYPES.includes(site.type) ? tripOf(world, ind) : 0;
       if (!(trip > 0) && (!STACKS[site.type]?.length || !(ind?.prog > 0))) continue;
       const at = siteFrame(site), [cx, cy] = at(0, 0), Z = landAt(world.map, cx, cy), [sx, sy] = toScreen(cam, cx, cy, Z);
       if (sx < -200 || sy < -200 || sx > cam.W + 200 || sy > cam.H + 200) continue;
       if (trip > 0) {
-        const put = (x, y, z, p) => { const [X, Y] = at(x, y); add({ X, Y, Z: Z + z, ...p }); }, cut = millPose(trip).cut;
+        const pit = site.type === 'workshop' && pitPose(trip), put = (x, y, z, p) => { const [X, Y] = at(x, y); add({ X, Y, Z: Z + z, ...p }); }, cut = !pit && millPose(trip).cut;
+        if (pit) {
+          if (R() < dt * 3) put(...PIT.chimney, { kind: 'smoke', vz: 11, vx: 4, life: 2 + R() * 1.2, r: 1.8 + R(), grow: 3 });
+          if (pit.cut && R() < dt * 16) put(PIT.x + pit.saw[0], PIT.y + 1, PIT.top + PIT_R, { kind: 'dust', vx: (R() - 0.5) * 8, vy: (R() - 0.5) * 8, vz: 2, life: 0.4 + R() * 0.2, r: 0.6 });
+          continue;
+        }
         if (R() < dt * (cut ? 5 : 1.5)) put(...MILL.pipe, { kind: 'steam', vz: 14, vx: 4, life: 0.9 + R() * 0.7, r: 1.6, grow: 4 });
         if (cut && R() < dt * 40) { const [a, b] = at(1, 0), [c, d] = at(0, 0), v = 10 + R() * 12; put(MILL.saw.x + 3, MILL.saw.y, MILL.saw.z + 3 + R() * 2, { kind: 'dust', vx: (a - c) * v, vy: (b - d) * v, vz: 8 + R() * 10, life: 0.35 + R() * 0.3, r: 0.6 }); }
         continue;

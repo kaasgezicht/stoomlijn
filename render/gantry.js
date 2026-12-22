@@ -9,7 +9,7 @@ import { CARGO, STOCK } from '../sim/data.js';
 import { WOOD_TYPES } from '../sim/rail/industries.js';
 import { slotsOf, pileOf } from '../sim/rail/gantry.js';
 import { FRONT_Y, TROLLEY_Z, BUNDLE_H, DECK_Z, backY } from '../models/wood/gantry.js';
-import { MILL, TRIP, millPose } from '../models/wood/mill.js';
+import { millSprites, workshopSprites } from './woodwork.js';
 import { landAt } from './ghost.js';
 import { C } from './voxel.js';
 
@@ -49,7 +49,7 @@ export function woodSprites(world, alpha, add, raw, cars, near = () => true) {
   for (const s of world.stations.list.values()) if (s.cls === 'wood') byInd.set(s.ind, s);
   for (const site of sites) {
     const i = WOOD_TYPES.includes(site.type) && ind.get(site.id); if (!i) continue;
-    if (site.type === 'sawmill') mill(world, site, i, alpha, add, near);
+    (site.type === 'sawmill' ? millSprites : workshopSprites)(world, site, i, alpha, TH(site.rot ? 1 : 0), add, near, raw);
     const s = byInd.get(site.id), f = s || rowOf(site), th = TH(f.axis);
     const base = s ? world.track.pieceZ(s.x, s.y, s.axis)[0] * 2 : null;
     const n = ind.bundles(i), slots = slotsOf(world, f, i);
@@ -69,27 +69,6 @@ export function woodSprites(world, alpha, add, raw, cars, near = () => true) {
       for (let j = 0; j < m; j++) add('load.bundle', c.th, c.X, c.Y, c.Z + DECK_Z + j * BUNDLE_H);
     });
   }
-}
-
-const trips = new WeakMap();
-/** How far a sawmill's carriage is on its trip (0..1; 0: it stands ready). A trip begun is finished, then it goes on only while the mill saws. */
-export function tripOf(world, ind, alpha = 0) {
-  let all = trips.get(world); if (!all) trips.set(world, all = new Map());
-  const t = world.tick + alpha, n = Math.floor(t / TRIP), on = all.get(ind.id);
-  if (!on || on.n !== n) all.set(ind.id, { n, run: world.industries.sawing(ind) });
-  return all.get(ind.id).run ? t / TRIP - n : 0;
-}
-/** World point of a site-frame point (models/bulk/layout.js) of an industry site. */
-export function siteFrame(site) {
-  const cx = (site.x + site.w / 2) * TILE, cy = (site.y + site.h / 2) * TILE;
-  return site.rot ? (x, y) => [cx + y, cy - x] : (x, y) => [cx + x, cy + y];
-}
-/** The log carriage, its trunk and the saw. */
-function mill(world, site, ind, alpha, add, near) {
-  const pos = siteFrame(site), [cx, cy] = pos(0, 0), Z = landAt(world.map, cx, cy); if (!near(cx, cy, Z)) return;
-  const th = TH(site.rot ? 1 : 0), p = tripOf(world, ind, alpha), q = millPose(p), put = (name, x, y, z, ph = 0) => add(name, th, ...pos(x, y), Z + z, ph);
-  put('mill.carriage', q.x, MILL.y, 0.9); if (q.log) put('mill.trunk', q.log[0], q.log[1], q.log[2] + 0.9);
-  put('mill.saw', MILL.saw.x, MILL.saw.y, MILL.saw.z, p > 0 ? Math.floor((world.tick + alpha) * 1.7 % 4) / 4 : 0);
 }
 
 /** The runway, bridge, trolley, ropes, grab and carried bundle of wood station s. */

@@ -8,6 +8,7 @@ import { P, box, cylX, cylZ, cone, sph, prismX } from '../../render/voxel.js';
 import { brick } from '../kit.js';
 import { bar } from '../wood/gantry.js';
 import { MILL, TRUNK_R, TRUNK_LEN } from '../wood/mill.js';
+import { PIT } from '../wood/pit.js';
 import { MINE, WORKS, BUNKER_Z, TUB_Z, WHEEL_Z } from '../bulk/layout.js';
 import { roofY } from './houses.js';
 
@@ -43,12 +44,16 @@ export function sawmill() {
   ];
 }
 export function workshop() {
-  // workshop and chimney in the back row, sawn timber stacked beside it; the yard row in front is the gantry's
-  const hx = 3 * T, back = -1.5 * T;
+  // the back row: the brick workshop with its chimney, the saw pit under its trestles, sawn timber at the end (moving parts:
+  // models/wood/pit.js); the yard row in front is the gantry's
+  const hx = 3 * T, back = -1.5 * T, { x: px, y: py, top, half, chimney: [cx, cy, cz] } = PIT;
   return [
-    ...shed(-hx + 2, hx - 26, back + 2, back + 14.5, 10, (x, y, z) => (y > back + 14 && Math.abs(x + hx - 24) < 4 && z < 8 ? 'door' : bk(x + y, z)), 'slate', 6),
-    ...stack(hx - 20, back + 8, 2.2, 14, 32),
-    box(hx - 14, hx - 2, back + 3, back + 6, 0, 4.5, 'wood'), box(hx - 14, hx - 3, back + 8, back + 11, 0, 6, 'wood'), box(hx - 13, hx - 2, back + 12, back + 14.5, 0, 3, 'wood'),
+    ...shed(-hx + 2, px - half - 5, back + 2, back + 14.5, 10, (x, y, z) => (y > back + 14 && Math.abs(x + hx - 24) < 4 && z < 8 ? 'door' : bk(x + y, z)), 'slate', 6),
+    ...stack(cx, cy, 2.2, 10, cz - 1.5),
+    box(px - half - 1, px + half + 1, py - 4, py + 4, -0.5, 0.15, 'black'),                                // the pit
+    ...[-1, 1].flatMap(s => [box(px - half - 2, px + half + 2, py + s * 4.6 - 0.6, py + s * 4.6 + 0.6, 0, 0.9, 'timber'), box(px + s * (half - 1.5) - 0.6, px + s * (half - 1.5) + 0.6, py - 5, py + 5, top - 1.2, top, 'timber'),
+      ...[-1, 1].map(q => bar([px + s * (half - 1.5), py + q * 3, top - 1], [px + s * (half - 1.5), py + q * 5, 0], 0.6, 'timber'))]),   // its kerb and the trestles
+    box(hx - 17, hx - 2, back + 2, back + 5, 0, 5, 'wood'), box(hx - 16, hx - 3, back + 5.4, back + 7.6, 0, 3, 'wood'), box(hx - 17, hx - 3, PIT.stack.y - 3.6, PIT.stack.y + 3.6, -0.5, 0.1, 'timber'),
   ];
 }
 

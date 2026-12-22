@@ -54,6 +54,8 @@ export class Industries {
   neglected(ind) { return !!CARGO[ind.type].make && ind.idle > CARGO.neglect.days; }
   /** Is a sawmill cutting now? Not with a full yard, nor one that is being sold off. */
   sawing(ind) { return ind.stock < (this.neglected(ind) ? Math.min(this.cap(ind), CARGO[ind.type].start * ind.level) : this.cap(ind)) - EPS; }
+  /** How busy the saws are: 0 idle, 1 at work, 2 a workshop with a yard at least half full. */
+  busy(ind) { return ind.type === 'sawmill' ? +this.sawing(ind) : ind.stock < EPS ? 0 : ind.stock * 2 < this.cap(ind) ? 1 : 2; }
   /** A day of a neglected yard: down to what it keeps, or up to that. */
   sellOff(ind) {
     const keep = CARGO[ind.type].start * ind.level, saw = ind.type === 'sawmill', made = this.rate(ind);

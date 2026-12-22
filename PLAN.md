@@ -588,6 +588,8 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **H1: coal and iron share one hopper wagon**; what is in it shows which it is. A second wagon with the same job would only make the wagon editor longer.
 - **H2: the crane keeps going to each wagon; the train does not draw forward per wagon.** That is what FT1b settled, and the runway serves four wagons without the train moving. Drawing forward for longer trains comes in I1, for all yard stations at once.
 - **H2: the mill saws a trunk in a third of a day, whatever its level.** It shows that the mill works; the tonnes still come from §41. A trunk begun is finished, then the saw stops if the yard is full.
+- **H3: "faster when stocked" is for the eye only.** With a yard at least half full the pit saws two trunks where it sawed one, but it uses up the same tonnes a day (§23), so a full yard doesn't suddenly raise what one line can deliver.
+- **H3: growth points stay as G2a set them** (0.2 a tonne, nearest village within 120 tiles); the station panel now says that goods help a village grow.
 - **D5a: one step split in two.** a: the Route tool, via points and undo for stations; b: Draw and the junction layouts.
 - **D5a: "Cross lines" is on by default**, as you answered before; off means neither flat nor on a bridge.
 - **D5a: undo gives a placed station's full price back**, like track; Demolish still gives half. A depot that trains belong to can't be undone.
@@ -732,3 +734,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **It stands still** when the yard is full (or, after 30 days without a train, when the stock is being sold off); the station panel says "The yard is full: the saws stand still."
 - **The crane** (§23): to the pile, down, grab, up, across, down on the wagon, let go, up. A train carries exactly the bundles the crane put on it, at the same step whether you look or not.
 - Drawing only, read from the clock and the stock: nothing new in the save, income unchanged.
+
+## 43. The wood workshop at work (22 Dec 2026, step H3)
+- **The saw pit**: a trunk goes up on the trestles, one sawyer stands on it and one in the pit, the long saw goes from end to end, and the boards go to the stack. The stack grows through the day and is gone the next morning. The chimney smokes and sawdust falls while they work.
+- **Pace**: three trunks a day, six with a yard at least half full. Without logs it stands still and the panel says "No logs: the workshop stands still."
+- **A whole run** (automatic player, small maps, one train of three timber wagons): the wood line opens after about four months, when 200 passengers have been carried. It has paid for itself in 2½ to 3 years and then adds about £20k a year to the £30k of the passenger line (normal pace); in a long game that takes about four years. The village by the workshop grows to the next level in the third year on goods alone.
+- A wood line led over a passenger line's single track makes both trains wait for each other and can earn less than nothing: passing places and signals (§27) are the answer.
+- Drawing only: nothing new in the save, income unchanged.

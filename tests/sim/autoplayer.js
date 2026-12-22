@@ -2,7 +2,7 @@
 // calls as the tools and panels. It joins two villages with the Route tool, builds a station at each
 // and a depot, buys a train with a works wagon and gives it a route; every month it pays back the
 // loan, buys iron or wood when short, sends worn track to be mended, and with cash to spare builds
-// the next line. `grow`: once a line pays, both its stations get a second track, joined to the line by
+// the next line; `wood()` joins a sawmill to a wood workshop. `grow`: once a line pays, both its stations get a second track, joined to the line by
 // itself, and it a second train (used: the platforms trains stopped at, by station). `cheap`: the shortest line, without the works wagon. Deterministic.
 import { headOnGround, planPieces } from '../../sim/build/pieces.js';
 import { routeSteps } from '../../sim/build/routesteps.js';
@@ -56,7 +56,7 @@ export class AutoPlayer {
     return c.status === 'red' ? { why: c.reasons.map(r => r.code).join() || 'red' } : { cost: c.cost.total };
   }
   /** Take back everything since undo step n. */
-  back(n) { while (this.w.builder.undoList.length > n) this.w.builder.undo(); return null; }
+  back(n) { while (this.w.builder.undoList.length > n) { const was = this.w.builder.undoList.length, why = this.w.builder.undo(); if (this.w.builder.undoList.length === was) throw new Error(`cannot undo: ${why}`); } return null; }
 
   /** A line between two villages with a train on it, or null (nothing left behind). */
   join({ a, b }) {
@@ -84,6 +84,27 @@ export class AutoPlayer {
     this.lines.push(line);
     return line;
   }
+  /** A wood line, once passengers have unlocked it: sawmill to workshop with a timber train, or null (nothing left behind). */
+  wood() {
+    const w = this.w, u = w.builder.undoList.length, I = w.map.sites.industries, saw = I.find(i => i.type === 'sawmill'), shop = I.find(i => i.type === 'workshop');
+    if (!saw || !shop || /Locked$/.test(w.stations.plan({ x: saw.track[0], y: saw.track[1], len: 0, cls: 'wood' })?.why)) return null;
+    const row = (s, to, turn) => {                                                                         // its track row and a few tiles more at both ends, open towards the other (turn: away from it)
+      const [x0, y0, x1, y1] = s.track, ax = y0 === y1, d = (Math.sign(ax ? to.x - s.x : to.y - s.y) || 1) * (turn ? -1 : 1), at = Math.min(ax ? x0 : y0, ax ? x1 : y1), n = Math.abs(x1 - x0 + y1 - y0) + 1, i = d > 0 ? at : at + n - 1;
+      const [x, y] = ax ? [i, y0] : [x0, i], back = (k => (ax ? [x - d * k, y] : [x, y - d * k])), h = ax ? (d > 0 ? 0 : 4) : d > 0 ? 2 : 6;
+      for (const [lead, tail] of [[6, 2], [4, 2], [3, 1], [2, 0]]) { const [bx, by] = back(lead), p = planPieces(w.track, headOnGround(w.map, bx, by, h), [Array(lead + n + tail).fill('S')]); if (!p.error && !this.build(p).why) return { x, y, end: [bx, by], head: p.head }; }
+      return null;
+    };
+    let A, B, done = false;
+    for (const [i, j] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+      A = row(saw, shop, i); B = A && row(shop, saw, j); const r = B && routeSteps(w.track, A.head, { x: B.head.x, y: B.head.y, track: true }), p = r && !r.error && r.joined && planPieces(w.track, r.head, r.steps);
+      if (p && !p.error && !this.build(p).why) { done = true; break; } this.back(u);
+    }
+    if (!done) return null;
+    const c = m => m * w.money.costs; if (!this.borrowFor(c(20000)) || !this.stock({ wood: c(60), iron: c(80) }) || !this.borrowFor(c(14000))) return this.back(u);
+    const a = w.stations.add(A.x, A.y, 0, 'wood', true), b = w.stations.add(B.x, B.y, 0, 'wood', true), d = w.stations.addDepot(...A.end); this.stock({ iron: c(60) }); this.borrowFor(c(14000));
+    const tr = d.id && w.trains.buy(d.id, 'tank', ['timber', 'timber', 'timber', 'works']); if (!tr?.id || a.why || b.why) { if (d.id) w.stations.dropDepot(d.id); for (const s of [a, b]) if (s.id) w.stations.drop(s.id); return this.back(u); }
+    w.orders.set(tr, [{ id: a.id, mode: 'full' }, { id: b.id }]); const line = { villages: [], stations: [a.id, b.id], depot: d.id, train: tr.id, wood: true, mill: saw.id, shop: shop.id }; this.lines.push(line); return line;
+  }
   expand() {
     for (const p of this.pairs().slice(0, 6)) { this.tried.add(p.key); const l = this.join(p); if (l) return l; }
     return null;
@@ -92,6 +113,7 @@ export class AutoPlayer {
   /** Once a month: the books, the track, a new line. */
   month() {
     const w = this.w, m = w.money, keys = [...w.wear.tonnes.keys()];
+    if (this.lines.some(l => l.wood)) while (w.stores.have.wood > 400) w.stores.sell('wood', 50);                       // more than it builds with
     if (w.stores.have.iron < 60 && m.cash > 5000) this.stock({ iron: 100 });
     for (const l of this.lines) {
       const tr = w.trains.list.get(l.train);

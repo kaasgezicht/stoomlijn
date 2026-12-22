@@ -247,7 +247,7 @@ export const T = {
     winds: (t, lvl) => `Brings up ${t} t a day · ${lvl.toFixed(2)}× (grows each month it is served, up to 3×)`,
     smelts: (t, lvl) => `Works up to ${t} t of each a day · ${lvl.toFixed(2)}× (grows each month it is served, up to 3×)`,
     idle: { full: 'The bunker is full: winding has stopped.', empty: 'Out of blast: nothing in the yard.' },
-    toStores: { wood: 'Logs unloaded here fill your wood store, and are paid for.', bulk: 'Coal and iron unloaded here fill your stores, and are paid for.' },
+    toStores: { wood: 'Logs unloaded here fill your wood store, are paid for, and help a village nearby grow.', bulk: 'Coal and iron unloaded here fill your stores, are paid for, and help a village nearby grow.' },
     reach: n => `Reaches about ${n} wagons behind a tank engine: the rest of a longer train is not served.`,
     machineBusy: { mine: n => `Loading ${n}.`, factory: n => `Unloading ${n}.` }, bunkerEmpty: 'The bunker is empty: the chute waits for the next tub.', worksFull: 'The yard is full: the train waits for room.',
     // wood (PLAN §23)
@@ -257,7 +257,7 @@ export const T = {
     uses: (t, lvl) => `Uses ${t} t a day · ${lvl.toFixed(2)}× (grows each month it is served, up to 3×)`,
     woods: (n, reach, f) => `${n.toLocaleString('en')} trees within ${reach} tiles: ${f > 1.1 ? 'rich woods, more logs' : f < 0.5 ? 'hardly any woods left, few logs' : f < 0.9 ? 'thin woods, fewer logs' : 'enough woods'} (×${f.toFixed(2)}).${f < 0.5 ? '' : ' Felling them for track costs logs.'}`,
     neglected: d => `No train has collected here for ${d} days: the goods are sold nearby and the stock drops.`, aboard: (t, cap) => `${t} of ${cap} t on the train.`,
-    sawsStop: 'The yard is full: the saws stand still.',
+    sawsStop: 'The yard is full: the saws stand still.', pitStops: 'No logs: the workshop stands still.',
     yardFull: 'The yard is full: the crane waits for room.', noLogs: 'No logs ready: the crane waits for the saws.',
     craneBusy: n => `The crane is working ${n}.`, wood: (t, cap) => `${t} of ${cap} t of logs`,
   },

@@ -14,6 +14,7 @@ import * as GRAND from './stations/grand.js';
 import { works } from './wagons/works.js';
 import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood/gantry.js';
 import { carriage as millCarriage, trunk, saw } from './wood/mill.js';
+import { pitTrunk, boards, pitSaw } from './wood/pit.js';
 import { hopper, hopperLoad } from './bulk/hopper.js';
 import { signal } from './signals.js';
 import * as BULK from './bulk/machines.js';
@@ -76,6 +77,7 @@ export const MODELS = {
   'gantry.rail': { recipe: () => runway(false), angles: 4 },
   'gantry.railEnd': { recipe: () => runway(true), angles: 4 },
   'mill.carriage': { recipe: millCarriage, angles: 4 }, 'mill.trunk': { recipe: trunk, angles: 4 }, 'mill.saw': { recipe: saw, angles: 4, phases: 4 },     // the sawmill at work (§42)
+  'pit.trunk': { recipe: pitTrunk, angles: 4 }, 'pit.boards': { recipe: boards, angles: 4 }, 'pit.saw': { recipe: pitSaw, angles: 4 },     // the wood workshop at work (§43)
   // coal and iron (PLAN §25): hoppers and their loads, loading gallery and chute, pit, mine and factory machinery
   'wagon.hopper': { recipe: hopper, angles: 32, phases: 4 },
   ...kinds('load', m => ({ recipe: ph => hopperLoad(m, ph), angles: 32, phases: 4 })),

@@ -6,7 +6,8 @@ import { World } from '../../sim/world.js';
 import { layPath } from '../../sim/track/lay.js';
 import { CARGO } from '../../sim/data.js';
 import { TICKS_PER_DAY } from '../../sim/clock.js';
-import { woodSprites, tripOf } from '../../render/gantry.js';
+import { woodSprites } from '../../render/gantry.js';
+import { tripOf } from '../../render/woodwork.js';
 import { MILL, TRIP, TRUNK_LEN, millPose } from '../../models/wood/mill.js';
 
 function setup(wagons = ['timber', 'timber', 'timber']) {

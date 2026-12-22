@@ -13,7 +13,8 @@ import { CARGO, STOCK } from '../sim/data.js';
 import { TICKS_PER_DAY } from '../sim/clock.js';
 import { MINES } from '../sim/rail/industries.js';
 import { MINE, WORKS, GALLERY, TUB_Z, WHEEL_Z, TRACK_Y } from '../models/bulk/layout.js';
-import { TH, at, rope, siteFrame } from './gantry.js';
+import { TH, at, rope } from './gantry.js';
+import { siteFrame } from './woodwork.js';
 import { landAt } from './ghost.js';
 import { C, hash } from './voxel.js';
 

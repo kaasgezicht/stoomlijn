@@ -2,15 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 32 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-G are done, and H1 and H2. Next H3, then the rest of phases H-M.
+**Progress (22 Dec 2026):** 33 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-H are done. Next I1, then the rest of phases I-M.
 
 ## Next up
-**H3 The wood workshop station** (phase H below), the end of phase H (benchmark).
+**I1 The coal mine station** (phase I below).
 
-Handover from H2 The sawmill station (22 Dec 2026, PLAN §42, §28):
-- Done: the mill works in view (`models/wood/mill.js`: log carriage, trunk, saw, sawdust, steam), it stops with a full yard (`industries.sawing`) and the panel says so; tests sawmill, scene sawmill (strip of one crane cycle; same load on and off screen). Crane and piles were there since FT1b. No new state: save stays v27.
-- Open, for the player: Route search times on a real phone. Trains longer than the station (draw forward) are in I1, for all yard stations; sounds of the crane and the saw in L2.
-- Next: H3, partly done in FT1b: check what is left. The workshop can use the mill's pattern (`tripOf`, `siteFrame` in `render/gantry.js`).
+Handover from H3 The wood workshop station (22 Dec 2026, PLAN §43, §28), the end of phase H:
+- Done: the workshop works in view (`models/wood/pit.js` saw pit, two sawyers, boards, chimney smoke; drawn with the mill by `render/woodwork.js`), faster with a yard half full (`industries.busy`); the panel says when it stands still and that goods help a village. The automatic player builds a wood line (`AutoPlayer.wood`). Tests workshop, scene workshop. No new state: save stays v27.
+- Measured: PLAN §43. Benchmark at the end of phase H: 60 fps at 1x, ½ and ¼, map 43; 100 trains 59-60 (map 42; 55 at ¼ and 4× speed), grand 60, cities 60. Draw p95 3.7/3.6/7.8 ms against 2.6/2.1/4.7 at the end of phase G, but the phase G version measured on the same machine right after gave 3.8-5.3/4.8-6.4/7.2-7.6 (new: 5.1/5.4-5.8/8.3-8.9), so at most about 1 ms more at ¼. Baseline not replaced.
+- Open, for the player: Route search times on a real phone.
+- Next: I1, mostly done in FT2a. Its "Carried over" is the real work: a train longer than a yard station draws forward (coal, iron and wood).
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -292,7 +293,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Away from the camera the same timing runs without drawing.
 - *Done when:* a frame strip of one full crane cycle (picture); the loaded amount equals what the crane put on, both on and off screen.
 
-**H3 The wood workshop station.** Unloading and the growing yard done in FT1b (PLAN §23). Left: workshop activity, growth points, the auto-player run. Refs: §3 (wood workshop)
+**H3 The wood workshop station.** Unloading and the growing yard done in FT1b (PLAN §23). Left: workshop activity, growth points, the auto-player run. Refs: §3 (wood workshop), §43 · done 22 Dec 2026
 - Unloading crane, timber yard stacks that grow, workshop activity; growth points to a nearby village.
 - *Done when:* a full sawmill → workshop run in the auto-player earns money and grows the village; a picture of the yard filling up.
 

@@ -22,6 +22,7 @@ export function yardHtml(w, s) {
     lines.push((saw ? R.makes : R.uses)(r1(saw ? w.industries.rate(i) : C.use * i.level), i.level));
     if (saw) { const q = w.industries.woods(i); lines.push(R.woods(q.trees, CARGO.woods.reach, q.f)); } waits = saw ? R.noLogs : R.yardFull;
     if (saw && i.stock >= w.industries.cap(i) - 0.01) lines.push(R.sawsStop);
+    if (!saw && !w.industries.busy(i)) lines.push(R.pitStops);
   } else {
     const type = kind ? 'mine' : 'factory', idle = w.industries.idleWhy(i);
     info = R.bulkInfo[type](s.len, R.industry[i.type]);
