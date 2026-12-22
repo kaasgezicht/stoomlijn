@@ -1,6 +1,6 @@
 // Stations and depots (PLAN §2.1, §2.2, §19; D1). A station is a class (halt or station), an axis,
 // a run of len tiles along it starting at (x, y), and 1-2 track lanes: offsets across the axis from
-// that line (`tracks`). Each lane is plain level straight track with a platform on one side; two
+// that line (`tracks`; up to 4 at a junction station). Each lane is plain level straight track with a platform on one side; two
 // lanes next to each other have platforms on their outer sides, two lanes one tile apart share an
 // island platform on the tile between them. The building (a station) or shelter (a halt) stands in
 // the building lane beside the outer platform on the station's `side`, as long as those tiles are
@@ -19,23 +19,24 @@ import { planStation, stationCost } from './stationplan.js';
 import { openEnds } from '../build/pieces.js';
 import { pickSite, planSite, siteTiles, claimSite, groundWork } from './stationsite.js';
 
-export const MIN_LEN = 2, MAX_LEN = 8, DEFAULT_LEN = 4, NAME_MAX = 28;
-export const CLASSES = ['halt', 'station'];
+export const NAME_MAX = 28;
 
 /** Tile of a station's lane at offset o, i tiles along it. */
 export const laneTile = (s, o, i) => (s.axis ? [s.x + o, s.y + i] : [s.x + i, s.y + o]);
 
 /**
- * How a station's lanes lie: [{ o, side }] per track lane (side: +1/-1, where its platform is),
- * island: the offset of the island lane or null, bo: the building lane's offset, bside.
+ * How a station's lanes lie: { lanes: [{ o, side }] in order (side: +1/-1, where the lane's platform is; 0:
+ * none, not a station that can be), islands: the offsets of the platforms between lanes 2 tiles apart, bo:
+ * the building lane's offset, bside }. A lane next to an island uses it; the outer lanes else have theirs outside.
  */
 export function layoutOf(s) {
-  const t = [...s.tracks].sort((a, b) => a - b);
-  if (t.length === 1) return { lanes: [{ o: t[0], side: s.side }], island: null, bo: t[0] + s.side, bside: s.side };
-  const [lo, hi] = t, apart = hi - lo === 2;
-  const lanes = [{ o: lo, side: apart ? 1 : -1 }, { o: hi, side: apart ? -1 : 1 }];
-  return { lanes, island: apart ? lo + 1 : null, bo: s.side > 0 ? hi + 1 : lo - 1, bside: s.side };
+  const t = [...s.tracks].sort((a, b) => a - b), n = t.length;
+  if (n === 1) return { lanes: [{ o: t[0], side: s.side }], islands: [], bo: t[0] + s.side, bside: s.side };
+  const lanes = t.map((o, i) => ({ o, side: t[i + 1] - o === 2 ? 1 : o - t[i - 1] === 2 ? -1 : i === 0 ? -1 : i === n - 1 ? 1 : 0 }));
+  return { lanes, islands: t.slice(1).filter((o, i) => o - t[i] === 2).map(o => o - 1), bo: s.side > 0 ? t[n - 1] + 1 : t[0] - 1, bside: s.side };
 }
+/** Does every lane have a platform? */
+export const lanesFit = s => layoutOf(s).lanes.every(l => l.side);
 
 /** The building's parts along the station, from its length: 'shelter', 'house', or ends, bays and a door. */
 export function buildingParts(cls, n) {
@@ -84,12 +85,12 @@ export class Stations {
     return out;
   }
   /** Island platform tiles (none unless two lanes lie one tile apart). */
-  islandTiles(s) { const l = layoutOf(s); return l.island === null ? [] : this.tiles(s, l.island); }
+  islandTiles(s) { return layoutOf(s).islands.flatMap(o => this.tiles(s, o)); }
 
   /** The building: { tiles: [[x, y, part]], side } (stationsite.js), or null when there is no room for one. */
   building(s) {
     if (!s.site) return null;
-    const parts = buildingParts(s.cls, s.site.n);
+    const big = s.cls === 'junction' ? 'junction.' : '', parts = buildingParts(s.cls, s.site.n).map(p => (p === 'house' ? p : big + p));
     return { tiles: siteTiles(s, s.site).map((t, i) => [...t, parts[i]]), side: s.site.side };
   }
 
@@ -100,10 +101,19 @@ export class Stations {
   afford(p) {
     const { money: m, stores } = this.world;
     if (!p || p.why || !m) return p;
-    if (!p.bill) p = { ...p, cost: m.cost(p.cost), bill: p.id ? {} : placeBill(p.result.cls, m.costs) };
-    if (p.result.site === undefined || p.id && !p.sited) p = { ...p, sited: true, result: { ...p.result, site: planSite(this, p.result, this.list.get(p.id)).site } };
+    p = this.priced(p);
     const why = m.can(p.cost) ? stores.short(p.bill) : 'money';
     return why ? { ...p, why } : p;
+  }
+  /** A plan with its price, goods and the building's place worked out (once). A higher class takes the goods it needs more. */
+  priced(p) {
+    const { costs } = this.world.money, old = this.list.get(p.id);
+    if (!p.bill) {
+      const bill = {}, was = old && placeBill(old.cls, costs), now = placeBill(p.result.cls, costs);
+      if (!old || old.cls !== p.result.cls) for (const k in now) { const n = now[k] - (was?.[k] || 0); if (n > 0) bill[k] = n; }
+      p = { ...p, cost: this.world.money.cost(p.cost), bill };
+    }
+    return p.sited ? p : { ...p, sited: true, result: { ...p.result, site: planSite(this, p.result, old).site } };
   }
   /** Take a station's or depot's goods, or give the refund's share back. */
   goods(cls, times) { this.world.stores?.take(placeBill(cls, this.world.money.costs * Math.abs(times)), Math.sign(times)); }
@@ -191,10 +201,10 @@ export class Stations {
   /** The tile a depot's trains leave into. */
   depotExit(d) { return [d.x + DX[d.out], d.y + DY[d.out], opposite(d.out)]; }
 
-  /** Save v19: stations as [id, name, cls, axis, x, y, len, side, tracks, ind, own, site: [a, n, side] | 0 (no room) | null (an older save: looked for on loading)]. */
+  /** Save v20: stations as [id, name, cls, axis, x, y, len, side, tracks, ind, own, site: [a, n, side, stair 0/1] | 0 (no room) | null (an older save: looked for on loading)]. */
   export() {
     return { next: this.next, named: this.named,
-      stations: [...this.list.values()].map(s => [s.id, s.name, s.cls, s.axis, s.x, s.y, s.len, s.side, [...s.tracks], s.ind, s.own ? 1 : 0, s.site ? [s.site.a, s.site.n, s.site.side] : 0]),
+      stations: [...this.list.values()].map(s => [s.id, s.name, s.cls, s.axis, s.x, s.y, s.len, s.side, [...s.tracks], s.ind, s.own ? 1 : 0, s.site ? [s.site.a, s.site.n, s.site.side, s.site.stair ? 1 : 0] : 0]),
       depots: [...this.depots.values()].map(d => [d.id, d.x, d.y, d.p, d.out]) };
   }
   import(o) {
@@ -202,8 +212,8 @@ export class Stations {
     this.next = o.next; this.named = o.named;
     for (const [id, name, cls, axis, x, y, len, side, tracks, ind, own, at] of o.stations) {
       if (!STATION_CLASSES[cls] || !Array.isArray(tracks) || !tracks.length) throw new Error(`station ${id} is damaged`);
-      if (at && !(at.length === 3 && at.every(Number.isInteger) && at[0] >= 0 && at[1] > 0 && at[0] + at[1] <= len && Math.abs(at[2]) === 1)) throw new Error(`station ${id} is damaged`);
-      this.put({ id, name, cls, axis, x, y, len, side, tracks: [...tracks], ind, own: !!own, site: at ? { a: at[0], n: at[1], side: at[2] } : null });
+      if (at && !(at.length === 4 && at.every(Number.isInteger) && at[0] >= 0 && at[1] > 0 && at[0] + at[1] <= len && Math.abs(at[2]) === 1)) throw new Error(`station ${id} is damaged`);
+      this.put({ id, name, cls, axis, x, y, len, side, tracks: [...tracks], ind, own: !!own, site: at ? { a: at[0], n: at[1], side: at[2], stair: !!at[3] } : null });
     }
     for (const [id, x, y, p, out] of o.depots) { this.depots.set(id, { id, x, y, p, out }); this.depotOf.set(this.t(x, y), id); }
     // an older save: the buildings stand where they stood, on the land as it was

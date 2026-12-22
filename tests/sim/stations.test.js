@@ -85,7 +85,7 @@ test('joining across: a parallel track becomes the second track (next to it or w
   const t = put(w, { x: 10, y: 14, x2: 15, y2: 14 });
   w.stations.build(plan(w, { x: 11, y: 16 }));
   const lt = layoutOf(t);
-  assert.equal(lt.island, 1);
+  assert.deepEqual(lt.islands, [1]);
   assert.deepEqual(lt.lanes.map(q => q.side), [1, -1], 'both platforms face the island');
   assert.equal(w.stations.stationAt(12, 15).id, t.id, 'the island tile belongs to the station');
   assert.ok(w.stations.blocks(12, 15));

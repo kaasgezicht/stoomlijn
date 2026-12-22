@@ -9,7 +9,7 @@ import { islandFree, finish } from './stationplan.js';
 import { isYard } from './yardplan.js';
 
 /** Why the track tile (x, y) can't become platform track of a station along `axis` at height z; or { piece } to lay there; or null. */
-function laneStop(st, x, y, axis, z) {
+export function laneStop(st, x, y, axis, z) {
   if (st.blocks(x, y)) return 'taken';
   if (!st.track.bitsAt(x, y)) return st.track.whyNot(x, y, axis, z, z) || { piece: { x, y, p: axis, za: z, zb: z } };
   if (st.straight(x, y, axis)) return st.zAt(x, y, axis) === z ? null : 'slope';
@@ -25,7 +25,7 @@ function laneStop(st, x, y, axis, z) {
 export function planResize(st, s, end, n) {
   if (isYard(s.cls)) return null;
   const c = C[s.cls], z = st.zAt(...laneTile(s, s.tracks[0], 0), s.axis), edge = k => (end > 0 ? s.len - 1 + k : -k);      // the k-th tile past the end (0: the last)
-  const lanes = [...s.tracks], isl = layoutOf(s).island;
+  const lanes = [...s.tracks], isls = layoutOf(s).islands;
   const sized = len => { const d = end < 0 ? s.len - len : 0; return { ...s, tracks: lanes, len, x: s.x + (s.axis ? 0 : d), y: s.y + (s.axis ? d : 0) }; };
   const done = (kind, len, more) => ({ ...finish(st, kind, s, sized(len), []), end, pieces: [], stop: null, ...more });
   let stop = null;
@@ -44,7 +44,7 @@ export function planResize(st, s, end, n) {
     const k = steps.length + 1, tiles = lanes.map(o => laneTile(s, o, edge(k))), pieces = [];
     if (s.len + k > c.maxLen) { stop = { why: s.cls === 'halt' ? 'haltLong' : 'tooLong', at: tiles[0] }; break; }
     for (const [x, y] of tiles) { const w = laneStop(st, x, y, s.axis, z); if (w?.piece) pieces.push(w.piece); else if (w) { stop = { why: w, at: [x, y] }; break; } }
-    if (!stop && isl !== null) { const at = laneTile(s, isl, edge(k)); if (!islandFree(st, ...at)) stop = { why: 'island', at }; }
+    if (!stop) for (const isl of isls) { const at = laneTile(s, isl, edge(k)); if (!islandFree(st, ...at)) stop = { why: 'island', at }; }
     if (stop) break;
     steps.push({ tiles, pieces });
   }

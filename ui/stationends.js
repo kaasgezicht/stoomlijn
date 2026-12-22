@@ -14,6 +14,14 @@ import { goodsList } from './market.js';
 
 const E = T.stationEnds, B = T.build, GRAB = 26;                // screen px (canvas) round a handle
 
+/** Why something about a station can't be, in words. */
+export const whyText = k => E.why[k] || B.placeWhy[k] || B.reasons[k] || k;
+/** A plan's price: money and goods (red when they aren't there) or what comes back, and the part that is new track. */
+export function priceHtml(p) {
+  const price = p.cost < 0 ? E.back(B.money(-p.cost)) : [B.money(p.cost), goodsList(p.bill)].filter(Boolean).join(' · ');
+  return `<b class="${['money', 'wood', 'iron'].includes(p.why) ? 'red' : ''}">${price}</b>${p.track ? `<br><small>${E.track(p.pieces.length, B.money(p.track.cost.total))}</small>` : ''}`;
+}
+
 export class StationEnds {
   /** world, cam: getters; station: the station whose panel is open, or null. */
   constructor(world, cam, station) { this.world = world; this.cam = cam; this.station = station; this.forget(); }
@@ -76,10 +84,8 @@ export class StationEnds {
     const n = p?.result.len ?? s.len, long = [...w.trains.list.values()].filter(t => t.orders.some(o => !o.via && o.id === s.id) && carsLen(t.loco, t.wagons) > n).map(t => t.name);
     const warn = long.length ? `<p class="warn"><small>${E.tooShort(long)}</small></p>` : '';
     if (!p) return `<p><small>${E.hint(STATION_CLASSES[s.cls].maxLen)}</small></p>${warn}`;
-    const stop = p.stop ? `<p class="red"><small>${p.kind === 'same' ? '' : `${E.stops} `}${E.why[p.stop.why] || B.placeWhy[p.stop.why] || B.reasons[p.stop.why] || p.stop.why}</small></p>` : '';
-    const price = p.kind === 'same' ? '' : p.cost < 0 ? E.back(B.money(-p.cost)) : [B.money(p.cost), goodsList(p.bill)].filter(Boolean).join(' · ');
-    const track = p.track ? `<br><small>${E.track(p.pieces.length, B.money(p.track.cost.total))}</small>` : '';
-    return `<p class="live">${p.kind === 'same' ? E.size(n) : E.sizes(s.len, n)}${price ? ` <b class="${p.why ? 'red' : ''}">${price}</b>` : ''}${track}</p>${stop}${p.why ? `<p class="red"><small>${B.reasons[p.why] || p.why}</small></p>` : ''}${warn}
+    const stop = p.stop ? `<p class="red"><small>${p.kind === 'same' ? '' : `${E.stops} `}${whyText(p.stop.why)}</small></p>` : '';
+    return `<p class="live">${p.kind === 'same' ? E.size(n) : E.sizes(s.len, n)}${p.kind === 'same' ? '' : ` ${priceHtml(p)}`}</p>${stop}${p.why ? `<p class="red"><small>${B.reasons[p.why] || p.why}</small></p>` : ''}${warn}
       <div class="acts"><button data-act="endsCancel">${E.cancel}</button>${p.kind === 'same' ? '' : `<button class="go" data-act="endsBuild" ${p.why ? 'disabled' : ''}>${E.build}</button>`}</div>`;
   }
 
@@ -89,7 +95,7 @@ export class StationEnds {
     const p = this.plan, st = w.stations, Z = st.zAt(...laneTile(s, s.tracks[0], 0), s.axis) * 2;
     ctx.save(); ctx.lineWidth = Math.max(1, cam.vis);
     if (p) {
-      const r = p.result, lanes = [...s.tracks, ...(layoutOf(s).island === null ? [] : [layoutOf(s).island])], k0 = q => (q.axis ? q.y : q.x);
+      const r = p.result, lanes = [...s.tracks, ...layoutOf(s).islands], k0 = q => (q.axis ? q.y : q.x);
       const longer = p.kind === 'extend', red = !!p.why, a = longer ? r : s, b = longer ? s : r, look = longer && !red ? 'green' : 'red';
       ctx.strokeStyle = STATUS_LINE[look];
       if (p.kind !== 'same') for (const o of lanes) for (let i = 0; i < a.len; i++) { const k = k0(a) + i; if (k < k0(b) || k >= k0(b) + b.len) tileOutline(ctx, cam, ...laneTile(a, o, i), STATUS_FILL[look], Z); }

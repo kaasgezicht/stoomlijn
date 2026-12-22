@@ -14,10 +14,13 @@
 import { STATION_CLASSES as C } from '../data.js';
 import { BIT } from '../track/bits.js';
 import { FLAG } from '../map.js';
-import { laneTile, layoutOf } from './stations.js';
+import { laneTile, layoutOf, lanesFit } from './stations.js';
 import { planYard, isYard } from './yardplan.js';
+import { withoutSite } from './stationsite.js';
 
-const rank = cls => (cls === 'station' ? 1 : 0);
+/** The passenger classes from small to big. */
+export const CLASS_ORDER = ['halt', 'station', 'junction'];
+const rank = cls => CLASS_ORDER.indexOf(cls);
 const higher = (a, b) => (rank(a) >= rank(b) ? a : b);
 
 /** Price of a station as it stands: track lanes per tile, and the building once. */
@@ -68,7 +71,7 @@ export function planStation(st, spec) {
 
   if (!separate) {
     const j = own ? st.list.get(own) : joinable(st, run);
-    if (j?.how === 'track') return addTrack(st, j.s, run, cls);
+    if (j?.how === 'track') return withoutSite(st, j.s, () => addTrack(st, j.s, run, cls));                 // the building makes room
     if (j) return extend(st, j.s ?? j, run, cls);
   }
   const cap = C[cls].maxLen, dir = spec.x2 !== undefined && along(spec.x2, spec.y2) < along(x, y) ? -1 : 1;
@@ -111,8 +114,7 @@ function extend(st, s, run, cls) {
     if (!st.straight(px, py, run.axis) || st.zAt(px, py, run.axis) !== run.z || st.blocks(px, py)) return { why: o === s.tracks[0] && s.tracks.length === 1 ? 'joinGap' : 'sideTrack', at: [px, py] };
     tiles.push([px, py]);
   }
-  const isl = layoutOf(s).island;                                // the island lane grows too: it must be clear
-  if (isl !== null) for (let k = lo; k <= hi; k++) {
+  for (const isl of layoutOf(s).islands) for (let k = lo; k <= hi; k++) {
     if (k >= a0 && k <= a1) continue;
     const [px, py] = run.axis ? [c0 + isl, k] : [k, c0 + isl];
     if (!islandFree(st, px, py)) return { why: 'island', at: [px, py] };
@@ -132,10 +134,11 @@ function addTrack(st, s, run, cls) {
     if (st.zAt(px, py, run.axis) !== st.zAt(...laneTile(s, s.tracks[0], 0), run.axis)) return { why: 'sideHeight', at: [px, py] };
     tiles.push([px, py]);
   }
-  const r = { ...s, cls: ncls, tracks: [...s.tracks, o] }, l = layoutOf(r);
-  if (l.island !== null) for (let i = 0; i < s.len; i++) { const [px, py] = laneTile(s, l.island, i); if (!islandFree(st, px, py)) return { why: 'island', at: [px, py] }; }
+  const r = { ...s, cls: ncls, tracks: [...s.tracks, o] };
+  if (!lanesFit(r)) return { why: 'noPlatform', at: run.at(run.lo) };
+  for (const isl of layoutOf(r).islands) if (!layoutOf(s).islands.includes(isl)) for (let i = 0; i < s.len; i++) { const [px, py] = laneTile(s, isl, i); if (!islandFree(st, px, py)) return { why: 'island', at: [px, py] }; }
   // the building stays on its side unless the new track took that side
-  if (Math.sign(o - s.tracks[0]) === s.side) r.side = -s.side;
+  if (s.tracks.length === 1 && Math.sign(o - s.tracks[0]) === s.side) r.side = -s.side;
   return finish(st, 'track', s, r, tiles);
 }
 

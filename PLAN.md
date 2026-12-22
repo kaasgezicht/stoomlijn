@@ -585,6 +585,11 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **D5b: a double-line layout on a single line still lays its second track**, because the layout needs it; the status line now says so.
 - **D5b: diagonal double lines lie as close as the grid's diagonals allow** (0.7 tile), as they already did when two parallel lines turn.
 - **D5b: Route search times on a phone aren't measured.** Only a real phone can tell, so the debug lines show them.
+- **F2a: a junction station unlocks after 1,000 passengers carried.** §2.2 asks for a Store upgrade and a Town; neither exists yet, and the wood station already unlocks by passengers. To be replaced when villages have levels.
+- **F2a: junction prices** £500 a tile per track, £6,000 building, 40 t wood and 25 t iron; an upgrade costs the difference with the class it replaces.
+- **F2a: a new track shares an island when the outer track has its platform on that side, else it gets its own side platform.** So every track always has a platform, and one or two tracks is the only choice to make.
+- **F2a: a footbridge comes by itself, free, at every station with more than one platform**; no subway, since nothing of it would be seen. It is only drawn: passengers don't need it to reach a train.
+- **F2a: F2 is split.** Joining the new tracks to the line by itself, the terminus and the grand station are F2b.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -603,3 +608,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Every lane** grows together, with the island; a lane that lacks track gets it.
 - **Undo** takes the platforms and the track laid for them back in one go, unless a train is on that track or has run over it.
 - **The building** (`stationsite.js`) is chosen when the station is built or changed: centred, smaller or on the other side if tiles are taken.
+
+## 33. More tracks and bigger classes (22 Dec 2026, step F2a)
+- **Add track** in the station panel: one or two tracks, on either side (away from the building to begin with), over the whole length. Green tiles are track, light tiles an island platform, brown the building's new place; every tile in the way is red, with the first reason in the panel. Track that already lies there is used, the rest is laid level with its earthworks in the price.
+- **Upgrade**: halt → station → junction station (up to 4 tracks and 12 tiles, serves villages 5 tiles away).
+- **Platforms**: tracks two tiles apart share the island between them; the outer tracks else have theirs outside. Three tracks side by side don't join: the middle one would have no platform.
+- **Footbridge** (`footbridge.js`): joins all platforms near one end; stairs down beside the building when the track there has its platform on the far side (the building leaves room for them if it can).
+- **Undo** takes a change back in one go: track, platforms, building and its ground.

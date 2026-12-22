@@ -51,7 +51,7 @@ test('over slopes: new track is levelled in, sloping track stops it', () => {
   assert.equal(p.result.len, 8); assert.ok(p.track.cost.earth > 0, 'earthworks'); assert.equal(p.cost, 4 * per + p.track.cost.total);
   const cash = w.money.cash, r = w.builder.resize(s.id, 1, 8); assert.equal(r.len, 8, r.why); assert.equal(cash - w.money.cash, p.cost);
   for (let x = 34; x <= 37; x++) { assert.ok(w.stations.straight(x, 44, 0)); assert.equal(w.stations.zAt(x, 44, 0), 16); assert.deepEqual(w.map.tileCorners(x, 44), [4, 4, 4, 4]); }
-  assert.equal(w.builder.undo(), 'resize'); assert.equal(state(w), hill); assert.notEqual(hill, was);
+  assert.equal(w.builder.undo(), 'works'); assert.equal(state(w), hill); assert.notEqual(hill, was);
   for (const [za, zb] of [[16, 17], [16, 15]]) {                       // the line's next piece climbs or falls
     const w2 = line(10, 25), s2 = put(w2, { x: 30, y: 44, x2: 33, y2: 44 }); w2.track.lay(35, 44, 0, za, zb);
     const q = w2.builder.planResize(s2.id, 1, 8); assert.deepEqual([q.result.len, q.stop.why, q.stop.at], [5, 'slope', [35, 44]]);

@@ -99,8 +99,7 @@ export class StationTool {
     const fill = STATUS_FILL.green.replace(/[\d.]+\)$/, '0.3)');
     const Z = st.zAt(...st.tiles(s)[0], s.axis) * 2;                 // the platforms lie at rail height
     for (const [x, y] of st.tiles(s)) tileOutline(ctx, cam, x, y, fill, Z);
-    const isl = layoutOf(s).island;
-    if (isl !== null) for (const [x, y] of st.tiles(s, isl)) tileOutline(ctx, cam, x, y, 'rgba(230, 220, 200, 0.35)', Z);
+    for (const isl of layoutOf(s).islands) for (const [x, y] of st.tiles(s, isl)) tileOutline(ctx, cam, x, y, 'rgba(230, 220, 200, 0.35)', Z);
     const b = st.building(s);
     if (b) for (const [x, y] of b.tiles) tileOutline(ctx, cam, x, y, 'rgba(200, 120, 80, 0.4)', m);
     ctx.restore();

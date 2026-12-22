@@ -8,7 +8,8 @@ import { mixedLoco } from './locos/mixed.js';
 import { tankEngine } from './locos/tankengine.js';
 import { mixedTender } from './locos/tender.js';
 import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
-import { bayPart, endPart, doorPart, shelter, platformBoard, island } from './stations/building.js';
+import { bayPart, endPart, doorPart, shelter, platformBoard, island, islandBare, islandCanopy, JUNCTION } from './stations/building.js';
+import { deck, sideStairs, islandStairs, groundStairs } from './stations/footbridge.js';
 import { works } from './wagons/works.js';
 import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood/gantry.js';
 import { hopper, hopperLoad } from './bulk/hopper.js';
@@ -30,11 +31,20 @@ export const MODELS = {
   'station.house': { recipe: stationHouse, angles: 4 },
   'station.endL': { recipe: () => endPart(-1), angles: 4 },
   'station.endR': { recipe: () => endPart(1), angles: 4 },
-  'station.bay': { recipe: bayPart, angles: 4 },
-  'station.door': { recipe: doorPart, angles: 4 },
+  'station.bay': { recipe: () => bayPart(), angles: 4 },
+  'station.door': { recipe: () => doorPart(), angles: 4 },
   'station.shelter': { recipe: shelter, angles: 4 },
   'station.board': { recipe: platformBoard, angles: 4 },
   'station.island': { recipe: island, angles: 4 },
+  'station.islandBare': { recipe: islandBare, angles: 4 },
+  'station.islandCanopy': { recipe: islandCanopy, angles: 4 },
+  'station.bare': { recipe: () => platform().slice(0, 2), angles: 4 },
+  'station.junction.endL': { recipe: () => endPart(-1, JUNCTION), angles: 4 },
+  'station.junction.endR': { recipe: () => endPart(1, JUNCTION), angles: 4 },
+  'station.junction.bay': { recipe: () => bayPart(JUNCTION), angles: 4 },
+  'station.junction.door': { recipe: () => doorPart(JUNCTION), angles: 4 },
+  // the footbridge, R: stairs to the model's +x, L: to -x
+  ...Object.fromEntries([['deck', deck], ['side', sideStairs], ['island', islandStairs], ['ground', groundStairs]].flatMap(([k, f]) => [[`footbridge.${k}.R`, { recipe: () => f(1), angles: 4 }], [`footbridge.${k}.L`, { recipe: () => f(-1), angles: 4 }]])),
   ...Object.fromEntries(['block', 'path', 'oneway'].map(k => [`signal.${k}`, { recipe: ph => signal(k, ph * 4 / 3), angles: 8, phases: 4 }])),      // the arm goes up
   'depot.shed': { recipe: depotShed, angles: 8 },
   // wood stations (PLAN §23): the gantry for a yard of 1 or 2 rows, trolley (drum turning), grab (opening), logs

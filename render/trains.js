@@ -11,6 +11,7 @@ import { pointBack } from '../sim/rail/path.js';
 import { partsOf } from '../sim/rail/trains.js';
 import { STOCK } from '../sim/data.js';
 import { layoutOf, laneTile as laneTileOf } from '../sim/rail/stations.js';
+import { bridgeOf } from '../sim/rail/footbridge.js';
 import { toScreen, landAt } from './ghost.js';
 import { Steam } from './steam.js';
 import { crowdSprites, doorSprites, drawPopups } from './people.js';
@@ -51,22 +52,28 @@ const onScreen = (cam, X, Y, Z, m = 80) => { const [x, y] = toScreen(cam, X, Y, 
 
 /**
  * A station's sprites: per lane a platform tile (canopy over the middle third of a station, the
- * nameboard at the ends, or the middle of a halt), the island tiles, and the building's parts.
+ * nameboard at the ends, or the middle of a halt), the island tiles, the footbridge, and the building's parts.
  * A quarter turn that runs the model's +x against the station's direction swaps the two ends.
  */
 function stationSprites(world, s, add) {
-  const st = world.stations, tr = world.track, l = layoutOf(s), lo = Math.floor(s.len / 3), hi = s.len - lo;
-  const ends = s.cls === 'halt' ? [(s.len - 1) >> 1] : [0, s.len - 1];
+  const st = world.stations, tr = world.track, l = layoutOf(s), big = s.cls === 'junction', lo = big ? 1 : Math.floor(s.len / 3), hi = s.len - lo, br = bridgeOf(s);
+  const ends = s.cls === 'halt' ? [(s.len - 1) >> 1] : [0, s.len - 1], under = i => br && (i === br.i || i === br.i + 1);
   const Z = (x, y) => tr.pieceZ(x, y, s.axis)[0] * 2, at = (x, y) => [(x + 0.5) * TILE, (y + 0.5) * TILE];
   for (const { o, side } of l.lanes) st.tiles(s, o).forEach(([x, y], i) => {
-    const part = ends.includes(i) ? 'station.board' : s.cls === 'station' && i >= lo && i < hi ? 'station.canopy' : 'station.platform';
+    const isl = l.islands.includes(o + side);                            // its platform is the edge of the island beside it
+    const part = under(i) || (isl && (side < 0 || !ends.includes(i))) ? 'station.bare' : ends.includes(i) ? 'station.board' : s.cls !== 'halt' && i >= lo && i < hi ? 'station.canopy' : 'station.platform';
     add(part, STN_ANGLE(s.axis, side), ...at(x, y), Z(x, y));
   });
-  if (l.island !== null) st.tiles(s, l.island).forEach(([x, y], i) => { const [tx, ty] = laneTileOf(s, s.tracks[0], i); add('station.island', STN_ANGLE(s.axis, 1), ...at(x, y), Z(tx, ty)); });
+  const [lx, ly] = laneTileOf(s, s.tracks[0], 0), Z0 = Z(lx, ly);
+  for (const o of l.islands) st.tiles(s, o).forEach(([x, y], i) => add(under(i) ? 'station.islandBare' : i >= lo && i < hi ? 'station.islandCanopy' : 'station.island', STN_ANGLE(s.axis, 1), ...at(x, y), Z0));
+  if (br) {
+    const first = br.feet[0].o, last = br.feet[br.feet.length - 1].o, dir = side => ((side > 0) !== !!s.axis ? 'R' : 'L');       // the stairs run on along the station whichever way the part is turned
+    for (let o = first; o <= last; o++) { const f = br.feet.find(q => q.o === o), side = f?.side || 1; add(`footbridge.${f?.kind || 'deck'}.${dir(side)}`, STN_ANGLE(s.axis, side), ...at(...laneTileOf(s, o, br.i)), Z0); }
+  }
   const b = st.building(s); if (!b) return;
   const th = STN_ANGLE(s.axis, b.side), k = Math.round(th / (Math.PI / 2)) & 3, swap = k === 2 || k === 3;
   for (const [x, y, part] of b.tiles) {
-    const name = part === 'endL' ? (swap ? 'endR' : 'endL') : part === 'endR' ? (swap ? 'endL' : 'endR') : part;
+    const name = part.endsWith('endL') ? (swap ? part.replace('endL', 'endR') : part) : part.endsWith('endR') ? (swap ? part.replace('endR', 'endL') : part) : part;
     const [X, Y] = at(x, y);
     add(`station.${name}`, th, X, Y, landAt(world.map, X, Y));
   }

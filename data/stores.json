@@ -5,6 +5,6 @@
   "build": {
     "track": { "wood": 0.8, "iron": 0.6 },
     "trestle": { "wood": 3, "iron": 0.6 }, "girder": { "wood": 0.8, "iron": 3 }, "viaduct": { "wood": 0.8, "iron": 0.6 }, "tunnel": { "wood": 1.6, "iron": 0.6 },
-    "halt": { "wood": 5 }, "station": { "wood": 20, "iron": 5 }, "wood": { "wood": 20, "iron": 15 }, "bulk": { "wood": 20, "iron": 20 }, "depot": { "wood": 10, "iron": 5 }
+    "halt": { "wood": 5 }, "station": { "wood": 20, "iron": 5 }, "junction": { "wood": 40, "iron": 25 }, "wood": { "wood": 20, "iron": 15 }, "bulk": { "wood": 20, "iron": 20 }, "depot": { "wood": 10, "iron": 5 }
   }
 }

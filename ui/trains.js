@@ -18,7 +18,8 @@ import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
-import { StationEnds } from './stationends.js';
+import { StationEnds, whyText } from './stationends.js';
+import { StationTracks } from './stationtracks.js';
 import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear, viaMid, trackNear, shortHtml } from './orders.js';
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
 import { carsLen } from '../sim/rail/trains.js';
@@ -47,7 +48,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   const picker = new RepairPick(world, getCam, () => world()?.trains.list.get(st.id));
 
   const openStation = () => (st.mode === 'station' ? world()?.stations.list.get(st.id) || null : null);
-  const ends = new StationEnds(world, getCam, openStation);
+  const ends = new StationEnds(world, getCam, openStation), tracks = new StationTracks(world, openStation);
+  const planned = () => ends.plan || tracks.plan, unplan = () => { ends.forget(); tracks.forget(); };
 
   function stateOf(tr) {
     const w = world();
@@ -99,11 +101,12 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const name = st.renaming ? `<form class="rename"><input name="n" maxlength="${NAME_MAX}" value="${s.name.replace(/"/g, '&quot;')}" aria-label="${R.rename}"><button class="go">${R.ok}</button></form>`
         : `<h3>${s.name}</h3>`;
       if (isYard(s.cls)) return `${name}${yardHtml(w, s)}<div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
+      if (tracks.plan) return `${name}${tracks.html()}`;
       const length = ends.html(); if (ends.plan) return `${name}${length}`;                       // a new length: only that, so the station stays in view
       const rate = w.passengers.rateAt(s.id), n = w.passengers.standingAt(s.id);
       return `${name}<p>${R.stationInfo(T.build.classes[s.cls], s.len, s.tracks.length)}</p><p>${serves.length ? R.serves(serves.join(', ')) : R.servesNone}</p>
         <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>${length}
-        <div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
+        <div class="acts wrap"><button data-act="rename">${R.rename}</button>${tracks.buttons()}</div>`;
     }
     return '';
   }
@@ -116,7 +119,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     el.hidden = !world();
     const w = world(), n = w ? w.stuck.list.length : 0, b = el.querySelector('.badge'); if (b.textContent !== String(n)) b.textContent = n; b.hidden = !n;
   }
-  const open = (mode, id = 0) => { st.mode = mode; st.id = id; st.renaming = st.via = false; ends.forget(); show(); if (mode === 'station') ends.reveal(panel); };
+  const open = (mode, id = 0) => { st.mode = mode; st.id = id; st.renaming = st.via = false; unplan(); show(); if (mode === 'station') ends.reveal(panel); };
   panel.addEventListener('submit', e => {
     e.preventDefault();
     const w = world(); if (w) w.stations.rename(st.id, e.target.elements.n.value);
@@ -139,7 +142,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (b.dataset.sort) { st.sort = b.dataset.sort; return show(); }
     if (b.dataset.train) return open('train', Number(b.dataset.train));
     if (b.dataset.loco) { st.loco = b.dataset.loco; return show(); }
-    if (consistClick(st.ed, b)) return show();
+    if (consistClick(st.ed, b) || (tracks.plan && tracks.click(b))) return show();
     const tr = w.trains.list.get(st.id);
     if (st.mode === 'orders' && tr && ordersClick(w, tr, b)) return show();
     switch (b.dataset.act) {
@@ -152,8 +155,10 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'toDepot': if (tr) w.orders.toDepot(tr); return show();
       case 'list': return st.mode === 'list' ? open(null) : open('list');
       case 'close': return open(null);
-      case 'endsCancel': ends.forget(); return show();
-      case 'endsBuild': { const r = ends.build(); notice(r.why ? T.stationEnds.why[r.why] || T.build.reasons[r.why] || r.why : T.stationEnds.done(r.name, r.len)); onBuilt(); show(); return ends.reveal(panel); }
+      case 'endsCancel': case 'tracksCancel': unplan(); return show();
+      case 'addTrack': case 'upgrade': unplan(); tracks.start(b.dataset.act === 'upgrade' ? 'upgrade' : 'tracks'); show(); return ends.reveal(panel);
+      case 'tracksBuild': { const up = tracks.what === 'upgrade', r = tracks.build(); notice(r.why ? whyText(r.why) : up ? T.stationTracks.upgraded(r.name, T.build.classes[r.cls]) : T.stationTracks.done(r.name, r.tracks.length)); onBuilt(); show(); return ends.reveal(panel); }
+      case 'endsBuild': { const r = ends.build(); notice(r.why ? whyText(r.why) : T.stationEnds.done(r.name, r.len)); onBuilt(); show(); return ends.reveal(panel); }
       case 'rename': st.renaming = true; show(); panel.querySelector('input')?.select(); return;
       case 'buy': {
         const r = w.trains.buy(st.id, st.loco, st.ed.wagons);
@@ -220,11 +225,11 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
 
   let lastLive = 0;
   return {
-    el, tap, open, mapTap, drawOrders, ends,
+    el, tap, open, mapTap, drawOrders, ends, tracks,
     /** Escape: throw a planned length away. True if there was one. */
-    cancel() { if (!ends.plan) return false; ends.forget(); show(); return true; },
+    cancel() { if (!planned()) return false; unplan(); show(); return true; },
     /** A drag over the world: true if it is a station end's, or selects track to repair. */
-    toolDrag(px, py, phase) { if (st.mode === 'station') { const mine = ends.drag(px, py, phase); if (mine) show(); return mine; } if (st.mode !== 'repair' || !world()) return false; picker.drag(px, py, phase); show(); return true; },
+    toolDrag(px, py, phase) { if (st.mode === 'station') { if (tracks.plan) return false; const mine = ends.drag(px, py, phase); if (mine) show(); return mine; } if (st.mode !== 'repair' || !world()) return false; picker.drag(px, py, phase); show(); return true; },
     get state() { return st; },
     /** Per frame: keep the panel's live text fresh (4 times a second) and the camera on a followed train. */
     update(now, alpha) {

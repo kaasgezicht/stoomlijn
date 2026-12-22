@@ -24,7 +24,7 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -52,8 +52,10 @@ const MIGRATIONS = {
   // v10 -> v11: full bunkers, new engines, the starting iron
   10: s => ({ ...s, v: 11, game: { ...s.game, wood: { ...s.game.wood, delivered: 0, bulk: [], upkeep: { iron: STORES.start.iron, stages: [] } },
     rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, coal: STOCK.locos[t.loco].bunker, wear: 0, broke: 0, limp: 0, auto: true, work: '' })) } } } }),
+  // v19 -> v20: no building has footbridge stairs beside it yet (they come when the station changes)
+  19: s => ({ ...s, v: 20, game: { ...s.game, rail: { ...s.game.rail, stations: { ...s.game.rail.stations, stations: s.game.rail.stations.stations.map(r => [...r.slice(0, 11), Array.isArray(r[11]) ? [...r[11], 0] : r[11]]) } } } }),
   // v18 -> v19: where a station's building stands is worked out on loading
-  18: s => ({ ...s, v: 19, game: { ...s.game, rail: { ...s.game.rail, stations: { ...s.game.rail.stations, stations: s.game.rail.stations.stations.map(r => [...r, null]) } } } }),
+  18: s => ({ ...s, v: 19, game: { ...s.game, rail: { ...s.game.rail, stations: { ...s.game.rail.stations, stations: s.game.rail.stations.stations.map(r => [...r.slice(0, 11), null]) } } } }),
   // v17 -> v18: nobody is in a doorway
   17: s => ({ ...s, v: 18, game: { ...s.game, pax: { ...s.game.pax, boarding: [] } } }),
   // v16 -> v17: stops may name a platform, via points between them

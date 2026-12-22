@@ -157,7 +157,7 @@ function frame(now) {
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected);
     if (w) trains.drawOrders(screen.ctx);
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
-    if (w && !build.state.tool) { drawCatchment(screen.ctx, wv.cam, w, trains.station); trains.ends.draw(screen.ctx); }
+    if (w && !build.state.tool) { drawCatchment(screen.ctx, wv.cam, w, trains.station); if (!trains.tracks.plan) trains.ends.draw(screen.ctx); trains.tracks.draw(screen.ctx, wv.cam); }
     build.draw(screen.ctx);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
     mapLegend.update(mapped ? wv.map : null); market.update(performance.now(), mapped);

@@ -2,17 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 24 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-E and F1 are done. Next F2, then the rest of phases F-M.
+**Progress (22 Dec 2026):** 24 of 46 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-E, F1 and F2a are done. Next F2b, then the rest of phases F-M.
 
 ## Next up
-**F2** (phase F below).
+**F2b** (phase F below).
 
-Handover from F1 Lengthening and shortening (22 Dec 2026, PLAN §32, §28):
-- Done: `sim/rail/stationsize.js` (one end moved: how far, what stops it), `builder.planResize` / `resize` (price, new track with earthworks, one undo entry 'resize'), `ui/stationends.js` (handles, ghost, the panel's part), `sim/rail/stationsite.js` (the building's place: chosen once, `s.site`, its tiles carry `FLAG.built`, its ground levelled in the price). Opening a station moves the map when the panel would hide it. Save v19 (a station's site; older saves find it on loading). Tests `stationsize`; scene `stationsize` (touch and mouse, lengths 2, 5 and 8 on flat land, a bank and a cutting).
-- The wagon editor and the Route panel already warned about trains longer than a platform (D2, E2); the station panel now does too.
-- For F2 (written there): anything that moves a station's lanes must go through `stations.unput`, `settle`, `put`.
+Handover from F2a More tracks (22 Dec 2026, PLAN §33, §28):
+- Done: `sim/rail/stationtracks.js` (`planTracks`, `planUpgrade`), `sim/build/stationbuild.js` (length, tracks and class through the builder, one undo entry 'works'), `layoutOf` for any number of lanes (`islands` is a list, `lanesFit`), `sim/rail/footbridge.js` (`bridgeOf`: worked out, only drawn), `ui/stationtracks.js` (Add track and Upgrade in the station panel), class `junction` (4 tracks, 12 tiles, 1,000 passengers) with its two-floor building, footbridge models. Save v20 (`s.site.stair`). Tests `stationtracks`; scene `stationtracks` (touch, then mouse; sheets of halt, station and junction along both axes).
+- The new tracks' ends are not joined to the line yet: the panel says to use the Track tool. "Connect automatically" is the first point of F2b.
 - Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone.
-- Next: F2.
+- Next: F2b.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -236,7 +235,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Carried over (E3a): `parts()` in `sim/track/signals.js` works all blocks out again after every change: measure while building on a big network.
 - *Done when:* the three-train lock is named with its spot in a test and in a scene; the list shows every train's state and profit; end of phase E: benchmark compared.
 
-## Phase F: Stations grow (3 steps)
+## Phase F: Stations grow (4 steps)
 
 **F1 Lengthening and shortening.** Refs: §2.3, §32 · done 22 Dec 2026
 - Drag station ends; obstacle and grade checks with reasons; costs and refunds; the modular building and canopy update.
@@ -244,11 +243,15 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Carried over (D1): the building's tiles are not protected: track or Land work there makes the building shrink or move (it is worked out from the free tiles each time). On a bank or in a cutting the building stands at ground height, not at the platform's.
 - *Done when:* tests for lengthening into obstacles, over slopes, while a train stands there; picture of a station at lengths 2, 5 and 8.
 
-**F2 More tracks and platforms.** ⚠ Refs: §2.2, §2.4, §2.5, §5.1
-- Station classes and their upgrades; "Add track" with side and island platforms; footbridge or subway; "Connect automatically" with a station throat.
-- Terminus layout with a concourse; the grand station with its see-through train shed.
-- Carried over (D1): a two-track station (`tracks`: lane offsets) and island platforms exist already (joining a parallel track); on an island station the building stands beside a track whose platform faces the island, so a footbridge is needed. Nameboards are blank: letter them with the station name (pixel font).
-- Carried over (F1): the building's tiles are taken now (`s.site`, `FLAG.built`), so a track can't be laid on the building's side of a station: "Add track" must move the building out first (`stations.unput`, `settle`, `put`). Lengths above 8 need only the class's `maxLen`. A station at a quarter height (after a gentle grade) has its building up to 6 px lower than the platform.
+**F2a More tracks and the junction station.** Refs: §2.2, §2.4, §2.5, §33 · done 22 Dec 2026
+- Upgrade and Add track (one or two tracks, side or island platform, either side), the building moving out of the way, the footbridge, the junction class.
+
+**F2b Connected throats, terminus and grand station.** ⚠ Refs: §2.2, §2.4, §2.5, §5.1, §33
+- "Connect automatically": a station throat with switches from the new tracks back to the line, and path signals. Until then the station panel tells the player to use the Track tool (`T.stationTracks.join`).
+- Terminus layout with a concourse; the grand station (8 tracks, 16 tiles, hall, clock tower) with its see-through train shed.
+- Carried over (D1): nameboards are blank: letter them with the station name (pixel font).
+- Carried over (F1): a station at a quarter height (after a gentle grade) has its building up to 6 px lower than the platform.
+- Carried over (F2a): the automatic player doesn't use Add track yet; only a small test sends trains to two platforms of a junction station.
 - *Done when:* a picture sheet of every class (through and terminus); trains use all platforms in the auto-player run.
 
 **F3 Station ratings and life.** Refs: §2.6
