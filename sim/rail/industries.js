@@ -52,6 +52,8 @@ export class Industries {
   }
   /** Has nobody collected from this sawmill or mine for so long that its yard is sold off? */
   neglected(ind) { return !!CARGO[ind.type].make && ind.idle > CARGO.neglect.days; }
+  /** Is a sawmill cutting now? Not with a full yard, nor one that is being sold off. */
+  sawing(ind) { return ind.stock < (this.neglected(ind) ? Math.min(this.cap(ind), CARGO[ind.type].start * ind.level) : this.cap(ind)) - EPS; }
   /** A day of a neglected yard: down to what it keeps, or up to that. */
   sellOff(ind) {
     const keep = CARGO[ind.type].start * ind.level, saw = ind.type === 'sawmill', made = this.rate(ind);

@@ -586,6 +586,8 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **H1: without any trees a sawmill still makes a quarter**, brought by cart, so a line never dies because of track laid through the woods.
 - **H1: stock drops only after 30 days without a train**, by 3 % of the room a day, down to what the industry began with. A single train on a 340-tile line needs about 20 days for a round trip, so slow lines aren't punished.
 - **H1: coal and iron share one hopper wagon**; what is in it shows which it is. A second wagon with the same job would only make the wagon editor longer.
+- **H2: the crane keeps going to each wagon; the train does not draw forward per wagon.** That is what FT1b settled, and the runway serves four wagons without the train moving. Drawing forward for longer trains comes in I1, for all yard stations at once.
+- **H2: the mill saws a trunk in a third of a day, whatever its level.** It shows that the mill works; the tonnes still come from §41. A trunk begun is finished, then the saw stops if the yard is full.
 - **D5a: one step split in two.** a: the Route tool, via points and undo for stations; b: Draw and the junction layouts.
 - **D5a: "Cross lines" is on by default**, as you answered before; off means neither flat nor on a bridge.
 - **D5a: undo gives a placed station's full price back**, like track; Demolish still gives half. A depot that trains belong to can't be undone.
@@ -724,3 +726,9 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Load stages**: timber wagon empty, one bundle, two; hopper empty and four heights of coal or iron.
 - **Balance**: a train of four wagons on a 130-tile line earns the same as before in normal and long games, also with no trees at all. The woods decide how many trains a sawmill can fill: 45 t a day at the top level with full woods, 11 t without.
 - **Saves** (v27) keep the days since a train last took goods.
+
+## 42. The sawmill at work (22 Dec 2026, step H2)
+- **The mill**: the shed is open at one end, where the saw stands. A trunk rolls from the stack onto the log carriage, goes through the saw into the shed, and the carriage comes back for the next: three trunks a day. Sawdust flies while it cuts and white steam rises from the pipe.
+- **It stands still** when the yard is full (or, after 30 days without a train, when the stock is being sold off); the station panel says "The yard is full: the saws stand still."
+- **The crane** (§23): to the pile, down, grab, up, across, down on the wagon, let go, up. A train carries exactly the bundles the crane put on it, at the same step whether you look or not.
+- Drawing only, read from the clock and the stock: nothing new in the save, income unchanged.

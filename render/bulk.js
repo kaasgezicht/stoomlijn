@@ -13,7 +13,7 @@ import { CARGO, STOCK } from '../sim/data.js';
 import { TICKS_PER_DAY } from '../sim/clock.js';
 import { MINES } from '../sim/rail/industries.js';
 import { MINE, WORKS, GALLERY, TUB_Z, WHEEL_Z, TRACK_Y } from '../models/bulk/layout.js';
-import { TH, at, rope } from './gantry.js';
+import { TH, at, rope, siteFrame } from './gantry.js';
 import { landAt } from './ghost.js';
 import { C, hash } from './voxel.js';
 
@@ -23,12 +23,6 @@ const LUMPS = { coal: ['#17161a', '#2c2b31', '#4a4952'].map(C), iron: ['#6b2f1c'
 const CAGE_LOW = -14, SPOKE = 5.6 * Math.PI / 3, PIT_Y = 16.5;
 /** Parts of a mine's cycle: tub back, cage down, cage up, tub out, tipping from the last one on. */
 const CYCLE = [0.25, 0.4, 0.6, 0.85];
-
-/** World point of a site-frame point (models/bulk/layout.js) of an industry site. */
-export function siteFrame(site) {
-  const cx = (site.x + site.w / 2) * TILE, cy = (site.y + site.h / 2) * TILE;
-  return site.rot ? (x, y) => [cx + y, cy - x] : (x, y) => [cx + x, cy + y];
-}
 
 const streams = new Map();
 /** Coal or ore falling h pixels, 5 wide, as a billboard; frame 0..3 moves the lumps down. */

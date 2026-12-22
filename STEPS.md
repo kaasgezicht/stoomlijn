@@ -2,16 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 31 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-G are done, and H1. Next H2, then the rest of phases H-M.
+**Progress (22 Dec 2026):** 32 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-G are done, and H1 and H2. Next H3, then the rest of phases H-M.
 
 ## Next up
-**H2 The sawmill station** (phase H below).
+**H3 The wood workshop station** (phase H below), the end of phase H (benchmark).
 
-Handover from H1 Cargo and wagons (22 Dec 2026, PLAN §41, §28):
-- Done: woods feed the sawmill (`industries.woods`), stock drops when nobody collects (`neglected`, `sellOff`, `idle`), tonnes on the train in the station panel; tests cargo, scene cargo (every load stage); save v27. Most of H1 was there since FT1b and FT2a.
-- Measured: income of one goods train unchanged, normal and long (PLAN §41).
-- Open, for the player: Route search times on a real phone. A repair train locked at a worn platform is written in J2; unlocking stations by Town and City in K2.
-- Next: H2, mostly done in FT1b: check what is left.
+Handover from H2 The sawmill station (22 Dec 2026, PLAN §42, §28):
+- Done: the mill works in view (`models/wood/mill.js`: log carriage, trunk, saw, sawdust, steam), it stops with a full yard (`industries.sawing`) and the panel says so; tests sawmill, scene sawmill (strip of one crane cycle; same load on and off screen). Crane and piles were there since FT1b. No new state: save stays v27.
+- Open, for the player: Route search times on a real phone. Trains longer than the station (draw forward) are in I1, for all yard stations; sounds of the crane and the saw in L2.
+- Next: H3, partly done in FT1b: check what is left. The workshop can use the mill's pattern (`tripOf`, `siteFrame` in `render/gantry.js`).
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -288,7 +287,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Done in FT2a: hopper wagon for coal and ore with four load stages.
 - *Done when:* cargo tests (stock caps, decay, partial and full loads); a picture of each wagon at each load stage.
 
-**H2 The sawmill station.** Mostly done in FT1b (PLAN §23): the crane, piles, on = off screen, frame strip. The gantry travels to each wagon, so the train does not draw forward. Left: polish from play. Refs: §3 (sawmill), §2.1
+**H2 The sawmill station.** Mostly done in FT1b (PLAN §23): the crane, piles, on = off screen, frame strip. The gantry travels to each wagon, so the train does not draw forward. Left: polish from play. Refs: §3 (sawmill), §2.1, §42 · done 22 Dec 2026
 - The compact layout; the gantry crane as a state machine (travel, trolley, hoist, grab, lift, travel, lower, release); the train draws forward per wagon; log piles shrink.
 - Away from the camera the same timing runs without drawing.
 - *Done when:* a frame strip of one full crane cycle (picture); the loaded amount equals what the crane put on, both on and off screen.
@@ -351,7 +350,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 **L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5
 - Carried over (locos and sound): train sounds are in (`core/audio.js`, at most 6 trains heard, silent in a hidden tab); the rest of the sound engine is open: ambience (birds, water, villages), music, a volume per kind. The chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
-- Rain, snow, fog, cloud shadows; more animals and village life; sound beyond trains (cranes, mines, signals, villages, birds, water) on the same engine; music and ambience.
+- Rain, snow, fog, cloud shadows; more animals and village life; sound beyond trains (cranes, the saw, mines, signals, villages, birds, water) on the same engine; music and ambience.
 - Carried over (B3): animals are drawn at 1x only; show them at 1/2 (and maybe 1/4).
 - Carried over (D2): a puff of steam at the whistle (`render/steam.js` has smoke, drain cocks, safety valve and brake sparks; the whistle is a sound event in `core/soundmix.js`).
 - *Done when:* a picture of each weather; at most N sounds at once, silence in a hidden tab.

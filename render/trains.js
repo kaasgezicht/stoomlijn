@@ -66,7 +66,7 @@ export function railSprites(world, atlas, cam, alpha) {
   for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, put, cam.vis < 0.75); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); walkerSprites(world, s, (world.tick - 1 + alpha) / 10, person); }
   signalSprites(world, add, (X, Y, Z) => onScreen(cam, X, Y, Z));
   const cars = t => carsOf(world, t, (1 - alpha) * t.lastMove);
-  woodSprites(world, alpha, add, person, cars);
+  woodSprites(world, alpha, add, person, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
   bulkSprites(world, alpha, add, person, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
   for (const d of st.depots.values()) {            // over the middle of its piece, open where the trains leave
     const [a, b] = PIECES[d.p].sides.map(s => MID[s]);

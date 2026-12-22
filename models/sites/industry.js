@@ -7,6 +7,7 @@
 import { P, box, cylX, cylZ, cone, sph, prismX } from '../../render/voxel.js';
 import { brick } from '../kit.js';
 import { bar } from '../wood/gantry.js';
+import { MILL, TRUNK_R, TRUNK_LEN } from '../wood/mill.js';
 import { MINE, WORKS, BUNKER_Z, TUB_Z, WHEEL_Z } from '../bulk/layout.js';
 import { roofY } from './houses.js';
 
@@ -26,17 +27,21 @@ const heap = (x, y, r, h, m) => P([x - r, y - r, -1, x + r, y + r, h], (X, Y, Z)
 const stack = (x, y, r, z0, z1) => [cylZ(x, y, r + 1, z0, z0 + 6, 'brickB'), cone(x, y, z0 + 6, z1, r, r * 0.75, (X, Y, Z) => bk(Math.atan2(Y - y, X - x) * r, Z)),
   cylZ(x, y, r * 0.9, z1, z1 + 1.5, 'black')];
 export function sawmill() {
-  // the mill shed fills the back row; the yard rows in front stay clear for the gantry's log piles (render/gantry.js)
-  const hx = 4 * T, back = -2 * T;
+  // the back row: the mill shed, open at its +x end where the saw stands, the carriage's rails out to a stack of trunks (moving
+  // parts: models/wood/mill.js). The yard rows in front stay clear for the gantry's log piles (render/gantry.js)
+  const hx = 4 * T, back = -2 * T, M = MILL, logs = (y, z, dx = 0) => cylX(y, z, TRUNK_R, M.stack.x - TRUNK_LEN / 2 + dx, M.stack.x + TRUNK_LEN / 2 + dx, (X) => (Math.abs(X - M.stack.x - dx) > TRUNK_LEN / 2 - 0.6 ? 'wood' : 'trunk'));
   return [
-    ...shed(-hx + 3, hx - 18, back + 2, back + 15, 12, (x, y, z) => (Math.floor((x + 99) / 1.5) % 2 ? 'timber' : 'wood'), 'roof', 6),
-    box(-hx + 22, -hx + 34, back + 14.6, back + 15.4, 0, 9, 'black'), box(-hx + 60, -hx + 70, back + 14.6, back + 15.4, 0, 8, 'black'),   // saw doors to the yard
-    cylZ(-hx + 10, back + 8, 1.6, 18, 30, 'iron'), cylZ(-hx + 10, back + 8, 2.2, 29, 30.5, 'black'),   // steam pipe
-    heap(hx - 8, back + 8, 6, 4.5, 'sawdust'),
-    box(hx - 16, hx - 13, back + 2, back + 14, 0, 1, 'iron'),                                       // the log carriage's rails
+    ...shed(-hx + 3, M.mouth, back + 2, back + 15, 12, (x, y, z) => (x > M.mouth - 1 && z < 10 && y > back + 4 && y < back + 13.6 ? 'black' : Math.floor((x + 99) / 1.5) % 2 ? 'timber' : 'wood'), 'roof', 6),
+    box(-hx + 22, -hx + 34, back + 14.6, back + 15.4, 0, 9, 'black'), box(-hx + 50, -hx + 60, back + 14.6, back + 15.4, 0, 8, 'black'),   // doors to the yard
+    cylZ(M.pipe[0], M.pipe[1], 1.6, 18, 30, 'iron'), cylZ(M.pipe[0], M.pipe[1], 2.2, 29, 30.5, 'black'),   // steam pipe
+    P([M.mouth, back + 1.5, 13, M.mouth + 13, back + 15.4, 20.6], (X, Y, Z) => { const t = 12 + 7.4 * (1 - Math.abs(Y - back - 8.5) / 7.2); return Z <= t && Z > t - 1.6; }, 'roof'),   // the roof runs on over the saw
+    ...[back + 2.6, back + 14.4].map(y => box(M.mouth + 11.4, M.mouth + 12.4, y - 0.5, y + 0.5, 0, 13.4, 'timber')),
+    box(M.saw.x - 7, M.saw.x + 7, M.saw.y - 1.2, M.saw.y + 1.3, 0, 3.6, 'timber'),                     // the saw bench
+    ...[-1.9, 1.9].map(d => box(M.mouth - 2, hx - 6, M.y + d - 0.4, M.y + d + 0.4, 0, 0.9, 'iron')),   // the carriage's rails
+    logs(-30, TRUNK_R), logs(-26.2, TRUNK_R, 0.6), logs(-28.1, TRUNK_R + 3.4, -0.4),
+    heap(M.mouth + 17, back + 5, 4.6, 5, 'sawdust'),
   ];
 }
-
 export function workshop() {
   // workshop and chimney in the back row, sawn timber stacked beside it; the yard row in front is the gantry's
   const hx = 3 * T, back = -1.5 * T;
