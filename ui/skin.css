@@ -37,7 +37,7 @@ svg.px { display: block; flex: none; image-rendering: pixelated; }
 
 /* ---- frames: panels, trays, signs, sunken windows ---- */
 #trains .panel, #money, #market .panel, #menu .panel, #crash { border: 10px solid transparent; border-image: var(--panel) 40 / 10px; background: var(--boards) padding-box; }
-#build .dock, #build .palette .row, #build .pop, #build .status, #build .profile, #maplegend, #trains .upgrade { border: 6px solid transparent; border-image: var(--tray) 24 / 6px; background: var(--boards) padding-box; }
+#build .dock, #build .palette .row, #build .pop, #build .status, #build .profile, #maplegend { border: 6px solid transparent; border-image: var(--tray) 24 / 6px; background: var(--boards) padding-box; }
 #note, #banner { border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); }
 #hud .date, #hud .cash, #hud .stores { border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; padding: 2px 6px; }
 #hud { background: var(--boards) 0 0 / 96px 48px; box-shadow: 0 2px 0 #fbeaa2, 0 4px 0 #b38a33, 0 6px 0 #4d3510, 0 8px 0 #100c10; }
@@ -91,3 +91,56 @@ i.good { background-image: var(--i-good); } i.warn { background-image: var(--i-w
 @media (pointer: coarse) { #hud button, #hud .date, #hud .cash { min-height: 44px; box-sizing: border-box; } #hud .speeds button { min-width: 44px; } }
 @media (max-width: 520px) { #build .dock button { padding: 0; min-width: 46px; min-height: 46px; } }
 body.rows2 #trains { top: calc(var(--hud) - 65px); }       /* phones: the Trains button sits in the bar's second row */
+
+/* ---- the depot and its store (PLAN §51): a shop front, catalogue cards of paper, price tags ---- */
+#trains .panel.shop { width: min(720px, calc(100vw - 20px)); box-sizing: border-box; padding: 6px 8px 0; }
+#trains .shop h3 { margin: 6px 48px 10px 4px; font-size: 28.05px; }
+#trains:has(.shop) { max-height: calc(100vh - var(--hud) - var(--bar) - 28px); }       /* the build bar stays in reach; not on a phone or a low screen */
+@media (max-width: 640px), (max-height: 560px) { #trains:has(.shop) { max-height: calc(100vh - var(--hud) - 14px); z-index: 3; } }
+ body.rows2 #trains:has(.shop) { max-height: calc(100vh - var(--hud) + 57px); } #trains .toggle { flex: none; }
+#trains .shop .tabs { margin-top: 0; } #trains .shop .tabs button { min-height: 42px; } #trains .shop > .close { min-width: 42px; min-height: 42px; top: 0; right: 4px; }
+.awning { height: 26px; margin: 0 -8px 8px; background: var(--awning) 0 0 / 32px 26px repeat-x; image-rendering: pixelated; }
+.shop h4 { margin: 10px 2px 4px; color: var(--gold); }
+i.art { display: inline-block; flex: none; background-size: 100% 100%; image-rendering: pixelated; font-style: normal; }
+i.art.shade { filter: brightness(0) opacity(.75); }
+/* what a picture stands in front of; its lower edge is the ground */
+.scene { box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center; height: 88px; padding-bottom: 4px; overflow: hidden; background: var(--line) center bottom / 32px 88px repeat-x; box-shadow: inset 0 0 0 2px #100c10; image-rendering: pixelated; }
+.scene.lawn { background: var(--grass) center bottom / 32px 88px repeat-x #a9cbe8; height: 112px; padding: 0 8px 10px; gap: 8px; } .to svg { width: 32px; height: 32px; }
+.strip { justify-content: flex-start; padding: 0 8px 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x pan-y; position: relative; }
+.strip::-webkit-scrollbar { display: none; }
+#trains .strip .car { display: flex; align-items: flex-end; flex: none; box-sizing: border-box; height: 80px; min-width: 44px; padding: 0; margin: 0; border: 0; border-image: none; background: none; position: relative; }
+#trains .strip .car.on { outline: none; } #trains .strip .car.on::before { content: ''; position: absolute; inset: 4px 0 0; border: 2px solid var(--gold); box-shadow: 0 0 0 2px #100c10; }
+@media (hover: hover) { #trains .strip button.car:hover { filter: brightness(1.15); } }
+#trains .adds { gap: 4px; margin: 6px 0; } #trains .adds button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 44px; } .adds svg { width: 16px; height: 16px; } #trains .adds small { flex: 1 1 180px; }
+/* a card */
+.card { --face: var(--paper); --down: var(--paper-down); box-sizing: border-box; color: var(--paper-ink); border: 6px solid transparent; border-image: var(--face) 24 fill / 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 2px 2px; min-width: 0; position: relative; }
+@media (hover: hover) { button.card:not(:disabled):hover { --face: var(--paper); color: var(--paper-ink); filter: brightness(1.06); } }
+button.card.on, button.card:not(:disabled).on:hover { --face: var(--picked); --down: var(--picked); color: var(--picked-ink); }
+button.card.on::after { content: ''; position: absolute; right: 2px; top: 2px; width: 32px; height: 32px; background: var(--i-good) center / 32px no-repeat; image-rendering: pixelated; }
+button.card:disabled { --face: var(--paper); color: #6f5b45; } button.card:disabled .art { filter: grayscale(1) opacity(.5); }
+.card b { font-weight: 400; } #trains .card small { font: 12.5px/1.25 system-ui, sans-serif; opacity: 1; color: #5b4028; }
+.card .scene { width: 100%; }
+.shelf { display: grid; gap: 6px; } .shelf.engines { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .shelf.wagons { grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); } .shelf.upgrades { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
+.shelf.wagons .card { justify-content: flex-end; padding: 4px 0 2px; }
+/* figures */
+.fig { display: grid; grid-template-columns: 44px 1fr 58px; gap: 6px; align-items: center; width: 100%; } .fig small:first-child { text-align: left; } .fig small:last-child { text-align: right; }
+.card .bar i { background: #ddb954; } .card .fig .bar { margin: 0; }
+.changes { display: grid; gap: 3px; width: 100%; margin: 2px 0 4px; } .ba { display: grid; grid-template-columns: 86px 1fr 16px 1fr 44px; gap: 5px; align-items: center; } .ba .to svg { width: 16px; height: 16px; } .ba .bar i { background: #dd6450; } .ba .bar.after i { background: #7dbd5a; } .ba b { text-align: right; } #trains .ba .bar { margin: 0; }
+.changes.words p { margin: 2px 0; } .changes.words b { color: #7c1d1d; } .changes.words p + p b { color: #2a6430; }
+/* price tags */
+.tag { display: inline-flex; align-items: center; gap: 4px; font: var(--px)/1 var(--px-font); color: #3a2012; border: 14px solid transparent; border-width: 6px 6px 6px 14px; border-image: var(--tag) 56 fill / 14px; padding: 1px 2px; white-space: nowrap; position: relative; min-height: 18px; }
+.tag::before { content: ''; position: absolute; left: -8px; top: 50%; width: 4px; height: 4px; margin-top: -2px; background: #26140c; } .tag svg { width: 16px; height: 16px; }
+.tag.dear { border-image-source: var(--tagdear); color: #7c1d1d; } .tag.dear::after { content: ''; width: 16px; height: 16px; background: var(--i-dear) center / 16px no-repeat; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; flex: 1; } .card > .tag { margin-top: auto; }
+/* an upgrade */
+.card.upgrade { align-items: stretch; margin: 0; padding: 0 2px 4px; background: none; } #trains .card.upgrade { border: 6px solid transparent; border-image: var(--paper) 24 fill / 6px; background: none; margin: 0; padding: 0 2px 4px; }
+.upgrade h4 { margin: 6px 2px 0; color: #3a2012; font-size: 22px; } .upgrade > p { font-size: 13px; line-height: 1.35; margin: 4px 2px; } .upgrade .for { margin: 0 2px; }
+.sale, .need { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; } .sale button { min-height: 44px; min-width: 64px; } .need { flex-wrap: wrap; } .need small { flex: 1; } .need .bar { flex: 1 0 100%; }
+.upgrade .done { display: flex; align-items: center; gap: 6px; margin-top: auto; font: var(--px)/1 var(--px-font); color: #2a6430; }
+.upgrade .acts { margin-top: 0; } .upgrade .red, .card .red { color: #962424 !important; } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* the till: always in reach at the foot of the shop */
+.till { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 8px -8px 0; padding: 6px 8px; background: #1e100a; box-shadow: 0 -2px 0 #b38a33, 0 -4px 0 #100c10; } .till button { min-height: 44px; min-width: 64px; }
+.lack { flex-basis: 100%; }
+/* the depot */
+#trains .card.in { width: 100%; margin: 6px 0; } #trains button.main[data-act="store"], button.ico2 { display: flex; align-items: center; gap: 8px; min-height: 44px; } button.main svg { width: 32px; height: 32px; } button.ico2 svg { width: 16px; height: 16px; }
+@media (max-width: 480px) { .shelf.engines { grid-template-columns: 1fr 1fr; } .shelf.engines .fig { grid-template-columns: 38px 1fr; } .shelf.engines .fig small:last-child { display: none; } .shelf.engines .scene { justify-content: flex-start; padding-left: 4px; } .shop .shelf.wagons { grid-template-columns: repeat(3, 1fr); } .shelf.wagons .card { padding: 4px 0 2px; } }

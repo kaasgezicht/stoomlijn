@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 38 of 51 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) has U1 done; then U2, U3 and phases K-M.
+**Progress (22 Dec 2026):** 39 of 51 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) has U1 and U2 done; then U3 and phases K-M.
 
 ## Next up
-**U2 The depot and its store** (phase U below). K1 comes after phase U.
+**U3 Every other panel and menu** (phase U below). It is big: consider a (menus, New game, Money, Market, legend) and b (trains, stations, villages and the marks in the world). K1 comes after phase U.
 
-Handover from U1 The interface style and its parts (22 Dec 2026, PLAN §50, §28):
-- Done: the interface's own look: walnut boards, brass frames, enamel buttons, pixel letters (`fonts/`), 85 new pixel icons, all shared parts; top bar, build bar, zoom buttons and notices finished. Every other panel already wears the shared frames and buttons, its layout is still the old one. Page of all parts: `?view=parts`. Rules: docs/style.md "The interface". Test interface, scene interface. No new state, save stays v30.
-- Carried over: see U2 and U3.
+Handover from U2 The depot and its store (22 Dec 2026, PLAN §51, §28):
+- Done: the store is a shop front with paper catalogue cards, the world's own sprites, figures as bars, price tags, a till that is always in reach; the train stands on its track and is put together there (also in Change wagons); upgrades with before and after, the locked track office as a silhouette; pictures in the depot panel and Automatic repairs. What is too dear says what is short, and its button is off. Tests shop, scene shop. No new state, save stays v30.
+- Carried over: U3 can use `ui/portrait.js` (pictures of trains) in the trains list and a train's panel, and the cards and tags of `ui/shopparts.js`; K1's engines get their cards by themselves from `data/stock.json`; a locked engine can use the `shade` and `need` parts of the upgrades.
 - Open, for the player: Route search times on a real phone; whether the letters read well on their phone.
-- Next: U2, then U3, then K1 (consider splitting K1: a the 0-6-0 and 2-8-0, b the express, bigger wagons and previews). Benchmark at the end of phase U; the last one (end of phase J): 60 fps at 1x, ½ and ¼, map 41; draw p95 5.0/4.0/8.1 ms; 100 trains 59-60 at 1x and ½, 54 at ¼, map 31-38, a step 1.9-2.6 ms; grand 59-60, map 35; cities 60, map 43. Baseline not replaced.
+- Next: U3, then K1 (consider splitting K1: a the 0-6-0 and 2-8-0, b the express, bigger wagons and previews). Benchmark at the end of phase U; the last one (end of phase J): 60 fps at 1x, ½ and ¼, map 41; draw p95 5.0/4.0/8.1 ms; 100 trains 59-60 at 1x and ½, 54 at ¼, map 31-38, a step 1.9-2.6 ms; grand 59-60, map 35; cities 60, map 43. Baseline not replaced.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -341,11 +341,13 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - The store as a place, not a list: a shop front or catalogue page, each engine, wagon and upgrade a card with its own sprite, its figures as small bars, a price tag, locked items as silhouettes with what they need; the train being put together drawn with its real sprites; before and after for upgrades; the depot panel and Automatic repairs in the same style.
 - *Done when:* pictures of both tabs with affordable, too dear, locked and bought items, desktop and phone; buying by mouse and by touch.
 - Carried over from U1: use the "too dear" plate (`class="dear"`) on every price; the wagon editor's chips, its ◀ ▶ × signs and the prices in small plain letters are still the old ones.
+- ✓ Done 22 Dec 2026 (handover above; PLAN §51).
 
 **U3 Every other panel and menu.** Refs: §49
 - Start menu, New game and its preview, settings, saves, bug report; trains list, train, route, wagon editor, repair; station, rating, going to, village, news, signal, water tower and coal stage; Money with its graphs, Market; the options and status of each build tool, height profile, map legend. Also what can be clicked in the world: switch and signal marks, rings, handles, alerts, selection.
 - *Done when:* a before-and-after sheet with every panel and menu, none left in the old look; all scenes green on desktop and phone.
 - Carried over from U1: the × in the Route list, hairlines between parts of the Market and Money panels, the wide Books table's flat background, graphs, the legend, the preview's frame and the start screen's backdrop are still in the old style; panels lie over the bottom row of the build bar on a phone; "too dear" plates in the Market, stations and repairs.
+- Carried over from U2: pictures of trains (`ui/portrait.js`) in the trains list and a train's panel, cards and price tags (`ui/shopparts.js`) where something is bought; the shop's parts on the `?view=parts` page.
 
 ## Phase K: Progression (2 steps)
 

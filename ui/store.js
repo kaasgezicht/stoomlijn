@@ -1,41 +1,72 @@
-// A depot's panel (PLAN §48): what it is, the trains standing in it and the Store button. The store has two tabs: trains
-// (the engine picker and wagon editor, from ui/trains.js) and upgrades: the engine shed of this depot and the
-// company's track office. Also the track office's conditions.
+// A depot's panel (PLAN §48, §51): a picture of it, the trains standing in it and the Store button. The store is a shop with
+// two counters: trains (engines and wagons as catalogue cards, the train on its track) and upgrades: the engine shed
+// of this depot and the company's track office. Also the track office's conditions. Shared parts: ui/shopparts.js.
 import { T } from './strings.js';
+import { ICONS } from './icons.js';
 import { STOCK, TRACK, UPKEEP } from '../sim/data.js';
 import { placeBill } from '../sim/stores.js';
 import { O } from '../sim/rail/trackoffice.js';
-import { goodsList } from './market.js';
+import { carsLen } from '../sim/rail/trains.js';
+import { isYard } from '../sim/rail/yardplan.js';
+import { consistHtml } from './consist.js';
+import { shortHtml } from './orders.js';
+import { art, stockArt } from './portrait.js';
+import { tag, tags, lackOf, lackHtml, buyButton, fig, change } from './shopparts.js';
 
 const D = T.depot, R = T.rail, money = T.build.money;
 
+const shedArt = (shed, cls) => art(shed ? 'engines' : 'shed', [{ name: shed ? 'depot.engines' : 'depot.shed', th: Math.PI / 2 }], { cls });
+const officeArt = cls => art('office', [{ name: 'station.village.door', th: 0 }, { name: 'crew.trolley', th: 0, X: 18, Y: 2 }], { cls });
+
 export function depotHtml(w, id, stateOf) {
   const d = w.stations.depots.get(id), tr = [...w.trains.list.values()].find(t => w.trains.inDepot(t)?.id === id);
-  return `<h3>${D.title}</h3><p>${d.shed ? D.shed : D.plain}</p>
-    ${tr ? `<button class="row" data-train="${tr.id}"><b>${R.train(tr.name)}</b><br><small>${stateOf(tr)}</small></button>` : `<p><small>${D.empty}</small></p>`}
-    <div class="acts wrap"><button class="go" data-act="store" title="${D.storeTip}">${D.store}</button>${w.office.built ? `<button data-act="office">${D.settings}</button>` : ''}</div>`;
+  return `<h3>${D.title}</h3><div class="scene lawn">${shedArt(d.shed)}</div><p>${d.shed ? D.shed : D.plain}</p>
+    ${tr ? `<button class="card in" data-train="${tr.id}"><span class="scene strip">${[tr.loco, ...tr.wagons].map(k => stockArt(k)).join('')}</span><b>${R.train(tr.name)}</b><small>${stateOf(tr)}</small></button>` : `<p><small>${D.empty}</small></p>`}
+    <div class="acts wrap"><button class="main" data-act="store" title="${D.storeTip}">${ICONS.market}${D.store}</button>${w.office.built ? `<button class="ico2" data-act="office">${ICONS.clock}${D.settings}</button>` : ''}</div>`;
 }
 
-/** What it takes, each part red when there is too little of it. */
-function takes(w, cost, bill) {
-  const short = w.stores.short(bill); return `<p><small class="${short ? 'red' : ''}">${D.needs} ${goodsList(bill)}</small></p><div class="acts"><span class="${w.money.can(cost) ? '' : 'red'}">${R.price} ${money(cost)}</span>`;
+const best = k => Math.max(...Object.values(STOCK.locos).map(l => l[k]));
+function engineCard(w, k, on) {
+  const l = STOCK.locos[k], F = D.figs;
+  return `<button class="card engine${on ? ' on' : ''}" data-loco="${k}" aria-pressed="${on}" title="${R.locoInfo[k]}"><span class="scene">${stockArt(k)}</span><b>${R.locos[k]}</b>
+    ${fig(F.speed, l.vmax, best('vmax'), D.kmh(l.vmax))}${fig(F.pull, l.te, best('te'), D.kn(l.te))}${fig(F.power, l.power, best('power'), D.kw(l.power))}${fig(F.range, l.bunker, best('bunker'), D.coal(l.bunker))}
+    ${tag(money(w.money.cost(l.price)), !w.money.can(w.money.cost(l.price)))}</button>`;
 }
+/** The first counter: an engine, its wagons, and the till. */
+function trainsHtml(w, st) {
+  st.ed.loco = st.loco;
+  const price = w.trains.price(st.loco, st.ed.wagons), bill = w.trains.bill(st.loco, st.ed.wagons), lack = lackOf(w, price, bill), len = carsLen(st.loco, st.ed.wagons);
+  return `<h4>${D.engines}</h4><div class="shelf engines">${Object.keys(STOCK.locos).map(k => engineCard(w, k, k === st.loco)).join('')}</div>
+    ${consistHtml(st.ed, w, w.money.cash - price, shortHtml(w, [...w.stations.list.values()].filter(s => !isYard(s.cls) && s.len < len).map(s => s.id)))}
+    <div class="till"><button data-act="depot">${D.back}</button><span class="tags">${tags(w, price, bill)}${lackHtml(lack) || `<small class="lack">${R.iron(bill.iron, Math.floor(w.stores.have.iron))}</small>`}</span>${buyButton('buy', R.buy, lack)}</div>`;
+}
+
 function upgradesHtml(w, id) {
-  const d = w.stations.depots.get(id), S = UPKEEP.shed, f = w.money.costs, cheap = Math.min(...Object.values(STOCK.locos).map(l => l.price)), pc = v => Math.round((1 - v) * 100), p = w.office.price();
-  const card = (title, sub, info, body) => `<div class="upgrade"><b>${title}</b> <small>${sub}</small><p><small>${info}</small></p>${body}</div>`, done = `<p class="green">✓ ${D.done}</p>`;
-  return card(D.engineShed, D.here, D.shedInfo(money(w.money.cost(cheap * S.cost)), pc(S.chance), pc(S.overhaul)), d.shed ? done : `${takes(w, w.money.cost(S.price), placeBill(S.bill, f))}<button class="go" data-act="buyShed">${D.engineShed}: ${R.buy}</button></div>`)
-    + card(D.office, D.company, D.officeInfo, w.office.built ? `${done}<div class="acts"><button data-act="office">${D.settings}</button></div>` : w.office.locked ? `<span class="bar"><i style="width:${Math.round(100 * w.office.mended / O.unlock)}%;background:#d9a648"></i></span><p><small>${D.officeLocked(w.office.mended, O.unlock)}</small></p>` : `${takes(w, p.money, p.bill)}<button class="go" data-act="buyOffice">${D.office}: ${R.buy}</button></div>`);
+  const d = w.stations.depots.get(id), S = UPKEEP.shed, f = w.money.costs, p = w.office.price(), o = w.office, cheap = Math.min(...Object.values(STOCK.locos).map(l => l.price));
+  const sale = (act, name, cost, bill) => { const lack = lackOf(w, cost, bill); return `<div class="sale"><span class="tags">${tags(w, cost, bill)}${lackHtml(lack)}</span>${buyButton(act, `${R.buy} <span class="sr">${name}</span>`, lack)}</div>`; };
+  const card = (cls, pic, title, sub, info, body) => `<section class="card upgrade ${cls}"><div class="scene lawn">${pic}</div><h4>${title}</h4><small class="for">${sub}</small><p>${info}</p>${body}</section>`, done = `<p class="done"><i class="ico good"></i> ${D.done}</p>`;
+  return `<div class="shelf upgrades">${card(d.shed ? 'have' : '', d.shed ? shedArt(true) : `${shedArt(false)}<span class="to">${ICONS.carRight}</span>${shedArt(true)}`, D.engineShed, D.here, D.shedInfo(money(w.money.cost(cheap * S.cost)), Math.round((1 - S.chance) * 100), Math.round((1 - S.overhaul) * 100)),
+    `<div class="changes">${change(D.breaks, S.chance)}${change(D.wears, S.wear)}${change(D.bill, S.overhaul)}${change(D.time, S.time)}</div>${d.shed ? done : sale('buyShed', D.engineShed, w.money.cost(S.price), placeBill(S.bill, f))}`)}
+    ${card(o.built ? 'have' : o.locked ? 'locked' : '', officeArt(o.locked && !o.built ? 'shade' : ''), D.office, D.company, D.officeInfo, `<div class="changes words"><p><b>${D.now}</b> ${D.nowSend}</p><p><b>${D.then}</b> ${D.thenSend}</p></div>${
+      o.built ? `${done}<div class="acts"><button class="ico2" data-act="office">${ICONS.clock}${D.settings}</button></div>`
+        : o.locked ? `<div class="need"><i class="ico lock"></i><small>${D.officeLocked(o.mended, O.unlock)}</small><span class="bar"><i style="width:${Math.round(100 * o.mended / O.unlock)}%"></i></span></div>` : sale('buyOffice', D.office, p.money, p.bill)}`)}</div>
+    <div class="till"><button data-act="depot">${D.back}</button></div>`;
 }
-/** The store; trains: the first tab's contents. */
-export function storeHtml(w, st, trains) {
-  return `<h3>${D.store}</h3><div class="sorts tabs">${Object.keys(D.tabs).map(k => `<button data-tab="${k}" class="${k === st.tab ? 'on' : ''}">${D.tabs[k]}</button>`).join('')}</div>
-    ${st.tab === 'upgrades' ? upgradesHtml(w, st.id) : trains}<div class="acts"><button data-act="depot">${D.back}</button></div>`;
+export function storeHtml(w, st) {
+  return `<h3>${D.store}</h3><div class="awning"></div><div class="sorts tabs">${Object.keys(D.tabs).map(k => `<button data-tab="${k}" class="${k === st.tab ? 'on' : ''}">${D.tabs[k]}</button>`).join('')}</div>
+    ${st.tab === 'upgrades' ? upgradesHtml(w, st.id) : trainsHtml(w, st)}`;
+}
+/** Change wagons (a train standing in a depot): the same editor and till. */
+export function editHtml(w, st, tr) {
+  const diff = w.trains.price(tr.loco, st.ed.wagons) - w.trains.price(tr.loco, tr.wagons), iron = w.trains.bill(tr.loco, st.ed.wagons).iron - w.trains.bill(tr.loco, tr.wagons).iron, lack = lackOf(w, diff, { iron });
+  return `<h3>${R.train(tr.name)}: ${R.change}</h3><div class="awning"></div>${consistHtml(st.ed, w, w.money.cash - diff, shortHtml(w, w.orders.tooShort(tr, st.ed.wagons)))}
+    <div class="till"><button data-act="editCancel">${R.cancel}</button><span class="tags">${diff > 0 ? tags(w, diff, { iron }) : diff < 0 ? tag(`−${money(-diff)}`) : ''}${lackHtml(lack)}</span>${buyButton('apply', R.apply, lack)}</div>`;
 }
 
 export function officeHtml(w) {
   const o = w.office, row = (what, list, name) => `<p><small>${D[what]}</small></p><div class="sorts">${list.map(v => `<button data-set="${what}:${v}" class="${o[what] === v ? 'on' : ''}" ${o.on ? '' : 'disabled'}>${name(v)}</button>`).join('')}</div>`;
   const out = [...w.trains.list.values()].filter(t => t.sent && t.job.size).map(t => t.name);
-  return `<h3>${D.settings}</h3><div class="acts"><button data-set="on:${o.on ? 0 : 1}" class="${o.on ? 'on' : ''}">${o.on ? D.on : D.off}</button></div>
+  return `<h3>${D.settings}</h3><div class="scene lawn">${officeArt('')}</div><div class="acts"><button data-set="on:${o.on ? 0 : 1}" class="${o.on ? 'on' : ''}" aria-pressed="${o.on}">${o.on ? D.on : D.off}</button></div>
     ${row('stage', [1, 2, 3], v => D.stages(TRACK.kmh[v - 1]))}${row('least', O.least, String)}${row('keep', O.keep, D.tonnes)}
     <p class="live"><small>${D.waiting(o.waiting())} ${out.length ? D.out(out.join(', ')) : o.on && o.why ? D.why[o.why] : ''}</small></p><div class="acts"><button data-act="depot">${D.back}</button></div>`;
 }

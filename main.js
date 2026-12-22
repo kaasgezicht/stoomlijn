@@ -14,6 +14,7 @@ import { createScreen } from './render/screen.js';
 import { loadAtlas } from './render/atlas.js';
 import { Frame } from './render/frame.js';
 import { drawGallery } from './render/gallery.js';
+import { setAtlas } from './ui/portrait.js';
 import { applySkin } from './ui/skin.js';
 import { attachControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
@@ -130,7 +131,7 @@ document.getElementById('ver').textContent = VERSION;
 let atlas = null, frameBuf = null, galleryRef = null;
 const tAtlas = performance.now();
 const atlasReady = loadAtlas('atlas/main', VERSION).then(a => {
-  atlas = a; frameBuf = new Frame(screen.W, screen.H);
+  atlas = a; setAtlas(a); frameBuf = new Frame(screen.W, screen.H);
   screen.onResize((W, H) => { frameBuf = new Frame(W, H); });
   window.game.atlas = a; window.game.atlasMs = performance.now() - tAtlas;
 });

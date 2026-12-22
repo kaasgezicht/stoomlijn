@@ -677,6 +677,13 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - *Coloured icons instead of white lines:* they show the thing itself (a crane, a hopper, a signal), as the world does.
 - *Messages stand above the build bar,* no longer on top of it.
 
+**The store as a shop (22 Dec 2026, U2, §51):**
+- *A shop front with paper catalogue cards:* it sets what is for sale apart from the dark panels, and the sprites stand out on it.
+- *The pictures are the world's own sprites, broadside:* what you buy is what drives off, and new engines get a picture by themselves.
+- *Too dear switches the button off and says what is short:* the player sees it before clicking. Wagons that are too dear can still be put on the train, to plan ahead.
+- *On a phone the shop takes the whole height* and lies over the build bar while it is open: there is no other way to show the train and the wagons. On a bigger screen it stops above the build bar, so tools stay in reach.
+- *The track office shows as a silhouette with a progress bar* until 300 pieces are mended.
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -833,3 +840,11 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Lettering:** Jersey 10 at 18.7 px (one font pixel is 1 px), 15 px under icons, 37.4 px for titles. Running text stays in the system font.
 - **Room:** `ui/hud.js` measures the top bar and the build bar (`--hud`, `--bar`), and panels, messages and the legend hang from those instead of fixed distances.
 - **Checks:** `tests/sim/interface.test.js` (icons, plates, contrast, every name used exists); scene `interface` (`?view=parts`, bars on desktop and phone); scene `mobile` checks 44 px for the top bar and zoom buttons too.
+
+## 51. The depot and its store (22 Dec 2026, step U2)
+- **Pictures** (`ui/portrait.js`): parts of the atlas put together with the world's compositor, cropped, kept as one CSS class each. Trains face left, so they read from the engine on. `stockArt(kind)` makes any engine or wagon of `data/stock.json`; `shade` makes a silhouette.
+- **Parts** (`ui/shopparts.js`): price tags (money and goods), figures as bars (measured against the best engine on sale), before and after, what is short, the buy button. Plates, tags, awning, sky, grass and track are painted in `ui/skin.js`.
+- **Trains counter:** a card per engine (speed, pull, power, coal), "Your train" on its track (tap a car to move it or take it off; the picture scrolls and keeps its place), a card per kind of wagon with its price, and the till with the total and the iron. Change wagons uses the same editor, with the difference on the tag.
+- **Upgrades counter:** engine shed (breakdowns, wear, overhaul bill and time, before and after) and track office (now, with it).
+- **Depot panel and Automatic repairs:** a picture of the depot or the office, and the train standing in it.
+- **Checks:** `tests/sim/shop.test.js` (a card for everything in the data; "too dear" exactly when buying is refused), scene `shop` (both counters: affordable, too dear, locked, bought; mouse and touch).

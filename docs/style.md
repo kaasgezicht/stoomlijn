@@ -39,3 +39,4 @@ Everything in the world is a **voxel model** rendered to pixel sprites by `rende
 - Icons are 16 x 16 in the colours of `INK` (`ui/pixelart.js`), shown at 32 px, or 16 px beside text. Show the thing itself; one idea an icon. White is for arrows and signs, yellow for "what this does".
 - Pixel letters (`--px-font`) for titles, buttons, prices and labels at 18.7 px or 15 px; sentences in the system font, 12 px or more. Lettering keeps a contrast of 4.5.
 - Places and sizes go in `style.css`, looks in `ui/skin.css`, pictures in `ui/skin.js` and `ui/icons.js`.
+- Paper (`.card`) is for things to pick or buy, with a picture of the thing itself (`ui/portrait.js`) and a price tag (`.tag`, `.tag.dear`). Something locked is a silhouette with what it needs.

@@ -59,6 +59,7 @@ const DRAWN = {
   crossover: `${LINES};y W 4 4 10 11`, scissors: `${LINES};y W 4 4 10 11;y W 10 4 4 11`, loop: 's R 1 11 14 2;y W 2 11 5 5 9 5 12 11', junction: 's R 1 2 14 2;s R 1 6 14 2;y W 3 6 7 7 10 10 11 13',
   throat: 's R 1 5 14 2;s R 1 9 14 2;y W 5 5 9 2 13 2;y W 5 9 9 12 13 12', flying: 's R 1 8 14 2;s R 1 12 14 2;h R 9 6 2 8;y W 1 8 5 3 10 3 12 5 12 13', wye: 's R 1 2 14 2;y W 2 3 7 8 7 13;y W 12 3 7 8',
   terraform: 'G F 0 15 5 7 8 11 11 8 16 15;g F 2 11 5 7 7 10;y R 10 3 2 5;y F 11 0 7 5 15 5',
+  carLeft: 'w F 1 8 8 1 8 15;w R 7 6 8 4', bin: 'i R 3 5 10 10;s R 4 6 2 8;d R 7 6 2 8;d R 10 6 2 8;s R 1 3 14 2;s R 6 1 4 2', seats: 'r R 3 1 3 9;R R 3 9 10 3;r R 3 8 10 2;o R 3 12 2 3;o R 11 12 2 3',
   goto: 'w C 8 8 5.5;w R 7 1 2 4;w R 7 11 2 4;w R 1 7 4 2;w R 11 7 4 2', flip: 'y R 7 1 2 14;w F 1 8 6 3 6 13;w F 15 8 10 3 10 13',
   raise: 'G F 1 15 8 7 15 15;y R 7 4 2 4;y F 8 0 3 5 13 5', lower: 'G F 1 15 1 8 4 8 8 13 12 8 15 8 15 15;y R 7 1 2 5;y F 8 11 3 5 13 5', tLevel: 'G R 1 10 14 5;g R 1 10 14 1;y R 4 5 8 2;y F 0 6 5 2 5 10;y F 16 6 11 2 11 10', smooth: 'G F 1 15 1 13 4 12 8 9 12 12 15 13 15 15;g W 1 12 4 11 7 8 10 11 13 12;c L 1 6 4 2 6 6 9 2 11 6 14 2',
   size1: 'w R 6 6 4 4', size3: 'w R 3 3 10 10;U R 6 3 1 10;U R 9 3 1 10;U R 3 6 10 1;U R 3 9 10 1', size5: 'w R 1 1 14 14;U R 3 1 1 14;U R 6 1 1 14;U R 9 1 1 14;U R 12 1 1 14;U R 1 3 14 1;U R 1 6 14 1;U R 1 9 14 1;U R 1 12 14 1',
@@ -66,5 +67,5 @@ const DRAWN = {
 };
 
 export const ART = Object.fromEntries(Object.entries(DRAWN).map(([k, t]) => [k, rim(paint(t))]));
-Object.assign(ART, { sig_block: ART.signals, template: ART.crossover, tightLeft: mirror(ART.tightRight), left: mirror(ART.right), rotL: mirror(ART.rotR), '-': mirror(ART['+']), '--': mirror(ART['++']) });
+Object.assign(ART, { sig_block: ART.signals, template: ART.crossover, tightLeft: mirror(ART.tightRight), left: mirror(ART.right), carRight: mirror(ART.carLeft), rotL: mirror(ART.rotR), '-': mirror(ART['+']), '--': mirror(ART['++']) });
 export const ICONS = Object.fromEntries(Object.entries(ART).map(([k, g]) => [k, toSvg(g, { attrs: ' aria-hidden="true" class="px"' })]));

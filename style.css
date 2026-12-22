@@ -161,18 +161,10 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #trains .acts.wrap { flex-wrap: wrap; justify-content: flex-start; }
 #trains .acts button { min-height: 38px; }
 #trains .tabs { margin-top: 14px; }
-#trains .upgrade { margin: 8px 0; padding: 8px; }
 #trains .acts button:disabled { opacity: .45; }
 #trains small { opacity: .85; }
-#trains .consist { display: flex; flex-wrap: wrap; gap: 3px; margin: 8px 0 4px; align-items: center; }
-#trains .consist .car { min-width: 40px; min-height: 34px; padding: 2px 6px; border-radius: 4px; font-size: 12px; background: #e9dcb8; color: #4a2a18; border: 2px solid #5b3322; }
-#trains .consist .car.engine { display: inline-flex; align-items: center; background: #2c5537; color: #e9f2e4; border-color: #1b3a23; }
-#trains .consist .car.first { border-color: #c9a640; }
-#trains .consist .car.brake { box-shadow: inset -5px 0 0 #5b3322; }
-#trains .consist .car.on { outline: 2px solid #ffd770; outline-offset: 1px; background: #f6e9c4; color: #4a2a18; }
 #trains .adds { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
 #trains .adds button { min-height: 36px; min-width: 40px; padding: 2px 6px; }
-#trains .adds .gap { flex: 1; }
 #trains .rename { display: flex; gap: 6px; margin: 0 34px 6px 0; }
 #trains .rename input { flex: 1; min-width: 0; min-height: 34px; font: inherit; font-size: 15px; padding: 2px 6px; color: inherit; }
 /* narrow phones: the dock wraps instead of running under the zoom buttons; tool labels go, icons stay */

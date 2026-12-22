@@ -77,9 +77,3 @@ export function placeHtml(w, o) {
   const L = UPKEEP.lineside, pc = v => Math.round(v * 100), tr = o.by && w.trains.list.get(o.by), idle = !(w.track.bitsAt(o.tx, o.ty) & (1 << o.p));
   return `<h3>${T.build.line.names[o.type]}</h3>${idle ? `<p class="red">${R.place.idle}</p>` : ''}${tr?.served === o.id && tr.work === o.type ? `<p class="live">${R.place.now(tr.name)}</p>` : ''}<p><small>${R.place[o.type](pc(L.below[o.type]), pc(L.via))}</small></p>`;
 }
-
-/** Iron a purchase takes, red when there is not enough. */
-export function ironHtml(w, loco, wagons) {
-  const bill = w.trains.bill(loco, wagons);
-  return `<p><small class="${w.stores.short(bill) ? 'red' : ''}">${R.iron(bill.iron, Math.floor(w.stores.have.iron))}</small></p>`;
-}

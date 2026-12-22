@@ -13,19 +13,18 @@ import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { STOCK, MONEY } from '../sim/data.js';
 import { isYard } from '../sim/rail/yardplan.js';
-import { placeHtml, yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } from './goods.js';
+import { placeHtml, yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState } from './goods.js';
 import { stationGoing, trainGoing } from './going.js';
 import { villageAt, villageHtml, newsHtml, NewsWatch } from './village.js';
 import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
-import { consistHtml, consistClick } from './consist.js';
-import { depotHtml, storeHtml, officeHtml, storeClick } from './store.js';
+import { keepStrip, consistClick } from './consist.js';
+import { depotHtml, storeHtml, editHtml, officeHtml, storeClick } from './store.js';
 import { StationEnds, whyText } from './stationends.js';
 import { StationTracks } from './stationtracks.js';
-import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear, viaMid, trackNear, shortHtml } from './orders.js';
+import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear, viaMid, trackNear } from './orders.js';
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
-import { carsLen } from '../sim/rail/trains.js';
 import { canRepair } from '../sim/rail/repair.js';
 import { signalHtml } from './signaltool.js';
 import { ratingHtml } from './rating.js';
@@ -78,17 +77,10 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (['depot', 'store', 'office'].includes(st.mode) && !w.stations.depots.has(st.id)) { st.mode = null; return ''; }
     if (st.mode === 'depot') return depotHtml(w, st.id, stateOf);
     if (st.mode === 'office') return officeHtml(w);
-    if (st.mode === 'store') {
-      st.ed.loco = st.loco; if (st.tab === 'upgrades') return storeHtml(w, st, '');
-      return storeHtml(w, st, `<div class="pick">${Object.keys(STOCK.locos).map(k => `<button data-loco="${k}" class="${k === st.loco ? 'on' : ''}"><b>${R.locos[k]}</b><br><small>${R.locoInfo[k]}</small></button>`).join('')}</div>
-        ${consistHtml(st.ed)}${ironHtml(w, st.loco, st.ed.wagons)}${shortHtml(w, [...w.stations.list.values()].filter(s => !isYard(s.cls) && s.len < carsLen(st.loco, st.ed.wagons)).map(s => s.id))}
-        <div class="acts"><span class="${w.money.can(w.trains.price(st.loco, st.ed.wagons)) ? '' : 'red'}">${R.price} ${money(w.trains.price(st.loco, st.ed.wagons))}</span><button class="go" data-act="buy">${R.buy}</button></div>`);
-    }
+    if (st.mode === 'store') return storeHtml(w, st);
     if (st.mode === 'edit') {
       const tr = w.trains.list.get(st.id); if (!tr || !w.trains.inDepot(tr)) { st.mode = tr ? 'train' : null; return tr ? html() : ''; }
-      const diff = w.trains.price(tr.loco, st.ed.wagons) - w.trains.price(tr.loco, tr.wagons);
-      return `<h3>${R.train(tr.name)}: ${R.change}</h3>${consistHtml(st.ed)}${shortHtml(w, w.orders.tooShort(tr, st.ed.wagons))}
-        <div class="acts"><span class="${w.money.can(diff) ? '' : 'red'}">${diff > 0 ? `${R.price} +${money(diff)}` : diff < 0 ? `${R.price} −${money(-diff)}` : ''}</span><span><button data-act="editCancel">${R.cancel}</button> <button class="go" data-act="apply">${R.apply}</button></span></div>`;
+      return editHtml(w, st, tr);
     }
     if (st.mode === 'train') {
       const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
@@ -123,7 +115,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
 
   function show() {
     const h = st.mode ? `${html()}<button class="close" data-act="close" title="${R.close}">${ICONS.cancel}</button>` : '';
-    if (h !== st.shown && !(st.down && st.shown && h)) { panel.innerHTML = h; st.shown = h; }
+    if (h !== st.shown && !(st.down && st.shown && h)) { keepStrip(panel, () => { panel.innerHTML = h; }); st.shown = h; }
+    panel.classList.toggle('shop', st.mode === 'store' || st.mode === 'edit');
     panel.hidden = !st.mode;
     el.querySelector('.toggle').classList.toggle('on', st.mode === 'list');
     el.hidden = !world();

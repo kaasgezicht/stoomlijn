@@ -28,6 +28,9 @@ export const COMPANY = {
   },
   // a depot, its store and the track office (PLAN §48)
   depot: {
+    figs: { speed: 'Speed', pull: 'Pull', power: 'Power', range: 'Coal' }, kmh: v => `${v} km/h`, kn: v => `${v} kN`, kw: v => `${v} kW`, coal: v => `${v} t`,
+    engines: 'Engines', wagons: 'Add wagons', train: 'Your train', chosen: 'Chosen', takeOff: 'Take off', seats: n => `${n} seats`, load: n => `${n} t`, mends: 'mends track', lack: s => `${s} short`,
+    now: 'Now', then: 'With it', breaks: 'Breakdowns', wears: 'Wear', bill: 'Overhaul bill', time: 'Overhaul time', nowSend: 'You pick the worn track and send a train.', thenSend: 'Repair trains go when your conditions are met.', locked: 'Locked',
     title: 'Depot', plain: 'A plain depot: fuel, water and overhauls.', shed: 'With an engine shed: engines are serviced here, and overhauled cheaper and quicker.',
     store: 'Store', storeTip: 'Buy trains and upgrades', tabs: { trains: 'Trains', upgrades: 'Upgrades' }, inside: 'In the depot', empty: 'No train is in.', back: 'Back',
     here: 'For this depot', company: 'For the whole company', done: 'Built', build: m => `Build for ${m}`,

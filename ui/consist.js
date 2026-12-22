@@ -1,22 +1,37 @@
-// The wagon editor (D2, PLAN §20), inside the trains panel: the train as a row of cars (the engine
-// first), buttons to add each kind of coach at the end, and for the chosen car: move it towards the
-// engine, move it back, take it off. Below: seats, length, top speed and the price (for a new
-// train) or the difference (for a train in a depot). `ed` = { loco, wagons, sel (index or -1) }.
+// The wagon editor (D2, PLAN §20, §51), inside the trains panel: the train standing on its track (the engine first, facing
+// left), a card for each kind of wagon to add at the end, and for the chosen car: move it towards the engine, move it back,
+// take it off. Below: seats, length and top speed. `ed` = { loco, wagons, sel (index or -1) }.
 import { T } from './strings.js';
+import { ICONS } from './icons.js';
 import { STOCK } from '../sim/data.js';
 import { partsOf, lengthOf } from '../sim/rail/trains.js';
+import { stockArt } from './portrait.js';
+import { tag } from './shopparts.js';
 
-const R = T.rail;
+const R = T.rail, D = T.depot;
 export const WAGON_KINDS = Object.keys(STOCK.wagons);
 
-export function consistHtml(ed) {
-  const cars = ed.wagons.map((w, i) => `<button data-car="${i}" class="car ${w}${ed.sel === i ? ' on' : ''}" title="${R.wagonNames[w]}">${R.wagonShort[w]}</button>`).join('');
-  const seats = ed.wagons.reduce((s, w) => s + STOCK.wagons[w].seats, 0), len = lengthOf(partsOf(ed.loco, ed.wagons));
+const holds = k => { const g = STOCK.wagons[k]; return g.seats ? D.seats(g.seats) : g.capacity ? D.load(g.capacity) : D.mends; };
+
+/** w: the world, for prices; spare: the cash left after the train as it stands (a wagon dearer than that gets a red tag); note: warnings about the train. */
+export function consistHtml(ed, w, spare, note = '') {
+  const cars = ed.wagons.map((k, i) => `<button data-car="${i}" class="car ${k}${ed.sel === i ? ' on' : ''}" title="${R.wagonNames[k]}" aria-label="${R.wagonNames[k]}">${stockArt(k)}</button>`).join('');
+  const seats = ed.wagons.reduce((s, k) => s + STOCK.wagons[k].seats, 0), len = lengthOf(partsOf(ed.loco, ed.wagons));
   const full = ed.wagons.length >= STOCK.maxWagons, sel = ed.sel >= 0 && ed.sel < ed.wagons.length;
-  return `<div class="consist"><span class="car engine">${R.locos[ed.loco]}</span>${cars}</div>
-    <div class="adds">${WAGON_KINDS.map(w => `<button data-add="${w}" title="${R.addTip(R.wagonNames[w])}: ${R.wagonInfo[w]}" ${full ? 'disabled' : ''}>+ ${R.wagonShort[w]}</button>`).join('')}
-      <span class="gap"></span><button data-carmove="-1" title="${R.carLeft}" ${sel && ed.sel > 0 ? '' : 'disabled'}>◀</button><button data-carmove="1" title="${R.carRight}" ${sel && ed.sel < ed.wagons.length - 1 ? '' : 'disabled'}>▶</button><button data-carmove="0" title="${R.carRemove}" ${sel ? '' : 'disabled'}>✕</button></div>
-    <p><small>${sel ? R.wagonInfo[ed.wagons[ed.sel]] : R.pickCar}<br>${R.cars(ed.wagons.length + 1)} · ${R.summary(seats, len, STOCK.locos[ed.loco].vmax)}</small></p>`;
+  const card = k => { const p = w.money.cost(STOCK.wagons[k].price); return `<button class="card" data-add="${k}" title="${R.addTip(R.wagonNames[k])}: ${R.wagonInfo[k]}" ${full ? 'disabled' : ''}>${stockArt(k)}<b>${R.wagonNames[k]}</b><small>${holds(k)}</small>${tag(`+ ${T.build.money(p)}`, p > spare)}</button>`; };
+  return `<h4>${D.train}</h4><div class="scene strip"><span class="car engine" title="${R.locos[ed.loco]}">${stockArt(ed.loco)}</span>${cars}</div>
+    <div class="adds"><button data-carmove="-1" title="${R.carLeft}" aria-label="${R.carLeft}" ${sel && ed.sel > 0 ? '' : 'disabled'}>${ICONS.carLeft}</button><button data-carmove="1" title="${R.carRight}" aria-label="${R.carRight}" ${sel && ed.sel < ed.wagons.length - 1 ? '' : 'disabled'}>${ICONS.carRight}</button><button data-carmove="0" title="${R.carRemove}" ${sel ? '' : 'disabled'}>${ICONS.bin}${D.takeOff}</button>
+      <small>${sel ? `<b>${R.wagonNames[ed.wagons[ed.sel]]}.</b> ${R.wagonInfo[ed.wagons[ed.sel]]}` : R.pickCar}</small></div>
+    <p class="sums"><small>${R.cars(ed.wagons.length + 1)} · ${R.summary(seats, len, STOCK.locos[ed.loco].vmax)}</small></p>${note}
+    <h4>${D.wagons}</h4><div class="shelf wagons">${WAGON_KINDS.map(card).join('')}</div>`;
+}
+
+/** Put fresh HTML in the panel, and leave the train where it was scrolled to, or go to the chosen car. */
+export function keepStrip(panel, put) {
+  const x = panel.querySelector('.strip')?.scrollLeft || 0; put();
+  const s = panel.querySelector('.strip'), on = s?.querySelector('.on'); if (!s) return;
+  s.scrollLeft = x;
+  if (on) s.scrollLeft = Math.min(on.offsetLeft - 8, Math.max(s.scrollLeft, on.offsetLeft + on.offsetWidth + 8 - s.clientWidth));
 }
 
 /** A click in the editor. Returns true if it was the editor's. */
