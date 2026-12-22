@@ -156,8 +156,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'list': return st.mode === 'list' ? open(null) : open('list');
       case 'close': return open(null);
       case 'endsCancel': case 'tracksCancel': unplan(); return show();
-      case 'addTrack': case 'upgrade': case 'joinTracks': unplan(); tracks.start({ addTrack: 'tracks', joinTracks: 'join', upgrade: 'upgrade' }[b.dataset.act]); show(); return ends.reveal(panel);
-      case 'tracksBuild': { const { what } = tracks, r = tracks.build(); notice(r.why ? whyText(r.why) : what === 'upgrade' ? T.stationTracks.upgraded(r.name, T.build.classes[r.cls]) : what === 'join' ? T.stationTracks.connected(r.name) : T.stationTracks.done(r.name, r.tracks.length)); onBuilt(); show(); return ends.reveal(panel); }
+      case 'addTrack': case 'upgrade': case 'joinTracks': case 'terminus': unplan(); tracks.start({ addTrack: 'tracks', joinTracks: 'join', terminus: 'terminus', upgrade: 'upgrade' }[b.dataset.act]); show(); return ends.reveal(panel);
+      case 'tracksBuild': { const { what } = tracks, r = tracks.build(); notice(r.why ? whyText(r.why) : what === 'upgrade' ? T.stationTracks.upgraded(r.name, T.build.classes[r.cls]) : what === 'join' ? T.stationTracks.connected(r.name) : what === 'terminus' ? T.stationTracks[r.conc ? 'closed' : 'opened'](r.name) : T.stationTracks.done(r.name, r.tracks.length)); onBuilt(); show(); return ends.reveal(panel); }
       case 'endsBuild': { const r = ends.build(); notice(r.why ? whyText(r.why) : T.stationEnds.done(r.name, r.len)); onBuilt(); show(); return ends.reveal(panel); }
       case 'rename': st.renaming = true; show(); panel.querySelector('input')?.select(); return;
       case 'buy': {

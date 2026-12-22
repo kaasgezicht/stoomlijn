@@ -1,6 +1,6 @@
 // Stations and depots (PLAN §2.1, §2.2, §19; D1). A station is a class (halt or station), an axis,
 // a run of len tiles along it starting at (x, y), and 1-2 track lanes: offsets across the axis from
-// that line (`tracks`; up to 4 at a junction station). Each lane is plain level straight track with a platform on one side; two
+// that line (`tracks`; up to 4 at a junction station, 8 at a grand one). Each lane is plain level straight track with a platform on one side; two
 // lanes next to each other have platforms on their outer sides, two lanes one tile apart share an
 // island platform on the tile between them. The building (a station) or shelter (a halt) stands in
 // the building lane beside the outer platform on the station's `side`, as long as those tiles are
@@ -17,6 +17,7 @@ import { FLAG } from '../map.js';
 import { stationName, industryOf } from './stationnames.js';
 import { planStation, stationCost } from './stationplan.js';
 import { openEnds } from '../build/pieces.js';
+import { concTiles } from './terminus.js';
 import { pickSite, planSite, siteTiles, claimSite, groundWork } from './stationsite.js';
 
 export const NAME_MAX = 28;
@@ -38,13 +39,13 @@ export function layoutOf(s) {
 /** Does every lane have a platform? */
 export const lanesFit = s => layoutOf(s).lanes.every(l => l.side);
 
-/** The building's parts along the station, from its length: 'shelter', 'house', or ends, bays and a door. */
+/** The building's parts along the station, from its length: 'shelter', 'house', or ends, bays and a door; a grand station's ends in its clock tower. */
 export function buildingParts(cls, n) {
   if (cls === 'halt') return ['shelter'];
   if (n === 1) return ['house'];
   if (n === 2) return ['endL', 'endR'];
   const door = (n - 1) >> 1;
-  return Array.from({ length: n }, (_, i) => (i === 0 ? 'endL' : i === n - 1 ? 'endR' : i === door ? 'door' : 'bay'));
+  return Array.from({ length: n }, (_, i) => (cls === 'grand' && n > 3 && i === n - 1 ? 'tower' : i === 0 ? 'endL' : i === n - 1 ? 'endR' : i === door ? 'door' : 'bay'));
 }
 
 export class Stations {
@@ -54,9 +55,9 @@ export class Stations {
     world.track.taken = (x, y) => this.blocks(x, y);        // for the Route tool's search
     const m = world.map;
     this.w = m.w; this.h = m.h;
-    this.list = new Map();           // id -> station { id, name, cls, axis, x, y, len, side, tracks: [offsets], ind (industry id or -1), own (renamed), site (stationsite.js) }
+    this.list = new Map();           // id -> station { id, name, cls, axis, x, y, len, side, tracks: [offsets], ind (industry id or -1), own (renamed), site (stationsite.js), conc (the end with a concourse, terminus.js) }
     this.depots = new Map();         // id -> { id, x, y, p (piece), out (side the trains leave through) }
-    this.tileOf = new Map();         // tile index -> station id (track and island tiles)
+    this.tileOf = new Map();         // tile index -> station id (track, island and concourse tiles)
     this.depotOf = new Map();        // tile index -> depot id
     this.next = 1; this.named = 0;
   }
@@ -87,11 +88,14 @@ export class Stations {
   /** Island platform tiles (none unless two lanes lie one tile apart). */
   islandTiles(s) { return layoutOf(s).islands.flatMap(o => this.tiles(s, o)); }
 
+  /** All its tiles that can't be changed: track, islands, concourse. */
+  held(s) { return [...this.tiles(s), ...this.islandTiles(s), ...concTiles(s)]; }
+
   /** The building: { tiles: [[x, y, part]], side } (stationsite.js), or null when there is no room for one. */
   building(s) {
     if (!s.site) return null;
-    const big = s.cls === 'junction' ? 'junction.' : '', parts = buildingParts(s.cls, s.site.n).map(p => (p === 'house' ? p : big + p));
-    return { tiles: siteTiles(s, s.site).map((t, i) => [...t, parts[i]]), side: s.site.side };
+    const big = s.cls === 'junction' || s.cls === 'grand' ? `${s.cls}.` : '', parts = buildingParts(s.cls, s.site.n).map(p => (p === 'house' ? p : big + p));
+    return { tiles: siteTiles(s, s.site).map((t, i) => [...t, parts[i]]), side: s.site.side, head: s.site.head };
   }
 
   /** Plan and place in one go (tests, console): a tap at (x, y), len tiles if given. */
@@ -126,11 +130,11 @@ export class Stations {
     const r = p.result;
     if (p.id) {
       const s = this.list.get(p.id); this.unput(s);
-      Object.assign(s, { cls: r.cls, x: r.x, y: r.y, len: r.len, side: r.side, tracks: [...r.tracks] });
+      Object.assign(s, { cls: r.cls, x: r.x, y: r.y, len: r.len, side: r.side, tracks: [...r.tracks], conc: r.conc || 0 });
       if (s.ind < 0 || p.kind === 'shorten') s.ind = industryOf(this.world, s);
       this.settle(s); this.put(s); return s;
     }
-    const s = { id: this.next++, name: '', cls: r.cls, axis: r.axis, x: r.x, y: r.y, len: r.len, side: r.side, tracks: [...r.tracks], ind: -1, own: false, site: null };
+    const s = { id: this.next++, name: '', cls: r.cls, axis: r.axis, x: r.x, y: r.y, len: r.len, side: r.side, tracks: [...r.tracks], ind: -1, own: false, site: null, conc: 0 };
     s.ind = industryOf(this.world, s);
     s.name = stationName(this.world, s, this);
     this.settle(s); this.put(s);
@@ -149,10 +153,10 @@ export class Stations {
   resite(s) { this.unput(s); this.settle(s); this.put(s); }
   put(s) {
     this.list.set(s.id, s);
-    for (const [x, y] of [...this.tiles(s), ...this.islandTiles(s)]) this.tileOf.set(this.t(x, y), s.id);
+    for (const [x, y] of this.held(s)) this.tileOf.set(this.t(x, y), s.id);
     claimSite(this, s, true); this.changed = true;
   }
-  unput(s) { for (const [x, y] of [...this.tiles(s), ...this.islandTiles(s)]) this.tileOf.delete(this.t(x, y)); claimSite(this, s, false); }
+  unput(s) { for (const [x, y] of this.held(s)) this.tileOf.delete(this.t(x, y)); claimSite(this, s, false); }
   remove(id) {
     const s = this.list.get(id); if (!s) return false;
     this.world.money?.book('build', this.world.money.cost(stationCost(s) * MONEY.refund)); this.goods(s.cls, -MONEY.refund);
@@ -201,19 +205,19 @@ export class Stations {
   /** The tile a depot's trains leave into. */
   depotExit(d) { return [d.x + DX[d.out], d.y + DY[d.out], opposite(d.out)]; }
 
-  /** Save v20: stations as [id, name, cls, axis, x, y, len, side, tracks, ind, own, site: [a, n, side, stair 0/1] | 0 (no room) | null (an older save: looked for on loading)]. */
+  /** Save v21: stations as [id, name, cls, axis, x, y, len, side, tracks, ind, own, site: [a, n, side, stair 0/1, head] | 0 (no room) | null (an older save: looked for on loading), conc]. */
   export() {
     return { next: this.next, named: this.named,
-      stations: [...this.list.values()].map(s => [s.id, s.name, s.cls, s.axis, s.x, s.y, s.len, s.side, [...s.tracks], s.ind, s.own ? 1 : 0, s.site ? [s.site.a, s.site.n, s.site.side, s.site.stair ? 1 : 0] : 0]),
+      stations: [...this.list.values()].map(s => [s.id, s.name, s.cls, s.axis, s.x, s.y, s.len, s.side, [...s.tracks], s.ind, s.own ? 1 : 0, s.site ? [s.site.a, s.site.n, s.site.side, s.site.stair ? 1 : 0, s.site.head] : 0, s.conc]),
       depots: [...this.depots.values()].map(d => [d.id, d.x, d.y, d.p, d.out]) };
   }
   import(o) {
     if (!o) return;
     this.next = o.next; this.named = o.named;
-    for (const [id, name, cls, axis, x, y, len, side, tracks, ind, own, at] of o.stations) {
+    for (const [id, name, cls, axis, x, y, len, side, tracks, ind, own, at, conc] of o.stations) {
       if (!STATION_CLASSES[cls] || !Array.isArray(tracks) || !tracks.length) throw new Error(`station ${id} is damaged`);
-      if (at && !(at.length === 4 && at.every(Number.isInteger) && at[0] >= 0 && at[1] > 0 && at[0] + at[1] <= len && Math.abs(at[2]) === 1)) throw new Error(`station ${id} is damaged`);
-      this.put({ id, name, cls, axis, x, y, len, side, tracks: [...tracks], ind, own: !!own, site: at ? { a: at[0], n: at[1], side: at[2], stair: !!at[3] } : null });
+      if (![-1, 0, 1].includes(conc) || (at && !(at.length === 5 && at.every(Number.isInteger) && at[0] >= 0 && at[1] > 0 && at[0] + at[1] <= (at[4] ? Math.max(...tracks) - Math.min(...tracks) + 1 : len) && Math.abs(at[2]) === 1 && (!at[4] || at[4] === conc)))) throw new Error(`station ${id} is damaged`);
+      this.put({ id, name, cls, axis, x, y, len, side, tracks: [...tracks], ind, own: !!own, site: at ? { a: at[0], n: at[1], side: at[2], stair: !!at[3], head: at[4] } : null, conc });
     }
     for (const [id, x, y, p, out] of o.depots) { this.depots.set(id, { id, x, y, p, out }); this.depotOf.set(this.t(x, y), id); }
     // an older save: the buildings stand where they stood, on the land as it was

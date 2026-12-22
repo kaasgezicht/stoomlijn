@@ -182,7 +182,7 @@ test('saves keep classes, lanes, industries and own names; a v7 save becomes one
   const old = JSON.parse(JSON.stringify(save)); old.v = 7;
   old.game.rail.stations.stations = [[1, 'Old', 0, 10, 30, 4, 1]];
   const r = readSave(old).game.rail.stations.stations[0];
-  assert.deepEqual(r, [1, 'Old', 'station', 0, 10, 30, 4, 1, [0], -1, 0, null]);
+  assert.deepEqual(r, [1, 'Old', 'station', 0, 10, 30, 4, 1, [0], -1, 0, null, 0]);
 });
 
 test('a station with an island platform lengthens with its island', () => {

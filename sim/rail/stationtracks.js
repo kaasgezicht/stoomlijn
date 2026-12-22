@@ -9,6 +9,7 @@ import { islandFree, finish, CLASS_ORDER } from './stationplan.js';
 import { laneStop } from './stationsize.js';
 import { withoutSite } from './stationsite.js';
 import { planThroat } from './stationthroat.js';
+import { concStop } from './terminus.js';
 import { isYard, unlockOf } from './yardplan.js';
 
 /** The offsets of n new lanes on side dir (+1/-1) of station s. */
@@ -38,6 +39,7 @@ export function planTracks(st, s, dir, n, join = false) {
       tiles.push([x, y]);
     }
     for (const o of islands) for (let i = 0; i < s.len; i++) { const at = laneTile(s, o, i); if (!islandFree(st, ...at)) bad.push({ why: 'island', at }); }
+    if (r.conc) bad.push(...concStop(st, r, s));
     if (!bad.length && pieces.length) for (const q of checkPlan(st.track, pieces).reasons) bad.push({ why: q.code, at: [q.x, q.y] });
   });
   const throat = join && !bad.length ? withoutSite(st, s, () => planThroat(st, r, pieces)) : null;

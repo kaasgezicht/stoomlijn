@@ -6,6 +6,7 @@ import { STATION_CLASSES as C, MONEY } from '../data.js';
 import { checkPlan } from '../build/plan.js';
 import { laneTile, layoutOf } from './stations.js';
 import { islandFree, finish } from './stationplan.js';
+import { concTiles } from './terminus.js';
 import { isYard } from './yardplan.js';
 
 /** Why the track tile (x, y) can't become platform track of a station along `axis` at height z; or { piece } to lay there; or null. */
@@ -29,6 +30,7 @@ export function planResize(st, s, end, n) {
   const sized = len => { const d = end < 0 ? s.len - len : 0; return { ...s, tracks: lanes, len, x: s.x + (s.axis ? 0 : d), y: s.y + (s.axis ? d : 0) }; };
   const done = (kind, len, more) => ({ ...finish(st, kind, s, sized(len), []), end, pieces: [], stop: null, ...more });
   let stop = null;
+  if (s.conc === end && n !== s.len) return done('same', s.len, { stop: { why: 'concourse', at: concTiles(s)[0] } });
   if (n < s.len) {
     let len = s.len;
     while (len > n && !stop) {

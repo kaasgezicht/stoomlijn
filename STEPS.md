@@ -2,18 +2,18 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 24 of 47 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-E, F1, F2a and F2b are done. Next F2c, then the rest of phases F-M.
+**Progress (22 Dec 2026):** 25 of 47 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-E, F1 and F2 (a, b, c) are done. Next F3, then the rest of phases F-M.
 
 ## Next up
-**F2c** (phase F below).
+**F3** (phase F below), the last step of phase F: run the benchmark at its end.
 
-Handover from F2b Connect automatically (22 Dec 2026, PLAN §34, §28):
-- Done: `sim/rail/stationthroat.js` (`planThroat`, `planJoin`: ladders into the line and their signals), `builder.addTracks(id, dir, n, join)`, `planJoin` / `join`, undo entry 'works' with any number of parts; `ui/stationtracks.js` (Connect automatically, Connect tracks). No new saved state (save v20).
-- Trains: one that stands at a station past its path signal (longer than the platform) needs its whole way before it leaves (`claims.astride`); one that gave up before a full platform and turned round keeps to the free way it found instead of turning straight back (`orders.turned`).
-- The automatic player can grow a line (`grow`: second tracks, second train); `balance3` checks that every platform is used. Two villages fill one train, so there a second train earns no more than it costs.
-- Seen, not changed: on a line with two trains a repair train can lock with a train that stands on the worn platform; the message names it, cancelling the job frees it. Written in J2.
-- Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone.
-- Next: F2c.
+Handover from F2c Terminus and grand station (22 Dec 2026, PLAN §35, §28):
+- Done: `sim/rail/terminus.js` (`s.conc`: the end with a concourse; `builder.planTerminus` / `terminus`, on and off), the building across the tracks (`site.head`), class grand in `data/stations.json`; save v21.
+- Drawing: `render/stations.js` (moved out of `render/trains.js`), `render/nameboard.js` (sprites made from the name), `models/stations/grand.js`, see-through glass (`Frame.tint`, `glass` on a sprite of `extra`), brickwork under a building up to 3 quarter levels above its ground.
+- Tested: the ladder with 8 tracks and 16 tiles, through and terminus.
+- Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone. A repair train locked at a worn platform is written in J2.
+- Carried into F3: people on the concourse, at the subway stairs and in the hall; frame times with a grand station in view.
+- Next: F3.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -251,16 +251,13 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 **F2b Connect automatically.** Refs: §2.4, §5.1, §34 · done 22 Dec 2026
 - New tracks led into the line by a ladder of switches with path signals; tracks laid before joined later; the automatic player uses all platforms.
 
-**F2c Terminus and grand station.** ⚠ Refs: §2.2, §2.4, §2.5, §33, §34
-- Terminus layout with a concourse; the grand station (8 tracks, 16 tiles, hall, clock tower) with its see-through train shed.
-- Carried over (D1): nameboards are blank: letter them with the station name (pixel font).
-- Carried over (F1): a station at a quarter height (after a gentle grade) has its building up to 6 px lower than the platform.
-- Carried over (F2b): try the ladder with 8 tracks (it gets 7 tiles long and more).
-- *Done when:* a picture sheet of every class (through and terminus).
+**F2c Terminus and grand station.** Refs: §2.2, §2.4, §2.5, §35 · done 22 Dec 2026
+- A concourse at the end of the line, the building behind it; the grand station (8 tracks, 16 tiles) with hall, clock tower, glass train shed and subway; names on the boards; buildings level with their platforms.
 
 **F3 Station ratings and life.** Refs: §2.6
 - Rating from frequency, waiting, speed, crowding, class and age; its effect on passengers and cargo.
 - The building follows its village's level; crowds walk over footbridges.
+- Carried over (F2c): people on the concourse and at the subway stairs; the benchmark with a grand station in view (its roof is about 200 sprites).
 - *Done when:* rating tests (a well-served station rises, a neglected one drops); a picture of crowds on an island platform.
 
 ## Phase G: Villages into cities (3 steps)

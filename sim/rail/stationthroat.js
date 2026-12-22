@@ -16,13 +16,13 @@ const LINE = 8;                                            // a track that runs 
 const BACK = 4;                                            // the ladder may start this many tiles further out than it needs to
 
 /** Tile k past end e (-1/+1) of lane o. */
-const past = (s, o, e, k) => laneTile(s, o, e > 0 ? s.len + k : -1 - k);
+export const past = (s, o, e, k) => laneTile(s, o, e > 0 ? s.len + k : -1 - k);
 /** The side a train leaves a lane by at end e, and its heading. */
 const outSide = (s, e) => (s.axis ? (e > 0 ? 1 : 3) : (e > 0 ? 0 : 2));
 const heading = (s, e) => (s.axis ? (e > 0 ? 2 : 6) : (e > 0 ? 0 : 4));
 
 /** Does lane o run on past end e as part of a line (a switch, a depot, or far enough)? tr: the track, or an overlay of it. */
-function runsOn(st, tr, s, o, e) {
+export function runsOn(st, tr, s, o, e) {
   let [x, y] = past(s, o, e, -1), p = s.axis, out = outSide(s, e);
   for (let n = 0; n < LINE; n++) {
     const ends = endsAt((a, b) => tr.bitsAt(a, b), x, y, out, (a, b, q, l) => tr.sideZ(a, b, q, l)), i = ends.findIndex(q => q.x === x && q.y === y && q.p === p), on = partnersAt(ends)[i] || [];

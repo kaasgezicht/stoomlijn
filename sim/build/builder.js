@@ -143,6 +143,9 @@ export class Builder {
   join(id) { return doWorks(this, id, 'join'); }
   planUpgrade(id) { return planWorks(this, id, 'upgrade'); }
   upgrade(id) { return doWorks(this, id, 'upgrade'); }
+  /** A concourse at the end of the line, or away with it (terminus.js). */
+  planTerminus(id) { return planWorks(this, id, 'terminus'); }
+  terminus(id) { return doWorks(this, id, 'terminus'); }
   /** Put a depot at a line's end, undone like track. Returns it or { why }. */
   depot(x, y) {
     const b = this.booked(() => this.world.stations.addDepot(x, y)), d = this.did;

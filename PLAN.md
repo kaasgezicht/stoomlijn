@@ -595,6 +595,12 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **F2b: no signal before the switches on single track.** §2.4 asks for one at the entrance, but a train waiting there shuts in the trains at the platforms. Without it a train sets off only when a platform is free. Where two or more tracks run on, it does come.
 - **F2b: the switches start past the longest train that calls there**, at least one tile from the platform. If there is no room for that, the panel says so.
 - **F2b: a train too long for its platform asks for its whole way before it leaves**, as it stands past its signal already.
+- **F2c: the concourse is a button, not automatic.** A station at the end of a line is often one that will grow on; the concourse closes that end, so the player decides. Taking it away gives half its price back.
+- **F2c: the building stands across the tracks** behind the concourse at junction and grand stations 3 tiles wide or more; smaller ones keep it beside the platform.
+- **F2c: a grand station unlocks after 6,000 passengers and costs £25,000 plus £700 a tile of platform track.** §2.2 also asks for a City; villages don't grow yet, so that waits for the growth step, as with the junction station.
+- **F2c: a grand station has a subway instead of a footbridge**, as the roof is in the way (§2.4 allows both).
+- **F2c: the roof is always see-through glass**, not cut away when close: trains stay in view at every zoom.
+- **F2c: one nameboard a platform**, two on long ones; a name too long for the platform is shortened by whole words.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -627,3 +633,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Signals**: a path signal where each track leaves the station; where two or more tracks run on, also one before the first switch for trains that come. When a ladder grows, that one moves out with it.
 - **What it needs**: straight, level line past the platforms, and free land for the slanting tracks. An end that can't be joined is named with its reason; the other end is still built.
 - **Undo** takes tracks, switches, signals and platforms back in one go.
+
+## 35. Terminus and grand station (22 Dec 2026, step F2c)
+- **Terminus** in the station panel, where no track goes on at one end: a paved concourse one tile deep across the ends of the tracks. People walk round by it, so there is no footbridge. It costs £300-600 a tile by class. That end can't move and no track goes on there until **Remove concourse**.
+- It says what stops it: track that goes on past the platforms, something in the way, ground that can't be levelled. New tracks make it wider.
+- **Grand station**: up to 8 tracks and 16 tiles, serves villages 7 tiles away. A tall hall with arched windows, a clock tower at its end, arches of iron and glass over every platform and the concourse, columns on the islands, a subway.
+- **Nameboards** carry the station's name in the pixel font; zoomed out they are blank.
+- **Height**: a station a few quarter levels above its ground has its building and concourse level with the platform, on brickwork.

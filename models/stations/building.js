@@ -1,6 +1,6 @@
 // Modular station parts (D1, PLAN §2.3, §2.5): the building is put together per tile from two
 // ends, repeating bays and an entrance, so any length looks right; a halt has a timber shelter;
-// a nameboard on the platform; an island platform tile between two tracks. Each part is one tile
+// an island platform tile between two tracks. Each part is one tile
 // long along x, at the tile centre; the platform (and the track) is on the -y side. Ground at z=0
 // for buildings, rail height for platform parts. 16 units per tile.
 import { P, box, cylZ } from '../../render/voxel.js';
@@ -79,15 +79,6 @@ export function shelter() {
     box(-5, 5, 2.6, 3.6, 0, 7, plank), box(-5, -4, -2.6, 3.6, 0, 6.4, plank), box(4, 5, -2.6, 3.6, 0, 6.4, plank),
     P([-5.6, -3.6, 6, 5.6, 4.2, 8.4], (X, Y, Z) => Math.abs(Z - (6.4 + (Y + 3.6) * 0.27)) < 0.6, 'roof'),
     box(-3.6, 3.6, 1.2, 2.6, 2, 2.6, 'wood'), box(-3.4, -2.8, 1.4, 2.4, 0, 2, 'black'), box(2.8, 3.4, 1.4, 2.4, 0, 2, 'black'),
-  ];
-}
-
-/** A platform segment with the nameboard (white with a black frame) on two posts at its back. */
-export function platformBoard() {
-  return [
-    ...platform().slice(0, 2),
-    cylZ(-3.4, 7.1, 0.35, 3.4, 9.6, 'black'), cylZ(3.4, 7.1, 0.35, 3.4, 9.6, 'black'),
-    box(-4.4, 4.4, 6.8, 7.3, 7.4, 9.8, (X, Y, Z) => (Math.abs(X) > 4 || Z < 7.8 || Z > 9.4 ? 'black' : 'white')),
   ];
 }
 

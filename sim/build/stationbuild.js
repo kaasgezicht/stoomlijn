@@ -3,6 +3,7 @@
 // platforms' price; doWorks() does it all, as one undo entry ('works': parts, in the order they were built).
 import { planResize } from '../rail/stationsize.js';
 import { planTracks, planUpgrade } from '../rail/stationtracks.js';
+import { planTerminus } from '../rail/terminus.js';
 import { planJoin } from '../rail/stationthroat.js';
 import { claimSite, withoutSite } from '../rail/stationsite.js';
 
@@ -17,8 +18,8 @@ function price(b, s, p) {
   for (const k in track?.bill || {}) bill[k] = (bill[k] || 0) + track.bill[k];
   return { ...p, result: own.result, cost, bill, track, signalCost, why: p.why || track?.reasons.find(r => !CASH.includes(r.code))?.code || (m.can(cost) ? stores.short(bill) : 'money') || null };
 }
-const plans = { resize: planResize, tracks: planTracks, upgrade: planUpgrade, join: planJoin };
-/** The plan of a change ('resize': end, n; 'tracks': dir, n, join; 'upgrade'; 'join') with its price; null when there is no such station or change. */
+const plans = { resize: planResize, tracks: planTracks, upgrade: planUpgrade, join: planJoin, terminus: planTerminus };
+/** The plan of a change ('resize': end, n; 'tracks': dir, n, join; 'upgrade'; 'join'; 'terminus') with its price; null when there is no such station or change. */
 export function planWorks(b, id, what, ...args) {
   const st = b.world.stations, s = st.list.get(id);
   return s ? price(b, s, plans[what](st, s, ...args)) : null;

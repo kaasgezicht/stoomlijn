@@ -8,8 +8,9 @@ import { mixedLoco } from './locos/mixed.js';
 import { tankEngine } from './locos/tankengine.js';
 import { mixedTender } from './locos/tender.js';
 import { platform, canopy, stationHouse, depotShed } from './stations/platform.js';
-import { bayPart, endPart, doorPart, shelter, platformBoard, island, islandBare, islandCanopy, JUNCTION } from './stations/building.js';
+import { bayPart, endPart, doorPart, shelter, island, islandBare, islandCanopy, JUNCTION } from './stations/building.js';
 import { deck, sideStairs, islandStairs, groundStairs } from './stations/footbridge.js';
+import * as GRAND from './stations/grand.js';
 import { works } from './wagons/works.js';
 import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood/gantry.js';
 import { hopper, hopperLoad } from './bulk/hopper.js';
@@ -34,7 +35,6 @@ export const MODELS = {
   'station.bay': { recipe: () => bayPart(), angles: 4 },
   'station.door': { recipe: () => doorPart(), angles: 4 },
   'station.shelter': { recipe: shelter, angles: 4 },
-  'station.board': { recipe: platformBoard, angles: 4 },
   'station.island': { recipe: island, angles: 4 },
   'station.islandBare': { recipe: islandBare, angles: 4 },
   'station.islandCanopy': { recipe: islandCanopy, angles: 4 },
@@ -43,6 +43,22 @@ export const MODELS = {
   'station.junction.endR': { recipe: () => endPart(1, JUNCTION), angles: 4 },
   'station.junction.bay': { recipe: () => bayPart(JUNCTION), angles: 4 },
   'station.junction.door': { recipe: () => doorPart(JUNCTION), angles: 4 },
+  // the grand station: its hall, clock tower and train shed (spans of 1 to 3 tiles, named in tenths); any terminus's concourse
+  'station.grand.endL': { recipe: () => GRAND.hallEnd(-1), angles: 4 },
+  'station.grand.endR': { recipe: () => GRAND.hallEnd(1), angles: 4 },
+  'station.grand.bay': { recipe: GRAND.hallBay, angles: 4 },
+  'station.grand.door': { recipe: GRAND.hallDoor, angles: 4 },
+  'station.grand.tower': { recipe: GRAND.clockTower, angles: 4 },
+  ...Object.fromEntries([1, 1.5, 2, 2.5, 3].flatMap(w => [['rib', 'shedRib'], ['glass', 'shedGlass'], ['screen', 'shedScreen'], ['bars', 'shedBars']].map(([k, f]) => [`shed.${k}.${w * 10}`, { recipe: () => GRAND[f](w), angles: 4 }]))),
+  'shed.girder': { recipe: () => GRAND.shedGirder(false), angles: 4 },
+  'shed.column': { recipe: () => GRAND.shedGirder(true), angles: 4 },
+  'station.subway': { recipe: () => GRAND.subway(-2.6, 2.6), angles: 4 },
+  'station.subwaySide': { recipe: () => GRAND.subway(5, 7.5), angles: 4 },
+  'station.concourse': { recipe: () => GRAND.concourse(), angles: 4 },
+  'station.concourseSeat': { recipe: () => GRAND.concourse('seat'), angles: 4 },
+  'station.concourseKiosk': { recipe: () => GRAND.concourse('kiosk'), angles: 4 },
+  'station.plinth': { recipe: GRAND.plinth, angles: 4 },
+  'station.plinthWide': { recipe: GRAND.plinthWide, angles: 4 },
   // the footbridge, R: stairs to the model's +x, L: to -x
   ...Object.fromEntries([['deck', deck], ['side', sideStairs], ['island', islandStairs], ['ground', groundStairs]].flatMap(([k, f]) => [[`footbridge.${k}.R`, { recipe: () => f(1), angles: 4 }], [`footbridge.${k}.L`, { recipe: () => f(-1), angles: 4 }]])),
   ...Object.fromEntries(['block', 'path', 'oneway'].map(k => [`signal.${k}`, { recipe: ph => signal(k, ph * 4 / 3), angles: 8, phases: 4 }])),      // the arm goes up

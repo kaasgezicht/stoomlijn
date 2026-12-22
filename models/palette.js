@@ -14,6 +14,7 @@ export const PALETTE = makePalette([
   ['cream', ['#7f6f50', '#ab9a73', '#d2c299', '#eadfbb', '#fbf4dc']],
   ['roof', ['#2a2a2e', '#404045', '#57575d', '#717178', '#8e8e96']],
   ['glass', ['#121a28', '#1d2a42', '#2b4264', '#476a96', '#a9cbe8'], {spec: .88}],
+  ['pane', ['#6f95b0', '#8fb3c9', '#b0cfe0', '#d0e6f0', '#f2fbff'], {spec: .97}],      // the train shed's glass, drawn see-through
   ['white', ['#8a8e96', '#b5b9c0', '#d8dbe0', '#eff1f3', '#ffffff']],
   // signals: arms and lit lamps
   ['sigred', ['#7a1410', '#a81e16', '#d02a1e', '#ea4030', '#ff6a52']],

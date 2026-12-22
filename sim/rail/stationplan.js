@@ -17,16 +17,17 @@ import { FLAG } from '../map.js';
 import { laneTile, layoutOf, lanesFit } from './stations.js';
 import { planYard, isYard } from './yardplan.js';
 import { withoutSite } from './stationsite.js';
+import { concCost, concStop } from './terminus.js';
 
 /** The passenger classes from small to big. */
-export const CLASS_ORDER = ['halt', 'station', 'junction'];
+export const CLASS_ORDER = ['halt', 'station', 'junction', 'grand'];
 const rank = cls => CLASS_ORDER.indexOf(cls);
 const higher = (a, b) => (rank(a) >= rank(b) ? a : b);
 
-/** Price of a station as it stands: track lanes per tile, and the building once. */
+/** Price of a station as it stands: track lanes per tile, the building once, and a terminus's concourse. */
 export function stationCost(s) {
   const c = C[s.cls];
-  return s.len * s.tracks.length * c.perTile + (c.building || 0);
+  return s.len * s.tracks.length * c.perTile + (c.building || 0) + concCost(s);
 }
 
 export function planStation(st, spec) {
@@ -81,7 +82,7 @@ export function planStation(st, spec) {
   // the platform (and building) goes on the far side from the camera (-x or -y) unless that side has track
   const freeSide = sd => { for (let i = 0; i < len; i++) { const [ax, ay] = axis ? [sx + sd, sy + i] : [sx + i, sy + sd]; if (tr.bitsAt(ax, ay)) return false; } return true; };
   const side = freeSide(-1) ? -1 : freeSide(1) ? 1 : -1;
-  const result = { cls, axis, x: sx, y: sy, len, side, tracks: [0] };
+  const result = { cls, axis, x: sx, y: sy, len, side, tracks: [0], conc: 0 };
   return finish(st, 'new', null, result, Array.from({ length: len }, (_, i) => at(lo + i)));
 }
 
@@ -137,6 +138,7 @@ function addTrack(st, s, run, cls) {
   const r = { ...s, cls: ncls, tracks: [...s.tracks, o] };
   if (!lanesFit(r)) return { why: 'noPlatform', at: run.at(run.lo) };
   for (const isl of layoutOf(r).islands) if (!layoutOf(s).islands.includes(isl)) for (let i = 0; i < s.len; i++) { const [px, py] = laneTile(s, isl, i); if (!islandFree(st, px, py)) return { why: 'island', at: [px, py] }; }
+  if (r.conc) { const [stop] = concStop(st, r, s); if (stop) return stop; }
   // the building stays on its side unless the new track took that side
   if (s.tracks.length === 1 && Math.sign(o - s.tracks[0]) === s.side) r.side = -s.side;
   return finish(st, 'track', s, r, tiles);

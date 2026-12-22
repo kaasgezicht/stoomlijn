@@ -31,7 +31,7 @@ test('adding and upgrading: track is laid level, the price is right, and undo ta
   const cash = w.money.cash; did(() => w.builder.addTracks(s.id, 1, 1)); assert.equal(cash - w.money.cash, p.cost);
   assert.equal(w.builder.planTracks(s.id, 1, 1).why, 'tracksFull');
   const up = w.builder.planUpgrade(s.id); assert.equal(up.cost, 12 * (C.junction.perTile - C.station.perTile) + C.junction.building - C.station.building); assert.ok(up.bill.wood > 0 && up.bill.iron > 0);
-  did(() => w.builder.upgrade(s.id)); assert.equal(s.cls, 'junction'); assert.equal(w.builder.planUpgrade(s.id), null);
+  did(() => w.builder.upgrade(s.id)); assert.equal(s.cls, 'junction'); assert.equal(w.builder.planUpgrade(s.id).why, 'grandLocked');
   did(() => w.builder.addTracks(s.id, -1, 2)); assert.equal(s.tracks.length, 4);
   did(() => w.builder.resize(s.id, 1, 12)); assert.equal(s.len, 12);
   for (const [x, y] of w.stations.tiles(s)) { assert.ok(w.stations.straight(x, y, 0)); assert.equal(w.stations.stationAt(x, y).id, s.id); }
@@ -83,6 +83,6 @@ test('trains stop at every platform they are sent to, and saves keep it', () => 
   const m = new TileMap(160, 160); m.heights.fill(4); m.sites = { villages: [], industries: [] };
   const w2 = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), m); assert.deepEqual(w2.stations.export(), w.stations.export());
   const m2 = new TileMap(160, 160); m2.heights.fill(4); m2.sites = { villages: [], industries: [] };
-  const old = JSON.parse(JSON.stringify(w.toSave())); old.v = 19; for (const r of old.game.rail.stations.stations) if (r[11]) r[11].pop();
+  const old = JSON.parse(JSON.stringify(w.toSave())); old.v = 19; for (const r of old.game.rail.stations.stations) { r.length = 12; if (r[11]) r[11].length = 3; }
   assert.deepEqual(World.fromSave(old, m2).stations.export(), w.stations.export());
 });

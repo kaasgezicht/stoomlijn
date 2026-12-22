@@ -2,6 +2,9 @@
 // overlapping things (a train under a canopy, behind a hill) are always right.
 const XRAY_GAP = 6;                 // world units: parts only just behind something are not outlined
 
+/** Colour a mixed over b, f parts of 256 of a. */
+const mix = (a, b, f) => { const g = 256 - f; return (0xff000000 | ((((a & 0xff00ff) * f + (b & 0xff00ff) * g) >>> 8) & 0xff00ff) | ((((a & 0xff00) * f + (b & 0xff00) * g) >>> 8) & 0xff00)) >>> 0; };
+
 export class Frame {
   constructor(W, H) {
     this.W = W; this.H = H;
@@ -49,6 +52,19 @@ export class Frame {
         const D = d + dOff, q = Y * W + X;
         if (D > FD[q]) { FD[q] = D; FB[q] = spr.col[k]; }
         else if (xray !== null && ((X + Y) & 1) && D < FD[q] - XRAY_GAP) FB[q] = xray;
+      }
+    }
+  }
+
+  /** Glass: sprite spr tints what is behind it (after everything else is drawn), with strength f of 256; shrunk by `scale`
+   *  full pixels a pixel (then once per pixel). sx, sy as in comp or compScaled. */
+  tint(spr, sx, sy, dOff, f, scale = 1, ox = 0, oy = 0) {
+    const { W, H, FB, FD } = this, bx = Math.round(sx) + spr.ox, by = Math.round(sy) + spr.oy;
+    for (let y = 0; y < spr.h; y++) {
+      if ((by + y) % scale) continue; const Y = (by + y) / scale - oy; if (Y < 0 || Y >= H) continue;
+      for (let x = 0; x < spr.w; x++) {
+        if ((bx + x) % scale) continue; const X = (bx + x) / scale - ox; if (X < 0 || X >= W) continue;
+        const k = y * spr.w + x, q = Y * W + X; if (spr.dep[k] + dOff > FD[q]) FB[q] = mix(spr.col[k], FB[q], f);
       }
     }
   }

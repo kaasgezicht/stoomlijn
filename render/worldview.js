@@ -66,9 +66,14 @@ export class WorldView {
         else f.frame.compScaled(this.ghost.spr, 0, 0, 0, 1 << r.level, r.ox, r.oy, this.ghost.xray);
       }
       if (r.level === 0) for (const s of this.sprites.concat(this.extra)) {
+        if (s.glass) continue;
         f.frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
       } else for (const s of this.extra) {                // zoomed out: shrunk into level pixels (trains down to 1/4)
-        f.frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, 1 << r.level, r.ox, r.oy);
+        if (!s.glass) f.frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, 1 << r.level, r.ox, r.oy);
+      }
+      for (const s of this.extra) if (s.glass) {          // glass last: it tints what is behind it
+        const x = s.X - s.Y, y = (s.X + s.Y) / 2 - s.Z, d = s.X + s.Y + s.Z;
+        if (r.level === 0) f.frame.tint(s.spr, x - r.ox, y - r.oy, d, s.glass); else f.frame.tint(s.spr, x, y, d, s.glass, 1 << r.level, r.ox, r.oy);
       }
       this.dirty = false; cam.moved = false;
       f.canvas.getContext('2d').putImageData(f.frame.img, 0, 0);
