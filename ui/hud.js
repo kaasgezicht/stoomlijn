@@ -27,7 +27,8 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney }) {
     if (e.target.closest('[data-money]') && onMoney) onMoney();
   });
   const dbg = $('#debug'), note = $('#note');
-  let noteUntil = 0;
+  let noteUntil = 0, noteTap = null;
+  note.addEventListener('click', () => { const f = noteTap; note.hidden = true; if (f) f(); });
 
   return {
     setSpeed(s) {
@@ -51,7 +52,10 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney }) {
         $('#date').innerHTML = `${a} <span class="time">· ${b}</span> <span class="season">· ${c}</span>`;
       }
     },
-    notice(text, ms = 2500) {
+    /** A line at the bottom for a while; onTap: what a tap on it does. A short note doesn't push away one that can be tapped. */
+    notice(text, ms = 2500, onTap = null) {
+      if (!onTap && noteTap && !note.hidden && performance.now() < noteUntil - 3000) return;
+      noteTap = onTap; note.classList.toggle('tap', !!onTap);
       note.textContent = text;
       note.hidden = false;
       noteUntil = performance.now() + ms;

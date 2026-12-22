@@ -13,6 +13,7 @@ import { ICONS } from './icons.js';
 import { STOCK, MONEY } from '../sim/data.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } from './goods.js';
+import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
@@ -34,11 +35,12 @@ const doorsText = (w, tr) => { const e = w.passengers.exchange(tr.id); return e 
 
 const R = T.rail, money = T.build.money;
 
-export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} }) {
+export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onWhistle = () => {} }) {
   const el = document.getElementById('trains');
-  el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small></button><div class="panel" hidden></div>`;
+  el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
-  const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '' };
+  const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '', sort: 'number', down: false };
+  const watch = new Watch();
   const world = () => getWorld();
   const picker = new RepairPick(world, getCam, () => world()?.trains.list.get(st.id));
 
@@ -60,8 +62,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
   function html() {
     const w = world(); if (!w) return '';
     if (st.mode === 'list') {
-      const list = [...w.trains.list.values()];
-      return `<h3>${R.trains}</h3>${list.length ? list.map(tr => `<button class="row" data-train="${tr.id}"><b>${R.train(tr.name)}</b> ${consist(tr)}<br><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small></button>`).join('') : `<p>${R.none}</p>`}${wornHtml(w)}`;
+      return listHtml(w, stateOf, st.sort) + wornHtml(w);
     }
     if (st.mode === 'depot') {
       st.ed.loco = st.loco;
@@ -83,7 +84,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
         <div class="acts wrap"><button data-act="orders" class="go" title="${T.orders.tip}">${T.orders.title}${tr.orders.length ? ` (${tr.orders.length})` : ''}</button>${w.trains.inDepot(tr) ? '' : `<button data-act="toDepot" class="${tr.depotRun === 'stay' ? 'on' : ''}" title="${T.orders.depotTip}">${tr.depotRun === 'stay' ? T.orders.depotOff : T.orders.depot}</button>`}${canRepair(tr) ? `<button data-act="repair" class="go" title="${T.repair.tip}">${T.repair.button}${tr.job.size ? ` (${tr.job.size})` : ''}</button>` : ''}<button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
         <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button>${w.trains.inDepot(tr) ? `<button data-act="sell">${R.sell}</button><button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}${overhaulHtml(w, tr)}</div>`;
     }
-    if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via); }
+    if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via, riskHtml(w, tr)); }
     if (st.mode === 'repair') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
     if (st.mode === 'signal') { if (![...w.signals.list.values()].includes(st.id)) { st.mode = null; return ''; } return signalHtml(w, st.id); }
     if (st.mode === 'station') {
@@ -103,10 +104,11 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
 
   function show() {
     const h = st.mode ? `${html()}<button class="close" data-act="close" title="${R.close}">×</button>` : '';
-    if (h !== st.shown) { panel.innerHTML = h; st.shown = h; }
+    if (h !== st.shown && !(st.down && st.shown && h)) { panel.innerHTML = h; st.shown = h; }
     panel.hidden = !st.mode;
     el.querySelector('.toggle').classList.toggle('on', st.mode === 'list');
     el.hidden = !world();
+    const w = world(), n = w ? w.stuck.list.length : 0, b = el.querySelector('.badge'); if (b.textContent !== String(n)) b.textContent = n; b.hidden = !n;
   }
   const open = (mode, id = 0) => { st.mode = mode; st.id = id; st.renaming = st.via = false; show(); };
   panel.addEventListener('submit', e => {
@@ -115,9 +117,20 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     st.renaming = false; show();
   });
 
+  // a button pressed must still be there when it is let go: no fresh text in between
+  el.addEventListener('pointerdown', () => { st.down = true; });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setTimeout(() => { st.down = false; }, 0));
+  /** Show a tile, closer when zoomed far out. */
+  const place = at => { st.follow = 0; if (innerWidth < 600 && st.mode === 'list') open(null); goTo(...at); };       // on a phone the list would hide it
+  const show1 = id => { const tr = world().trains.list.get(id), h = tr?.path.at(-1); if (h) place([h.x, h.y]); };
+
   el.addEventListener('click', e => {
+    st.down = false;
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const w = world(); if (!w) return;
+    if (b.dataset.goto) { return show1(Number(b.dataset.goto)); }
+    if (b.dataset.place) return place(b.dataset.place.split(',').map(Number));
+    if (b.dataset.sort) { st.sort = b.dataset.sort; return show(); }
     if (b.dataset.train) return open('train', Number(b.dataset.train));
     if (b.dataset.loco) { st.loco = b.dataset.loco; return show(); }
     if (consistClick(st.ed, b)) return show();
@@ -207,7 +220,10 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     update(now, alpha) {
       const w = world(), cam = getCam();
       if (!w) { if (st.mode) open(null); el.hidden = true; return; }
-      if (now - lastLive > 250) { lastLive = now; show(); }
+      if (now - lastLive > 250) {
+        lastLive = now; show();
+        const n = watch.news(w); if (n && st.mode !== 'list') alert(n.text, () => place(n.at));
+      }
       const tr = st.follow && w.trains.list.get(st.follow);
       if (st.follow && !tr) st.follow = 0;
       if (tr && cam && !cam.isMap) {

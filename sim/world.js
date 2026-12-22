@@ -22,6 +22,7 @@ import { Repair } from './rail/repair.js';
 import { Wear } from './track/wear.js';
 import { Signals } from './track/signals.js';
 import { Claims } from './rail/claims.js';
+import { Stuck } from './rail/stuck.js';
 
 export const TILE_M = 16;                     // one tile is 16 m
 export const kmhToTilesPerStep = kmh => (kmh / 3.6) * DT / TILE_M;
@@ -58,8 +59,9 @@ export class World {
     this.gantry = new Gantries(this);      // wood stations' cranes and timber loads (wood)
     this.bulk = new Bulk(this);            // coal and iron stations' chutes and pits (§25)
     this.upkeep = new Upkeep(this);        // fuel, wear, overhauls (§25)
+    this.stuck = new Stuck(this);          // trains that get nowhere (§31; tells, changes nothing)
     // Systems run in this order every step: { name, step(world) }.
-    this.systems = [this.trains, this.gantry, this.bulk, this.passengers, this.industries, this.stores, this.money];
+    this.systems = [this.trains, this.gantry, this.bulk, this.passengers, this.industries, this.stores, this.money, this.stuck];
   }
 
   step() {

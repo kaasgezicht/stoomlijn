@@ -1,0 +1,73 @@
+// Trains that get nowhere, and layouts that can lock (E3b, PLAN §31): three trains on a line with one
+// loop lock and are named with their spot; the warning counts right for the same line with 2, 3 and
+// 4 trains, with path and with one-way signals; lost and held trains; none of it changes the game.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { flatWorld, lay, bigNetwork } from './layouts.js';
+import { lockRisks, singleLines } from '../../sim/rail/lockrisk.js';
+import { World } from '../../sim/world.js';
+
+/** A line from A to B, one platform at each, a loop between (x 51 to 73); signals: '', 'path' or 'oneway'. */
+function line(signals, n, loop = true) {
+  const w = flatWorld('lock'); lay(w, 10, 40, 2, 0, '100S'); if (loop) lay(w, 50, 40, 2, 0, 'R 7S L 14S L 7S R');
+  const d = w.stations.addDepot(10, 40), A = w.stations.add(20, 40, 6), B = w.stations.add(98, 40, 6), sg = (x, y, s, k) => assert.equal(w.signals.add(x, y, 0, s, k), null);
+  if (signals === 'path') { for (const y of [40, 44]) { sg(66, y, 0, 'path'); sg(58, y, 2, 'path'); } sg(48, 40, 0, 'path'); sg(78, 40, 2, 'path'); }
+  if (signals === 'oneway') { sg(66, 40, 0, 'oneway'); sg(58, 44, 2, 'oneway'); sg(47, 40, 0, 'path'); sg(79, 40, 2, 'path'); }
+  const ts = [], run = k => { while (k--) w.step(); };
+  while (ts.length < n && w.tick < 5000) { const t = w.trains.buy(d.id, 'tank', ['coach', 'coach']); if (t.id) { w.orders.set(t, [{ id: A.id }, { id: B.id }]); ts.push(t); } run(50); }
+  assert.equal(ts.length, n);
+  return { w, ts, A, B, run };
+}
+const risks = w => lockRisks(w, new Map([...w.trains.list.values()].map(t => [t.id, w.orders.round(t)])));
+/** Have all trains moved on in the last hour? */
+const alive = (L, k = 6000) => { const ran = L.ts.map(() => 0); while (k--) { L.run(1); L.ts.forEach((t, i) => { ran[i] += t.lastMove; }); } return ran.every(r => r > 100); };
+
+for (const [signals, fits] of [['path', 2], ['oneway', 3]]) test(`a line with one loop, ${signals} signals: runs with ${fits} trains, locks with ${fits + 1}, and both the warning and the message say so`, () => {
+  const good = line(signals, fits); good.run(12000);
+  assert.ok(alive(good)); assert.deepEqual(good.w.stuck.list, []); assert.deepEqual(risks(good.w), []);
+  const bad = line(signals, fits + 1), r = risks(bad.w);
+  assert.equal(r.length, 1); assert.deepEqual(r[0].trains, bad.ts.map(t => t.id)); assert.equal(r[0].most, fits); assert.equal(r[0].at[1], 40);
+  bad.run(9000); assert.ok(!alive(bad), 'they stand');
+  const [a, ...rest] = bad.w.stuck.list; assert.equal(rest.length, 0); assert.equal(a.kind, 'circle'); assert.ok(a.ids.length >= 3 || signals === 'path');
+  for (let i = 0; i < a.ids.length; i++) assert.equal(bad.w.trains.list.get(a.ids[i]).behind, a.ids[(i + 1) % a.ids.length]);
+  assert.equal(new Set([...a.ids, ...a.behind]).size, fits + 1, 'all of them are in the message'); assert.ok(a.at[0] > 50 && a.at[0] < 80 && Math.abs(a.at[1] - 42) < 4, `at the loop: ${a.at}`);
+  // the train it says can get to a depot opens the lock, and parked there it is in nobody's way
+  const out = bad.w.stuck.wayOut(a), rest3 = bad.ts.filter(t => t.id !== out); assert.ok(out); bad.w.orders.toDepot(bad.w.trains.list.get(out)); bad.run(3000);
+  assert.ok(bad.w.trains.inDepot(bad.w.trains.list.get(out))); bad.run(3000); assert.deepEqual(bad.w.stuck.list, []); assert.ok(alive({ ...bad, ts: rest3 }), 'the others run on');
+});
+
+test('two trains on a line without any loop: a warning; one train: none', () => {
+  assert.deepEqual(risks(line('', 1, false).w), []);
+  const r = risks(line('', 2, false).w); assert.equal(r.length, 1); assert.equal(r[0].most, 1);
+});
+
+test('single lines: the plain line, not the loop', () => {
+  const { w } = line('', 1), { single } = singleLines(w.graph), at = (x, y) => w.graph.at.get(w.graph.pieceKey(x, y, 0)).e.id;
+  assert.ok(single.has(at(30, 40)) && single.has(at(90, 40)) && !single.has(at(62, 40)) && !single.has(at(62, 44)));
+});
+
+test('single lines agree with taking each edge away, on a random network', () => {
+  const w = flatWorld('lines', 192, 160); bigNetwork(w, 4, { W: 192, H: 160 }); const g = w.graph, { single } = singleLines(g), es = [...g.edges.values()].filter(e => e.a !== e.b); let n = 0;
+  for (const e of es) {
+    const seen = new Set([e.a]), todo = [e.a]; while (todo.length) { const id = todo.pop(); for (const o of es) if (o !== e) for (const [p, q] of [[o.a, o.b], [o.b, o.a]]) if (p === id && !seen.has(q)) { seen.add(q); todo.push(q); } }
+    assert.equal(single.has(e.id), !seen.has(e.b)); if (single.has(e.id)) n++;
+  }
+  assert.ok(n > 5 && n < es.length);
+});
+
+test('a train without a way, and one the player stopped with others behind it, are told; none when they go on', () => {
+  const L = line('', 1), [t] = L.ts; L.run(1500);
+  const x = Math.round((t.path.at(-1).x + (t.at ? 98 : 20)) / 2); L.w.track.remove(x, 40, 0); if (x > 48 && x < 76) L.w.track.remove(x, 44, 0);
+  L.run(3000); assert.equal(L.w.stuck.list.length, 1); assert.equal(L.w.stuck.list[0].kind, 'lost'); assert.deepEqual(L.w.stuck.list[0].ids, [t.id]);
+  L.w.orders.set(t, []); L.run(20); assert.deepEqual(L.w.stuck.list, []);
+  const M = line('path', 2), [a, b] = M.ts; M.run(3000); while (a.path.at(-1).x < 82 || a.path.at(-1).x > 90) M.run(1);       // on the single line, where nothing gets past
+  a.hold = true; M.run(9000);
+  assert.deepEqual(M.w.stuck.list.map(s => [s.kind, s.ids, s.behind]), [['held', [a.id], [b.id]]]);
+  a.hold = false; M.run(1500); assert.deepEqual(M.w.stuck.list, []);
+});
+
+test('the messages come back after loading, and looking changes nothing', () => {
+  const { w, run } = line('path', 3); run(9000); const v = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), w.map); v.stuck.look = () => {};
+  const u = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), w.map); for (let i = 0; i < 700; i++) { u.step(); v.step(); }
+  assert.equal(u.stuck.list.length, 1); assert.deepEqual(u.stuck.list[0].ids, w.stuck.list[0].ids); assert.equal(u.hash(), v.hash());
+});

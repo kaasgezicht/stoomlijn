@@ -188,17 +188,17 @@ export class Orders {
   }
 
   // ---- the whole route, for the map and the warning ----
-  /** Every edge of a train's round: Map edge id -> edge, and missing: the orders it can't reach. */
+  /** Every edge of a train's round: Map edge id -> edge, dirs: edge id -> the ways it runs over it (1 from a to b, 2 back, 3 both), and missing: the orders it can't reach. */
   round(tr) {
-    const edges = new Map(), missing = []; let from = null;
-    if (tr.orders.length < 2 || !tr.orders.some(stops)) return { edges, missing };
+    const edges = new Map(), dirs = new Map(), missing = []; let from = null;
+    if (tr.orders.length < 2 || !tr.orders.some(stops)) return { edges, dirs, missing };
     for (let k = -1; k < tr.orders.length; k++) {            // the first leg only brings it to the last stop
       const i = (k + tr.orders.length) % tr.orders.length, after = tr.orders[(i + tr.orders.length - 1) % tr.orders.length], way = findWay(this.world, tr, this.goalsOf(tr, tr.orders[i]), from ? { from, on: !stops(after) } : { turn: true });
       if (!way) { missing.push(i); continue; }
       from = way.node;
-      if (k >= 0) for (const [e] of way.edges) edges.set(e.id, e);
+      if (k >= 0) for (const [e, dir] of way.edges) { edges.set(e.id, e); dirs.set(e.id, (dirs.get(e.id) || 0) | (dir ? 2 : 1)); }
     }
-    return { edges, missing: [...new Set(missing)] };
+    return { edges, dirs, missing: [...new Set(missing)] };
   }
 
   // ---- save ----

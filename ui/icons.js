@@ -75,6 +75,7 @@ export const ICONS = {
   throat: svg(p('M2 10h20M2 14h20M10 10c3 0 4-5 8-5h4M10 14c3 0 4 5 8 5h4')),
   flying: svg(p('M2 15h20M2 19h20M4 15c4 0 5-11 10-11 3 0 4 3 5 5v13') + p('M12 5v10')),
   wye: svg(p('M2 5h20M6 5c4 0 6 3 6 8M18 5c-4 0-6 3-6 8v8')),
+  goto: svg('<circle cx="12" cy="12" r="6"/>' + p('M12 2v6M12 16v6M2 12h6M16 12h6')),
   flip: svg(p('M12 3v18M8 7L4 12l4 5M16 7l4 5-4 5')),
   raise: svg(p('M3 20h18M5 20l7-9 7 9') + p('M12 2v6M9 5l3-3 3 3')),
   lower: svg(p('M3 13h4l5 7 5-7h4') + p('M12 2v7M9 6l3 3 3-3')),

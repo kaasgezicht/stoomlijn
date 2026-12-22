@@ -222,6 +222,7 @@ export class Trains extends Switches {
     }
     if (tr.broke > 0 && tr.v === 0) { tr.lastMove = 0; w.upkeep.mend(tr); return; }
     if (tr.v === 0 && !tr.hold && w.repair.work(tr)) { tr.lastMove = 0; return; }
+    if (tr.hold && tr.v === 0) { tr.lastMove = 0; return; }      // stopped by the player: it keeps no track ahead of it from the others
     const stay = !tr.hold && routed(tr) && w.orders.hold(tr);
     if (stay && tr.v === 0) { tr.lastMove = 0; return; }
     const mass = this.massOf(tr), ts = this.targets(tr, brake, had);

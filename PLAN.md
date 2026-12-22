@@ -536,6 +536,10 @@ Settled with the user. This replaces §25's iron ore, smelting, depot coal stage
 - **E3: one step split in two.** a: speed with many trains (the "Done when" of the step); b: stuck trains, warnings and the train list.
 - **E3a: the benchmark with trains runs on level land**, with a network of 512×512 tiles in the 2048² map, because a random network can't be laid over hills. The other benchmark still flies over real land.
 - **E3a: "Too much to simulate" shows only when the game keeps falling behind** (half a second in total), not after one slow step.
+- **E3b: the layout warning counts trains** instead of only looking for missing path signals (§5.2), because tests showed path signals don't prevent it: a line with one loop runs with 2 trains and locks with 3, with one-way signals on the loop it runs with 3 and locks with 4.
+- **E3b: the game doesn't solve a lock by itself.** It names the trains, shows the spot and says which train can still reach a depot. Turning one round never helped in the tests.
+- **E3b: messages after one minute** (a circle) and **three minutes** (held up by a train that stands still); lost trains at once. Each trouble is told once; the red number on the Trains button stays.
+- **E3b: trains without a route aren't counted in the warning**, since they run to the end of the line and back by sight.
 
 ## 29. Build tools: the rest (22 Dec 2026, step D5)
 ### 29.1 Route tool, via points, undo (D5a)
@@ -582,3 +586,8 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Drawing** skips what is off the screen before working out its parts.
 - **Chunks at 1/2 and 1/4** are shaded only where the small picture keeps the pixel (the same picture, about twice as fast); every chunk also brings the next smaller size, so zooming out finds the middle of the view ready; chunks the view moves towards come first.
 - **When it is too much** a frame stops stepping after 8 ms; the game slows down and says so.
+
+## 31. Stuck trains and the train list (22 Dec 2026, step E3b)
+- **Stuck** (`sim/rail/stuck.js`): trains that wait on each other in a circle, a train without a way to its next stop, a train that stands still and holds up others. A message says so (a tap goes there); the trains get a red "!" in the world and on the map, with dashed arrows from each to the one it waits for.
+- **"Can lock each other in"** (`sim/rail/lockrisk.js`): two places where trains can pass (a loop, the platforms at the end of a line) with single track between them can lock once there are as many trains as the two have tracks together. A loop with one-way signals can't fill up in one direction, so its tracks count extra. Shown in the list, in the Route panel and once as a message.
+- **The list of trains**: trouble and warnings on top, then every train with its state, speed, profit this year and running costs; sorted by number, profit or trouble; a button beside each goes to it. On a phone the list closes when it shows a place.

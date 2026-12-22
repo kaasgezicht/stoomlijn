@@ -1,0 +1,75 @@
+// The list of trains (E3b, PLAN §31) in the trains panel: what needs attention first (trains that get
+// nowhere, sim/rail/stuck.js, and layouts that can lock, sim/rail/lockrisk.js), then every train with
+// what it is doing, its profit this year and its running costs, by number, profit or trouble, each with
+// a button that shows it on the map. The messages, too, jump to the place.
+import { T } from './strings.js';
+import { MONEY } from '../sim/data.js';
+import { runningOf } from '../sim/money.js';
+import { lockRisks } from '../sim/rail/lockrisk.js';
+import { roundOf } from './orders.js';
+import { ICONS } from './icons.js';
+
+const L = T.trainList, R = T.rail, money = T.build.money;
+export const SORTS = ['number', 'profit', 'trouble'];
+
+const names = (w, ids) => { const all = ids.map(id => w.trains.list.get(id)?.name ?? '?'), more = all.length - 6; return L.names(all.slice(0, more > 0 ? 6 : all.length), Math.max(0, more)); };
+const profitOf = (w, id) => { const b = w.money.trains.get(id); return b ? b.year.income - b.year.costs : 0; };
+
+/** Why the train that holds up others stands still. */
+function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.hold : tr?.coal <= 0 ? L.why.coal : tr?.job.size ? L.why.repair : tr?.calling && tr.orders[tr.at]?.mode === 'full' ? L.why.full : L.why.other; }
+
+/** Which train to send away, looked up again every few seconds of game time. */
+const outs = new Map();
+function cure(w, a) {
+  const key = a.ids.join(), old = outs.get(key);
+  if (!old || old.w !== w || Math.abs(w.tick - old.tick) > 50) { if (outs.size > 200) outs.clear(); outs.set(key, { w, tick: w.tick, id: w.stuck.wayOut(a) }); }
+  const id = outs.get(key).id; return id ? L.out(w.trains.list.get(id)?.name) : L.noOut;
+}
+
+/** An alert (stuck.js) in words. */
+export function alertText(w, a) {
+  const behind = a.behind.length ? ' ' + L.behind(a.behind.length) : '';
+  if (a.kind === 'circle') return `${L.circle(names(w, a.ids))}${behind} ${cure(w, a)}`;
+  const tr = w.trains.list.get(a.ids[0]);
+  if (a.kind === 'held') return L.held(tr?.name, names(w, a.behind), why(w, a.ids[0]));
+  const o = tr?.orders[tr.at];
+  return (tr?.depotRun ? L.lostDepot(tr.name) : tr?.job.size ? L.lostJob(tr.name) : L.lost(tr?.name, w.stations.list.get(o?.id)?.name ?? L.via)) + behind;
+}
+export const riskText = (w, r) => L.risk(names(w, r.trains), r.most);
+
+let last = { w: null, key: '', list: [] };
+/** Where the routes as they are can lock (lockRisks), worked out again when the track, signals or routes change. */
+export function risksOf(w) {
+  const trains = [...w.trains.list.values()].filter(t => t.orders.length > 1), key = `${w.graph.version}|${w.stations.list.size}|${trains.map(t => `${t.id}:${t.orders.map(o => `${o.id},${o.via || ''},${o.mode === 'pass'}`)}`).join(';')}`;
+  if (last.w !== w || last.key !== key) last = { w, key, list: lockRisks(w, new Map(trains.map(t => [t.id, roundOf(w, t)]))) };
+  return last.list;
+}
+/** The warning in a train's Route ('' for none). */
+export function riskHtml(w, tr) { const r = risksOf(w).find(r => r.trains.includes(tr.id)); return r ? `<p class="warn"><small>${riskText(w, r)} ${L.cure}</small> <button data-place="${r.at}">${L.show}</button></p>` : ''; }
+
+export function listHtml(w, stateOf, sort) {
+  const list = [...w.trains.list.values()]; if (!list.length) return `<h3>${R.trains}</h3><p>${R.none}</p>`;
+  const alerts = w.stuck.list, bad = new Map(); alerts.forEach(a => { a.ids.forEach(id => bad.set(id, 2)); a.behind.forEach(id => bad.set(id, 1)); });
+  if (sort === 'profit') list.sort((a, b) => profitOf(w, b.id) - profitOf(w, a.id) || a.id - b.id);
+  if (sort === 'trouble') list.sort((a, b) => (bad.get(b.id) || 0) - (bad.get(a.id) || 0) || a.id - b.id);
+  const place = (cls, text, at) => `<button class="row alert ${cls}" data-place="${at}" title="${L.showTip}">${text}</button>`;
+  const rows = list.map(tr => {
+    const p = profitOf(w, tr.id), run = runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs;
+    return `<div class="train"><button class="row ${bad.get(tr.id) === 2 ? 'bad' : ''}" data-train="${tr.id}"><b>${R.train(tr.name)}</b><b class="sum ${p < 0 ? 'red' : 'green'}">${money(p)}</b><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small><small class="sum">${L.running(money(run))}</small></button><button class="goto" data-goto="${tr.id}" title="${L.goto(tr.name)}" aria-label="${L.goto(tr.name)}">${ICONS.goto}</button></div>`;
+  }).join('');
+  return `<h3>${R.trains} (${list.length})</h3>${alerts.map(a => place('red', alertText(w, a), a.at)).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
+    ${list.length > 1 ? `<div class="sorts"><small>${L.sort}</small>${SORTS.map(s => `<button data-sort="${s}" class="${s === sort ? 'on' : ''}">${L.sorts[s]}</button>`).join('')}</div>` : ''}${rows}<p><small>${L.year}</small></p>`;
+}
+
+/** Says each new trouble once: news(w) -> { text, at } or null, when there is something new. */
+export class Watch {
+  constructor() { this.w = null; this.said = new Map(); }
+  news(w) {
+    const fresh = this.w !== w; if (fresh) { this.w = w; this.said.clear(); }
+    const now = [...w.stuck.list.map(a => ({ key: `${a.kind} ${[...a.ids].sort((x, y) => x - y)}`, text: () => alertText(w, a), at: a.at })), ...risksOf(w).map(r => ({ key: `risk ${r.trains} ${r.most}`, text: () => riskText(w, r), at: r.at }))];
+    const keys = new Set(now.map(n => n.key)), news = now.filter(n => !this.said.has(n.key));
+    for (const [k, t] of this.said) if (!keys.has(k) && w.tick - t > 600) this.said.delete(k);       // gone for a minute: it may be told again
+    for (const n of now) this.said.set(n.key, w.tick);
+    return news.length ? { text: news[0].text() + (news.length > 1 ? ' ' + L.more(news.length - 1) : ''), at: news[0].at } : null;
+  }
+}

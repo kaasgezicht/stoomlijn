@@ -38,8 +38,8 @@ export function shortHtml(w, ids) {
   return names.length ? `<p class="warn"><small>${O.short(names.slice(0, 3).map(esc).join(', ') + (more > 0 ? O.more(more) : ''))}</small></p>` : '';
 }
 
-/** via: the next tap on track adds a via point. */
-export function ordersHtml(w, tr, via = false) {
+/** via: the next tap on track adds a via point; more: further warnings. */
+export function ordersHtml(w, tr, via = false, more = '') {
   const { missing } = roundOf(w, tr), shared = sharedWith(w, tr).trains;
   const rows = tr.orders.map((o, i) => {
     const s = w.stations.list.get(o.id), lanes = s ? w.orders.lanes(s) : [];
@@ -48,7 +48,7 @@ export function ordersHtml(w, tr, via = false) {
   }).join('');
   return `<h3>${R.train(tr.name)}: ${O.title}</h3>${rows ? `<ol class="stops">${rows}</ol>` : `<p>${O.none}</p>`}
     <p><small>${via ? O.viaHint : tr.orders.length === 1 ? O.one : O.hint}</small></p>
-    ${missing.length ? `<p class="red"><small>${O.missing}</small></p>` : ''}${shared.length ? `<p class="warn"><small>${O.shared(shared.map(R.train).join(', '))}</small></p>` : ''}${shortHtml(w, w.orders.tooShort(tr))}
+    ${missing.length ? `<p class="red"><small>${O.missing}</small></p>` : ''}${shared.length ? `<p class="warn"><small>${O.shared(shared.map(R.train).join(', '))}</small></p>` : ''}${shortHtml(w, w.orders.tooShort(tr))}${more}
     <div class="acts"><button data-act="via" class="${via ? 'on' : ''}" title="${O.viaTip}">${O.viaButton}</button><button data-act="ordersClear" ${rows ? '' : 'disabled'}>${O.clear}</button><button class="go" data-act="ordersDone">${O.done}</button></div>`;
 }
 
