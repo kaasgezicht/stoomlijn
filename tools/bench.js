@@ -56,7 +56,7 @@ const result = await page.evaluate(async ([legs, noTrack, trains, grand, cities]
     const { layPath } = await import('./sim/track/lay.js'), m = w.map, x = 300, y = 300; home = [x + 8, y - 6];
     for (let j = y - 40; j <= y + 40; j++) for (let i = x - 40; i <= x + 90; i++) { m.setCorner(i, j, 6); m.setGround(i, j, 0); m.setFlags(i, j, 0); }
     m.sites.villages.push({ id: 9999, x: x + 4, y: y - 20, w: 9, h: 9, cx: x + 8, cy: y - 16, built: 60, name: 'Bench' });
-    layPath(w.track, { x, y, side: 2, h: 0, z: 24 }, '80S'); w.passengers.carried = 9000; const s = w.stations.add(x + 3, y, 8); w.builder.resize(s.id, -1, 8 + s.x - x); w.builder.upgrade(s.id); w.builder.upgrade(s.id); w.builder.resize(s.id, 1, 16);
+    layPath(w.track, { x, y, side: 2, h: 0, z: 24 }, '80S'); w.passengers.carried = 9000; for (const u of ['junction', 'grand']) w.upgrades.give(u); const s = w.stations.add(x + 3, y, 8); w.builder.resize(s.id, -1, 8 + s.x - x); w.builder.upgrade(s.id); w.builder.upgrade(s.id); w.builder.resize(s.id, 1, 16);
     for (const n of [1, 2, 1, 2, 1, 2, 1]) if (s.tracks.length < 8) w.builder.addTracks(s.id, -1, n, true);
     const d = w.stations.addDepot(x + 79, y);
     for (const o of s.tracks) { const t = w.trains.buy(d.id, 'tank', ['coach', 'coach', 'coach']); if (t.why) continue; w.orders.set(t, [{ id: s.id, lane: y + o }]); for (let i = 0; i < 4000 && !(t.station === s.id && t.v === 0); i++) w.step(); t.hold = true; }

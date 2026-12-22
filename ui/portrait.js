@@ -17,16 +17,16 @@ export function stockParts(kind, th = LEFT) {
   return parts.map(p => { const d = (at - p.len / 2) * 16; at -= p.len + STOCK.gap; return { name: p.model, th, X: d * Math.cos(th), Y: d * Math.sin(th) }; });
 }
 
-function paint(parts) {
-  const f = new Frame(W, H); f.clear(0);
+function comp(f, parts) {
   for (const { name, th = 0, X = 0, Y = 0, Z = 0, ph = 0 } of parts) f.comp(atlas.sprite(name, th, ph), OX + X - Y, OY + (X + Y) / 2 - Z, X + Y + Z);
-  return f;
 }
 /** The picture `key` made of parts: `<i class="art artN">`. feet: keep the same ground line under every picture. */
-export function art(key, parts, { cls = '', feet = false } = {}) {
+export const art = (key, parts, o) => artOf(key, f => comp(f, parts), o);
+/** The same with a picture that `draw(frame)` makes itself. */
+export function artOf(key, draw, { cls = '', feet = false } = {}) {
   if (!atlas) return `<i class="art ${cls}"></i>`;
   if (!made.has(key)) {
-    const f = paint(parts); let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    const f = new Frame(W, H); f.clear(0); draw(f); let x0 = W, x1 = 0, y0 = H, y1 = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (f.FB[y * W + x] >>> 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
     if (feet) y1 = OY + FOOT;
     const c = document.createElement('canvas'), w = x1 - x0, h = y1 - y0; c.width = w; c.height = h; c.getContext('2d').putImageData(f.img, -x0, -y0);

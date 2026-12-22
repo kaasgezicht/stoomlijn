@@ -99,12 +99,14 @@ export class Villages {
 
   /** Points towards the next level, 0-1 (1 for a city). */
   progress(v) { const l = villageLevel(v); return l >= CITY ? 1 : Math.min(1, Math.max(0, ((this.points.get(v.id) || 0) - C.grow[l]) / (C.grow[l + 1] - C.grow[l]))); }
+  /** Points a village has at a level. */
+  pointsFor(level) { return C.grow[level]; }
   /** Points for a village (or less than 0: a setback, never below 0 in all). Returns by how much they changed. */
   gain(v, n) { const was = this.points.get(v.id) || 0, now = Math.max(0, was + n); this.points.set(v.id, now); return now - was; }
   /** n passengers got on or off at station s, which serves the villages vs. */
   served(s, vs, n) {
     if (n <= 0) return;
-    for (const v of vs) { if (!this.points.has(v.id)) this.world.news.add('first', v.name, middle(v)); this.gain(v, n * this.world.ratings.factor(s) / vs.length); }
+    for (const v of vs) { if (this.world.goals.serve(v)) this.world.news.add('first', v.name, middle(v)); this.gain(v, n * this.world.ratings.factor(s) / vs.length); }
   }
   /** t tonnes were brought to industry ind (a works): the nearest village shares in it. */
   goods(ind, t) {

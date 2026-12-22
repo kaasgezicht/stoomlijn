@@ -15,7 +15,7 @@ import { AutoPlayer } from './autoplayer.js';
 function setup(loads) {
   const map = new TileMap(128, 48); map.heights.fill(4); const row = (id, type, x, w) => ({ id, type, x, y: 17, w, h: 4, rot: 0, z: 4, track: [x, 20, x + w - 1, 20] });
   map.sites = { villages: [], industries: [row(0, 'coalmine', 22, 8), row(1, 'factory', 76, 10)] };
-  const w = new World('works', { map }); layPath(w.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, '90S'); w.industries.wood = 200; w.money.cash = 1e6; Object.assign(w.stores.have, { iron: 500, coal: 500 });
+  const w = new World('works', { map }); layPath(w.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, '90S'); w.industries.wood = 200; w.goals.done.add('bulk'); w.money.cash = 1e6; Object.assign(w.stores.have, { iron: 500, coal: 500 });
   const d = w.stations.addDepot(5, 20), a = w.stations.add(23, 20, 0, 'bulk'), b = w.stations.add(78, 20, 0, 'bulk'), tr = w.trains.buy(d.id, 'tank', loads.map(() => 'hopper')); assert.ok(tr.id, tr.why);
   w.gantry.loads.set(tr.id, loads.map(k => ({ t: 20, from: a.id, tick: 0, k }))); w.orders.set(tr, [{ id: b.id }, { id: a.id, mode: 'none' }]); return { w, a, b, tr, f: w.industries.get(1) };
 }

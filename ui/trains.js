@@ -44,7 +44,7 @@ const doorsText = (w, tr) => { const e = w.passengers.exchange(tr.id); return e 
 
 const R = T.rail, money = T.build.money;
 
-export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {} }) {
+export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {}, onGoals = () => {} }) {
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
@@ -261,7 +261,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       if (now - lastLive > 250) {
         lastLive = now; show();
         const n = watch.news(w); if (n && st.mode !== 'list') alert(n.text, () => place(n.at));
-        const e = newsWatch.news(w); if (e && st.mode !== 'news') alert(e.text, () => place(e.at), true);
+        const e = newsWatch.news(w); if (e && st.mode !== 'news') alert(e.text, () => (e.goal ? onGoals() : place(e.at)), true);
       }
       if (st.mode) turnTick(panel, performance.now());
       const tr = st.follow && w.trains.list.get(st.follow);

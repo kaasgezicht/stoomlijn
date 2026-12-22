@@ -12,6 +12,7 @@ import stores from '../data/stores.json' with { type: 'json' };
 import track from '../data/track.json' with { type: 'json' };
 import ratings from '../data/ratings.json' with { type: 'json' };
 import villages from '../data/villages.json' with { type: 'json' };
+import goals from '../data/goals.json' with { type: 'json' };
 
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
@@ -123,3 +124,10 @@ export const RATINGS = freeze(ratings);
  * those that counts as the middle), middle and edge (which kinds, by weight), one (kinds it has one of).
  */
 export const VILLAGES = freeze(villages);
+
+/**
+ * Milestones and upgrades (PLAN §56). list: id, kind (people: carried; places: villages served; logs, freight: tonnes
+ * brought; level: a served village's), need, money and goods it pays, opens (a yard station or an upgrade). upgrades: goal
+ * (the milestone that opens it), price, bill; machines: speed (times that of cranes, chutes and pits).
+ */
+export const GOALS = freeze(goals);

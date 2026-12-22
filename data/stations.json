@@ -1,8 +1,8 @@
 {
   "halt":    { "tracks": 1, "minLen": 2, "maxLen": 4, "defLen": 2, "reach": 3, "perTile": 150 },
   "station": { "tracks": 2, "minLen": 2, "maxLen": 8, "defLen": 4, "reach": 4, "perTile": 400, "building": 1200, "concourse": 300 },
-  "junction": { "tracks": 4, "minLen": 2, "maxLen": 12, "defLen": 6, "reach": 5, "perTile": 500, "building": 6000, "concourse": 400, "unlock": 1000 },
-  "grand":   { "tracks": 8, "minLen": 2, "maxLen": 16, "defLen": 10, "reach": 7, "perTile": 700, "building": 25000, "concourse": 600, "unlock": 6000 },
+  "junction": { "tracks": 4, "minLen": 2, "maxLen": 12, "defLen": 6, "reach": 5, "perTile": 500, "building": 6000, "concourse": 400 },
+  "grand":   { "tracks": 8, "minLen": 2, "maxLen": 16, "defLen": 10, "reach": 7, "perTile": 700, "building": 25000, "concourse": 600 },
   "wood":    { "tracks": 1, "minLen": 4, "maxLen": 10, "defLen": 0, "reach": 0, "perTile": 300, "building": 6000, "unlock": 200, "industries": ["sawmill", "workshop"] },
   "bulk":    { "tracks": 1, "minLen": 4, "maxLen": 12, "defLen": 0, "reach": 0, "perTile": 300, "building": 9000, "unlock": 200, "industries": ["coalmine", "ironmine", "factory"] }
 }

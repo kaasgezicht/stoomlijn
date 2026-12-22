@@ -9,7 +9,7 @@
 import { PIECES, DX, DY, MID, opposite, otherSide, isAxis, headingOut } from '../track/bits.js';
 import { FLAG } from '../map.js';
 import { landAtPoint } from './bridges.js';
-import { PROFILES } from './prefs.js';
+import { PROFILES, bridgeMax } from './prefs.js';
 
 export const MAX_REACH = 400;         // tiles from start to goal for one search (a waypoint helps)
 const MAX_NODES = 1200000, WEIGHT = 2.5, PROGRESS_EVERY = 20000;
@@ -71,7 +71,7 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
   const hOf = (x, y) => WEIGHT * P.len * Math.max(0, dist(x, y) - 1);
   // nodes in flat arrays: tile x, y, side, heading, last turn, lock, cost, parent, piece, tok
   const X = [], Y = [], SD = [], HD = [], LT = [], LK = [], Gc = [], PR = [], PC = [], TK = [], RN = [], AX = [];   // pieces in the air so far, straight axis pieces in a row (they can climb)
-  const maxRun = Math.min(P.maxBridge, 24);
+  const maxRun = bridgeMax(P, rm);
   const closed = new Uint8Array(Math.ceil(rm.w * rm.h * 192 / 8));
   const open = new Heap();
   // next to water or buildings (within 2 tiles) the land can't be reshaped: a slope there is dear

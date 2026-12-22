@@ -708,6 +708,13 @@ U3a, menus, Money and Market:
 - K1b: a big hopper is filled and emptied 2.5 times as fast as a small one. Reason: at the old pace a train of eight stood still half its time and brought in less than small ones.
 - K1b: the engine cards lost their figures; those stand beside the turntable, for the engine you chose. Reason: five cards with figures were a long scroll on a phone.
 
+- K2: split into K2a (upgrades, milestones) and K2b (guided start). Reason: too much for one step.
+- K2a: junction plans open once any village you serve is a Town, grand plans once one is a City; after that any station can be upgraded, also one in the country. Reason: §2.2 asks for the village itself, but a junction where lines meet often has no village.
+- K2a: the plans cost £8,000 and £25,000, faster machinery £15,000, steel bridges £12,000 with 40 t iron. Reason: about one good train or line each.
+- K2a: path signals are not an upgrade. Reason: the signal tool and new station tracks already place them, and older games use them.
+- K2a: rewards are small (£1,000 to £12,000, or 40 to 60 t of goods). Reason: with double the money one test game ended half as rich again.
+- K2a: an older game counts what it has reached without the reward, and keeps the right to junction (1,000 passengers) and grand stations (6,000).
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -906,3 +913,12 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Save v32:** a mine's or factory's machine has `bay`.
 - **Measured** (as in §54, but the factory always has room; 8 big hoppers, flat / hill): 0-6-0 £187k / £58k, 2-8-0 £216k / £184k. With 8 small ones on the hill: £141k and £158k. With 4 big ones on the flat both bring £200k, so there the 0-6-0 is the better buy. The automatic player's games are unchanged (£388k, £229k, £195k).
 - **Atlas:** 5,044 frames, 1024 x 6421, 1.0 MB + 2.2 MB depth.
+
+## 56. Milestones and upgrades (22 Dec 2026, step K2a)
+- **Milestones** (`data/goals.json`, `sim/goals.js`): 50, 200, 2,000 and 10,000 passengers; 4 and 8 villages served; 200 t of logs; 500 t of coal and iron; a served village a Town, a City. Looked at every second; each pays once (books: Milestones, times the Income slider and the pace) and is news (`goal`). 200 passengers and 200 t of logs still open the wood and the coal and iron stations (`unlockOf`), at the moment itself.
+- **Served** is a village a passenger got on or off for (`goals.places`); before, goods nearby could hide the "first train" news.
+- **Upgrades** (`sim/rail/upgrades.js`, `builder.upgrades`): junction (a Town), grand (a City), machines (8 villages: cranes, chutes and pits 1.5 times as fast), steel (500 t of coal and iron). Undone like a build, not while something needs it.
+- **Steel arch** (`render/bridges.js`): up to 40 tiles, £750 and 4 t iron a tile, arches of at most 10 tiles over the deck, piers only between them. Auto takes it only where a viaduct is too short. `map.steel` tells the planners and the route worker; without it the heights search is as big as before.
+- **Interface** (`ui/upgrades.js`): cards in the store (locked ones as silhouettes with their milestone), the Milestones tab of the Money panel.
+- **Save v33:** `goals`, `upgrades`, and `rewards` in the books.
+- **Balance** (automatic player, six years, cash less loan): d1 £423k, b2 £230k, g7 £208k; before £388k, £229k, £195k. d1 in a long game £158k after eight years, before £124k.

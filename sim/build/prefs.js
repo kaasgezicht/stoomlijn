@@ -3,9 +3,10 @@
 // search (route.js) adds length, curves and an estimate of the slope it has to climb.
 // Costs are money-like (a tile of plain track is 100), so they mix with the build prices.
 import { PRICES } from '../data.js';
+import { longest } from './bridges.js';
 
 const TRACK = PRICES.track, BRIDGE = PRICES.bridges.girder.perTile, TUNNEL = PRICES.tunnel.perTile, PORTALS = 2 * PRICES.tunnel.portal;
-const SPAN = Math.max(...Object.values(PRICES.bridges).map(b => b.maxLen));
+export const SPAN = PRICES.bridges.viaduct.maxLen;                        // no limit of its own: as long as the company can build
 
 // grade costs per piece: [easy, steep] (a quarter level per tile is easy, two are steep), and a
 // change of grade
@@ -32,6 +33,9 @@ export const PROFILES = {
 };
 
 export const ROUTE_PREFS = ['cheapest', 'direct', 'tunnels', 'ground'];
+
+/** The longest bridge (pieces) for profile P on this map. */
+export const bridgeMax = (P, map) => (P.maxBridge < SPAN ? P.maxBridge : longest('bridge', map));
 
 /** The cost of grade g (quarters per tile, -2..2) after grade gp under profile P. */
 export function gradeCost(P, g, gp) {

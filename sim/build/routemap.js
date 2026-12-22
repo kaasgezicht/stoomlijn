@@ -15,7 +15,7 @@ export function cutRoute(track, x0, y0, x1, y1) {
   for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) heights[y * vw + x] = map.corner(x0 + x, y0 + y);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { flags[y * w + x] = map.flagsAt(x0 + x, y0 + y); bits[y * w + x] = track.bitsAt(x0 + x, y0 + y);
     block[y * w + x] = flags[y * w + x] & FLAG.built || ind.get((y0 + y) * map.w + x0 + x) === 'industry' || track.taken?.(x0 + x, y0 + y) ? 1 : 0; }
-  return { x0, y0, w, h, W: map.w, H: map.h, heights, flags, bits, block };
+  return { x0, y0, w, h, W: map.w, H: map.h, heights, flags, bits, block, steel: !!map.steel };
 }
 
 /** The box as a map and a track for the search: inside, corner, flagsAt, bitsAt in world coordinates. */

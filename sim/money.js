@@ -9,7 +9,7 @@
 import { MONEY, STOCK } from './data.js';
 import { TICKS_PER_DAY, TICKS_PER_MONTH, TICKS_PER_YEAR, MONTHS_PER_YEAR } from './clock.js';
 
-export const KINDS = ['fares', 'freight', 'running', 'upkeep', 'market', 'interest', 'build', 'trains'];
+export const KINDS = ['fares', 'freight', 'running', 'upkeep', 'market', 'interest', 'build', 'trains', 'rewards'];
 /** The difficulty these rules are (money.json `levels`), or 'custom'. */
 export const levelOf = r => Object.keys(MONEY.levels).find(k => RULES.every(q => MONEY.levels[k][q] === r[q])) || 'custom';
 export const PACES = Object.keys(MONEY.paces), RULES = ['income', 'costs'];

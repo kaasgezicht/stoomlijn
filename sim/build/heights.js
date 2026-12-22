@@ -10,15 +10,13 @@
 import { FLAG } from '../map.js';
 import { PIECES, DX, DY, opposite, isAxis, piecesOf, pointId } from '../track/bits.js';
 import { NONE, CLEARANCE } from '../track/track.js';
-import { landAtPoint, COVER } from './bridges.js';
-import { PROFILES, gradeCost } from './prefs.js';
+import { landAtPoint, longest, COVER } from './bridges.js';
+import { PROFILES, bridgeMax, gradeCost } from './prefs.js';
 import { industryTiles } from './plan.js';
 
 import { PRICES } from '../data.js';
 // on the ground, the landings, then bridges and tunnels counted 1..KB / 1..KT pieces (the longest)
-const KB = Math.max(...Object.values(PRICES.bridges).map(b => b.maxLen)), KT = PRICES.tunnel.maxLen;
-const G = 0, BL = 1, TL = 2, B0 = 3, T0 = 3 + KB, M = 3 + KB + KT;
-const isB = m => m >= B0 && m < T0, isT = m => m >= T0;
+const KT = PRICES.tunnel.maxLen, G = 0, BL = 1, TL = 2, B0 = 3;
 const GRADES = [-2, -1, 0, 1, 2], GS = { '-2': '--', '-1': '-', 0: '', 1: '+', 2: '++' };
 const ZMAX = 127;
 
@@ -65,6 +63,7 @@ function ownCrossings(track, moves) {
 export function heights(track, moves, head, mode = 'follow', joined = false, fix = null, level = null) {
   const map = track.map, n = moves.length, P = PROFILES[mode] || PROFILES.follow;
   if (!n) return { steps: [], profile: null, error: 'draw-short' };
+  const KB = longest('bridge', map), T0 = 3 + KB, M = 3 + KB + KT, isB = m => m >= B0 && m < T0, isT = m => m >= T0;
   const used = new Set(moves.map(m => m.y * map.w + m.x)), own = ownCrossings(track, moves);
   if (!own) return { steps: [], profile: null, error: 'draw-self' };
   if (own.size && !level) {                                             // where it crosses itself: level, and both times at one height
@@ -100,7 +99,7 @@ export function heights(track, moves, head, mode = 'follow', joined = false, fix
   lo = Math.max(0, lo - 24); hi = Math.min(ZMAX, hi + 24);
   const Z = hi - lo + 1, S = Z * M * 5, idx = (z, m, gi) => ((z - lo) * M + m) * 5 + gi;
   // a span's count of pieces before its landing: its length less one
-  const capB = Math.min(P.maxBridge, KB) - 1, capT = Math.min(P.maxTunnel, KT) - 1;
+  const capB = bridgeMax(P, map) - 1, capT = Math.min(P.maxTunnel, KT) - 1;
   const back = [];
   let prev = new Float64Array(S).fill(Infinity);
   if (head.z < lo || head.z > hi) return { steps: [], profile: null, error: 'height' };

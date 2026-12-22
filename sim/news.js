@@ -1,7 +1,8 @@
 // News (G2a, PLAN §38): what happened in the world, for the player to read. Entries are facts, the words
 // are in ui/strings.js: { n (number, 1, 2, ...), tick, kind, name, level (or 0), at: [x, y] }. Kinds: 'first' (the
-// first train to serve a village), 'grew' (a village reached a level). The newest KEEP stay and are saved.
-export const KEEP = 30, NEWS = ['first', 'grew'];
+// first train to serve a village), 'grew' (a village reached a level),
+// 'goal' (a milestone, sim/goals.js; name: its id). The newest KEEP stay and are saved.
+export const KEEP = 30, NEWS = ['first', 'grew', 'goal'];
 
 export class News {
   /** @param {import('./world.js').World} world */

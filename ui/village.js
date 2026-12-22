@@ -2,6 +2,7 @@
 // news (a tap on the date), both shown in the trains panel (ui/trains.js). Rules: sim/villages.js, sim/news.js (PLAN §38).
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
+import { goalText } from './upgrades.js';
 import { CITY, villageLevel } from '../sim/villages.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { isYard } from '../sim/rail/yardplan.js';
@@ -23,9 +24,9 @@ export function villageHtml(w, v) {
   return `<h3 class="sign">${safe(v.name)}</h3><p>${V.info(V.levels[level], Math.round(v.built))}</p>${next}<p><small>${st.length ? V.how : V.none}</small></p>${st.map(s => `<button class="row pict" data-station="${s.id}">${ICONS.station}<span>${safe(s.name)}</span></button>`).join('')}`;
 }
 
-export const newsText = e => V.news[e.kind](e.name, V.levels[e.level]);
+export const newsText = (e, w) => (e.kind === 'goal' ? goalText(e.name, w) : V.news[e.kind](e.name, V.levels[e.level]));
 export function newsHtml(w) {
-  const rows = [...w.news.list].reverse().map(e => { const d = dateOf(e.tick); return `<button class="row pict" data-place="${e.at}" title="${T.trainList.showTip}">${ICONS[e.kind === 'grew' ? 'house' : 'trains']}<span><small>${d.day + 1} ${T.months[d.month]} ${d.year}</small><br>${safe(newsText(e))}</span></button>`; });
+  const rows = [...w.news.list].reverse().map(e => { const d = dateOf(e.tick); return `<button class="row pict" data-place="${e.at}" title="${T.trainList.showTip}">${ICONS[{ grew: 'house', goal: 'good' }[e.kind] || 'trains']}<span><small>${d.day + 1} ${T.months[d.month]} ${d.year}</small><br>${safe(newsText(e, w))}</span></button>`; });
   return `<h3>${V.newsTitle}</h3>${rows.join('') || `<p>${V.noNews}</p>`}`;
 }
 /** Tells each piece of news once: what is new since the last look, the newest of it. */
@@ -34,7 +35,7 @@ export class NewsWatch {
   news(w) {
     if (this.w !== w) { this.w = w; this.seen = w.news.count; return null; }
     if (w.news.count <= this.seen) return null;
-    const fresh = w.news.list.filter(e => e.n > this.seen), e = fresh.filter(q => q.kind === 'grew').at(-1) || fresh.at(-1); this.seen = w.news.count;
-    return { text: newsText(e) + (fresh.length > 1 ? ' ' + V.more(fresh.length - 1) : ''), at: e.at };
+    const fresh = w.news.list.filter(e => e.n > this.seen), e = fresh.filter(q => q.kind === 'goal').at(-1) || fresh.filter(q => q.kind === 'grew').at(-1) || fresh.at(-1); this.seen = w.news.count;
+    return { goal: e.kind === 'goal', text: newsText(e, w) + (fresh.length > 1 ? ' ' + V.more(fresh.length - 1) : ''), at: e.at };
   }
 }

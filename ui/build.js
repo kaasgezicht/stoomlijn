@@ -10,7 +10,7 @@
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { planPieces, canPlace, tokensFor, openEnds, headOnGround, turnHead, PALETTE, GRADES } from '../sim/build/pieces.js';
-import { BRIDGE_TYPES } from '../sim/build/bridges.js';
+import { BRIDGE_TYPES, typesFor } from '../sim/build/bridges.js';
 import { pick, drawPlan, drawRings, drawHead, tileOutline, toScreen, pointWorld, drawTunnels, lineHead, STATUS_LINE } from '../render/ghost.js';
 import { ghostSprite, GHOST_XRAY } from '../render/ghosttrack.js';
 import { DrawTool } from './draw.js';
@@ -95,6 +95,7 @@ export function createBuild({ getWorld, getCam }) {
     $$('[data-grade]').forEach(b => b.classList.toggle('on', b.dataset.grade === st.grade));
     $$('[data-type]').forEach(b => b.classList.toggle('on', b.dataset.type === st.type));
     $('[data-menu="grade"]').innerHTML = ICONS[st.grade] + `<small>${B.grades[st.grade]}</small>`;
+    show('[data-type="steel"]', !!w?.map.steel);
     $('[data-menu="type"]').innerHTML = ICONS[st.type || 'auto'] + `<small>${B.types[st.type]}</small>`;
     // bridge and tunnel stay clickable: a click that can't be placed says why
     if (w && st.head) for (const b of $$('[data-piece]')) b.disabled = typeof PALETTE[b.dataset.piece] !== 'string' && !canPlace(w.track, st.head, st.steps, b.dataset.piece, st.grade);
@@ -170,7 +171,7 @@ export function createBuild({ getWorld, getCam }) {
   function undo() {
     const w = world(); if (!w) return;
     const k = w.builder.undo();
-    const no = { blocked: 'train', ridden: 'ridden', depotUsed: 'depotUsed', plansUsed: 'plansUsed' }[k];
+    const no = { blocked: 'train', ridden: 'ridden', depotUsed: 'depotUsed', plansUsed: 'plansUsed', upgradeUsed: 'upgradeUsed' }[k];
     if (no) { say(`<b class="red">${B.reasons[no]}</b>`); return; }
     st.steps = []; st.repeat = false; if (st.head && !st.head.ground) st.head = null;
     recompute(); say(k ? B.undone : B.nothingToUndo);
@@ -279,7 +280,7 @@ export function createBuild({ getWorld, getCam }) {
         w: () => addStep('straight'), a: () => addStep(e.shiftKey ? 'tightLeft' : 'left'), d: () => addStep(e.shiftKey ? 'tightRight' : 'right'),
         q: () => rotate(-1), e: () => rotate(1), g: () => { st.grade = GRADES[(GRADES.indexOf(st.grade) + 1) % GRADES.length]; recompute(); },
         b: () => addStep('bridge'), u: () => addStep('tunnel'),
-        v: () => { const ts = ['', ...BRIDGE_TYPES]; setType(ts[(ts.indexOf(st.type) + 1) % ts.length]); },
+        v: () => { const ts = ['', ...typesFor(world().map)]; setType(ts[(ts.indexOf(st.type) + 1) % ts.length]); },
         Enter: doBuild, Backspace: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); },
       }[k];
       if (k === 'z' && (e.ctrlKey || e.metaKey)) { if (!dry) undo(); return true; }

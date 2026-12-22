@@ -10,6 +10,7 @@ import { carsLen } from '../sim/rail/trains.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { consistHtml } from './consist.js';
 import { shortHtml } from './orders.js';
+import { upgradeCards } from './upgrades.js';
 import { turnHtml } from './turntable.js';
 import { art, stockArt } from './portrait.js';
 import { tag, tags, lackOf, lackHtml, buyButton, fig, change } from './shopparts.js';
@@ -60,7 +61,8 @@ function upgradesHtml(w, id) {
     `<div class="changes">${change(D.breaks, S.chance)}${change(D.wears, S.wear)}${change(D.bill, S.overhaul)}${change(D.time, S.time)}</div>${d.shed ? done : sale('buyShed', D.engineShed, w.money.cost(S.price), placeBill(S.bill, f))}`)}
     ${card(o.built ? 'have' : o.locked ? 'locked' : '', officeArt(o.locked && !o.built ? 'shade' : ''), D.office, D.company, D.officeInfo, `<div class="changes words"><p><b>${D.now}</b> ${D.nowSend}</p><p><b>${D.then}</b> ${D.thenSend}</p></div>${
       o.built ? `${done}<div class="acts"><button class="ico2" data-act="office">${ICONS.clock}${D.settings}</button></div>`
-        : o.locked ? `<div class="need"><i class="ico lock"></i><small>${D.officeLocked(o.mended, O.unlock)}</small><span class="bar"><i style="width:${Math.round(100 * o.mended / O.unlock)}%"></i></span></div>` : sale('buyOffice', D.office, p.money, p.bill)}`)}</div>
+        : o.locked ? `<div class="need"><i class="ico lock"></i><small>${D.officeLocked(o.mended, O.unlock)}</small><span class="bar"><i style="width:${Math.round(100 * o.mended / O.unlock)}%"></i></span></div>` : sale('buyOffice', D.office, p.money, p.bill)}`)}
+    ${upgradeCards(w, { card, sale })}</div>
     <div class="till"><button data-act="depot">${D.back}</button></div>`;
 }
 export function storeHtml(w, st) {
@@ -87,6 +89,7 @@ export function storeClick(w, st, b, notice) {
   if (b.dataset.tab) { st.tab = b.dataset.tab; return true; }
   if (b.dataset.set) { const [k, v] = b.dataset.set.split(':'); w.office.set(k, Number(v)); return true; }
   const buy = (why, done) => { notice(why ? R.why[why] ?? T.build.why[why] : done); return !why; };
+  if (b.dataset.act?.startsWith('upgrade:')) { const k = b.dataset.act.slice(8); buy(w.builder.upgrades(k), T.upgrades.bought[k]); return true; }
   switch (b.dataset.act) {
     case 'depot': case 'store': case 'office': st.mode = b.dataset.act; return true;
     case 'buyShed': buy(w.builder.shed(st.id), D.shedBuilt); return true;

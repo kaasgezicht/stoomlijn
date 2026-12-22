@@ -10,7 +10,8 @@ import { laneStop } from './stationsize.js';
 import { withoutSite } from './stationsite.js';
 import { planThroat } from './stationthroat.js';
 import { concStop } from './terminus.js';
-import { isYard, unlockOf } from './yardplan.js';
+import { UPGRADES } from './upgrades.js';
+import { isYard } from './yardplan.js';
 
 /** The offsets of n new lanes on side dir (+1/-1) of station s. */
 export function newLanes(s, dir, n) {
@@ -46,9 +47,8 @@ export function planTracks(st, s, dir, n, join = false) {
   return { ...finish(st, 'tracks', s, r, tiles), pieces: throat ? [...pieces, ...throat.pieces] : pieces, throat, signals: throat?.signals || [], islands, bad, why: bad[0]?.why || null };
 }
 
-/** The next class up for station s: { kind: 'upgrade', result, cost, got, need (passengers carried), why } or null at the top. */
+/** The next class up for station s: { kind: 'upgrade', result, cost, why } or null at the top. */
 export function planUpgrade(st, s) {
   const cls = CLASS_ORDER[CLASS_ORDER.indexOf(s.cls) + 1]; if (isYard(s.cls) || !cls) return null;
-  const { got, need } = unlockOf(st.world, cls);
-  return { ...finish(st, 'upgrade', s, { ...s, cls }, []), got, need, why: got < need ? `${cls}Locked` : null };
+  return { ...finish(st, 'upgrade', s, { ...s, cls }, []), why: UPGRADES.includes(cls) && !st.world.upgrades.has(cls) ? `${cls}Locked` : null };
 }

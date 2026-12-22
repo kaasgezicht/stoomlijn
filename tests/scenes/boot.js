@@ -7,11 +7,11 @@ export async function run(page, { shot, expect }) {
   expect(a.tick > 0, `clock runs at 1x (tick ${a.tick})`);
   expect(a.version !== 'dev', 'index.html carries a version stamp');
 
-  // 4x: about 40 steps per real second
+  // 4x: about 40 steps per real second (over 4 s: one slow frame at an end is up to 10 steps)
   const rate = await page.evaluate(async () => {
     window.game.setSpeed(4);
     const t0 = window.game.world.tick, s = performance.now();
-    await new Promise(r => setTimeout(r, 1500));
+    await new Promise(r => setTimeout(r, 4000));
     return (window.game.world.tick - t0) / ((performance.now() - s) / 1000);
   });
   expect(rate > 34 && rate < 44, `4x runs ~40 steps/s (got ${rate.toFixed(1)})`);

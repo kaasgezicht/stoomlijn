@@ -21,8 +21,9 @@ export async function run(page, { shot, expect }) {
   const panel = () => page.evaluate(() => document.querySelector('#trains .panel').innerText), tap = async q => { await page.tap(`#trains ${q}`); await page.waitForTimeout(300); };
   const st = () => page.evaluate(id => { const s = game.world.stations.list.get(id); return { cls: s.cls, n: s.tracks.length, cash: game.world.money.cash }; }, id);
   await tap('[data-act="upgrade"]');
-  expect(/unlocks after 1,000 passengers \(now 0\)/.test(await panel()), `locked at first (${await panel()})`);
-  await page.evaluate(() => { game.world.passengers.carried = 1200; }); await page.waitForTimeout(400);
+  expect(/come with a milestone: a village you serve grows into a town/.test(await panel()), `locked at first (${await panel()})`);
+  await page.evaluate(() => { game.world.goals.done.add('town'); }); await page.waitForTimeout(400);
+  expect(/Buy the plans/.test(await panel()), `then its plans (${await panel()})`); await page.evaluate(() => { game.world.builder.upgrades('junction'); }); await page.waitForTimeout(400);
   expect(/up to 4 tracks and 12 tiles/.test(await panel()) && /£7,800|£/.test(await panel()), `then with its price (${await panel()})`);
   await shot('-upgrade'); await tap('[data-act="tracksBuild"]'); expect((await st()).cls === 'junction', JSON.stringify(await st()));
   await settle(page); await tap('[data-act="addTrack"]'); await tap('[data-tracks="2"]');

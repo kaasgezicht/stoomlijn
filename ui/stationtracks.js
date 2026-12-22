@@ -11,7 +11,8 @@ import { laneTile } from '../sim/rail/stations.js';
 import { PIECES } from '../sim/track/bits.js';
 import { siteTiles } from '../sim/rail/stationsite.js';
 import { concTiles } from '../sim/rail/terminus.js';
-import { STATION_CLASSES } from '../sim/data.js';
+import { STATION_CLASSES, GOALS } from '../sim/data.js';
+import { GOAL } from '../sim/goals.js';
 import { priceHtml, whyText, short } from './stationends.js';
 
 const S = T.stationTracks, B = T.build;
@@ -42,9 +43,9 @@ export class StationTracks {
   }
   /** The panel while it is open. */
   html() {
-    this.replan(); const p = this.plan, s = this.station(); if (!p) return '';
+    this.replan(); const p = this.plan, s = this.station(), w = this.world(); if (!p) return '';
     const acts = `<div class="acts"><button data-act="tracksCancel">${S.cancel}</button><button class="${short(p) ? 'dear' : 'go'}" data-act="tracksBuild" ${p.why ? 'disabled' : ''}>${S.build}</button></div>`;
-    const why = p.why ? `<p class="red"><small>${p.why === `${p.result.cls}Locked` ? S.locked(B.classes[p.result.cls], Math.floor(p.got), p.need) : whyText(p.why)}</small></p>` : '';
+    const why = p.why ? `<p class="red"><small>${p.why === `${p.result.cls}Locked` ? S.locked(B.classes[p.result.cls], T.upgrades.goals.level(GOAL[GOALS.upgrades[p.result.cls].goal].need), w.upgrades.locked(p.result.cls)) : whyText(p.why)}</small></p>` : '';
     if (this.what === 'upgrade') { const c = STATION_CLASSES[p.result.cls]; return `<p>${S.becomes(B.classes[p.result.cls], c.tracks, c.maxLen, c.reach)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`; }
     if (this.what === 'join') return `<p>${this.joins(p)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
     if (this.what === 'terminus') return `<p>${p.off ? S.opens : `${S.closes}${p.result.site?.head ? ` ${S.across}` : ''}`}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;

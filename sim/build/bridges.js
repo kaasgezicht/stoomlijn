@@ -9,7 +9,9 @@ import { CLEARANCE } from '../track/track.js';
 import { spanPieces } from '../track/spans.js';
 import { PRICES } from '../data.js';
 
-export const BRIDGE_TYPES = ['trestle', 'girder', 'viaduct'];
+export const BRIDGE_TYPES = ['trestle', 'girder', 'viaduct', 'steel'];
+/** The types this company can build: steel once it is bought (`map.steel`, upgrades.js). */
+export const typesFor = map => (map.steel ? BRIDGE_TYPES : BRIDGE_TYPES.slice(0, 3));
 const GRADE = { '': 0, '+': 1, '++': 2, '-': -1, '--': -2 };
 // the two corners [dx, dy] at the midpoint of each side
 const SIDE_CORNERS = [[[1, 0], [1, 1]], [[0, 1], [1, 1]], [[0, 0], [0, 1]], [[0, 0], [1, 0]]];
@@ -24,7 +26,7 @@ export function landAtPoint(map, x, y, s) {
 export const COVER = 4;
 
 /** The longest span of a kind (pieces). */
-const longest = kind => (kind === 'tunnel' ? PRICES.tunnel.maxLen : Math.max(...BRIDGE_TYPES.map(t => PRICES.bridges[t].maxLen)));
+export const longest = (kind, map) => (kind === 'tunnel' ? PRICES.tunnel.maxLen : Math.max(...typesFor(map).map(t => PRICES.bridges[t].maxLen)));
 
 /**
  * Plan a span from head { x, y, side, h, z } on track view o.
@@ -37,8 +39,8 @@ const longest = kind => (kind === 'tunnel' ? PRICES.tunnel.maxLen : Math.max(...
 export function planSpan(o, head, kind, type = null, grade = '', fixedN = 0) {
   const map = o.map, g = GRADE[grade] || 0, out = { span: null, pieces: [], head, why: null, height: 0, over: { water: false, track: false } };
   if (head.h % 2 && g) return { ...out, why: 'span-grade' };
-  if (fixedN > longest(kind)) return { ...out, why: kind === 'bridge' ? 'span-long' : 'tunnel-long' };
-  const probe = spanPieces({ ...head, n: fixedN || longest(kind), g });
+  if (fixedN > longest(kind, map)) return { ...out, why: kind === 'bridge' ? 'span-long' : 'tunnel-long' };
+  const probe = spanPieces({ ...head, n: fixedN || longest(kind, map), g });
   if (!probe) return { ...out, why: 'turn' };
   let n = 0, lowest = Infinity;
   for (let k = 1; k <= probe.pieces.length; k++) {
@@ -71,7 +73,8 @@ export function planSpan(o, head, kind, type = null, grade = '', fixedN = 0) {
   }
   const height = Math.floor(lowest / 4);
   if (kind === 'tunnel') type = 'tunnel';
-  else if (!type) type = autoType(n, height, over);
+  else if (!type) type = autoType(n, height, over, map.steel);
+  else if (!['tunnel', ...typesFor(map)].includes(type)) why = why || 'type-locked';
   else if (n > PRICES.bridges[type].maxLen) why = why || 'type-long';
   else if (height > PRICES.bridges[type].maxHeight) why = why || 'type-high';
   const span = { kind, type, x: head.x, y: head.y, side: head.side, h: head.h, n, z: head.z, g };
@@ -79,12 +82,12 @@ export function planSpan(o, head, kind, type = null, grade = '', fixedN = 0) {
   return { span, pieces: lay.pieces, head: lay.end, why, height, over };
 }
 
-/** The bridge type for a span: girder over track and water, trestle low and short, else viaduct. */
-export function autoType(n, height, over) {
+/** The bridge type for a span: girder over track and water, trestle low and short, else viaduct, or steel where that is too short. */
+export function autoType(n, height, over, steel = false) {
   const fits = t => n <= PRICES.bridges[t].maxLen && height <= PRICES.bridges[t].maxHeight;
   if ((over.track || over.water) && fits('girder')) return 'girder';
   if (fits('trestle')) return 'trestle';
-  return 'viaduct';
+  return steel && !fits('viaduct') ? 'steel' : 'viaduct';
 }
 
 /** Price of a span: per tile of length by type, plus the portals of a tunnel. */

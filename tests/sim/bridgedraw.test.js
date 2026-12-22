@@ -19,7 +19,7 @@ const pixels = m => { const c = renderChunk(m.chunkData(0, 0)); let n = 0; for (
 
 test('each bridge type draws its structure; a viaduct fills more of the canyon than a girder', () => {
   const bare = pixels(canyon(null)).n, got = {};
-  for (const type of ['trestle', 'girder', 'viaduct']) {
+  for (const type of ['trestle', 'girder', 'viaduct', 'steel']) {
     const { c } = pixels(canyon({ kind: 'bridge', type }));
     // pixels that changed against the canyon with no bridge
     const b = renderChunk(canyon(null).chunkData(0, 0));
@@ -39,6 +39,7 @@ test('each bridge type draws its structure; a viaduct fills more of the canyon t
 test('a viaduct across chunk borders draws without seams', () => {
   const m = canyon(null);
   m.track.addSpan({ kind: 'bridge', type: 'viaduct', x: 11, y: 15, side: 2, h: 0, z: 40, g: 0, n: 10 });
+  m.track.addSpan({ kind: 'bridge', type: 'steel', x: 10, y: 4, side: 2, h: 0, z: 40, g: 0, n: 12 });
   const r = seamCheck(m, 0, 0);
   assert.equal(r.diff, 0, `${r.diff} pixels differ between chunks and one big area`);
 });

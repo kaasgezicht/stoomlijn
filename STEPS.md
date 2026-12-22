@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 43 of 53 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) is done; then phases K-M.
+**Progress (22 Dec 2026):** 44 of 54 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) is done; then phases K-M.
 
 ## Next up
-**K2 Upgrades and milestones** (phase K below).
+**K2b The guided start** (phase K below).
 
-Handover from K1b The express, bigger wagons and turning previews (22 Dec 2026, PLAN §55, §28):
-- Done: the 01 express with its tender; long third, long first, long timber (4 bundles) and big hopper (two hoppers), each with its bays for the crane, the chute and the pit; a turntable in the store for the chosen engine and the chosen wagon (turns by itself, by mouse, by finger); compact engine cards; save v32. Tests longwagons, roster; scenes rollingstock (with a sheet of all stock), roster, shop.
-- Checked: with 8 big hoppers in the hills the 2-8-0 brings £184k a year against £58k with the 0-6-0; on the flat £216k against £187k.
+Handover from K2a Upgrades and milestones (22 Dec 2026, PLAN §56, §28):
+- Done: ten milestones that pay and open things (a page in the Money panel, news, a tap on it); four company upgrades in the store: junction stations, grand stations, faster machinery, steel arch bridges up to 40 tiles; save v33. Tests goals; scene goals.
+- Checked: the automatic player reaches at least three milestones in its first year; after six years d1 £423k, b2 £230k, g7 £208k.
 - Open, for the player: Route search times on a real phone; whether the letters read well on their phone; 60 fps at 2048² on their Mac.
-- Next: K2, the end of phase K, so with the benchmark. The last one is at the end of PLAN §53.
+- Next: K2b, the end of phase K, so with the benchmark. The last one is at the end of PLAN §53.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -365,10 +365,14 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Carried over from K1a: with 8 wagons of 20 t the 2-8-0 delivers only about 4-10 % more a year than the 0-6-0 on the flat and in hills; check it pays with the bigger wagons.
 - *Done when:* every loco and wagon in the store with its preview (picture sheet); buying unlocks it in the depot.
 
-**K2 Upgrades, milestones and the guided start.** Refs: §2.2, §9.2
-- Upgrades for station classes, crane speed, steel bridges, path signals (automatic maintenance is done: the track office, PLAN §48); milestones (passengers carried, towns served) that unlock and reward; the short skippable guided start.
-- Carried over (G2a): the junction class should also need a Town and the grand class a City (§2.2); now they unlock by passengers alone.
-- *Done when:* a fresh game in the auto-player reaches the first three milestones; the guided start can be completed and skipped.
+**K2a Upgrades and milestones. DONE 22 Dec 2026** (PLAN §56). Refs: §2.2
+- Upgrades for station classes, crane speed, steel bridges (automatic maintenance is the track office, PLAN §48; path signals stay free, PLAN §28); milestones (passengers carried, villages served, goods, a town, a city) that unlock and reward. The junction class needs a Town and the grand class a City.
+- *Done when:* a fresh game in the auto-player reaches the first three milestones.
+
+**K2b The guided start.** Refs: §9.2 (first minutes)
+- A short, skippable guided start: build a line between two villages, stations, a depot, buy a train, see it run; hints in the build bar as in Trein. It ends by showing the milestones page.
+- The end of phase K: run the benchmark and compare it with PLAN §53.
+- *Done when:* the guided start can be completed and skipped, with the mouse and by touch.
 
 ## Phase L: Living world (2 steps)
 
@@ -404,4 +408,4 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ---
 
-**Total:** 53 steps in 14 phases (three added on 22 Dec 2026, phase U; the older count below is from the start): first planned as 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 17 done. The Fast track (FT1-FT3) comes first and does lean parts of D3, D4, H1, I1-I3 and J3. The steps marked ⚠ may become two.
+**Total:** 54 steps in 14 phases (three added on 22 Dec 2026, phase U; K2 split in two; the older count below is from the start): first planned as 45 steps in 13 phases (C2b, C3b and C6b were split off, D5 collects the build tools' rest), so about 45 sessions; 17 done. The Fast track (FT1-FT3) comes first and does lean parts of D3, D4, H1, I1-I3 and J3. The steps marked ⚠ may become two.

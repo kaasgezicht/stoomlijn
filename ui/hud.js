@@ -65,7 +65,7 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
       if (!onTap && noteTap && !note.hidden && performance.now() < noteUntil - 3000) return;
       noteTap = onTap; note.classList.toggle('tap', !!onTap); note.classList.toggle('good', good);
       note.textContent = text;
-      note.hidden = false;
+      note.hidden = false; document.documentElement.style.setProperty('--note', `${note.offsetHeight}px`);       // a panel on a phone makes room for it
       noteUntil = performance.now() + ms;
     },
     tickNotice() { if (!note.hidden && performance.now() > noteUntil) note.hidden = true; },

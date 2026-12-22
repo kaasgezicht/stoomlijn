@@ -4,7 +4,7 @@
   "market": { "price": { "wood": 90, "iron": 150, "coal": 70 }, "sell": 0.55, "lots": [10, 50], "move": 0.03, "back": 0.05, "min": 0.4, "max": 3 },
   "build": {
     "track": { "wood": 0.8, "iron": 0.6 },
-    "trestle": { "wood": 3, "iron": 0.6 }, "girder": { "wood": 0.8, "iron": 3 }, "viaduct": { "wood": 0.8, "iron": 0.6 }, "tunnel": { "wood": 1.6, "iron": 0.6 },
+    "trestle": { "wood": 3, "iron": 0.6 }, "girder": { "wood": 0.8, "iron": 3 }, "viaduct": { "wood": 0.8, "iron": 0.6 }, "steel": { "wood": 0.8, "iron": 4 }, "tunnel": { "wood": 1.6, "iron": 0.6 },
     "halt": { "wood": 5 }, "station": { "wood": 20, "iron": 5 }, "junction": { "wood": 40, "iron": 25 }, "grand": { "wood": 80, "iron": 150 }, "wood": { "wood": 20, "iron": 15 }, "bulk": { "wood": 20, "iron": 20 }, "depot": { "wood": 10, "iron": 5 }, "trackOffice": { "wood": 30, "iron": 40 }, "engineShed": { "wood": 25, "iron": 15 }, "waterTower": { "wood": 8, "iron": 4 }, "coalStage": { "wood": 12, "iron": 3 }
   }
 }

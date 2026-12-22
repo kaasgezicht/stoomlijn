@@ -22,7 +22,7 @@ const SPEED = { a: 0.24, c: 0.12, z: 2.4 }, GRAB = 7, SETTLE = 2;   // per step:
 const RELEASE_WAIT = 15;
 
 /** Steps for a move of one axis by d. */
-const stepsFor = (k, d) => (k === 'g' ? GRAB : Math.max(4, Math.ceil(Math.abs(d) / SPEED[k]) + SETTLE));
+const stepsFor = (k, d, f = 1) => Math.max(4, Math.ceil((k === 'g' ? GRAB : Math.max(4, Math.ceil(Math.abs(d) / SPEED[k]) + SETTLE)) / f));       // f: the faster machinery (upgrades.js)
 
 /** Yard pile slots of a wood station: [{ a, c }] (slot k holds bundles k·pileMax upwards). */
 export function slotsOf(world, s, ind) {
@@ -117,7 +117,7 @@ export class Gantries {
         const l = this.loadsOf(tr)[ev.wi];
         if (l && l.t >= CARGO.bundle) { l.t -= CARGO.bundle; k.carry = { from: l.from, tick: l.tick }; if (l.t <= 0) { l.t = 0; l.from = 0; } }
       }
-      if (!k.carry) { k.moves = [...k.moves.slice(0, k.mi), { k: 'g', to: 0, n: GRAB }, { k: 'z', to: GEO.carryZ, n: stepsFor('z', GEO.carryZ - k.z) }]; k.mi = k.moves.length - 2; }
+      if (!k.carry) { k.moves = [...k.moves.slice(0, k.mi), { k: 'g', to: 0, n: stepsFor('g', 0, this.world.upgrades.speed) }, { k: 'z', to: GEO.carryZ, n: stepsFor('z', GEO.carryZ - k.z, this.world.upgrades.speed) }]; k.mi = k.moves.length - 2; }
       return;
     }
     if (!k.carry) return;
@@ -170,7 +170,7 @@ export class Gantries {
   /** Moves for one bundle: up, travel, trolley, down, grab; up, trolley, travel, down, release, up. */
   job(k, pick, drop) {
     const mv = [], st = { a: k.a, c: k.c, z: k.z, g: k.g };
-    const go = (key, to, ev) => { if (Math.abs(st[key] - to) > 1e-6 || ev) { mv.push({ k: key, to, n: stepsFor(key, to - st[key]), ...(ev ? { ev } : {}) }); st[key] = to; } };
+    const go = (key, to, ev) => { if (Math.abs(st[key] - to) > 1e-6 || ev) { mv.push({ k: key, to, n: stepsFor(key, to - st[key], this.world.upgrades.speed), ...(ev ? { ev } : {}) }); st[key] = to; } };
     go('z', GEO.carryZ); go('a', pick.a); go('c', pick.c); go('z', pick.z); go('g', 1, pick.ev); go('z', GEO.carryZ);
     go('c', drop.c); go('a', drop.a); go('z', drop.z); go('g', 0, drop.ev); go('z', GEO.carryZ);
     k.moves = mv; k.mi = 0; k.mt = 0;
@@ -180,11 +180,11 @@ export class Gantries {
     const to = { a: s.len / 2, c: 1, z: GEO.restZ };
     if (Math.abs(k.a - to.a) + Math.abs(k.c - to.c) + Math.abs(k.z - to.z) + k.g < 1e-6) return;
     const mv = [];
-    if (k.g) mv.push({ k: 'g', to: 0, n: GRAB });
-    if (k.z !== GEO.carryZ) mv.push({ k: 'z', to: GEO.carryZ, n: stepsFor('z', GEO.carryZ - k.z) });
-    if (k.c !== to.c) mv.push({ k: 'c', to: to.c, n: stepsFor('c', to.c - k.c) });
-    if (k.a !== to.a) mv.push({ k: 'a', to: to.a, n: stepsFor('a', to.a - k.a) });
-    mv.push({ k: 'z', to: to.z, n: stepsFor('z', to.z - GEO.carryZ) });
+    if (k.g) mv.push({ k: 'g', to: 0, n: stepsFor('g', 0, this.world.upgrades.speed) });
+    if (k.z !== GEO.carryZ) mv.push({ k: 'z', to: GEO.carryZ, n: stepsFor('z', GEO.carryZ - k.z, this.world.upgrades.speed) });
+    if (k.c !== to.c) mv.push({ k: 'c', to: to.c, n: stepsFor('c', to.c - k.c, this.world.upgrades.speed) });
+    if (k.a !== to.a) mv.push({ k: 'a', to: to.a, n: stepsFor('a', to.a - k.a, this.world.upgrades.speed) });
+    mv.push({ k: 'z', to: to.z, n: stepsFor('z', to.z - GEO.carryZ, this.world.upgrades.speed) });
     k.moves = mv; k.mi = 0; k.mt = 0;
   }
   /** Done with the wagons in reach: the next ones, or let it go. */

@@ -1,0 +1,20 @@
+{
+  "list": [
+    { "id": "first", "kind": "people", "need": 50, "money": 1000 },
+    { "id": "wood", "kind": "people", "need": 200, "goods": { "wood": 40 }, "opens": "wood" },
+    { "id": "places", "kind": "places", "need": 4, "money": 3000 },
+    { "id": "bulk", "kind": "logs", "need": 200, "goods": { "iron": 40 }, "opens": "bulk" },
+    { "id": "town", "kind": "level", "need": 2, "money": 3000, "opens": "junction" },
+    { "id": "people", "kind": "people", "need": 2000, "money": 3000 },
+    { "id": "steel", "kind": "freight", "need": 500, "goods": { "iron": 60 }, "opens": "steel" },
+    { "id": "reach", "kind": "places", "need": 8, "money": 8000, "opens": "machines" },
+    { "id": "crowd", "kind": "people", "need": 10000, "money": 8000 },
+    { "id": "city", "kind": "level", "need": 3, "money": 12000, "opens": "grand" }
+  ],
+  "upgrades": {
+    "junction": { "goal": "town", "price": 8000 },
+    "machines": { "goal": "reach", "price": 15000, "bill": { "wood": 10, "iron": 30 }, "speed": 1.5 },
+    "steel": { "goal": "steel", "price": 12000, "bill": { "iron": 40 } },
+    "grand": { "goal": "city", "price": 25000 }
+  }
+}

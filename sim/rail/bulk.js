@@ -57,7 +57,7 @@ export class Bulk {
   }
 
   run(s, m) {
-    const w = this.world, ind = this.industryOf(s), mine = ind && MINES[ind.type];
+    const w = this.world, ind = this.industryOf(s), mine = ind && MINES[ind.type], f = w.upgrades.speed;
     const tr = m.train ? w.trains.list.get(m.train) : null;
     if (tr && drawing(tr, s)) return;                       // it brings its next wagons
     if (m.train && (!tr || tr.load !== s.id)) { this.settle(m, 0); m.train = 0; if (m.ph !== 'idle') m.ph = 'raise'; }
@@ -75,10 +75,10 @@ export class Bulk {
       }
       case 'travel': {
         const d = m.to - m.a;
-        if (Math.abs(d) <= B.travel) { m.a = m.to; m.ph = 'lower'; } else m.a += Math.sign(d) * B.travel;
+        if (Math.abs(d) <= B.travel * f) { m.a = m.to; m.ph = 'lower'; } else m.a += Math.sign(d) * B.travel * f;
         return;
       }
-      case 'lower': m.z = Math.min(1, m.z + B.spout); if (m.z >= 1) m.ph = 'pour'; return;
+      case 'lower': m.z = Math.min(1, m.z + B.spout * f); if (m.z >= 1) m.ph = 'pour'; return;
       case 'pour': {
         if (!l) { m.ph = 'raise'; return; }
         const poured = mine ? this.fill(s, m, tr, l, ind, mine) : this.empty(s, m, l, ind, STOCK.wagons[tr.wagons[m.wi]]);
@@ -89,23 +89,23 @@ export class Bulk {
         return;
       }
       default:                                                    // 'raise', or 'leave': raise, then let the train go
-        m.z = Math.max(0, m.z - B.spout);
+        m.z = Math.max(0, m.z - B.spout * f);
         if (m.z <= 0) { if (m.ph === 'leave' && tr) this.free(m, tr); m.ph = 'idle'; m.wi = -1; }
     }
   }
 
   kind(tr, wi) { return this.world.gantry.loadsOf(tr)[wi]?.k; }
   fill(s, m, tr, l, ind, kind) {
-    const spec = STOCK.wagons[tr.wagons[m.wi]], t = this.world.industries.draw(ind, Math.min(B.load * (spec.flow || 1), bayCap(spec) * (m.bay + 1) - l.t));
+    const spec = STOCK.wagons[tr.wagons[m.wi]], t = this.world.industries.draw(ind, Math.min(B.load * this.world.upgrades.speed * (spec.flow || 1), bayCap(spec) * (m.bay + 1) - l.t));
     if (t > 0 && l.t <= 0) { l.k = kind; l.from = s.id; l.tick = this.world.tick; }
     l.t += t;
     return t;
   }
   empty(s, m, l, ind, spec) {
-    const w = this.world, t = Math.min(B.unload * (spec.flow || 1), l.t - bayCap(spec) * m.bay, w.industries.roomFor(ind, l.k)), from = w.stations.list.get(l.from);
+    const w = this.world, t = Math.min(B.unload * w.upgrades.speed * (spec.flow || 1), l.t - bayCap(spec) * m.bay, w.industries.roomFor(ind, l.k)), from = w.stations.list.get(l.from);
     if (t <= 0) return 0;
     l.t -= t; w.industries.drop(ind, l.k, t);
-    if (from?.id !== s.id) { m.got += w.stores.deliver(l.k, t); m.kind = l.k; }
+    if (from?.id !== s.id) { w.goals.brought(t); m.got += w.stores.deliver(l.k, t); m.kind = l.k; }
     if (from && from.id !== s.id) { const pay = haulPay(l.k, from, s, t, w.tick - l.tick, w.money.factor) * w.industries.worth(ind, l.k); m.due += pay; w.books.trip(from.id, s.id, pay); }
     if (l.t <= EPS) { if (from && from.id !== s.id) w.ratings.trip(from.id, s.id, kmhOf(from, s, w.tick - l.tick)); l.t = 0; l.from = 0; }
     return t;

@@ -20,6 +20,7 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v33 (§56): game.goals = Goals.export() (old: just migrated), game.upgrades: the kinds bought; books.months rows add rewards
 // v32 (§55): bulk machines add bay (which hopper of the wagon)
 // v31 (§54): rail.roster: the engines whose plans are bought, [kind]
 // v30 (§48): depots add shed (0 or 1); trains care, hurt, rescue ({ way, go } or null), gang, sent; rail.office (the track office)
@@ -34,13 +35,19 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v32 -> v33: milestones reached already count, without their reward; who could build the larger stations still can
+  32: s => {
+    const g = s.game, n = g.pax.carried || 0, cls = (g.rail.stations.stations || []).map(q => q[2]), grand = n >= 6000 || cls.includes('grand');
+    return { ...s, v: 33, game: { ...g, books: { ...g.books, months: g.books.months.map(r => (r.length === 12 ? [...r, 0] : r)) }, goals: { done: [], places: g.villages.points.map(p => p[0]), tonnes: 0, old: true },
+      upgrades: [...(grand ? ['grand'] : []), ...(grand || n >= 1000 || cls.includes('junction') ? ['junction'] : [])] } };
+  },
   31: s => ({ ...s, v: 32, game: { ...s.game, wood: { ...s.game.wood, bulk: (s.game.wood.bulk || []).map(([id, m]) => [id, { ...m, bay: 0 }]) } } }),
   // v29 -> v30: plain depots, nothing serviced, no crew on its way
   30: s => ({ ...s, v: 31, game: { ...s.game, rail: { ...s.game.rail, roster: [] } } }),

@@ -1,12 +1,12 @@
 // Spans (PLAN §15): a bridge or a tunnel is one straight run of layer-1 pieces between two points
 // where it joins ground track. A span is plain data, saved as it is; its pieces follow from it:
-//   { id, kind: 'bridge' | 'tunnel', type: 'trestle' | 'girder' | 'viaduct' | 'tunnel',
+//   { id, kind: 'bridge' | 'tunnel', type: 'trestle' | 'girder' | 'viaduct' | 'steel' | 'tunnel',
 //     x, y, side (the first tile and the side it is entered through), h (heading 0..7),
 //     n (pieces), z (quarter levels at the start point), g (quarters per piece; 0 on diagonals) }
 import { PIECES, DX, DY, LAYER, opposite, otherSide, headingOut } from './bits.js';
 
 export const KINDS = ['bridge', 'tunnel'];
-export const TYPES = ['trestle', 'girder', 'viaduct', 'tunnel'];
+export const TYPES = ['trestle', 'girder', 'viaduct', 'steel', 'tunnel'];
 
 /** The ground piece (0..5) entered at side sIn that leaves at heading h, or -1. */
 export function straightPiece(sIn, h) {

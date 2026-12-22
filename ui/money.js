@@ -7,9 +7,10 @@ import { MONEY } from '../sim/data.js';
 import { KINDS, levelOf } from '../sim/money.js';
 import { START_YEAR } from '../sim/clock.js';
 import { storesHtml } from './market.js';
+import { goalsHtml } from './upgrades.js';
 import { graph, spark, readouts, BLUE, GREEN, RED } from './graphs.js';
 
-const F = T.fin, money = T.build.money, TABS = Object.keys(F.tabs), PLAY = KINDS.filter(k => k !== 'build' && k !== 'trains');
+const F = T.fin, money = T.build.money, TABS = Object.keys(F.tabs), PLAY = KINDS.filter(k => k !== 'build' && k !== 'trains' && k !== 'rewards');
 const safe = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const sum = (b, kinds = KINDS) => kinds.reduce((s, k) => s + b[k], 0);
 const nameOf = m => `${T.months[m % 12]} ${START_YEAR + Math.floor(m / 12)}`;
@@ -56,6 +57,7 @@ export function createMoney({ getWorld, notice, openOne = () => {} }) {
       return list(rows, 'station', F.noStations, F.stationsHow);
     },
   };
+  pages.goals = goalsHtml;
   function list(rows, mode, none, how) {
     if (!rows.length) return `<p>${none}</p>`;
     return `<p><small>${F.last12}. ${how}</small></p>${rows.sort((a, b) => b.got - a.got || a.id - b.id).map(r => `<button class="row" data-open="${mode}" data-id="${r.id}"><span>${safe(r.name)}</span>${spark(r.line)}<b class="${r.got < 0 ? 'neg' : ''}">${money(Math.round(r.got))}</b>${r.note ? `<small>${r.note}</small>` : ''}</button>`).join('')}`;
@@ -86,6 +88,8 @@ export function createMoney({ getWorld, notice, openOne = () => {} }) {
 
   return {
     el,
+    /** Open it at one of its tabs. */
+    show(t) { open = true; tab = t; show(); },
     toggle() { open = !open; show(); },
     get open() { return open; },
     /** Per frame: keep the numbers fresh (4 times a second). */

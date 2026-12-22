@@ -15,7 +15,7 @@ export async function run(page, { shot, expect }) {
     window.flat = (x0, y0, x1, y1) => { for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { m.setCorner(i, j, 6); if (i < x1 && j < y1) { m.setGround(i, j, 0); m.setFlags(i, j, 0); } } };
     window.look = (x, y, z) => { const c = game.view.cam; c.lookAtTile(x, y, z); c.y -= 48; c.clamp(); c.moved = true; };
     window.layPath = layPath; flat(20, 20, 100, 80); w.money.cash = 1e6; Object.assign(w.stores.have, { iron: 9000, wood: 9000, coal: 900 });
-    layPath(w.track, { x: 60, y: 50, side: 0, h: 4, z: 24 }, '30S'); const s = w.stations.add(33, 50, 6); w.builder.resize(s.id, -1, 8); w.passengers.carried = 1200; w.builder.upgrade(s.id); w.builder.addTracks(s.id, -1, 2, true);
+    layPath(w.track, { x: 60, y: 50, side: 0, h: 4, z: 24 }, '30S'); const s = w.stations.add(33, 50, 6); w.builder.resize(s.id, -1, 8); w.passengers.carried = 1200; for (const u of ['junction', 'grand']) w.upgrades.give(u); w.builder.upgrade(s.id); w.builder.addTracks(s.id, -1, 2, true);
     look(s.x + 2, 50, 0); game.trains.open('station', s.id); return s.id;
   });
   await settle(page);

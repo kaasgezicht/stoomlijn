@@ -203,6 +203,9 @@ select, #menu select { appearance: none; -webkit-appearance: none; border-image:
 #build .profile { border: 6px solid transparent; border-image: var(--tray) 24 / 6px; background: #0f0a0a padding-box; }
 @media (max-width: 640px) { #trains .sorts button { min-height: 44px; } }
 .card.engine.locked .scene { position: relative; } .card.engine .scene .lock { position: absolute; left: 6px; top: 6px; } .engine i.art.shade { opacity: .92; }
+/* milestones (PLAN §56) */
+#money .tabs { display: grid; grid-template-columns: repeat(3, 1fr); } #money .goal .bar i { background: #ddb954; } .upgrade.tall .scene { height: 156px; }
+.goal { display: flex; align-items: center; gap: 8px; padding: 7px 2px; border-top: 2px solid #0004; } .goal > div { flex: 1; min-width: 0; } .goal b { display: block; font: 400 var(--px)/1.1 var(--px-font); } .goal small { display: block; } .goal .opens { color: var(--gold); opacity: 1; } .goal .tags { flex: none; max-width: 96px; justify-content: flex-end; } .goal.got { opacity: .75; }
 /* the turntable (PLAN §55) */
 .showroom { display: flex; align-items: center; gap: 10px; margin: 8px 0; } .showroom > div { flex: 1; min-width: 0; } .showroom h4 { margin: 0 0 2px; font-size: 22px; } .showroom p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.35; } .showroom .fig { margin: 2px 0; } #trains .showroom .bar { margin: 0; } #trains .showroom .bar i { background: #ddb954; }
 canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; cursor: ew-resize; box-shadow: 0 0 0 2px #100c10, 0 0 0 4px #b38a33, 0 0 0 6px #100c10; margin: 6px; }

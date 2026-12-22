@@ -19,7 +19,7 @@ export async function run(page, { shot, expect }) {
       for (const c of ['junction', 'grand']) if (s.cls !== cls) w.builder.upgrade(s.id); if (s.len !== len) w.builder.resize(s.id, 1, len);
       if (conc) w.builder.terminus(s.id); for (const n of adds) w.builder.addTracks(s.id, -1, n); return s;
     };
-    flat(20, 20, 130, 130); w.money.cash = 1e7; w.passengers.carried = 9000; Object.assign(w.stores.have, { iron: 9000, wood: 9000, coal: 900 });
+    flat(20, 20, 130, 130); w.money.cash = 1e7; w.passengers.carried = 9000; for (const u of ['junction', 'grand']) w.upgrades.give(u); Object.assign(w.stores.have, { iron: 9000, wood: 9000, coal: 900 });
     village(45, 38, 60, 'Ashby'); const s = stop(40, 50, 10, 'junction', [2, 1]); w.stations.resite(s);
     layPath(w.track, { x: 34, y: 70, side: 2, h: 0, z: 24 }, '40S'); const a = w.stations.add(38, 70, 4), b = w.stations.add(68, 70, 4), d = w.stations.addDepot(34, 70); village(38, 72, 6, 'Fenton'); village(68, 72, 6, 'Mere');
     const t = w.trains.buy(d.id, 'tank', ['coach', 'coach']); for (let i = 0; i < 9000; i++) w.step(); window.S = { t, s, a, b }; look(40, 70, 0); game.trains.open('station', a.id); return a.id;

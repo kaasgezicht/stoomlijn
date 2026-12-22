@@ -7,7 +7,7 @@ import { FLAG } from '../../sim/map.js';
 const AX = [{ side: 2, h: 0 }, { side: 3, h: 2 }];
 /** A line along axis with a station of 6 tiles in the middle; cls junction. */
 function line(axis = 0, n = 60) {
-  const w = flatWorld('throat', 160, 160); w.passengers.carried = 5000; const at = (a, b) => (axis ? [b, a] : [a, b]);
+  const w = flatWorld('throat', 160, 160); w.passengers.carried = 5000; for (const u of ['junction', 'grand']) w.upgrades.give(u); const at = (a, b) => (axis ? [b, a] : [a, b]);
   lay(w, ...at(10, 60), AX[axis].side, AX[axis].h, `${n}S`);
   const s = w.stations.add(...at(38, 60), 6); assert.ok(s.id, s.why); w.builder.upgrade(s.id); return { w, s, at };
 }
@@ -31,7 +31,7 @@ test('every new track joins the line at both ends, on every axis and side, and u
 });
 
 test('a signal for trains that come stands only where two tracks run on, and moves out with the ladder', () => {
-  const w = flatWorld('double'); w.passengers.carried = 5000; lay(w, 10, 44, 2, 0, '60S'); const s = w.stations.add(38, 44, 6), d = -s.site.side; w.builder.upgrade(s.id);
+  const w = flatWorld('double'); w.passengers.carried = 5000; for (const u of ['junction', 'grand']) w.upgrades.give(u); lay(w, 10, 44, 2, 0, '60S'); const s = w.stations.add(38, 44, 6), d = -s.site.side; w.builder.upgrade(s.id);
   lay(w, 10, 44 + d, 2, 0, '60S'); assert.ok(w.builder.addTracks(s.id, d, 1, true).id); assert.equal(w.signals.size, 0, 'both tracks run on already');
   assert.ok(w.builder.addTracks(s.id, d, 1, true).id); const come = () => w.signals.export().filter(([x, y, , side]) => (x < s.x && side === 0) || (x >= s.x + s.len && side === 2)).map(g => g[0]).sort((a, b) => a - b), first = come(); assert.equal(first.length, 2);
   const was = state(w); assert.ok(w.builder.addTracks(s.id, d, 1, true).id); const then = come(); assert.equal(then.length, 2); assert.ok(then[0] < first[0] && then[1] > first[1], `${first} -> ${then}`);
@@ -62,7 +62,7 @@ test('the ladder starts past the end of trains too long for the platform, and sa
 });
 
 test('trains share the platforms: several at once in a station with ladders, none touch, none stay stuck', () => {
-  const w = flatWorld('share', 160, 96); w.passengers.carried = 5000; lay(w, 6, 44, 2, 0, '120S');
+  const w = flatWorld('share', 160, 96); w.passengers.carried = 5000; for (const u of ['junction', 'grand']) w.upgrades.give(u); lay(w, 6, 44, 2, 0, '120S');
   const A = w.stations.add(20, 44, 6), B = w.stations.add(100, 44, 6); for (const s of [A, B]) { w.builder.upgrade(s.id); assert.ok(w.builder.addTracks(s.id, -s.site.side, 2, true).id); assert.equal(s.tracks.length, 3); }
   const d = [w.builder.depot(6, 44), w.builder.depot(125, 44)], used = new Map([[A.id, new Set()], [B.id, new Set()]]), stops = new Map(); let most = 0;
   for (let i = 0; i < 24000; i++) {

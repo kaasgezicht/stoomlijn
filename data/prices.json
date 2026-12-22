@@ -11,7 +11,8 @@
   "bridges": {
     "trestle": { "perTile": 250, "maxLen": 8, "maxHeight": 5 },
     "girder": { "perTile": 450, "maxLen": 10, "maxHeight": 12 },
-    "viaduct": { "perTile": 600, "maxLen": 24, "maxHeight": 31 }
+    "viaduct": { "perTile": 600, "maxLen": 24, "maxHeight": 31 },
+    "steel": { "perTile": 750, "maxLen": 40, "maxHeight": 31 }
   },
   "tunnel": { "perTile": 700, "portal": 400, "maxLen": 40 },
   "long": { "bridge": 8, "tunnel": 12 }

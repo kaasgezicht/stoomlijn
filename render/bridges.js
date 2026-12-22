@@ -34,7 +34,7 @@ export function drawSpans(v, put, lit, pick, landZ) {
     g.ground = (s, d) => { const [X, Y] = g.at(s, d); return landZ(X, Y); };
     const P = solids(g, put, lit, pick);
     if (sp.kind === 'tunnel') { portal(g, P, 0, -1); portal(g, P, L, 1); continue; }
-    ({ trestle, girder, viaduct })[sp.type]?.(g, P);
+    ({ trestle, girder, viaduct, steel })[sp.type]?.(g, P);
     abutment(g, P, 0, 1); abutment(g, P, L, -1);
   }
 }
@@ -131,6 +131,24 @@ function girder(g, P) {
       }
     }
     for (let j = 1; j < m; j += 2) { const s = a + j * p; P.member([s, -W, g.deck(s) + H], [s, W, g.deck(s) + H], 0.6, LOOK.steel); }   // top bracing
+  }
+}
+
+/** Steel arches over the deck, each up to ARCH tiles long, the deck hung from them; stone piers only where they meet. */
+const ARCH = 10;
+function steel(g, P) {
+  const { L, P: step, sp } = g, W = 8.6, m = Math.ceil(sp.n / ARCH), at = Array.from({ length: m + 1 }, (_, i) => Math.round(i * sp.n / m) * step);
+  P.box(0, L, -7.5, 7.5, s => g.deck(s) - DECK, s => g.deck(s) - 0.2, LOOK.steel, 0.05);
+  for (const d of [-W, W]) P.box(0, L, d - 0.7, d + 0.7, s => g.deck(s) - DECK - 0.6, s => g.deck(s) + 0.6, LOOK.steel, 0.05);      // the tie girders
+  for (const s of at.slice(1, -1)) P.box(s - 2.4, s + 2.4, -9.6, 9.6, (ss, d) => g.ground(ss, d) - 2, () => g.deck(s) - DECK, LOOK.stone, 0.1, blocks);
+  for (let i = 0; i < m; i++) {
+    const a = at[i], b = at[i + 1], len = b - a, rise = Math.min(24, 8 + len * 0.1), k = Math.max(4, Math.round(len / 8)), p = len / k;
+    const top = s => g.deck(s) + rise * (1 - ((2 * (s - a)) / len - 1) ** 2), rib = (j, d) => [a + j * p, d, top(a + j * p)];
+    for (const d of [-W, W]) for (let j = 0; j < k; j++) {
+      P.member(rib(j, d), rib(j + 1, d), 1.6, LOOK.steel);
+      if (j) P.member([a + j * p, d, g.deck(a + j * p)], rib(j, d), 0.5, LOOK.steel);                      // hangers
+    }
+    for (let j = 1; j < k; j++) if (top(a + j * p) > g.deck(a + j * p) + 13) P.member(rib(j, -W), rib(j, W), 0.7, LOOK.steel);        // bracing, over the trains
   }
 }
 

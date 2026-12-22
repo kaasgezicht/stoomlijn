@@ -14,7 +14,7 @@ const days = (w, n) => { for (let i = 0; i < n * TICKS_PER_DAY; i++) w.step(); }
 test('a village served for a year is a town, and pays no more than its train can carry', () => {
   const { w, a, cash } = play('d1', 1), ids = a.lines[0].villages;
   for (const v of w.map.sites.villages) assert.equal(villageLevel(v), ids.includes(v.id) ? TOWN : 0, `${v.name}: ${w.villages.points.get(v.id)} points`);
-  const news = w.news.list; assert.deepEqual(news.map(e => e.kind).sort(), ['first', 'first', 'grew', 'grew', 'grew', 'grew']);
+  const news = w.news.list; assert.deepEqual(news.filter(e => e.kind === 'goal').map(e => e.name).slice(0, 2), ['first', 'wood']); assert.ok(w.goals.has('town')); assert.deepEqual(news.map(e => e.kind).filter(k => k !== 'goal').sort(), ['first', 'first', 'grew', 'grew', 'grew', 'grew']);
   for (const e of news) assert.ok(e.at.every(Number.isInteger) && e.tick > 0);
   assert.ok(cash[1] - cash[0] < 45000, `${cash}`);
   // it goes on the same from a save

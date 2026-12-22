@@ -10,7 +10,7 @@ import { newLanes } from '../../sim/rail/stationtracks.js';
 import { bridgeOf } from '../../sim/rail/footbridge.js';
 import { STATION_CLASSES as C } from '../../sim/data.js';
 
-const setup = (len = 6, cls = 'station', n = 60) => { const w = flatWorld('tracks'); lay(w, 10, 44, 2, 0, `${n}S`); w.passengers.carried = 5000; const s = w.builder.station(w.stations.plan({ x: 30, y: 44, x2: 29 + len, y2: 44, cls: 'station' })); assert.ok(s.id, s.why); if (cls === 'junction') assert.ok(w.builder.upgrade(s.id).id); return { w, s }; };
+const setup = (len = 6, cls = 'station', n = 60) => { const w = flatWorld('tracks'); lay(w, 10, 44, 2, 0, `${n}S`); w.passengers.carried = 5000; w.upgrades.give('junction'); const s = w.builder.station(w.stations.plan({ x: 30, y: 44, x2: 29 + len, y2: 44, cls: 'station' })); assert.ok(s.id, s.why); if (cls === 'junction') assert.ok(w.builder.upgrade(s.id).id); return { w, s }; };
 const state = w => JSON.stringify([w.stations.export().stations, w.track.hash(), w.map.exportEdits(), Math.round(w.money.cash), w.stores.have, [...w.stations.tileOf].sort()]);
 
 test('new lanes always come with a platform: beside an outer one an island, beyond an island a side platform', () => {
@@ -58,9 +58,9 @@ test('a line that already runs beside it becomes its track; three in a row witho
   const w2 = setup(6); lay(w2.w, 10, 44 + 2 * w2.s.site.side, 2, 0, '60S'); assert.equal(w2.w.stations.plan({ x: 32, y: 44 + 2 * w2.s.site.side, cls: 'station' }).kind, 'track');
 });
 
-test('the junction class waits for passengers', () => {
-  const { w, s } = setup(); w.passengers.carried = C.junction.unlock - 1; assert.equal(w.builder.planUpgrade(s.id).why, 'junctionLocked'); assert.equal(w.builder.upgrade(s.id).why, 'junctionLocked');
-  w.passengers.carried++; assert.equal(w.builder.upgrade(s.id).cls, 'junction');
+test('the junction class waits for its plans', () => {
+  const { w, s } = setup(); w.upgrades.drop('junction'); assert.equal(w.builder.planUpgrade(s.id).why, 'junctionLocked'); assert.equal(w.builder.upgrade(s.id).why, 'junctionLocked');
+  w.goals.done.add('town'); w.money.cash = 1e5; assert.equal(w.builder.upgrades('junction'), null); assert.equal(w.builder.upgrade(s.id).cls, 'junction'); assert.ok(w.builder.undo() && w.upgrades.has('junction')); w.builder.upgrade(s.id); w.builder.push({ kind: 'upgrade', what: 'junction', cost: 0 }); assert.equal(w.builder.undo(), 'upgradeUsed');
 });
 
 test('the footbridge joins every platform, and comes down beside a building behind an island\'s track', () => {
@@ -73,7 +73,7 @@ test('the footbridge joins every platform, and comes down beside a building behi
 });
 
 test('trains stop at every platform they are sent to, and saves keep it', () => {
-  const w = flatWorld('use'); lay(w, 10, 44, 2, 0, '80S'); w.passengers.carried = 5000;
+  const w = flatWorld('use'); lay(w, 10, 44, 2, 0, '80S'); w.passengers.carried = 5000; w.upgrades.give('junction');
   const s = w.builder.station(w.stations.plan({ x: 40, y: 44, x2: 45, y2: 44, cls: 'station' })); w.builder.upgrade(s.id);
   const dir = -s.site.side; w.builder.addTracks(s.id, dir, 1); const y = 44 + dir;
   assert.ok(lay(w, 34, 44, 2, 0, dir > 0 ? 'R S L 4S' : 'L S R 4S')); assert.ok(w.stations.stationAt(41, y)); const seen = new Set();

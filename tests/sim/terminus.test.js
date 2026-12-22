@@ -13,7 +13,7 @@ import { STATION_CLASSES as C } from '../../sim/data.js';
 
 /** A line of 60 tiles along axis that ends at the platforms of a station at its end e. */
 const setup = (cls = 'station', len = 6, axis = 0, e = 1) => {
-  const w = flatWorld('terminus'); lay(w, axis ? 60 : 20, axis ? 20 : 60, axis ? 3 : 2, axis ? 2 : 0, '60S'); w.passengers.carried = 9000; w.money.cash = 1e6; Object.assign(w.stores.have, { iron: 5000, wood: 5000 });
+  const w = flatWorld('terminus'); lay(w, axis ? 60 : 20, axis ? 20 : 60, axis ? 3 : 2, axis ? 2 : 0, '60S'); w.passengers.carried = 9000; for (const u of ['junction', 'grand']) w.upgrades.give(u); w.money.cash = 1e6; Object.assign(w.stores.have, { iron: 5000, wood: 5000 });
   const a = e > 0 ? 80 - len : 20, at = k => (axis ? [60, k] : [k, 60]), [x, y] = at(a), [x2, y2] = at(a + Math.min(len, 8) - 1);
   const s = w.builder.station(w.stations.plan({ x, y, x2, y2, cls: 'station' })); assert.ok(s.id, s.why);
   if (cls !== 'station') assert.ok(w.builder.upgrade(s.id).id); if (cls === 'grand') assert.ok(w.builder.upgrade(s.id).id); if (s.len < len) assert.ok(w.builder.resize(s.id, 1, len).id);

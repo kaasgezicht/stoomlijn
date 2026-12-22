@@ -20,7 +20,7 @@ function setup(type = 'coalmine', L = 80, unlock = true) {
   const w = new World('bulk', { map });
   layPath(w.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, `${L + 4}S`);
   const d = w.stations.addDepot(5, 20);
-  if (unlock) w.industries.wood = 200;
+  if (unlock) { w.industries.wood = 200; w.goals.done.add('bulk'); }
   w.money.cash = 1e6; w.stores.have.iron = 500;
   return { w, d, L };
 }

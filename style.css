@@ -1,6 +1,6 @@
 /* Where everything stands and how big it is; how it looks (frames, buttons, lettering) is in ui/skin.css. The canvas fills the window in
    portrait and landscape (render/screen.js picks its resolution). */
-:root { --hud: 52px; --bar: 0px; }                       /* how far down the top bar comes and the build bar up (set by ui/hud.js) */
+:root { --hud: 52px; --bar: 0px; --note: 36px; }                       /* how far down the top bar comes and the build bar up, how high a message is (set by ui/hud.js) */
 html, body { margin: 0; height: 100%; background: #1c2226; color: #f1ead8; font: 14px/1.3 system-ui, sans-serif;
   overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent; }
@@ -22,7 +22,7 @@ button { font: inherit; color: inherit;
 #note, #banner { position: fixed; left: 50%; transform: translateX(-50%); padding: 7px 14px; z-index: 3;
   border: 1px solid #b5852e; max-width: 80vw; }
 #note.tap { cursor: pointer; bottom: auto; top: calc(var(--hud) + 8px); width: max-content; max-width: min(460px, calc(100vw - 190px)); } #note.tap::after { content: ' ›'; font-weight: bold; }
-@media (max-width: 640px) { body:has(#note.tap:not([hidden])) #trains .panel { margin-top: 44px; } }      /* a message on a phone: the panel makes room */
+@media (max-width: 640px) { body:has(#note.tap:not([hidden])) #trains .panel { margin-top: calc(var(--note) + 8px); } }      /* a message on a phone: the panel makes room */
 #note { bottom: calc(var(--bar, 0px) + 22px + env(safe-area-inset-bottom)); }
 @media (max-width: 640px) { #note.tap { max-width: calc(100vw - 20px); } }
 #banner { top: calc(var(--hud) + 8px); }
