@@ -140,7 +140,7 @@ function addTrack(st, s, run, cls) {
 }
 
 /** An island platform tile: no track, water or building. */
-function islandFree(st, x, y) {
+export function islandFree(st, x, y) {
   const m = st.world.map;
   return m.inside(x, y) && !st.track.bitsAt(x, y) && !st.blocks(x, y) && !(m.flags[y * m.w + x] & (FLAG.water | FLAG.built));
 }

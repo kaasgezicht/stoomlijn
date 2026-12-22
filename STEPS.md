@@ -2,17 +2,17 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 23 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-E are done. Next F1, then the rest of phases F-M.
+**Progress (22 Dec 2026):** 24 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-E and F1 are done. Next F2, then the rest of phases F-M.
 
 ## Next up
-**F1** (phase F below).
+**F2** (phase F below).
 
-Handover from E3b Many trains: stuck trains and the list (22 Dec 2026, PLAN §31, §28):
-- Done: `sim/rail/stuck.js` (circles, lost, held up; `world.stuck`, not saved), `sim/rail/lockrisk.js` (how many trains a layout can take), `ui/trainlist.js` (list, alerts, sorting, `Watch` for new messages), `render/alerts.js` (marks and arrows), notes that can be tapped (`hud.notice(text, ms, onTap)`); `orders.round` also gives `dirs`. Fix: a train stopped by the player no longer keeps the track ahead of it. No save change (still v18). Tests `stuck`; scene `manytrains`.
-- Platform choice (§2.4) is covered by D3 and E2 (tests `signals`, `orders`); adding tracks to a station is F2.
-- Measured: `signals.parts()` 15-30 ms on 20 000 pieces, once per change: left as it is. Benchmark at the end of phase E: 59-60 fps at 1x, 1/2 and 1/4 over 5 000 tiles of track, drawing a frame (p95) 3.9 / 4.9 / 7.2 ms (baseline of 21 Dec 3.2 / 3.1 / 6.4), chunks missing at 1/4 in 5 % of frames (43 % after phase D), map view 43 fps as in the baseline; with 100 trains 57-60 fps and full speed at 4×, map view 37-60 fps. Baseline kept, so the slightly slower drawing stays visible.
+Handover from F1 Lengthening and shortening (22 Dec 2026, PLAN §32, §28):
+- Done: `sim/rail/stationsize.js` (one end moved: how far, what stops it), `builder.planResize` / `resize` (price, new track with earthworks, one undo entry 'resize'), `ui/stationends.js` (handles, ghost, the panel's part), `sim/rail/stationsite.js` (the building's place: chosen once, `s.site`, its tiles carry `FLAG.built`, its ground levelled in the price). Opening a station moves the map when the panel would hide it. Save v19 (a station's site; older saves find it on loading). Tests `stationsize`; scene `stationsize` (touch and mouse, lengths 2, 5 and 8 on flat land, a bank and a cutting).
+- The wagon editor and the Route panel already warned about trains longer than a platform (D2, E2); the station panel now does too.
+- For F2 (written there): anything that moves a station's lanes must go through `stations.unput`, `settle`, `put`.
 - Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone.
-- Next: F1.
+- Next: F2.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -238,7 +238,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ## Phase F: Stations grow (3 steps)
 
-**F1 Lengthening and shortening.** Refs: §2.3
+**F1 Lengthening and shortening.** Refs: §2.3, §32 · done 22 Dec 2026
 - Drag station ends; obstacle and grade checks with reasons; costs and refunds; the modular building and canopy update.
 - Warnings for trains longer than their platforms (wagon editor and orders).
 - Carried over (D1): the building's tiles are not protected: track or Land work there makes the building shrink or move (it is worked out from the free tiles each time). On a bank or in a cutting the building stands at ground height, not at the platform's.
@@ -248,6 +248,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Station classes and their upgrades; "Add track" with side and island platforms; footbridge or subway; "Connect automatically" with a station throat.
 - Terminus layout with a concourse; the grand station with its see-through train shed.
 - Carried over (D1): a two-track station (`tracks`: lane offsets) and island platforms exist already (joining a parallel track); on an island station the building stands beside a track whose platform faces the island, so a footbridge is needed. Nameboards are blank: letter them with the station name (pixel font).
+- Carried over (F1): the building's tiles are taken now (`s.site`, `FLAG.built`), so a track can't be laid on the building's side of a station: "Add track" must move the building out first (`stations.unput`, `settle`, `put`). Lengths above 8 need only the class's `maxLen`. A station at a quarter height (after a gentle grade) has its building up to 6 px lower than the platform.
 - *Done when:* a picture sheet of every class (through and terminus); trains use all platforms in the auto-player run.
 
 **F3 Station ratings and life.** Refs: §2.6

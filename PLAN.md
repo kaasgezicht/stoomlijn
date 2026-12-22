@@ -540,6 +540,11 @@ Settled with the user. This replaces §25's iron ore, smelting, depot coal stage
 - **E3b: the game doesn't solve a lock by itself.** It names the trains, shows the spot and says which train can still reach a depot. Turning one round never helped in the tests.
 - **E3b: messages after one minute** (a circle) and **three minutes** (held up by a train that stands still); lost trains at once. Each trouble is told once; the red number on the Trains button stays.
 - **E3b: trains without a route aren't counted in the warning**, since they run to the end of the line and back by sight.
+- **F1: a dragged end is a plan first**: the price stands in the panel, Build does it. A finger slips easily, and it costs money.
+- **F1: past the end of a line the drag lays track too**, with earthworks, at the platform's height (§2.3 "can be made level"). Track that already slopes isn't rebuilt: the drag stops there and says so.
+- **F1: shortening gives back half**, like demolishing, and leaves the track. The end stops at a standing train; the other end can still move.
+- **F1: the building keeps its place** and nothing else can be built there (it used to shrink or jump aside). Its ground is levelled to the platform, and that is part of the station's price, so prices don't change; where levelling would take too much it stands on the land as before.
+- **F1: wood, coal and iron stations keep the length of their yard**, because the crane and the chute need the whole row.
 
 ## 29. Build tools: the rest (22 Dec 2026, step D5)
 ### 29.1 Route tool, via points, undo (D5a)
@@ -591,3 +596,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **Stuck** (`sim/rail/stuck.js`): trains that wait on each other in a circle, a train without a way to its next stop, a train that stands still and holds up others. A message says so (a tap goes there); the trains get a red "!" in the world and on the map, with dashed arrows from each to the one it waits for.
 - **"Can lock each other in"** (`sim/rail/lockrisk.js`): two places where trains can pass (a loop, the platforms at the end of a line) with single track between them can lock once there are as many trains as the two have tracks together. A loop with one-way signals can't fill up in one direction, so its tracks count extra. Shown in the list, in the Route panel and once as a message.
 - **The list of trains**: trouble and warnings on top, then every train with its state, speed, profit this year and running costs; sorted by number, profit or trouble; a button beside each goes to it. On a phone the list closes when it shows a place.
+
+## 32. Longer and shorter stations (22 Dec 2026, step F1)
+- **Handles**: while a station's panel is open, a gold double arrow stands at each end. Drag it along the track (mouse or finger): green tiles come, red tiles go, a red outline marks what stops it. The panel shows the new length, the price (or what comes back), the reason and the trains that would be too long, with Build and Cancel.
+- **What stops an end**: the class's length (halt 4, station 8), at least 2 tiles, a switch, crossing, bridge or tunnel, a slope, another station or depot, a building, water, the island platform's tile, earthworks that can't be done, a train on tiles that would go.
+- **Every lane** grows together, with the island; a lane that lacks track gets it.
+- **Undo** takes the platforms and the track laid for them back in one go, unless a train is on that track or has run over it.
+- **The building** (`stationsite.js`) is chosen when the station is built or changed: centred, smaller or on the other side if tiles are taken.

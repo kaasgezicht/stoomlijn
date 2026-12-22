@@ -17,6 +17,8 @@ import { spanCost } from './bridges.js';
 import { spanPieces } from '../track/spans.js';
 import { planTerraform } from './terraform.js';
 import { trackBill } from '../stores.js';
+import { planResize } from '../rail/stationsize.js';
+import { putBack } from '../rail/stationsite.js';
 
 export const UNDO_DEPTH = 20;
 
@@ -129,7 +131,23 @@ export class Builder {
   /** Place, lengthen or widen a station by its plan (stationplan.js), undone like track. Returns the station or { why }. */
   station(p) {
     const st = this.world.stations, was = p?.id && st.list.get(p.id), old = was ? { ...was, tracks: [...was.tracks] } : null, b = this.booked(() => st.build(p)), s = this.did;
-    if (!s.why) this.push({ kind: 'station', id: s.id, old, ...b });
+    if (!s.why) this.push({ kind: 'station', id: s.id, old, land: st.landed, ...b });
+    return s;
+  }
+  /** A station made n tiles long by moving one end (stationsize.js), with all it costs: { ..., cost, bill, track: the check of the track to lay, why }. null: not that station. */
+  planResize(id, end, n) {
+    const { stations: st, money: m, stores } = this.world, s = st.list.get(id), p = s && planResize(st, s, end, n);
+    if (!p || p.kind === 'same') return p || null;
+    const track = p.pieces.length ? this.check(p.pieces) : null, cost = m.cost(p.cost) + (track?.cost.total || 0), bill = track?.bill || {};
+    return { ...p, cost, bill, track, why: track?.reasons.find(r => !['money', 'wood', 'iron'].includes(r.code))?.code || (m.can(cost) ? stores.short(bill) : 'money') || null };
+  }
+  /** Do it (planned again: a train may have come). Returns the station or { why }; one undo entry with its track. */
+  resize(id, end, n) {
+    const p = this.planResize(id, end, n), st = this.world.stations;
+    if (!p || p.kind === 'same' || p.why || p.result.len !== n) return { why: p?.why || p?.stop?.why || 'noTrack' };
+    if (p.pieces.length) this.build(p.pieces);
+    const s = this.station(planResize(st, st.list.get(id), end, n));
+    if (!s.why && p.pieces.length) { const b = this.undoList.pop(), a = this.undoList.pop(); this.push({ kind: 'resize', parts: [a, b] }); }
     return s;
   }
   /** Put a depot at a line's end, undone like track. Returns it or { why }. */
@@ -172,12 +190,24 @@ export class Builder {
   push(a) { a.tick = this.world.tick ?? 0; this.undoList.push(a); if (this.undoList.length > UNDO_DEPTH) this.undoList.shift(); }
   get canUndo() { return this.undoList.length > 0; }
 
+  /** Why a build can't be undone: 'blocked' (a train, station or depot is on its track; own: its station goes with it) | 'ridden' | null. */
+  undoStop(a, own = false) {
+    if (a.kind !== 'build') return null;
+    const { trains: tr, stations: st, track } = this.world, spans = a.spans.flatMap(id => { const sp = track.spans.get(id); return sp ? spanPieces(sp).pieces : []; });
+    if (a.pieces.some(q => tr?.occupied(q.x, q.y) || (!own && st?.blocks(q.x, q.y)))) return 'blocked';
+    return tr && [...a.pieces, ...spans].some(q => tr.rodeSince(q.x, q.y, a.tick)) ? 'ridden' : null;
+  }
+
   /** Undo the newest build or demolition. Returns its kind, or null. */
   undo() {
-    const st0 = this.world.stations, gone = a => (a?.kind === 'station' && !st0.list.has(a.id)) || (a?.kind === 'depot' && !st0.depots.has(a.id));
+    const st0 = this.world.stations, gone = a => (a?.kind === 'resize' && !st0.list.has(a.parts[1].id)) || (a?.kind === 'station' && !st0.list.has(a.id)) || (a?.kind === 'depot' && !st0.depots.has(a.id));
     while (gone(this.undoList.at(-1))) this.undoList.pop();                 // taken away some other way: nothing left to undo
     const a = this.undoList[this.undoList.length - 1];
     if (!a) return null;
+    if (a.kind === 'resize') {                            // the platforms go first, then the track laid for them
+      const why = this.undoStop(a.parts[0], true); if (why) return why;
+      this.undoList.pop(); this.undoList.push(...a.parts); this.undo(); this.undo(); return a.kind;
+    }
     if (a.kind === 'signals') { this.undoList.pop(); this.setSignals(a.old); this.spend(-a.cost); return a.kind; }
     if (a.id || a.old?.id) {                              // a station or a depot
       const st = this.world.stations, s = st.list.get(a.id);
@@ -186,15 +216,12 @@ export class Builder {
       if (a.kind === 'depot') st.dropDepot(a.id);
       else if (a.kind === 'depotGone') st.putDepot(a.old);
       else if (a.kind === 'stationGone') { st.put(a.old); this.world.orders.restore(a.routes); }
-      else if (a.old) { st.unput(s); const { name, own } = s; st.put(Object.assign(s, a.old, { name, own })); }
-      else st.drop(a.id);
+      else if (a.old) { st.unput(s); putBack(this.world.map, a.land); const { name, own } = s; st.put(Object.assign(s, a.old, { name, own })); }
+      else { st.drop(a.id); putBack(this.world.map, a.land); }
       this.spend(-a.cost, a.bill, -1);
       return a.kind;
     }
-    const busy = q => this.world.trains?.occupied(q.x, q.y) || this.world.stations?.blocks(q.x, q.y);
-    if (a.kind === 'build' && a.pieces.some(busy)) return 'blocked';
-    const tr = this.world.trains, spanTiles = () => a.spans.flatMap(id => { const sp = this.track.spans.get(id); return sp ? spanPieces(sp).pieces : []; });
-    if (a.kind === 'build' && tr && [...a.pieces, ...spanTiles()].some(q => tr.rodeSince(q.x, q.y, a.tick))) return 'ridden';
+    const stop = this.undoStop(a); if (stop) return stop;
     this.undoList.pop();
     const m = this.world.map, vw = m.vw;
     if (a.kind === 'build') {

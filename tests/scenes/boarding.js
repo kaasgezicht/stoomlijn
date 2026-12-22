@@ -22,7 +22,7 @@ export async function run(page, { shot, expect }) {
     w.money.cash = 1e6;
     layPath(w.track, { x: x + 1, y: y + 5, side: 2, h: 0, z: hi * 4 }, '40S'); layPath(w.track, { x: x + 28, y: y + 4, side: 2, h: 0, z: hi * 4 }, '12S');
     const d = w.stations.addDepot(x + 1, y + 5), a = w.stations.add(x + 11, y + 5, 4), b = w.stations.add(x + 34, y + 5, 6), t = w.trains.buy(d.id, 'tank', ['coach', 'coach', 'first']);
-    const b2 = w.stations.add(x + 34, y + 4, 6); w.stations.list.get(b.id).side = -1;   // two tracks, the building behind: the front platform in view
+    const b2 = w.stations.add(x + 34, y + 4, 6); { const q = w.stations.list.get(b.id); q.side = -1; w.stations.resite(q); }  // two tracks, the building behind: the front platform in view
     w.orders.set(t, [{ id: a.id }, { id: b.id }]);
     w.passengers.waiting.set(a.id, { n: 82, acc: 0 }); w.passengers.waiting.set(b.id, { n: 82, acc: 0 });
     const cam = game.view.cam; cam.lookAtTile(x + 34, y + 5, 0); cam.y -= hi * 8; cam.clamp(); cam.moved = true;

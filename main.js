@@ -57,7 +57,7 @@ const build = createBuild({ getWorld: () => (session.backdrop ? null : session.w
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
 const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500) });
 const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: t => hud.notice(t, 3500),
-  alert: (t, f) => hud.notice(t, 12000, f), goTo: (x, y) => showTile(x, y), onWhistle: id => audio.whistle(session.world, id) });
+  alert: (t, f) => hud.notice(t, 12000, f), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => audio.whistle(session.world, id) });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
@@ -79,7 +79,7 @@ function zoomButton(z) {
 
 addEventListener('keydown', e => {
   if (e.target.closest?.('input,textarea,select')) return;
-  if (e.key === 'Escape') { if (menu.isOpen || !build.cancel()) menu.toggle(); e.preventDefault(); return; }
+  if (e.key === 'Escape') { if (menu.isOpen || !(build.cancel() || trains.cancel())) menu.toggle(); e.preventDefault(); return; }
   if (menu.isOpen) return;
   if (build.key(e)) { e.preventDefault(); return; }
   if (e.code === 'Space') { setSpeed(loop.speed === 0 ? lastSpeed : 0); e.preventDefault(); }
@@ -157,7 +157,7 @@ function frame(now) {
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected);
     if (w) trains.drawOrders(screen.ctx);
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
-    if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
+    if (w && !build.state.tool) { drawCatchment(screen.ctx, wv.cam, w, trains.station); trains.ends.draw(screen.ctx); }
     build.draw(screen.ctx);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
     mapLegend.update(mapped ? wv.map : null); market.update(performance.now(), mapped);

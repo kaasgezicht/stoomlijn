@@ -160,6 +160,7 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #trains .acts { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
 #trains .acts.wrap { flex-wrap: wrap; justify-content: flex-start; }
 #trains .acts button { min-height: 38px; }
+#trains .acts button:disabled { opacity: .45; }
 #trains .go { background: #3d7a46; border-color: #6fbf7a; }
 #trains small { opacity: .85; }
 #trains .consist { display: flex; flex-wrap: wrap; gap: 3px; margin: 8px 0 4px; align-items: center; }

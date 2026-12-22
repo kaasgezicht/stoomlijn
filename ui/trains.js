@@ -1,7 +1,8 @@
 // The trains panel (D2), top right: the list of trains, a depot (buy a train: an engine and its
 // coaches in the wagon editor, ui/consist.js), a train (speed, what it is doing, Stop/Go, Turn
 // round, Follow, Whistle, Clone, Sell; Change wagons while it stands in a depot), a station
-// (class, length, tracks, what it serves, Rename; its catchment is drawn while it is open).
+// (class, length, tracks, what it serves, Rename; its catchment is drawn while it is open, with handles
+// at its ends: ui/stationends.js).
 // FT1: prices in £ (red when the cash isn't there), passengers waiting at a station and riding a
 // train, a train's running costs and profit.
 // Goods, coal, iron and wear in these panels: ui/goods.js. A train's Route: ui/orders.js; while it is
@@ -17,6 +18,7 @@ import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
+import { StationEnds } from './stationends.js';
 import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear, viaMid, trackNear, shortHtml } from './orders.js';
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
 import { carsLen } from '../sim/rail/trains.js';
@@ -35,7 +37,7 @@ const doorsText = (w, tr) => { const e = w.passengers.exchange(tr.id); return e 
 
 const R = T.rail, money = T.build.money;
 
-export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onWhistle = () => {} }) {
+export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {} }) {
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
@@ -43,6 +45,9 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   const watch = new Watch();
   const world = () => getWorld();
   const picker = new RepairPick(world, getCam, () => world()?.trains.list.get(st.id));
+
+  const openStation = () => (st.mode === 'station' ? world()?.stations.list.get(st.id) || null : null);
+  const ends = new StationEnds(world, getCam, openStation);
 
   function stateOf(tr) {
     const w = world();
@@ -94,9 +99,10 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const name = st.renaming ? `<form class="rename"><input name="n" maxlength="${NAME_MAX}" value="${s.name.replace(/"/g, '&quot;')}" aria-label="${R.rename}"><button class="go">${R.ok}</button></form>`
         : `<h3>${s.name}</h3>`;
       if (isYard(s.cls)) return `${name}${yardHtml(w, s)}<div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
+      const length = ends.html(); if (ends.plan) return `${name}${length}`;                       // a new length: only that, so the station stays in view
       const rate = w.passengers.rateAt(s.id), n = w.passengers.standingAt(s.id);
       return `${name}<p>${R.stationInfo(T.build.classes[s.cls], s.len, s.tracks.length)}</p><p>${serves.length ? R.serves(serves.join(', ')) : R.servesNone}</p>
-        <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>
+        <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>${length}
         <div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
     }
     return '';
@@ -110,7 +116,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     el.hidden = !world();
     const w = world(), n = w ? w.stuck.list.length : 0, b = el.querySelector('.badge'); if (b.textContent !== String(n)) b.textContent = n; b.hidden = !n;
   }
-  const open = (mode, id = 0) => { st.mode = mode; st.id = id; st.renaming = st.via = false; show(); };
+  const open = (mode, id = 0) => { st.mode = mode; st.id = id; st.renaming = st.via = false; ends.forget(); show(); if (mode === 'station') ends.reveal(panel); };
   panel.addEventListener('submit', e => {
     e.preventDefault();
     const w = world(); if (w) w.stations.rename(st.id, e.target.elements.n.value);
@@ -146,6 +152,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'toDepot': if (tr) w.orders.toDepot(tr); return show();
       case 'list': return st.mode === 'list' ? open(null) : open('list');
       case 'close': return open(null);
+      case 'endsCancel': ends.forget(); return show();
+      case 'endsBuild': { const r = ends.build(); notice(r.why ? T.stationEnds.why[r.why] || T.build.reasons[r.why] || r.why : T.stationEnds.done(r.name, r.len)); onBuilt(); show(); return ends.reveal(panel); }
       case 'rename': st.renaming = true; show(); panel.querySelector('input')?.select(); return;
       case 'buy': {
         const r = w.trains.buy(st.id, st.loco, st.ed.wagons);
@@ -212,9 +220,11 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
 
   let lastLive = 0;
   return {
-    el, tap, open, mapTap, drawOrders,
-    /** A drag over the world: true if it selects track to repair. */
-    toolDrag(px, py, phase) { if (st.mode !== 'repair' || !world()) return false; picker.drag(px, py, phase); show(); return true; },
+    el, tap, open, mapTap, drawOrders, ends,
+    /** Escape: throw a planned length away. True if there was one. */
+    cancel() { if (!ends.plan) return false; ends.forget(); show(); return true; },
+    /** A drag over the world: true if it is a station end's, or selects track to repair. */
+    toolDrag(px, py, phase) { if (st.mode === 'station') { const mine = ends.drag(px, py, phase); if (mine) show(); return mine; } if (st.mode !== 'repair' || !world()) return false; picker.drag(px, py, phase); show(); return true; },
     get state() { return st; },
     /** Per frame: keep the panel's live text fresh (4 times a second) and the camera on a followed train. */
     update(now, alpha) {
@@ -235,6 +245,6 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     stopFollow() { if (st.follow) { st.follow = 0; show(); } },
     get selected() { return ['train', 'orders', 'repair'].includes(st.mode) ? st.id : st.follow || null; },
     /** The station whose panel is open, or null. */
-    get station() { return st.mode === 'station' ? world()?.stations.list.get(st.id) || null : null; },
+    get station() { return openStation(); },
   };
 }

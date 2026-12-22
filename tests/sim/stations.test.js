@@ -118,8 +118,8 @@ test('buildings: parts by length, beside the platform, moved or shrunk by obstac
     assert.equal(b.tiles.length, Math.min(5, Math.max(1, n - 2)), `length ${n}`);
     for (const [x, y] of b.tiles) assert.equal(y, 10 + s.side, 'in the lane beside the platform');
   }
+  for (const y of [9, 11]) w.map.flags[y * w.map.w + 14] |= FLAG.built;          // cottages in the way (the building keeps its place once it stands)
   const s = put(w, { x: 10, y: 10, x2: 17, y2: 10 });
-  w.map.flags[(10 + s.side) * w.map.w + 14] |= FLAG.built;          // a cottage in the way
   const b = w.stations.building(s);
   assert.ok(b.tiles.length >= 1 && b.tiles.every(([x]) => x !== 14));
 });
@@ -182,7 +182,7 @@ test('saves keep classes, lanes, industries and own names; a v7 save becomes one
   const old = JSON.parse(JSON.stringify(save)); old.v = 7;
   old.game.rail.stations.stations = [[1, 'Old', 0, 10, 30, 4, 1]];
   const r = readSave(old).game.rail.stations.stations[0];
-  assert.deepEqual(r, [1, 'Old', 'station', 0, 10, 30, 4, 1, [0], -1, 0]);
+  assert.deepEqual(r, [1, 'Old', 'station', 0, 10, 30, 4, 1, [0], -1, 0, null]);
 });
 
 test('a station with an island platform lengthens with its island', () => {

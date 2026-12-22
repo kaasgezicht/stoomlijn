@@ -165,6 +165,14 @@ export const T = {
     more: n => `(and ${n} more: see Trains)`, show: 'Show', showTip: 'Show the place', goto: n => `Show train ${n}`,
     sort: 'Sort by', sorts: { number: 'Number', profit: 'Profit', trouble: 'Trouble' }, running: c => `costs ${c}/day`, year: 'Profit: this year so far.',
   },
+  // longer and shorter by the handles at a station's ends (F1)
+  stationEnds: {
+    hint: n => `Drag a gold arrow at either end to make it longer (up to ${n} tiles) or shorter.`, size: n => `${n} tiles`, sizes: (a, b) => `${a} → ${b} tiles`, stops: 'It stops there:',
+    back: m => `${m} back`, track: (n, m) => `with ${n} new piece${n === 1 ? '' : 's'} of track: ${m}`, build: 'Build', cancel: 'Cancel', done: (name, n) => `${name} is ${n} tiles long now.`,
+    tooShort: ns => `${ns.length === 1 ? `Train ${ns[0]} is` : `Trains ${ns.slice(0, 4).join(', ')}${ns.length > 4 ? ` and ${ns.length - 4} more` : ''} are`} longer than its platforms: loading takes longer.`,
+    why: { taken: 'Another station or a depot is in the way.', notPlain: 'A switch, crossing, bridge or tunnel is in the way.', slope: 'The track there is on a slope or at another height.', minLen: 'A station is at least 2 tiles long.', trainOn: 'A train stands there.',
+      tooLong: 'This is as long as its class allows.', haltLong: 'A halt is at most 4 tiles long: make it a station with the Station tool.', height: 'The track nearby is at another height.', island: 'The island platform\'s tile is not clear.' },
+  },
   rail: {
     trains: 'Trains', trainsTip: 'Your trains', none: 'No trains yet. Build a depot at the end of a line and tap it.',
     depot: 'Depot', buy: 'Buy', loco: 'Engine', coaches: 'Coaches', price: 'Price', close: 'Close',
