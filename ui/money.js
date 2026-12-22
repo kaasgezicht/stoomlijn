@@ -1,6 +1,7 @@
 // The Money panel (FT1, G3, PLAN §40), opened from the cash in the top bar, in tabs: Money (cash, company value, the
 // loan, pace, difficulty, stores), Books (by kind: this month, last month, the last years, all time), Graphs,
 // and what every train and station earned (a tap opens its own panel). Numbers: sim/money.js, sim/books.js.
+import { ICONS } from './icons.js';
 import { T } from './strings.js';
 import { MONEY } from '../sim/data.js';
 import { KINDS, levelOf } from '../sim/money.js';
@@ -59,7 +60,7 @@ export function createMoney({ getWorld, notice, openOne = () => {} }) {
     if (!rows.length) return `<p>${none}</p>`;
     return `<p><small>${F.last12}. ${how}</small></p>${rows.sort((a, b) => b.got - a.got || a.id - b.id).map(r => `<button class="row" data-open="${mode}" data-id="${r.id}"><span>${safe(r.name)}</span>${spark(r.line)}<b class="${r.got < 0 ? 'neg' : ''}">${money(Math.round(r.got))}</b>${r.note ? `<small>${r.note}</small>` : ''}</button>`).join('')}`;
   }
-  const html = w => `<div class="tabs">${TABS.map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${F.tabs[k]}</button>`).join('')}</div>${pages[tab](w)}<button class="close" data-act="close" title="${T.rail.close}">×</button>`;
+  const html = w => `<div class="tabs">${TABS.map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${F.tabs[k]}</button>`).join('')}</div>${pages[tab](w)}<button class="close" data-act="close" title="${T.rail.close}">${ICONS.cancel}</button>`;
   function show() {
     const w = getWorld();
     if (!w || !open) { el.hidden = true; shown = ''; return; }

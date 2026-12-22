@@ -47,7 +47,7 @@ export async function run(page, { shot, expect }) {
 
   await page.evaluate(s => game.session.start(game.world.constructor.fromSave(JSON.parse(s))), save); await page.setViewportSize({ width: 390, height: 780 }); await page.evaluate(() => { for (let i = 0; i < 150; i++) game.world.step(); });
   await look(page, a.tx, a.ty, 1); await settle(page); await page.evaluate(id => game.trains.open('station', id), a.s); await page.waitForTimeout(300);
-  await page.touchscreen.tap(...await page.evaluate(() => { const r = [...document.querySelectorAll('#trains .panel button')].find(b => b.textContent.trim() === '×').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })); await page.waitForTimeout(200);
+  await page.touchscreen.tap(...await page.evaluate(() => { const r = document.querySelector('#trains .panel .close').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })); await page.waitForTimeout(200);
   expect(await page.evaluate(() => !document.querySelector('#trains .panel')?.offsetParent), 'a touch closes the panel'); await page.evaluate(id => game.trains.open('station', id), a.s); await page.waitForTimeout(300);
   const text = await page.evaluate(() => document.querySelector('#trains .panel').innerText); await shot('-panel'); expect(/pays 20% more/.test(text) && /Unloading Train/.test(text), `the panel (${text})`);
 }

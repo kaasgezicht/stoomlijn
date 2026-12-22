@@ -18,7 +18,7 @@ export function settingsHTML(s) {
     ${chk('sound', T.sound)}
     <label class="row">${T.volume} <input type="range" min="0" max="100" step="5" data-set="volume" value="${s.volume}"></label>
     ${chk('pauseHidden', T.pauseHidden)}${chk('edgePan', T.edgePan)}${chk('debug', T.debugInfo)}
-    <p class="credits">${T.soundCredits}</p>
+    <p class="credits">${T.soundCredits}</p><p class="credits">${T.fontCredits}</p>
     <button data-act="back">${T.back}</button>`;
 }
 

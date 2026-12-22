@@ -118,6 +118,7 @@ export function createBuild({ getWorld, getCam }) {
     $('.toolbar').hidden = !x; x?.sync($('.toolbar'));
     go.hidden = !on && !((st.tool === 'draw' || st.tool === 'route') && st.head) && !(st.tool === 'template' && c && tpl.fixed) && !tr;
     go.disabled = tr ? tr.status === 'red' : !c || c.status === 'red';
+    { const cost = tr?.cost?.total ?? c?.cost?.total ?? 0; go.classList.toggle('dear', go.disabled && !!w && cost > w.money.cash); }
     go.querySelector('small').textContent = tr ? B.money(tr.cost.total) : c ? B.money(c.cost.total) : B.buildIt;
     go.title = c ? `${st.repeat ? B.repeatTip : B.buildTip}: ${costList(c)}` : B.buildTip;
     go.classList.toggle('again', st.repeat);

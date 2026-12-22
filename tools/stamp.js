@@ -2,7 +2,7 @@
 // Writes into index.html (between the stamp markers):
 //   <meta name="version">  and an import map giving every game module a
 //   ?v=<content hash>, so a changed file gets a new URL and nothing stale loads (data/*.json too).
-// The version also covers atlas/* and sounds/* (loaded with ?v=<version>). Also stamps style.css and writes version.json (checked by core/version.js).
+// The version also covers atlas/* and sounds/* (loaded with ?v=<version>). Also stamps the style sheets and writes version.json (checked by core/version.js).
 //   node tools/stamp.js          update
 //   node tools/stamp.js --check  exit 1 if index.html is out of date
 import { createHash } from 'node:crypto';
@@ -32,13 +32,12 @@ export function stamp() {
     imports[rel] = `${rel}?v=${h}`;
     all.update(rel + h);
   }
-  for (const d of ['atlas', 'sounds']) {                // loaded with ?v=<version>
+  for (const d of ['atlas', 'sounds', 'fonts']) {                // loaded with ?v=<version>
     const dir = join(ROOT, d);
     if (existsSync(dir)) for (const f of readdirSync(dir).sort()) all.update(f + hash(readFileSync(join(dir, f))));
   }
-  const css = readFileSync(join(ROOT, 'style.css'));
-  const cssV = hash(css);
-  all.update('style.css' + cssV);
+  const sheets = ['style.css', 'ui/skin.css'].map(f => [f, hash(readFileSync(join(ROOT, f)))]);
+  for (const [f, v] of sheets) all.update(f + v);
   const version = all.digest('hex').slice(0, 10);
 
   const idxPath = join(ROOT, 'index.html');
@@ -49,9 +48,8 @@ export function stamp() {
 ${JSON.stringify({ imports }, null, 1)}
 </script>
 <!-- stamp:end -->`;
-  const html = old
-    .replace(/<!-- stamp:start[\s\S]*?<!-- stamp:end -->/, block)
-    .replace(/href="style\.css(\?v=[0-9a-f]+)?"/, `href="style.css?v=${cssV}"`);
+  let html = old.replace(/<!-- stamp:start[\s\S]*?<!-- stamp:end -->/, block);
+  for (const [f, v] of sheets) html = html.replace(new RegExp(`href="${f.replace('.', '\\.')}(\\?v=[0-9a-f]+)?"`), `href="${f}?v=${v}"`);
   const verPath = join(ROOT, 'version.json');
   const verJson = JSON.stringify({ v: version }) + '\n';
   const changed = html !== old || !existsSync(verPath) || readFileSync(verPath, 'utf8') !== verJson;

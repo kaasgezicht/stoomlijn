@@ -37,6 +37,7 @@ export const T = {
   pauseHidden: 'Pause when the game is in the background', edgePan: 'Move the view at the screen edge (mouse)',
   debugInfo: 'Show technical info (F3)',
   sound: 'Sound', volume: 'Volume',
+  fontCredits: 'Pixel letters: Jersey 10 by The Soft Type Project Authors, SIL Open Font License 1.1.',
   soundCredits: 'Sounds: real steam railway recordings from freesound.org, public domain (CC0), by craigsmith, Bidone, gadzooks, mike_stranks, Garuda1982 and jonsept. Thank you!',
   // building (C2)
   build: {

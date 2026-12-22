@@ -120,6 +120,9 @@ export async function run(page, { shot, expect }) {
   expect(box.bar.l >= 0 && box.bar.b <= box.H, 'the build bar is on the screen');
   const small = box.btns.filter(b => b.w < 44 || b.h < 44);
   expect(!small.length, `build buttons are at least 44 px (${small.length} smaller: ${JSON.stringify(small[0])})`);
+  const bars = await page.evaluate(() => [...document.querySelectorAll('#hud button, #zoom button, #trains .toggle')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return { n: b.title, w: Math.round(r.width), h: Math.round(r.height) }; }));
+  const thin = bars.filter(b => b.w < 44 || b.h < 44);
+  expect(bars.length > 8 && !thin.length, `the top bar and zoom buttons are at least 44 px (${JSON.stringify(thin)})`);
   // the grade button opens a small menu of grades; a pick closes it
   await page.tap('#build [data-menu="grade"]');
   const open = await page.evaluate(() => !document.querySelector('#build [data-pop="grade"]').hidden);

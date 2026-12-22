@@ -26,7 +26,7 @@ export function createMarket({ getWorld, notice }) {
       <div class="lots"><span>${M.buy}</span>${LOTS.map(n => lot(n, false)).join('')}<span>${M.sell}</span>${LOTS.map(n => lot(n, true)).join('')}</div>
       <p><small class="dim">${M.use[k]}</small></p></section>`;
   }
-  const html = w => (open ? `<div class="panel"><h3>${M.title}</h3><button class="close" data-act="toggle" title="${T.rail.close}">×</button>
+  const html = w => (open ? `<div class="panel"><h3>${M.title}</h3><button class="close" data-act="toggle" title="${T.rail.close}">${ICONS.cancel}</button>
       ${GOODS.map(k => row(w, k)).join('')}
       <label class="auto"><input type="checkbox" data-act="auto" ${w.stores.autoCoal ? 'checked' : ''}> ${M.auto}</label><p><small class="dim">${M.note}</small></p></div>`
     : `<button class="open" data-act="toggle" title="${M.tip}">${ICONS.market}${M.open}</button>`);

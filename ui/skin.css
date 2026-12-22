@@ -1,0 +1,93 @@
+/* How the interface looks (PLAN §49): enamel plates on walnut boards in brass frames. The pictures behind the
+   var(--...) are painted by ui/skin.js. One art pixel is 2 px; where things stand and how big they are: style.css. */
+@font-face { font-family: 'Jersey 10'; src: url('../fonts/jersey10.woff2') format('woff2'); font-display: swap; }
+:root { --px-font: 'Jersey 10', system-ui, sans-serif; --px: 18.7px; --px-small: 15px; --cream: #fbf4dc; --gold: #ffd770; }
+
+/* ---- lettering: titles, buttons and figures in pixel letters, running text in the plain font ---- */
+h1, h2, h3, h4, button, .btn, select, #hud, #note, #banner, .badge, .sum, #money .big, #market h4 b { font-family: var(--px-font); font-size: var(--px); font-weight: 400; line-height: 1; }
+#trains h3, #money h3, #market h3, #menu h2 { font-size: var(--px); letter-spacing: .02em; color: var(--gold); text-shadow: 0 2px 0 #150a06; }
+#menu h1 { font-size: 37.4px; letter-spacing: .04em; color: var(--gold); text-shadow: 0 2px 0 #80601f, 0 4px 0 #150a06; }
+button b, .btn b, h4 b { font-weight: 400; }
+#money .tabs button, #trains .tabs button { font-size: var(--px); } #money .tabs button { min-width: max-content; }
+button small, .btn small { font: 12.5px/1.3 system-ui, sans-serif; }
+
+/* ---- plates: every button ---- */
+button, .btn { --face: var(--btn); --down: var(--btn-down); color: var(--btn-ink); background: none; border: 6px solid transparent; border-radius: 0;
+  border-image: var(--face) 24 fill / 6px; padding: 1px 4px; image-rendering: pixelated; }
+@media (hover: hover) { button:not(:disabled):hover, .btn:hover { --face: var(--hover); color: var(--hover-ink); } }
+button.go, #menu .go { --face: var(--go); --down: var(--go-down); color: var(--go-ink); }
+@media (hover: hover) { button.go:not(:disabled):hover { --face: var(--gohover); } }
+button.main, #menu button.big, #market .open { --face: var(--main); --down: var(--main-down); color: var(--main-ink); }
+button.bad, #trains .alert.red, #trains .train .row.bad { --face: var(--bad); --down: var(--bad-down); color: var(--bad-ink); }
+button.caution, #trains .alert.warn { --face: var(--warn); --down: var(--warn-down); color: var(--warn-ink); }
+/* pressed: the plate sinks, and what is on it with it (2 px, the button itself keeps its place) */
+button:not(:disabled):active, .btn:active, button.held { --face: var(--down); border-width: 8px 6px 4px; }
+/* chosen: brass, and it stays down */
+button.on, button.open:not([data-act]), button:not(:disabled).on:hover { --face: var(--on); --down: var(--on); color: var(--on-ink); border-width: 8px 6px 4px; }
+button:disabled, #trains .acts button:disabled, #market .lots button:disabled, #menu button:disabled, #build button:disabled { --face: var(--off); color: var(--off-ink); opacity: 1; cursor: default; }
+button:disabled svg { opacity: .4; filter: grayscale(1); }
+/* too dear: no lip, dull red, and a struck-out coin in the corner */
+button.dear, button.dear:disabled, #build button.dear:disabled { --face: var(--dear); color: var(--dear-ink); position: relative; }
+button.dear::after { content: ''; position: absolute; right: -8px; top: -10px; width: 16px; height: 16px; background: var(--i-dear) center / 16px no-repeat; }
+button.dear svg { opacity: .75; filter: none; }
+button:focus { outline: none; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; }
+svg.px { display: block; flex: none; image-rendering: pixelated; }
+.close { border-width: 6px; } #trains .close, #money .close, #market .close { display: grid; place-items: center; } .close svg { width: 16px; height: 16px; }
+
+/* ---- frames: panels, trays, signs, sunken windows ---- */
+#trains .panel, #money, #market .panel, #menu .panel, #crash { border: 10px solid transparent; border-image: var(--panel) 40 / 10px; background: var(--boards) padding-box; }
+#build .dock, #build .palette .row, #build .pop, #build .status, #build .profile, #maplegend, #trains .upgrade { border: 6px solid transparent; border-image: var(--tray) 24 / 6px; background: var(--boards) padding-box; }
+#note, #banner { border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); }
+#hud .date, #hud .cash, #hud .stores { border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; padding: 2px 6px; }
+#hud { background: var(--boards) 0 0 / 96px 48px; box-shadow: 0 2px 0 #fbeaa2, 0 4px 0 #b38a33, 0 6px 0 #4d3510, 0 8px 0 #100c10; }
+
+/* ---- small parts ---- */
+.badge, #trains .badge { font-size: var(--px-small); line-height: 14px; min-width: 14px; padding: 1px 3px 2px; background: #962424; color: #fff; border: 2px solid #100c10; box-shadow: inset 0 2px 0 #dd6450; border-radius: 0; }
+.bar, #trains .bar { display: block; box-sizing: border-box; height: 12px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; border-radius: 0; background: none; overflow: hidden; }
+.bar i, #trains .bar i { display: block; height: 100%; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35); }
+input, select, textarea, #menu input, #menu select, #menu textarea, #trains .rename input { color: var(--cream); background: none; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; border-radius: 0; padding: 4px 6px; }
+select option { background: #1e100a; color: var(--cream); font-family: system-ui, sans-serif; }
+input[type=checkbox], #menu input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-image: none; background: var(--box) center / 24px 24px no-repeat; image-rendering: pixelated; cursor: pointer; }
+input[type=checkbox]:checked, #menu input[type=checkbox]:checked { background-image: var(--ticked); }
+input[type=range], #menu input[type=range], #menu .slider input[type=range] { appearance: none; -webkit-appearance: none; height: 28px; padding: 0; border: 0; border-image: none; background: none; }
+input[type=range]::-webkit-slider-runnable-track { box-sizing: border-box; height: 10px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; }
+input[type=range]::-moz-range-track { box-sizing: border-box; height: 10px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 22px; margin-top: -10px; background: var(--knob) center / 16px 22px no-repeat; image-rendering: pixelated; }
+input[type=range]::-moz-range-thumb { width: 16px; height: 22px; border: 0; border-radius: 0; background: var(--knob) center / 16px 22px no-repeat; }
+progress, #menu progress { appearance: none; -webkit-appearance: none; box-sizing: border-box; height: 18px; border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; background: none; }
+progress::-webkit-progress-bar { background: none; } progress::-webkit-progress-value { background: #ddb954; box-shadow: inset 0 2px 0 #fbeaa2, inset 0 -2px 0 #80601f; } progress::-moz-progress-bar { background: #ddb954; }
+* { scrollbar-width: thin; scrollbar-color: #b38a33 #150a06; }
+.ico { display: inline-block; width: 16px; height: 16px; background: var(--i-info) center / 16px no-repeat; }
+
+i.good { background-image: var(--i-good); } i.warn { background-image: var(--i-warn); } i.coin { background-image: var(--i-coin); } i.lock { background-image: var(--i-lock); }
+
+/* ---- the page of all parts (?view=parts, ui/parts.js) ---- */
+#parts { position: fixed; inset: 0; overflow-y: auto; touch-action: pan-y; z-index: 4; padding: 4px 12px; border: 10px solid transparent; border-image: var(--panel) 40 / 10px; background: var(--boards) padding-box; }
+#parts h3 { margin: 6px 0; font-size: 37.4px; color: var(--gold); text-shadow: 0 2px 0 #150a06; } #parts h4 { margin: 0; width: 160px; flex: none; color: var(--gold); } #parts > .close { position: absolute; right: 6px; top: 6px; }
+#parts section { display: flex; align-items: center; gap: 8px; margin: 6px 0; } #parts .parts, #parts .icons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#parts .part { display: grid; justify-items: center; gap: 2px; } #parts .part > small { font-size: 11px; opacity: .8; } #parts button { min-height: 38px; }
+#parts .tools .part { display: inline-grid; margin-right: 8px; } #parts button.tool { display: grid; justify-items: center; gap: 2px; padding: 0 2px; min-width: 48px; min-height: 48px; } #parts button.tool small { font: var(--px-small)/1 var(--px-font); }
+#parts .tabs, #parts .sw { display: flex; align-items: center; gap: 6px; } #parts .title { font: 400 37.4px/1 var(--px-font); }
+#parts .tray, #parts .sunk, #parts .sign { padding: 6px 14px; border: 6px solid transparent; border-image: var(--tray) 24 fill / 6px; font: var(--px)/1 var(--px-font); } #parts .sunk { border-width: 4px; border-image: var(--inset) 16 fill / 4px; } #parts .sign { border-image: var(--sign) 24 fill / 6px; }
+@media (max-width: 640px) { #parts section { flex-direction: column; align-items: flex-start; } }
+
+/* ---- always on the screen ---- */
+#hud .menu { padding: 0 4px; display: grid; place-items: center; } #hud button svg { width: 16px; height: 16px; }
+#hud .speeds { gap: 2px; } #hud .speeds button { display: grid; place-items: center; min-width: 40px; }
+#hud .date, #hud .cash { color: var(--cream); } #hud .cash { display: flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 400; } #hud .cash[hidden] { display: none; }
+#hud .cash::before { content: ''; width: 16px; height: 16px; background: var(--i-coin) center / 16px no-repeat; } #hud .cash.neg::before { background-image: var(--i-dear); }
+@media (hover: hover) { #hud .date:hover, #hud .cash:hover { border-image-source: var(--inset); color: #fff; } }
+#hud .date:active, #hud .cash:active { border-image-source: var(--inset); border-width: 4px; }
+#build .dock, #build .palette .row, #build .pop { padding: 0; gap: 2px; }
+#build button { padding: 0 2px; gap: 2px; min-width: 48px; min-height: 48px; } #build button svg { width: 32px; height: 32px; }
+#build button small, #trains .toggle small { font: var(--px-small)/1 var(--px-font); opacity: 1; }
+#build .status { padding: 0 4px; }
+#trains .toggle { padding: 0 4px; min-width: 52px; } #trains .toggle svg { width: 32px; height: 32px; }
+#zoom button { display: grid; place-items: center; padding: 0; min-width: 48px; min-height: 48px; } #zoom button svg { width: 32px; height: 32px; }
+#note { display: flex; align-items: center; gap: 8px; padding: 2px 8px; line-height: 1.1; } #note::before { content: ''; flex: none; width: 16px; height: 16px; background: var(--i-info) center / 16px no-repeat; }
+#note.tap::before { background-image: var(--i-warn); } #note.good::before { background-image: var(--i-good); }
+#banner button { margin-left: 8px; }
+@media (pointer: coarse) { #hud button, #hud .date, #hud .cash { min-height: 44px; box-sizing: border-box; } #hud .speeds button { min-width: 44px; } }
+@media (max-width: 520px) { #build .dock button { padding: 0; min-width: 46px; min-height: 46px; } }
+body.rows2 #trains { top: calc(var(--hud) - 65px); }       /* phones: the Trains button sits in the bar's second row */

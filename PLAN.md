@@ -670,6 +670,13 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - *Before K1:* K1 adds engines and previews to the store, so the store's new look comes first and nothing is made twice.
 - *Three steps:* the parts and the bars, the store, then everything else.
 
+**The interface's look (22 Dec 2026, U1, §50):**
+- *Navy enamel on dark walnut, brass for what is chosen, green for "go ahead":* navy enamel is what station signs were made of, and it stands apart from the green world; brass and walnut are already in the coaches and engines.
+- *A pixel font from outside, kept in the repo:* Jersey 10 (SIL Open Font License, 13 kB). A home-made alphabet with lower case would have been worse to read. It is a file, not a dependency.
+- *One interface pixel is 2 px on every screen,* about twice a world pixel at 1x on a phone. Smaller, and the icons can't be read; bigger, and the build bar doesn't fit a phone.
+- *Coloured icons instead of white lines:* they show the thing itself (a crane, a hopper, a signal), as the world does.
+- *Messages stand above the build bar,* no longer on top of it.
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -818,3 +825,11 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Lettering:** pixel lettering for titles, buttons and prices; long text stays easy to read. This changes the rule "pixel font only in the world" (CLAUDE.md); U1 tries it out on a phone first.
 - **Care goes first to the store** (U2), then to everything else that can be clicked (U3).
 - **Stays as it is:** panels remain HTML (touch, scrolling, screen readers), what every button does, all text in `ui/strings*.js`, no dependencies and no build step, the frame rate.
+
+## 50. The interface's parts (22 Dec 2026, step U1)
+- **Look:** panels are dark walnut boards in a brass frame with a rivet in each corner; trays (build bar, cards) a thin brass frame; values sit in sunken black windows; messages on a navy enamel sign. Buttons are enamel plates with light on the upper left and a lip below.
+- **States:** pressed sinks 2 px and loses the lip; chosen is brass and stays down; off is dull wood with grey lettering; too dear is dull red without a lip, with a struck-out coin in the corner. A button never changes size, and lettering has a contrast of at least 4.5 (off: 3). The build bar's Build button shows "too dear" when the plan costs more than the cash.
+- **How it is made:** `ui/pixelart.js` paints strokes on a grid and writes SVG; `ui/icons.js` holds 85 icons of 16 x 16 as strokes; `ui/skin.js` paints the plates and frames and hands them to `ui/skin.css` as CSS variables, used as nine-part borders. No picture files, sharp at every density. `style.css` keeps places and sizes only.
+- **Lettering:** Jersey 10 at 18.7 px (one font pixel is 1 px), 15 px under icons, 37.4 px for titles. Running text stays in the system font.
+- **Room:** `ui/hud.js` measures the top bar and the build bar (`--hud`, `--bar`), and panels, messages and the legend hang from those instead of fixed distances.
+- **Checks:** `tests/sim/interface.test.js` (icons, plates, contrast, every name used exists); scene `interface` (`?view=parts`, bars on desktop and phone); scene `mobile` checks 44 px for the top bar and zoom buttons too.

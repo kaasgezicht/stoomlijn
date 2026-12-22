@@ -14,13 +14,13 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `sim/` is deterministic: no canvas, no DOM, no `Math.random()`, no `Date`/`performance`. Randomness via `world.rng` / `rng.fork(label)` only. A test enforces this.
 - `sim/` counts in steps (10 Hz game time). Real time lives in `core/loop.js` only.
 - Files ≤ ~300 lines, one job each (check fails over 350).
-- All player-facing text in `ui/strings.js` (money, villages, news: `ui/strings-company.js`, part of the same `T`). Panels are HTML; pixel font only in the world.
+- All player-facing text in `ui/strings.js` (money, villages, news: `ui/strings-company.js`, part of the same `T`). Panels are HTML in the interface's own style (docs/style.md "The interface"): pixel letters for titles, buttons and prices, the system font for sentences.
 - Content is data (`data/*.json`) plus voxel recipes (`models/`).
 - State a step adds goes into `World.toSave`/`fromSave`, with a `SAVE_VERSION` bump and a migration.
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§49)
+## Decided (PLAN §9.1, §10–§50)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h. Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes/turntables lift it.
@@ -54,11 +54,12 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - coal, iron, upkeep (FT2, PLAN §25): `sim/rail/bulk.js` chute and pit (`world.bulk`) · `sim/rail/drawup.js` longer trains draw forward at yard stations (PLAN §44) · `sim/rail/upkeep.js` fuel, engine wear, overhauls (`world.upkeep`) · `data/upkeep.json` · `sim/rail/lineside.js` water towers and coal stages beside the track (`world.lineside`, PLAN §47), `ui/linesidetool.js` (choices in the Depot tool), `render/lineside.js`, `models/lineside/` · `sim/rail/rescue.js` failed engines, the crew's trolley, `sim/rail/trackoffice.js` repair trains by themselves (`world.office`), `ui/store.js` depot panel, its store, automatic repairs (PLAN §48) · `models/bulk/` (`layout.js` shared positions) · `render/bulk.js` · `ui/goods.js` their panel texts
 - `core/audio.js` train sounds (Web Audio, unlocked by the first tap) · `core/soundmix.js` loudness, pan, chuff beat, events (pure, tested) · `sounds/` CC0 recordings (sources in its README)
 - `ui/hud.js` top bar, debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
+- the look (PLAN §50): `ui/pixelart.js` strokes → grid → SVG · `ui/icons.js` 16 x 16 icons · `ui/skin.js` plates and frames as CSS variables · `ui/skin.css` how everything looks, `style.css` where it stands · `ui/parts.js` page of all parts (`?view=parts`) · `fonts/` Jersey 10 (OFL)
 - `ui/menu.js` menu overlay · `ui/settings.js` · `ui/bug.js` bug report + crash notice
 - `demo/ashby.html` original demo (the atlas scene compares against it)
 
 ## Commands
-- `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?preset=` `?speed=` `?debug=1` `?view=gallery`)
+- `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?preset=` `?speed=` `?debug=1` `?view=gallery|parts`)
 - `bash tools/check.sh [--fast]` all checks, failures only · `node tools/shot.js [scene]` → `shots/`
 - `node tools/bake-atlas.js` after changing `models/` · `node tools/bench.js [--save] [--no-track] [--trains 100] [--grand] [--cities]` at phase end
 - Console: `game.info()`, `game.world.map`, `game.view.cam`

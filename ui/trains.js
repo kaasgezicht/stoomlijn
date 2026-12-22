@@ -122,7 +122,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   }
 
   function show() {
-    const h = st.mode ? `${html()}<button class="close" data-act="close" title="${R.close}">×</button>` : '';
+    const h = st.mode ? `${html()}<button class="close" data-act="close" title="${R.close}">${ICONS.cancel}</button>` : '';
     if (h !== st.shown && !(st.down && st.shown && h)) { panel.innerHTML = h; st.shown = h; }
     panel.hidden = !st.mode;
     el.querySelector('.toggle').classList.toggle('on', st.mode === 'list');

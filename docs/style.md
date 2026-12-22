@@ -30,3 +30,12 @@ Everything in the world is a **voxel model** rendered to pixel sprites by `rende
 - Rolling stock is baked at **32 headings**, buildings at **4 quarter turns** (`models/index.js`).
 - After changing a recipe: `node tools/bake-atlas.js`, then `node tools/shot.js atlas` and look at `shots/atlas.png`.
 - Static buildings (`models/sites/`) are drawn into the terrain chunks: every pixel belongs to the footprint tile of the voxel it shows, and only that tile's chunk draws it, so they may cross chunk edges. They must stay under `ABOVE` (72 px) above their tile (a test checks). Things that move (cranes, trains, animals) are separate sprites.
+
+## The interface (PLAN §49, §50)
+- Look at `?view=parts`: every part in every state. Use those parts; a new kind of part goes on that page first.
+- One art pixel is **2 px**, never a fraction; light from the upper left; a 1 pixel rim in the darkest colour. No rounded corners, blur, gradients or hairlines.
+- Materials: **walnut** panels, **brass** frames and what is chosen, **navy enamel** buttons and signs, **green enamel** to go ahead (`.go`), **red** for trouble (`.bad`), amber for a warning, `.main` (brass) for the one button that matters on a screen.
+- Every button has a normal, hover, pressed, chosen (`.on`), off (`disabled`) and too-dear (`.dear`) look, told apart by shape as well as colour, and keeps its size in all of them.
+- Icons are 16 x 16 in the colours of `INK` (`ui/pixelart.js`), shown at 32 px, or 16 px beside text. Show the thing itself; one idea an icon. White is for arrows and signs, yellow for "what this does".
+- Pixel letters (`--px-font`) for titles, buttons, prices and labels at 18.7 px or 15 px; sentences in the system font, 12 px or more. Lettering keeps a contrast of 4.5.
+- Places and sizes go in `style.css`, looks in `ui/skin.css`, pictures in `ui/skin.js` and `ui/icons.js`.

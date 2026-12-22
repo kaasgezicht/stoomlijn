@@ -2,23 +2,30 @@
 import { T } from './strings.js';
 import { dateOf, SPEEDS } from '../sim/clock.js';
 import { storesHtml } from './market.js';
+import { ICONS } from './icons.js';
 
 const $ = (sel) => document.querySelector(sel);
 
 export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
   const bar = $('#hud');
   bar.innerHTML = `
-    <button class="menu" data-menu title="${T.menu}">☰</button>
+    <button class="menu" data-menu title="${T.menu}">${ICONS.menu}</button>
     <button class="date" id="date" data-news title="${T.village.newsTip}"></button>
     <button class="cash" id="cash" data-money title="${T.fin.tip}" hidden></button>
     <span class="stores" id="stores" hidden></span>
     <span class="speeds">${SPEEDS.map(s =>
-      `<button data-speed="${s}" title="${T.speedTip(s)}">${s === 0 ? '❚❚' : s + '×'}</button>`).join('')}</span>
+      `<button data-speed="${s}" title="${T.speedTip(s)}">${s === 0 ? ICONS.pause : s + '×'}</button>`).join('')}</span>
 `;
+  // what hangs under the bar (panels, messages) starts where the bar and its brass edge end; on a phone it has two rows
+  new ResizeObserver(() => {
+    const h = Math.round(bar.getBoundingClientRect().height) + 8;
+    document.documentElement.style.setProperty('--hud', `${h}px`); document.body.classList.toggle('rows2', h > 90);
+  }).observe(bar);
+  new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${$('#build').offsetHeight}px`)).observe($('#build'));
   // zoom buttons for touch screens (and mice): bottom right
   const zb = $('#zoom');
-  zb.innerHTML = `<button data-zoom="-1" title="${T.zoomIn}">+</button><button data-zoom="1" title="${T.zoomOut}">−</button>` +
-    `<button data-zoom="map" title="${T.mapView}">${T.map}</button>`;
+  zb.innerHTML = `<button data-zoom="-1" title="${T.zoomIn}">${ICONS.plus}</button><button data-zoom="1" title="${T.zoomOut}">${ICONS.minus}</button>` +
+    `<button data-zoom="map" title="${T.mapView}" aria-label="${T.map}">${ICONS.map}</button>`;
   zb.addEventListener('click', e => { const b = e.target.closest('button[data-zoom]'); if (b && onZoom) onZoom(b.dataset.zoom); });
   bar.addEventListener('click', e => {
     const b = e.target.closest('button[data-speed]');

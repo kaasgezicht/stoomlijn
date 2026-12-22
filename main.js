@@ -1,6 +1,6 @@
 // Start-up: the screen, the frame loop, the HUD, the menu, and the game session.
 // URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long &income=0..10 &costs=0..10)  ?speed=0|1|2|4
-//              ?debug=1  ?steps=N  ?view=gallery  ?menu=1 (open the menu even with ?seed)
+//              ?debug=1  ?steps=N  ?view=gallery|parts  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
 import { unlockOf } from './sim/rail/yardplan.js';
 import { SPEEDS } from './sim/clock.js';
@@ -14,6 +14,7 @@ import { createScreen } from './render/screen.js';
 import { loadAtlas } from './render/atlas.js';
 import { Frame } from './render/frame.js';
 import { drawGallery } from './render/gallery.js';
+import { applySkin } from './ui/skin.js';
 import { attachControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
@@ -32,6 +33,7 @@ import { TrainAudio } from './core/audio.js';
 
 const q = new URLSearchParams(location.search);
 const settings = loadSettings();
+applySkin();
 const screen = createScreen(document.getElementById('game'));
 const session = new Session(screen);
 installCrashHandler(session);
@@ -101,6 +103,7 @@ setSpeed(q.has('speed') && SPEEDS.includes(Number(q.get('speed'))) ? Number(q.ge
 const view = q.get('view') || 'world';
 const sizeOf = v => (SIZES.includes(Number(v)) ? Number(v) : 512);
 let genMs = 0, ready = Promise.resolve();
+if (view === 'parts') import('./ui/parts.js').then(m => m.openParts());
 if (view === 'world') {
   const t0 = performance.now();
   if (q.has('seed') || q.has('map')) {
