@@ -4,6 +4,7 @@
 // at track a train has run over.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { TileMap } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { layPath } from '../../sim/track/lay.js';
@@ -27,7 +28,7 @@ test('a heavy train slows on a grade; a light one keeps more speed', () => {
     const w = flat(); lay(w, 2, 10, tokens);
     const d = w.stations.addDepot(2, 10), tr = w.trains.buy(d.id, 'tank', wagons);
     assert.ok(tr.id, tr.why);
-    let top = 0; run(w, 900, () => { if (headX(w, tr) > 40 && headX(w, tr) < 80) top = Math.max(top, kmh(w, tr)); });
+    let top = 0; run(w, 900 / PACE, () => { if (headX(w, tr) > 40 && headX(w, tr) < 80) top = Math.max(top, kmh(w, tr)); });
     return { top, end: kmh(w, tr) };
   };
   const flatHeavy = speedAt('86S', Array(8).fill('coach'));
@@ -95,7 +96,7 @@ test('the wagon editor: a train in a depot is rebuilt, paying or refunding the d
   assert.ok(r.tr.len > tr.len);
   const back = w.trains.recompose(tr.id, []);
   assert.ok(back.cost < 0, 'fewer wagons: money back');
-  run(w, 300);
+  run(w, 300 / PACE);
   assert.equal(w.trains.recompose(tr.id, ['coach']).why, 'notInDepot', 'once it has left the depot');
   assert.equal(w.trains.recompose(tr.id, Array(STOCK.maxWagons + 1).fill('coach')).why, 'notInDepot');
 });

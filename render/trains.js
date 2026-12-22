@@ -5,7 +5,7 @@
 // (no depth): smoke, the switch settings, and on the map, trains and platforms as flat marks.
 // FT1: the waiting passengers on the platforms and the fares rising over the trains (people.js).
 // Yard stations have no platforms: gantry.js draws the wood yards and logs, bulk.js coal and iron.
-import { pxLine, pxEdge, pxRimmed, pxRing, pxArrow, RIM, GOLD } from './marks.js';
+import { pxLine, pxEdge, pxRimmed, pxArrow, GOLD } from './marks.js';
 import { TILE } from '../sim/map.js';
 import { MID, PIECES, otherSide, headingOut } from '../sim/track/bits.js';
 import { pointBack } from '../sim/rail/path.js';
@@ -89,7 +89,7 @@ export function railSprites(world, atlas, cam, alpha) {
 export class RailOverlay {
   constructor() { this.steam = new Steam(); this.last = 0; }
 
-  draw(ctx, world, cam, level, alpha, now, selected = null, hour = null) {
+  draw(ctx, world, cam, level, alpha, now, selected = null, hour = null, claims = selected) {
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0; this.last = now;
     ctx.save();
     // sprites down to 1/4; on the map (and while the frame fades into it) trains are marks
@@ -99,9 +99,8 @@ export class RailOverlay {
       this.steam.draw(ctx, world, cam, dt, t => trainNear(world, cam, t) && carsOf(world, t, (1 - alpha) * t.lastMove), hour);
       drawPopups(ctx, world, cam, id => { const t = world.trains.list.get(id); return t ? carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco) : null; });
     } else this.steam.clear();
-    if (selected) this.claimed(ctx, world, cam, world.trains.list.get(selected));
+    if (claims) this.claimed(ctx, world, cam, world.trains.list.get(claims));         // not while only following it
     this.switches(ctx, world, cam);
-    if (selected && !cam.isMap) this.mark(ctx, world, cam, alpha, selected);
     ctx.restore();
   }
 
@@ -146,12 +145,6 @@ export class RailOverlay {
     for (const q of lines) pxEdge(ctx, q, w); for (const q of lines) pxLine(ctx, q, '#8cf07c', w);
   }
 
-  /** A ring under the selected train's loco. */
-  mark(ctx, world, cam, alpha, id) {
-    const t = world.trains.list.get(id); if (!t) return;
-    const loco = carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco), [x, y] = toScreen(cam, loco.X, loco.Y, loco.Z - RAIL);
-    pxRing(ctx, x, y, 22 * cam.vis + 2, 11 * cam.vis + 2, 6, RIM); pxRing(ctx, x, y, 22 * cam.vis, 11 * cam.vis, 2, GOLD);
-  }
 }
 
 /** Screen position of a switch's point, for tapping it: [{ s (switchList entry), x, y }]. */

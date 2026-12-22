@@ -3,6 +3,7 @@
 // for iron and other trains wait for it, no iron no repair, saves in the middle of the work.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { TileMap } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { TRACK } from '../../sim/data.js';
@@ -19,7 +20,7 @@ function setup(pace = 'normal') {
 }
 
 test('a train wears the track by its weight, half as fast in a long game', () => {
-  const got = (pace, wagons) => { const { w, d, key } = setup(pace), tr = w.trains.buy(d.id, 'tank', wagons); run(w, 900, () => tr.path.at(-1).x > 45); return [w.wear.tonnes.get(key(40)), w.trains.massOf(tr) / 1000]; };
+  const got = (pace, wagons) => { const { w, d, key } = setup(pace), tr = w.trains.buy(d.id, 'tank', wagons); run(w, 900, () => tr.path.at(-1).x > 45); return [w.wear.tonnes.get(key(40)) * PACE, w.trains.massOf(tr) / 1000]; };
   const [light, m1] = got('normal', []), [heavy, m2] = got('normal', ['coach', 'coach']), [long] = got('long', []);
   assert.ok(Math.abs(light - m1) < 0.5 && Math.abs(heavy - m2) < 0.5 && heavy > light, `${light} ${heavy}`);
   assert.ok(Math.abs(long - light / 2) < 0.5);
@@ -90,9 +91,9 @@ test('with a route it goes on with it; other trains wait behind it; lifted track
   const a = w.stations.add(20, 20, 4), b = w.stations.add(70, 20, 4), tr = w.trains.buy(d.id, 'tank', ['works']);
   w.orders.set(tr, [{ id: a.id }, { id: b.id }]);
   for (let x = 40; x <= 60; x++) w.repair.add(tr, key(x));
-  run(w, 200); const o = w.trains.buy(d.id, 'tank', []); assert.ok(o.id, o.why);
+  run(w, 200 / PACE); const o = w.trains.buy(d.id, 'tank', []); assert.ok(o.id, o.why);
   let waited = 0; run(w, 5000, () => { if (tr.job.size && o.v === 0 && o.path.at(-1).x > 35) waited++; return !tr.job.size; });
-  assert.ok(waited > 50, `waited ${waited}`); assert.equal(tr.depotRun, '');
+  assert.ok(waited > 30, `waited ${waited}`); assert.equal(tr.depotRun, '');
   w.claims.release(o); w.trains.list.delete(o.id);
   run(w, 4000, () => tr.station === b.id); assert.equal(tr.station, b.id, 'calls at its stop');
   wear(30, 31, 0.6); w.repair.add(tr, key(30)); w.repair.add(tr, key(31)); w.builder.demolish(30, 20);

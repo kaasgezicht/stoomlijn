@@ -13,7 +13,7 @@
 // (an engine for less as it wears), changing wagons pays or refunds the difference; at each station call the passengers get off and on.
 // Coal, iron, wear and breakdowns are upkeep.js's; an engine that can't hold a gradient crawls over it.
 import { STOCK } from '../data.js';
-import { DT } from '../clock.js';
+import { RUN_DT, PACE } from '../clock.js';
 import { otherSide, turn } from '../track/bits.js';
 import { SWITCH_KMH } from '../track/graph.js';
 import { plen, advance, reverse, trim } from './path.js';
@@ -27,7 +27,7 @@ import { DRAW_MS, drawn } from './drawup.js';
 import { freshOrders, routed, stops, TURN_WAIT } from './orders.js';
 
 export { TURN_WAIT };
-export const DWELL = 80, GIVE_UP = 150;   // steps: station stop, blocked before running back (TURN_WAIT: wait before that)
+export const DWELL = 40, GIVE_UP = 40;   // steps: station stop, blocked before running back (TURN_WAIT: wait before that)
 const G = 9.81, ROLL = 0.002, GRADE_PER_Q = 0.0125;        // a quarter level per tile reads as a 1.25 % grade
 const KMH = 1 / 3.6, TILE_M = 16, CREEP = 8 * KMH;
 
@@ -233,7 +233,7 @@ export class Trains extends Switches {
     const mass = this.massOf(tr), ts = this.targets(tr, brake, had);
     let allowed = tr.hold || stay ? 0 : tr.pull > 0 ? Math.min(DRAW_MS, this.limitHere(tr)) : this.limitHere(tr), stop = null;
     for (const t of ts) {
-      const a = Math.sqrt(t.v * t.v + 2 * brake * Math.max(0, t.at - tr.v * DT / TILE_M) * TILE_M);   // where it will be after this step
+      const a = Math.sqrt(t.v * t.v + 2 * brake * Math.max(0, t.at - tr.v * RUN_DT / TILE_M) * TILE_M);   // where it will be after this step
       if (a < allowed) allowed = a;
       if (t.v === 0 && (!stop || t.at < stop.at)) stop = t;
     }
@@ -246,17 +246,17 @@ export class Trains extends Switches {
     let force = 0;
     if (tr.v < allowed) {
       const v0 = tr.v;
-      tr.v = Math.min(allowed, Math.max(0, v0 + (pull - resist) / mass * DT));
-      if (pull <= resist && tr.v < CREEP) tr.v = Math.min(allowed, CREEP, v0 + 0.3 * DT);     // slips, but gets over the hill
-      force = Math.min(pull, resist + mass * (tr.v - v0) / DT);
-    } else if (tr.v === allowed) force = resist; else tr.v = Math.max(allowed, tr.v - brake * 2 * DT, 0);
-    let dist = tr.v * DT / TILE_M;
+      tr.v = Math.min(allowed, Math.max(0, v0 + (pull - resist) / mass * RUN_DT));
+      if (pull <= resist && tr.v < CREEP) tr.v = Math.min(allowed, CREEP, v0 + 0.3 * RUN_DT);     // slips, but gets over the hill
+      force = Math.min(pull, resist + mass * (tr.v - v0) / RUN_DT);
+    } else if (tr.v === allowed) force = resist; else tr.v = Math.max(allowed, tr.v - brake * 2 * RUN_DT, 0);
+    let dist = tr.v * RUN_DT / TILE_M;
     if (stop && dist >= stop.at) { dist = Math.max(0, stop.at); tr.v = 0; }
     const was = tr.path[tr.path.length - 1], r = dist > 0 ? advance(w, tr, dist) : { moved: 0, end: false };
-    for (let i = tr.path.length - 1; tr.path[i] !== was; i--) w.wear.pass(tr.path[i], mass / 1000);
+    for (let i = tr.path.length - 1; tr.path[i] !== was; i--) w.wear.pass(tr.path[i], mass / 1000 / PACE);
     tr.lastMove = r.moved; if (tr.pull > 0) tr.pull = Math.max(1e-9, tr.pull - r.moved);
     tr.odo += tr.flip ? -r.moved : r.moved;                  // tiles the loco has rolled, + = chimney first (wheels, chuffs)
-    w.upkeep.ran(tr, force, r.moved);
+    w.upkeep.ran(tr, force, r.moved / PACE);
     if (r.end) tr.v = 0;
     if (tr.v === 0 && !tr.hold && !(tr.broke > 0)) this.arrive(tr, stop, r.end);
   }

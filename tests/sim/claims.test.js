@@ -83,7 +83,7 @@ test('nose to nose on one line without a loop: they do not touch, and one goes b
   const w = flatWorld('nose'); lay(w, 4, 44, 2, 0, '80S');
   const d1 = w.stations.addDepot(4, 44), d2 = w.stations.addDepot(83, 44), t = [w.trains.buy(d1.id, 'tank', []), w.trains.buy(d2.id, 'tank', [])];
   run(w, 3000, () => t[0].behind === t[1].id && t[1].behind === t[0].id); assert.ok(t[0].behind && t[1].behind);
-  run(w, 400); assert.equal(t[1].flip, true, 'the younger one'); assert.equal(t[0].flip, false);
+  run(w, 90); assert.equal(t[1].flip, true, 'the younger one'); assert.equal(t[0].flip, false);
 });
 
 test('a save with claims, a red signal and trains under way goes on the same', () => {

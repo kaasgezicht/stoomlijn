@@ -53,7 +53,7 @@ test('hoppers get what leaves the bunker, the factory gets what leaves the hoppe
     run(w, 20000, () => tr.load);
     const c0 = w.money.total.freight, s0 = w.stores.have.coal; tr.coal = 4;
     run(w, 5000, () => !tr.load);
-    near(w.gantry.onBoard(tr), 0, 'empty'); near(w.stores.have.coal - s0, 40, 'all of it in the stores');
+    near(w.gantry.onBoard(tr), 0, 'empty'); near(w.stores.have.coal - s0, 40 * STORES.yield.coal, 'its share in the stores');
     assert.ok(fac.stock > 20); assert.equal(fac.iron, 0);
     pays.push(w.money.total.freight - c0);
   }
@@ -65,7 +65,7 @@ test('an iron train fills the iron yard and the stores, and is paid as well', ()
   w.stations.add(13, 20, 0, 'bulk'); w.stations.add(L, 20, 0, 'bulk');
   const tr = w.trains.buy(d.id, 'tank', ['hopper']), i0 = w.stores.have.iron, f = w.industries.get(1);
   run(w, 30000, () => w.stores.have.iron > i0); run(w, 5000, () => !tr.load);
-  near(w.stores.have.iron, i0 + 20, 'iron in the stores'); near(w.stores.month.in.iron + w.stores.last.in.iron, 20, 'in the books');
+  near(w.stores.have.iron, i0 + 20 * STORES.yield.iron, 'iron in the stores'); near(w.stores.month.in.iron + w.stores.last.in.iron, 20 * STORES.yield.iron, 'in the books');
   assert.ok(f.iron > 0 && f.stock === 0, 'in its own yard'); assert.ok(w.money.total.freight > 0);
 });
 

@@ -2,6 +2,7 @@
 // by the conditions the player set (how worn, how many pieces, iron to keep), leaves other trains alone, gives up when stuck; saves.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { TileMap } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { TRACK } from '../../sim/data.js';
@@ -56,7 +57,7 @@ test('stuck behind a standing train it gives up, goes home, and tries again late
 });
 
 test('saves: in the middle of a job it goes on the same; a v29 save has no office', () => {
-  const { w, wear, tr } = setup({ keep: 0 }); wear(40, 50, 0.9); run(w, 800); assert.ok(tr.sent); const s = JSON.parse(JSON.stringify(w.toSave())), v = World.fromSave(s, flat()); assert.equal(v.office.keep, 0); assert.ok(v.office.built);
+  const { w, wear, tr } = setup({ keep: 0 }); wear(40, 50, 0.9); run(w, 800 / PACE); assert.ok(tr.sent); const s = JSON.parse(JSON.stringify(w.toSave())), v = World.fromSave(s, flat()); assert.equal(v.office.keep, 0); assert.ok(v.office.built);
   run(w, 4000); run(v, 4000); assert.equal(v.hash(), w.hash());
   const old = JSON.parse(JSON.stringify(s)); old.v = 29; delete old.game.rail.office; old.game.rail.stations.depots.forEach(d => d.pop()); for (const t of old.game.rail.trains.trains) for (const k of ['care', 'hurt', 'rescue', 'gang', 'sent']) delete t[k];
   const o = World.fromSave(old, flat()); assert.equal(o.office.built, false); assert.equal(o.trains.list.get(tr.id).gang, true); run(o, 300);

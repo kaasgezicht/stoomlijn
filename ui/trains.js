@@ -275,7 +275,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     },
     /** The player dragged the map: stop following. */
     stopFollow() { if (st.follow) { st.follow = 0; show(); } },
-    get selected() { return ['train', 'orders', 'repair'].includes(st.mode) ? st.id : st.follow || null; },
+    get panelOf() { return ['train', 'orders', 'repair'].includes(st.mode) ? st.id : null; },       // the train whose panel is open
+    get selected() { return this.panelOf ?? (st.follow || null); },
     /** The station whose panel is open, or null. */
     get station() { return openStation(); },
   };

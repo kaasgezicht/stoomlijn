@@ -15,6 +15,7 @@ import { baysOf, bayReach, bundleAt, bundlesOn } from './bays.js';
 import { drawFor, drawUp, drawing, wagonsBack } from './drawup.js';
 import { pointBack } from './path.js';
 import { stationRect } from './stationnames.js';
+import { RUN_DT } from '../clock.js';
 import { kmhOf } from './passengers.js';
 
 export const GEO = { carryZ: 27, restZ: 31, deckZ: 6.2, bundleH: 4.4 };
@@ -221,7 +222,7 @@ export class Gantries {
 export function haulPay(kind, a, b, t, steps, factor = 1) {
   const W = CARGO[kind], ca = stationRect(a), cb = stationRect(b);
   const dist = Math.hypot((cb[0] + cb[2] - ca[0] - ca[2]) / 2, (cb[1] + cb[3] - ca[1] - ca[3]) / 2);
-  const kmh = dist * 16 / Math.max(1, steps * 0.1) * 3.6, speed = Math.min(W.speedMax, Math.max(W.speedMin, kmh / W.refKmh));
+  const kmh = dist * 16 / Math.max(1, steps * RUN_DT) * 3.6, speed = Math.min(W.speedMax, Math.max(W.speedMin, kmh / W.refKmh));
   return W.pay * t * dist * speed * factor;
 }
 export const woodPay = (...a) => haulPay('wood', ...a);

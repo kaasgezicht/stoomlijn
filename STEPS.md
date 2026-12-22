@@ -2,16 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the twelve new steps of phase V (the player's wishes, not in that count), then L and M.
+**Progress (22 Dec 2026):** 46 of 55 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1 done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V1 Faster trains, no ring** (phase V below; its question has a default in PLAN §62.7). After phase V: L1b Seasons.
+**V1b The top of the screen tighter** (phase V below). After phase V: L1b Seasons.
 
-Handover from L1a Day and night (22 Dec 2026, PLAN §58, §28):
-- Done: light through the day, lit windows, lamps, signals and furnace, bridge shadows, the switch in Settings. No save change (still v34). Tests light; scene night. L1 was split: the seasons are L1b.
-- Benchmark: end of PLAN §58; `HOUR=22 node tools/bench.js` flies by night, `HOUR=12` by day.
-- Open, for the player: whether nights are light enough on their phone, and how smooth they are there (now in M1); 60 fps at 2048² on their Mac (M2).
-- Next: phase V, then L1b. The benchmark may not drop by more than 10 %.
+Handover from V1 Faster trains, no ring (22 Dec 2026, PLAN §63, §28):
+- Done: trains live 4 times as fast as the calendar (`PACE` in `sim/clock.js`), pay, stores and waits set right for it; no ring round a followed train. No save change (still v34). Test trains ("a quarter of the time"); scene follow.
+- Went where: the train panel shows two rows of buttons on a phone on its side (V1b); wheels at speed look best with more frames (V6).
+- Next: phase V, then L1b. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -377,16 +376,22 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - The end of phase K: run the benchmark and compare it with PLAN §53.
 - *Done when:* the guided start can be completed and skipped, with the mouse and by touch.
 
-## Phase V: The player's wishes (12 steps, added 22 Dec 2026; before L1b)
+## Phase V: The player's wishes (13 steps, added 22 Dec 2026; before L1b)
 
 Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop runs, take the default in PLAN §62.7 and write it in §28.
 
-**V1 Faster trains, no ring.** Refs: §61.1, §61.2
+**V1 Faster trains, no ring.** ✅ 22 Dec 2026. Refs: §61.1, §61.2
 - Remove the yellow circle around a followed or selected train (`mark` in `render/trains.js`).
 - All trains cover the ground 4 times as fast by default; speeding up and braking go along.
 - Set right again what depends on it: fares and ratings by speed, running costs, coal, water and wear for the distance, how far ahead a train claims track, time at platforms, wheel turns, chuffs, smoke. Old saves keep running.
 - Ask first: may the km/h shown stay as they are (only the ground covered is 4 times as much), or should they become 4 times as high too?
 - *Done when:* a train crosses the same line in about a quarter of the time (test); no collisions in the random test; balance runs over six years, Normal and Long game, earn about what they did.
+
+**V1b The top of the screen tighter.** Refs: §62.8, §50, docs/style.md "The interface"
+- The top part (money, stores, date, speed, news and messages, the buttons) takes less room, above all on a phone, upright and on its side; the world gets what is freed.
+- Measure first: pictures and the height in pixels of everything at the top, at 390 x 844, 844 x 390, 768 x 1024 and 1440 x 900, with short and long amounts, a message, an alert and the guide's card showing. Then join, shorten or fold away what isn't needed all the time; nothing may become harder to find, and buttons stay at least 40 px to tap.
+- Carried over from V1: on a phone on its side (844 x 390) an open panel shows only two rows between the top bar and the build bar; the freed height should go there.
+- *Done when:* before and after pictures at the four sizes; the top takes clearly less height on a phone (aim: a third less); nothing overlaps or is cut off (test); all of it works by touch (scene).
 
 **V2 Installable.** Refs: §62.1
 - Chrome's "Install and create shortcut" installs the game as an app: a web app manifest (name, own pixel icons in all sizes incl. maskable, full screen, start page and scope under /stoomlijn/), on phone and computer.

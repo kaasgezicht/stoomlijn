@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { World, kmhToTilesPerStep } from '../../sim/world.js';
@@ -11,8 +12,8 @@ test('the same seed gives the same world after many steps', () => {
   assert.notEqual(a.hash(), new World('y', { size: 32 }).hash());
 });
 
-test('60 km/h is about one tile per second', () => {
-  assert.ok(Math.abs(kmhToTilesPerStep(60) * 10 - 1.04) < 0.01);
+test('60 km/h is about four tiles per second', () => {
+  assert.ok(Math.abs(kmhToTilesPerStep(60) * 10 - 1.04 * PACE) < 0.04);
 });
 
 test('the world has a map of the asked size', () => {

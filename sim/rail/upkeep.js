@@ -37,7 +37,7 @@ export class Upkeep {
     if (tr.broke > 0) return 0;
     return Math.min(tr.coal <= 0 || tr.water <= 0 ? U.crawl * KMH : Infinity, tr.limp > 0 ? U.limp.kmh * KMH : Infinity);
   }
-  /** The train moved `tiles` with the engine pulling `force` newtons. */
+  /** The train moved `tiles` (as the engine feels it: its running time, clock.js PACE) with the engine pulling `force` newtons. */
   ran(tr, force, tiles) {
     if (tiles <= 0) return;
     if (force > 0) { const mj = force * tiles * 16 / 1e6; tr.coal = Math.max(0, tr.coal - mj * U.coal.perMJ); tr.water = Math.max(0, tr.water - mj * U.water.perMJ); }

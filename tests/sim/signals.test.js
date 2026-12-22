@@ -3,6 +3,7 @@
 // with a loop, what drags, whole lines and taps place, price, undo, random layouts, saves.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { flatWorld, lay, touching, randomLayout } from './layouts.js';
 import { World } from '../../sim/world.js';
 import { chainTo, wholeLine, planSignals, cycle } from '../../sim/build/signalplan.js';
@@ -65,7 +66,7 @@ test('three trains keep running past each other: a passing loop, two platforms a
   for (const [x, y, s] of [[86, 44, 0], [63, 44, 2], [80, 48, 0], [69, 48, 2], [18, 44, 0], [18, y2, 0]]) assert.equal(w.signals.add(x, y, 0, s, 'path'), null, `${x},${y}`);
   const d1 = w.stations.addDepot(4, 44), d2 = w.stations.addDepot(133, 44), calls = [0, 0, 0], was = [], ts = [];
   const buy = (d, o) => { const t = w.trains.buy(d.id, 'tank', ['coach']); assert.ok(t.id); w.orders.set(t, o.map(s => ({ id: s.id }))); ts.push(t); };
-  buy(d1, [b, a]); buy(d2, [a, b]); run(w, 600); buy(d1, [b, a]);
+  buy(d1, [b, a]); buy(d2, [a, b]); run(w, 600 / PACE); buy(d1, [b, a]);
   run(w, 18000, () => { ts.forEach((t, k) => { if (t.calling && !was[k]) calls[k]++; was[k] = t.calling; }); return false; });
   assert.ok(Math.min(...calls) >= 6, `calls ${calls}`);
 });

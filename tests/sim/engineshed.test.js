@@ -3,6 +3,7 @@
 // undo, saves in the middle of a rescue and from v29.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { TileMap } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { UPKEEP as U, STOCK, MONEY } from '../../sim/data.js';
@@ -76,7 +77,7 @@ test('the trolley comes along the track from the nearest depot, from either end,
 });
 
 test('no track to a depot, or no depot at all: the crew comes over land', () => {
-  const { w, d, tr } = setup(); run(w, 3000, () => tr.path.at(-1).x > 50); fail(w, tr); w.track.remove(20, 20, 0); callCrew(w, tr); assert.equal(tr.rescue.way.length, 0); assert.equal(trolleyAt(tr), null); const far = crewIn(tr); assert.ok(far > 500); run(w, 20000, () => !tr.rescue); assert.equal(tr.rescue, null);
+  const { w, d, tr } = setup(); run(w, 3000, () => tr.path.at(-1).x > 50); fail(w, tr); w.track.remove(20, 20, 0); callCrew(w, tr); assert.equal(tr.rescue.way.length, 0); assert.equal(trolleyAt(tr), null); const far = crewIn(tr); assert.ok(far > 500 / PACE); run(w, 20000, () => !tr.rescue); assert.equal(tr.rescue, null);
   { const { w, d, tr } = setup(); run(w, 3000, () => tr.path.at(-1).x > 50); w.stations.dropDepot(d.id); fail(w, tr); assert.equal(tr.rescue.way.length, 0); run(w, 20000, () => !tr.rescue); assert.equal(tr.rescue, null); }
 });
 

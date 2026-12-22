@@ -725,6 +725,11 @@ U3a, menus, Money and Market:
 - L1a: the map view and a planned line stay as bright as by day. Reason: they are there to be read.
 - L1a: homes put their lights out one by one between ten and one, some wake at five; works, the inn, stations and trains stay lit. Reason: a town that goes to sleep looks alive.
 - L1a: shadows keep one direction all day. Reason: turning them would mean drawing all the land again every few seconds.
+- V1: the km/h shown stay as they were; only the ground covered is 4 times as much. Reason: the default you were offered, and 60 km/h is right for a small tank engine.
+- V1: a fare is 0.16 a tile instead of 0.6, freight pays 11 to 24 % less, and half of the coal and iron brought goes into your stores instead of all. Reason: a train carries nearly 4 times as many people a year, so it would have earned three times as much; now it earns what it did.
+- V1: coal, water and wear go by running time, not by distance. Reason: otherwise trains would fill up and break down 4 times as often.
+- V1: trains stand half as long at a platform (4 s) and people get in twice as fast. Reason: standing would have become most of the trip.
+- V1: the green line of claimed track shows only with the train's panel open, no longer while just following it. Reason: you asked for a clear view when following.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -980,3 +985,12 @@ Nothing of it is built yet.
 5. **Farms** with tractors and combines. The game starts in 1870, so they are steam ones: traction engines that plough, steam-driven combines (both existed in the 19th century).
 6. **Improved lighting** as an experimental setting, after research.
 7. **Defaults while the loop runs:** km/h shown stay as they are, only the ground covered is 4 times as much; a train driven by hand still brakes for red signals, other trains and the end of the track; a closer zoom step for the fine engines if the study shows it is right; where a step lets the player choose from samples, Claude chooses, shows the samples and writes down why.
+8. **The top of the screen** uses its space better (asked 22 Dec 2026): less height for the same facts, first of all on a phone. Step V1b.
+
+## 63. Faster trains (22 Dec 2026, step V1)
+- **Trains live in 4 times the time.** `PACE` = 4 in `sim/clock.js`; a step moves, pulls and brakes a train for 0.4 s. A line takes a quarter of the time; the way to stop, in tiles, is the same, so claims, signals and everything placed by distance work as before.
+- **By running time:** coal, water, wear of engine and track, breakdowns, the crew's trolley. A year of running costs the same as before.
+- **Average speeds** (fares, ratings) are worked out in the train's own time, so 40 km/h is still what a fare counts as normal.
+- **Waits:** platform 40 steps (was 80), turning round 10 (25), held up 40 (150), filling up 25 (50), a passenger at a door half a step.
+- **Balance** (automatic player, 6 years, cash less loan in thousands; before → now): d1 260 → 281, s1 230 → 249, d1 Long 171 → 178. Wood line with 4 wagons £60,000 → £65,000 a year, coal £76,000 → £98,000. People carried 4 times as many, so milestones and villages come sooner.
+- Busy lines fill up sooner, because waiting is now a larger part of a trip; three trains round one loop with a single platform at one end can lock, as they could before.

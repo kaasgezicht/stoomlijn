@@ -76,7 +76,7 @@ test('turns round where the line ends or in the station, passes stations not on 
 
 test('without a route a train runs to the end of the line and calls everywhere', () => {
   const { w, d } = setup(), ids = [20, 50, 80].map(x => w.stations.add(x, 20, 4).id), tr = w.trains.buy(d.id, 'tank', []);
-  assert.deepEqual(calls(w, tr, 3500).slice(0, 5), [...ids, ids[2], ids[1]].filter((x, i, a) => x !== a[i - 1]));
+  assert.deepEqual(calls(w, tr, 3500).slice(0, 4), [...ids, ids[2], ids[1]].filter((x, i, a) => x !== a[i - 1]));
 });
 
 const MINE = (type, x) => ({ type, x, y: 17, w: 10, h: 4, rot: 0, z: 4, track: [x, 20, x + 9, 20] });

@@ -16,7 +16,7 @@ import { carsLen } from './trains.js';
 import { findWay } from './wayfind.js';
 
 export const MODES = ['auto', 'full', 'unload', 'none', 'pass'], MAX_ORDERS = 24;
-export const TURN_WAIT = 25, AGAIN = 50;                    // steps: standing before running back; between tries to fill up
+export const TURN_WAIT = 10, AGAIN = 25;                    // steps: standing before running back; between tries to fill up
 export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', plan: null, lost: false, job: new Map(), mending: 0 });
 /** Does the train stop for this order? */
 export const stops = o => o.mode !== 'pass';

@@ -6,10 +6,11 @@
 // Per train: rescue: { way: [[x, y, p, s]] from the depot to the train (pieces, each with the side it is
 // entered by), go (steps until the crew is there) }; its steps count down in tr.broke, travel first.
 import { UPKEEP as U, STOCK } from '../data.js';
+import { RUN_DT } from '../clock.js';
 import { otherSide } from '../track/bits.js';
 import { plen } from './path.js';
 
-const R = U.rescue, perStep = kmh => kmh / 3.6 / 16 / 10;      // tiles
+const R = U.rescue, perStep = kmh => kmh / 3.6 / 16 * RUN_DT;      // tiles
 
 /** The shortest way over the track from a depot to train tr, whatever stands on it: { way, len } or null. */
 export function wayFromDepot(world, tr) {

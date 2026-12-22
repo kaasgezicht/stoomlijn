@@ -1,6 +1,7 @@
 // core/soundmix.js: how loud each train is, where it sounds from, its chuff beat and its events.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { hearing, trainMix, turnsOf, CHUFFS_PER_TURN } from '../../core/soundmix.js';
 
 const cam = (x, y, vis = 1, isMap = false) => ({ x, y, vis, isMap, W: 640, H: 360 });
@@ -30,7 +31,7 @@ test('the chuff beat keeps time with the wheels: four a driving-wheel turn, eith
   assert.equal(m.chuffs, -2, 'backing: beats count down');
   tr.odo += 50; m = trainMix(tr, m, 3);
   assert.equal(m.chuffs, 0, 'a jump gives no burst of chuffs');
-  assert.ok(Math.abs(m.rate - 10 * 4 / (2 * Math.PI * 4.2)) < 1e-9, 'beats a second from the speed');
+  assert.ok(Math.abs(m.rate - PACE * 10 * 4 / (2 * Math.PI * 4.2)) < 1e-9, 'beats a second from the speed');
 });
 
 test('loops follow the speed: idle standing, rolling running, brakes when it slows down', () => {

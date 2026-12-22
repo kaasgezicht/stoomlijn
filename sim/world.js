@@ -1,7 +1,7 @@
 // The simulation state and its fixed step. No canvas, no real time, no
 // Math.random(): the same seed and the same commands give the same world.
 import { Rng } from './rng.js';
-import { DT, TICKS_PER_DAY } from './clock.js';
+import { RUN_DT, TICKS_PER_DAY } from './clock.js';
 import { generate } from './gen/index.js';
 import { normGen, defaultGen, GEN_VERSION } from './gen/params.js';
 import { FORMAT, SAVE_VERSION, readSave, SaveError } from './save.js';
@@ -35,7 +35,7 @@ import { Claims } from './rail/claims.js';
 import { Stuck } from './rail/stuck.js';
 
 export const TILE_M = 16;                     // one tile is 16 m
-export const kmhToTilesPerStep = kmh => (kmh / 3.6) * DT / TILE_M;
+export const kmhToTilesPerStep = kmh => (kmh / 3.6) * RUN_DT / TILE_M;
 
 export class World {
   /**

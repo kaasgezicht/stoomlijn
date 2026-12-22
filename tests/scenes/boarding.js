@@ -30,15 +30,15 @@ export async function run(page, { shot, expect }) {
     return { why: d.why || a.why || b.why || b2.why || t.why, one: b.id === b2.id, a: a.id, b: b.id, t: t.id, e: w.passengers.exchange(t.id), doors: w.passengers.boarding.get(t.id)?.doors, wait: t.wait };
   });
   expect(!ids.why && ids.one && ids.e?.off === 82 && ids.e.on === 82, `at the second station 82 get off and 82 on (${JSON.stringify(ids)})`);
-  expect(ids.doors.length === 2 && ids.wait === 82, `through the two coaches that stand along the platform, in 8.2 s (${JSON.stringify(ids)})`);
+  expect(ids.doors.length === 2 && ids.wait === 41, `through the two coaches that stand along the platform, in 4.1 s (${JSON.stringify(ids)})`);
   const steps = n => page.evaluate(n => { for (let i = 0; i < n; i++) game.world.step(); }, n), panel = () => page.evaluate(() => document.querySelector('#trains .panel').innerText);
   await page.tap('#trains [data-act="list"]'); await page.tap(`#trains [data-train="${ids.t}"]`);
-  await steps(20); await settle(page);
+  await steps(10); await settle(page);
   let text = await panel(); expect(/42 getting off/.test(text) && /82 getting on/.test(text) && /42 of 82 seats taken/.test(text), `the panel counts them (${text})`);
   await shot('-off');
-  await steps(41); await settle(page);
-  text = await panel(); expect(!/getting off/.test(text) && /42 getting on/.test(text) && /40 of 82/.test(text), `all off, half on (${text})`);
+  await steps(21); await settle(page);
+  text = await panel(); expect(!/getting off/.test(text) && /40 getting on/.test(text) && /42 of 82/.test(text), `all off, half on (${text})`);
   await shot('-on');
   const left = await page.evaluate(({ t }) => { const w = game.world, tr = w.trains.list.get(t); let n = 0; while (tr.wait > 0 && n < 500) { w.step(); n++; } return { n, e: w.passengers.exchange(t), on: w.passengers.inside(t) }; }, ids);
-  expect(left.n === 21 && !left.e && left.on === 82, `it leaves when all are in (${JSON.stringify(left)})`);
+  expect(left.n === 10 && !left.e && left.on === 82, `it leaves when all are in (${JSON.stringify(left)})`);
 }

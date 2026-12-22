@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { TileMap } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { layPath } from '../../sim/track/lay.js';
-import { CARGO, MONEY } from '../../sim/data.js';
+import { CARGO, MONEY, STORES } from '../../sim/data.js';
 import { TICKS_PER_MONTH } from '../../sim/clock.js';
 import { KINDS } from '../../sim/money.js';
 import { bulkSprites } from '../../render/bulk.js';
@@ -38,7 +38,7 @@ test('the doors open over the pit and the load runs out only while a wagon is em
   const doors = () => { let n = 0; bulkSprites(w, 1, (name, th, X) => { if (name === 'bulk.doors') { n++; const m = w.bulk.machines.get(b.id); assert.ok(Math.abs(X / 16 - b.x - m.a) < 1e-6, 'at that wagon'); } }, () => {}, () => [], () => true); return n; };
   run(w, 9000, () => tr.load); assert.equal(doors(), 0);
   while (tr.load) { w.step(); const m = w.bulk.machines.get(b.id), n = doors(); if (m.z > 0.05 && m.wi >= 0) { assert.equal(n, 1); open++; } else { assert.equal(n, 0); shut++; } if (m.f) kinds.add(w.gantry.loadsOf(tr)[m.wi].k); most = Math.max(most, f.stock + f.iron); }
-  assert.ok(open > 100 && shut > 0 && kinds.size >= 1 && most > 15); assert.ok(Math.abs(w.stores.have.iron - have.iron - 20) < 1e-6);
+  assert.ok(open > 100 && shut > 0 && kinds.size >= 1 && most > 15); assert.ok(Math.abs(w.stores.have.iron - have.iron - 20 * STORES.yield.iron) < 1e-6);
   const lvl = f.level; run(w, 3001, () => false); assert.ok(f.level > lvl, 'served: it grows'); run(w, 12 * TICKS_PER_MONTH, () => f.level === 1); assert.equal(f.level, 1, 'left alone: back again');
 });
 

@@ -10,7 +10,7 @@
 //   between simulation steps).
 import { lightAt } from './light.js';
 import { STOCK } from '../sim/data.js';
-import { DT } from '../sim/clock.js';
+import { RUN_DT } from '../sim/clock.js';
 import { toScreen, landAt } from './ghost.js';
 import { STACKS } from '../models/bulk/layout.js';
 import { MILL, millPose } from '../models/wood/mill.js';
@@ -29,7 +29,7 @@ export class Steam {
     for (const t of world.trains.list.values()) {
       const s = this.seen.get(t.id);
       if (!s) { this.seen.set(t.id, { tick: world.tick, v: t.v, acc: 0 }); continue; }
-      if (s.tick !== world.tick) { s.acc = (t.v - s.v) / (DT * Math.max(1, world.tick - s.tick)); s.tick = world.tick; s.v = t.v; }
+      if (s.tick !== world.tick) { s.acc = (t.v - s.v) / (RUN_DT * Math.max(1, world.tick - s.tick)); s.tick = world.tick; s.v = t.v; }
     }
     for (const id of this.seen.keys()) if (!world.trains.list.has(id)) this.seen.delete(id);
   }

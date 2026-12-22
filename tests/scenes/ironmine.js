@@ -18,7 +18,7 @@ export async function run(page, { shot, expect }) {
       for (const back of [14, 12]) { const sx = axis ? x0 : Math.min(x0, x1) - back, sy = axis ? Math.min(y0, y1) - back : y0;
         const p = planPieces(w.track, { ...headOnGround(w.map, x0, y0, axis ? 2 : 0), ...(axis ? { y: sy, side: 3 } : { x: sx }) }, [[`${n + back + 10}S`]]), b = !p.error && w.builder.build(p.pieces, p.spans); if (!b || b.status === 'red') { out.push(p.error || b.status); continue; }
         const d = w.stations.addDepot(sx, sy), st = w.stations.add(x0, y0, 0, 'bulk'), t = w.trains.buy(d.id, 'tank', Array(3).fill('hopper')); w.orders.set(t, [{ id: st.id, mode: 'full' }]);
-        for (let i = 0; i < 9000 && !t.load; i++) w.step(); const hill = [1, 2, 4].map(d => { let t = 0; for (let u = 0; u < n; u++) t += axis ? w.map.corner(s.x - d, s.y + u) : w.map.corner(s.x + u, s.y - d); return t / n - s.z; }); w.industries.get(s.id).stock = 100; return { ind: s.id, hill, axis, x: s.x + s.w / 2, y: s.y + s.h / 2, tx: (x0 + x1 + 1) / 2, ty: (y0 + y1 + 1) / 2, s: st.id, t: t.id, held: t.load, why: `${d.why} ${st.why} ${t.why}` }; }
+        for (let i = 0; i < 9000 && !t.load; i++) w.step(); const hill = [1, 2, 4].map(d => { let t = 0; for (let u = 0; u < n; u++) t += axis ? w.map.corner(s.x - d, s.y + u) : w.map.corner(s.x + u, s.y - d); return t / n - s.z; }); Object.assign(w.industries.get(s.id), { stock: 100, prog: 0.6 }); return { ind: s.id, hill, axis, x: s.x + s.w / 2, y: s.y + s.h / 2, tx: (x0 + x1 + 1) / 2, ty: (y0 + y1 + 1) / 2, s: st.id, t: t.id, held: t.load, why: `${d.why} ${st.why} ${t.why}` }; }
     }
     return { why: String(out) };
   });

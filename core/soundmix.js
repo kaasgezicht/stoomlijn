@@ -5,6 +5,7 @@
 //   trainMix(tr, prev, tick)    loudness of the loops (idle, rolling, brakes), how hard the engine
 //                               works (chuff loudness), the chuff beat, and one-off events
 import { STOCK } from '../sim/data.js';
+import { PACE } from '../sim/clock.js';
 
 export const CHUFFS_PER_TURN = 4;                  // two cylinders, double acting: four beats a turn
 const TILE = 16, NEAR = 260;                       // world units: about 16 tiles from the middle at full loudness
@@ -33,11 +34,11 @@ export const turnsOf = tr => tr.odo * TILE / (2 * Math.PI * (STOCK.locos[tr.loco
 export function trainMix(tr, prev, tick, paused = false) {
   const v = paused ? 0 : tr.v, spec = STOCK.locos[tr.loco], cars = tr.wagons.length + 1;
   const steps = prev ? Math.max(1, tick - prev.tick) : 1, dv = prev ? (tr.v - prev.v) / steps : 0;
-  const braking = !paused && tr.v > 0.3 && dv < -0.04;
+  const braking = !paused && tr.v > 0.3 && dv < -0.04 * PACE;
   const turns = turnsOf(tr), beat = Math.floor(turns * CHUFFS_PER_TURN);
   let chuffs = prev ? beat - prev.beat : 0;
   if (Math.abs(chuffs) > 12) chuffs = 0;                                              // a jump (load, far skip): no burst
-  const rate = v * CHUFFS_PER_TURN / (2 * Math.PI * (spec.wheel || 4));               // 1 world unit = 1 m: beats a second
+  const rate = v * PACE * CHUFFS_PER_TURN / (2 * Math.PI * (spec.wheel || 4));               // 1 world unit = 1 m: beats a second
   const events = [];
   if (prev && !paused) {
     if (prev.turn && !tr.turn) events.push('pip');                                   // turned round: two short toots
@@ -48,7 +49,7 @@ export function trainMix(tr, prev, tick, paused = false) {
     roll: clamp(v / 12, 0, 1) ** 0.9 * (0.65 + 0.05 * Math.min(cars, 7)),
     idle: v < 0.5 ? 1 : Math.max(0.25, 1 - v / 8),
     brake: braking && tr.v < 11 ? clamp(1.2 - tr.v / 11, 0.3, 1) : 0,
-    work: dv > 0.004 ? 1 : braking ? 0.15 : 0.5,
+    work: dv > 0.004 * PACE ? 1 : braking ? 0.15 : 0.5,
     beat, chuffs: paused ? 0 : chuffs, rate, events,
     v: tr.v, wait: tr.wait, turn: tr.turn, tick,
   };

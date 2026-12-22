@@ -1,6 +1,7 @@
 // FT1: money and passengers on small flat maps with two (or three) villages beside a line.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { TileMap } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { layPath } from '../../sim/track/lay.js';
@@ -85,7 +86,7 @@ test('nobody pays for riding back to where they got on', () => {
   assert.equal(fareOf(a, a, 3000, false), 0);
   const b = w.stations.add(40, 10, 4);
   assert.ok(fareOf(a, b, 1000, true) > fareOf(a, b, 1000, false), 'first class pays more');
-  assert.ok(fareOf(a, b, 300, false) > fareOf(a, b, 3000, false), 'a fast run pays more');
+  assert.ok(fareOf(a, b, 300 / PACE, false) > fareOf(a, b, 3000 / PACE, false), 'a fast run pays more');
 });
 
 test('money keeps balance: income − costs = change in cash over a long run', () => {

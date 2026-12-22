@@ -7,6 +7,13 @@
 
 export const HZ = 10;
 export const DT = 1 / HZ;                  // game seconds per step
+/**
+ * How many times faster trains live than the calendar (PLAN §63): they pull away, run and brake in PACE times the time, so a
+ * line takes a PACE-th of it, while speeds stay honest km/h and the way to stop, in tiles, stays the same. What an engine and the
+ * track use up goes by the train's running time, not the distance.
+ */
+export const PACE = 4;
+export const RUN_DT = DT * PACE;           // seconds a train runs in a step
 export const TICKS_PER_DAY = 300;
 export const DAYS_PER_MONTH = 10;
 export const MONTHS_PER_YEAR = 12;

@@ -18,7 +18,7 @@ export async function run(page, { shot, expect }) {
     layPath(w.track, { x, y, side: 2, h: 0, z }, '100S'); layPath(w.track, { x: x + 40, y, side: 2, h: 0, z }, 'R 7S L 14S L 7S R');
     const d = w.stations.addDepot(x, y), A = w.stations.add(x + 10, y, 6), B = w.stations.add(x + 88, y, 6), sg = (i, j, s) => w.signals.add(x + i, y + j, 0, s, 'path');
     for (const j of [0, 4]) { sg(56, j, 0); sg(48, j, 2); } sg(38, 0, 0); sg(68, 0, 2);
-    window.S = []; for (let k = 0; S.length < 3 && k < 100; k++) { const t = w.trains.buy(d.id, ['tank', 'mixed'][S.length % 2], ['coach', 'coach']); if (t.id) { w.orders.set(t, [{ id: A.id }, { id: B.id }]); S.push(t); } for (let i = 0; i < 50; i++) w.step(); }
+    window.S = []; for (let k = 0; S.length < 3 && k < 100; k++) { const t = w.trains.buy(d.id, ['tank', 'mixed'][S.length % 2], ['coach', 'coach']); if (t.id) { w.orders.set(t, [{ id: A.id }, { id: B.id }]); S.push(t); } for (let i = 0; i < 12; i++) w.step(); }
     game.view.cam.lookAtTile(x + 4, y + 60, 1);
     return { x, y, n: S.length, ok: !!(d.id && A.id && B.id) };
   });
@@ -27,7 +27,7 @@ export async function run(page, { shot, expect }) {
   const note = () => page.evaluate(() => { const n = document.getElementById('note'); return n.hidden ? '' : n.textContent; });
   expect(/can lock each other in: it is safe with 2 trains/.test(await note()), `before anything happens, the warning (${await note()})`);
   await page.evaluate(() => { for (let i = 0; i < 9000; i++) game.world.step(); }); await page.waitForTimeout(700); await settle(page);
-  expect(/^Trains 1 and 3 wait on each other.*Another train waits.*Send train \d to a depot/.test(await note()), `the message names them (${await note()})`);
+  expect(/^Trains 1 and 2 wait on each other.*Another train waits.*Send train \d to a depot/.test(await note()), `the message names them (${await note()})`);
   expect(await page.textContent('#trains .badge') === '1', 'a red 1 on the Trains button'); await shot('-note');
   const over = await page.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect(), n = b('#note'), t = b('#trains .toggle'), l = b('#build'); return n.right > t.left && n.top < t.bottom || n.bottom > l.top; }); expect(!over, 'the message covers no buttons');
   await page.tap('#note'); await settle(page); await shot('');
@@ -35,13 +35,13 @@ export async function run(page, { shot, expect }) {
   expect(seen.off < 22 && seen.mid < 60 && seen.mode === null, `a tap on it goes there (${JSON.stringify(seen)})`);
   await page.tap('#trains .toggle'); await frames(page);
   const text = await page.textContent('#trains .panel');
-  expect(/Trains 1 and 3 wait/.test(text) && /Trains 1, 2 and 3 share single track/.test(text) && (text.match(/costs £/g) || []).length === 3 && /Waits/i.test(text), `the list: trouble, warning, states, costs (${text})`);
+  expect(/Trains 1 and 2 wait/.test(text) && /Trains 1, 2 and 3 share single track/.test(text) && (text.match(/costs £/g) || []).length === 3 && /Waits/i.test(text), `the list: trouble, warning, states, costs (${text})`);
   await shot('-list');
   // sorting, by touch
   await page.evaluate(() => { const b = game.world.money; b.trainBooks(2).year.income += 90000; }); await page.tap('#trains [data-sort="profit"]'); await frames(page);
   const order = () => page.$$eval('#trains .train [data-train]', bs => bs.map(b => b.dataset.train).join());
   expect((await order()).startsWith('2,'), `the best earner first (${await order()})`);
-  await page.tap('#trains [data-sort="trouble"]'); await frames(page); expect(await order() === '1,3,2', `trouble first (${await order()})`);
+  await page.tap('#trains [data-sort="trouble"]'); await frames(page); expect(await order() === '1,2,3', `trouble first (${await order()})`);
   // the button goes to the train; from the map view too, and with the mouse
   const near = () => page.evaluate(() => { const c = game.view.cam, h = S[1].path.at(-1); return { d: Math.hypot((h.x - h.y) * 16 - c.x, (h.x + h.y + 1) * 8 - 48 - c.y), map: c.isMap }; });
   await page.tap('#trains [data-goto="2"]'); await settle(page); let n = await near(); expect(n.d < 60 && !n.map, `at train 2 (${JSON.stringify(n)})`);

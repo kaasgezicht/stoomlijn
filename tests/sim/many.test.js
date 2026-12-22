@@ -2,16 +2,18 @@
 // the network's caches (points, traffic, blocks) agree with working everything out again.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { flatWorld, bigNetwork, touching } from './layouts.js';
 import { TrackGraph } from '../../sim/track/graph.js';
 
 test('200 random trains, signals on every stretch: five game days without a collision', () => {
   const w = flatWorld('many', 512, 512), { add } = bigNetwork(w, 1, { signals: 'path' });
   const step = () => { w.step(); const c = touching(w); assert.equal(c.length, 0, `step ${w.tick}: ${JSON.stringify(c[0])}`); };
-  while (w.trains.list.size < 200 && w.tick < 6000) { for (let k = 0; k < 4 && w.trains.list.size < 200; k++) add(); for (let k = 0; k < 20; k++) step(); }
+  const SEEN = Math.round(1500 / PACE);                    // the same way run as before trains ran PACE times as fast: a random network fills up with waiting trains as they go
+  while (w.trains.list.size < 200 && w.tick < 6000) { for (let k = 0; k < 4 && w.trains.list.size < 200; k++) add(); for (let k = 0; k < 20 / PACE; k++) step(); }
   assert.equal(w.trains.list.size, 200);
-  let moving = 0; for (let k = 0; k < 1500; k++) { step(); for (const t of w.trains.list.values()) if (t.lastMove > 0) moving++; }
-  assert.ok(moving / 1500 / 200 > 0.4, `they moved ${(moving / 3000).toFixed(0)} % of the time`);
+  let moving = 0; for (let k = 0; k < 1500; k++) { step(); if (k < SEEN) for (const t of w.trains.list.values()) if (t.lastMove > 0) moving++; }
+  assert.ok(moving / SEEN / 200 > 0.4, `they moved ${(moving / SEEN / 2).toFixed(0)} % of the time`);
 });
 
 test('points kept from before are the same as points worked out afresh, after building, demolishing and undo', () => {

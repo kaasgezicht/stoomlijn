@@ -1,12 +1,14 @@
 // D1-D2: stations, depots, switches and trains on small flat maps.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PACE } from '../../sim/clock.js';
 import { TileMap } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { layPath } from '../../sim/track/lay.js';
 import { readSave, SAVE_VERSION } from '../../sim/save.js';
 import { DWELL } from '../../sim/rail/trains.js';
 import { pointBack } from '../../sim/rail/path.js';
+import { STOCK } from '../../sim/data.js';
 
 /** A flat world at level 4 (z = 16 quarters) with no scenery. */
 function flat(size = 64) {
@@ -19,7 +21,7 @@ const headX = (w, tr) => pointBack(w.track, tr, 0)[0] / 16;
 
 /** A straight line along x from (5, 10), n tiles, a depot on its first tile. */
 function line(n = 30) {
-  const w = flat();
+  const w = flat(n > 50 ? 256 : 64);
   lay(w, 5, 10, 0, `${n}S`);
   const d = w.stations.addDepot(5, 10);
   assert.ok(d.id, `depot placed (${d.why})`);
@@ -109,8 +111,17 @@ test('a train calls at a station: stops with its head at the platform end, then 
   for (let i = 0; i < 3000 && !stopped; i++) { w.step(); if (tr.wait > 0 && tr.station === s.id) stopped = headX(w, tr); }
   assert.ok(stopped !== null, 'it stopped at the station');
   assert.ok(Math.abs(stopped - 23) < 0.1, `head at the platform end (${stopped.toFixed(3)})`);
-  run(w, DWELL + 200);
+  run(w, DWELL + 200 / PACE);
   assert.ok(headX(w, tr) > 24, 'and went on');
+});
+
+test('trains cover a line in a quarter of the time, at the same km/h, and stop in the same length (PLAN §63)', () => {
+  const { w, d } = line(200), tr = w.trains.buy(d.id, 'tank', ['coach']); let n = 0, top = 0;
+  const x0 = headX(w, tr); while (headX(w, tr) < x0 + 150) { w.step(); n++; top = Math.max(top, w.trains.speedKmh(tr)); assert.ok(n < 2000); }
+  const alone = 150 * 16 / (60 / 3.6) * 10;                // steps at 60 km/h if trains lived by the calendar
+  assert.equal(PACE, 4); assert.ok(n > alone / 4 && n < alone / 4 * 1.3, `${n} steps of ${alone}`); assert.ok(Math.abs(top - 60) < 1e-6, `${top} km/h`);
+  let far = 0; tr.hold = true; const at = headX(w, tr), v = tr.v; while (tr.v > 0) { w.step(); far = headX(w, tr) - at; }
+  const need = v * v / 2 / STOCK.locos.tank.brake / 16; assert.ok(far < need * 1.05 && far > need * 0.35, `${far} tiles of ${need}`);
 });
 
 test('a switch sends a train the way it is set; flipping it changes the way', () => {

@@ -73,7 +73,7 @@ export const T = {
       wood: 'Tap the track along a sawmill\'s or wood workshop\'s yard: the station covers the whole row (drag on past it for a longer one).',
       bulk: 'Tap the track along the yard of a coal mine, iron mine or factory: the station covers the whole row (drag on past it for a longer one).' },
     locked: { wood: (n, need) => `Locked: carry ${need} passengers first (${n} so far).`, bulk: (n, need) => `Locked: bring ${need} t of logs to wood workshops first (${n} t so far).` },
-    unlocked: { wood: 'Wood stations unlocked: put one at a sawmill and one at a wood workshop.', bulk: 'Coal and iron unlocked: bring them from the mines to a factory. They fill your stores: iron for track and engines, coal to burn.' },
+    unlocked: { wood: 'Wood stations unlocked: put one at a sawmill and one at a wood workshop.', bulk: 'Coal and iron unlocked: bring them from the mines to a factory. Half goes into your stores: iron for track and engines, coal to burn.' },
     separate: 'New station', separateTip: 'Start a separate station instead of joining the one next to it (or hold Shift)',
     classes: { halt: 'Halt', station: 'Station', junction: 'Junction station', grand: 'Grand station', wood: 'Wood station', bulk: 'Coal and iron station' },
     stnNew: (c, n) => `${c}, ${n} tiles.`, stnPress: 'Tap or drag on the track to choose.',

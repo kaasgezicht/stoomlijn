@@ -62,7 +62,7 @@ test('a long coach has doors at both ends: as many people get on in half the tim
 test('saves: a hopper half full; a v31 save in the middle of loading goes on', () => {
   const { w, tr } = setup('coalmine', ['bigHopper']); assert.ok(run(w, 6000, () => on(w, tr) > 25 && w.bulk.machines.get(tr.load)?.f)); const s = JSON.parse(JSON.stringify(w.toSave())), v = World.fromSave(s, w.map); assert.equal(v.hash(), w.hash()); run(w, 300); run(v, 300); assert.equal(v.hash(), w.hash());
   const o = setup('coalmine', ['hopper']); assert.ok(run(o.w, 6000, () => on(o.w, o.tr) > 5)); const old = JSON.parse(JSON.stringify(o.w.toSave())); old.v = 31; for (const [, m] of old.game.wood.bulk) delete m.bay;
-  const u = World.fromSave(old, o.w.map); run(u, 400); assert.ok(Math.abs(u.gantry.onBoard([...u.trains.list.values()][0]) - 20) < 1e-6); assert.equal(CARGO.bulk.load, 0.2);
+  const u = World.fromSave(old, o.w.map); run(u, 400, () => u.gantry.onBoard([...u.trains.list.values()][0]) > 19.99); assert.ok(Math.abs(u.gantry.onBoard([...u.trains.list.values()][0]) - 20) < 1e-6); assert.equal(CARGO.bulk.load, 0.2);
 });
 
 test('everything on sale fits on its turntable and has its models', () => {

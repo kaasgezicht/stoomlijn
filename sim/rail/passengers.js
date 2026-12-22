@@ -14,7 +14,7 @@
 // every coach that stands along the platform, first off, then on. Who goes where and what they pay is
 // settled when the train stops; `boarding` holds what is still going on, for the wait, panels and pictures.
 import { MONEY, STOCK, STATION_CLASSES } from '../data.js';
-import { TICKS_PER_DAY, DT } from '../clock.js';
+import { TICKS_PER_DAY, RUN_DT } from '../clock.js';
 import { pointBack } from './path.js';
 import { TILE } from '../map.js';
 import { catchment, stationRect } from './stationnames.js';
@@ -35,7 +35,7 @@ export const crowdCap = s => P.crowd * s.len * s.tracks.length;
 export const centre = s => { const [x0, y0, x1, y1] = stationRect(s); return [(x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2]; };
 
 /** The average speed from station a to b after `steps` on the way, as the crow flies. */
-export function kmhOf(a, b, steps) { const [ax, ay] = centre(a), [bx, by] = centre(b); return Math.hypot(bx - ax, by - ay) * 16 / Math.max(1, steps * DT) * 3.6; }
+export function kmhOf(a, b, steps) { const [ax, ay] = centre(a), [bx, by] = centre(b); return Math.hypot(bx - ax, by - ay) * 16 / Math.max(1, steps * RUN_DT) * 3.6; }
 
 /** The fare of one passenger: from station a to b after `steps` on the way, in first class or not. */
 export function fareOf(a, b, steps, first, factor = 1) {
