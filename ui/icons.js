@@ -13,6 +13,7 @@ export const ICONS = {
   follow: svg(p('M3 18c4 0 5-8 9-8s5 8 9 8')),
   route: svg(p('M5 19c0-6 6-4 7-9s5-5 7-5') + '<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>'),
   cheapest: svg('<circle cx="12" cy="12" r="8"/>' + p('M14.5 9c-.6-1-1.6-1.5-2.8-1.5-1.6 0-2.7.9-2.7 2s1 1.7 2.8 2.1c1.9.4 2.9 1.1 2.9 2.4 0 1.2-1.2 2-2.9 2-1.3 0-2.4-.5-3-1.5M12 6v12')),
+  crossing: svg(p('M4 20L20 4M4 4l16 16') + p('M9 3l12 12M3 9l12 12')),
   direct: svg(p('M4 20L20 4') + p('M13 4h7v7')),
   tunnels: svg(p('M3 20h18M6 20v-6a6 6 0 0 1 12 0v6') + p('M3 20l6-14h6l6 14')),
   ground: svg(p('M3 19c3 0 3-4 6-4s3 4 6 4 3-6 6-6') + p('M3 9c3 0 4-4 7-4')),

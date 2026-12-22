@@ -48,7 +48,8 @@ function joinsAt(rm, x, y, s, h) {
  * rm: a RouteMap; starts: heads { x, y, side, h } (one for a ring or a branch, eight on open ground);
  * goal: { x, y, track } (track: join the track at or next to that tile); pref: a profile name.
  * opts: { avoid: Set of tile ids (y * W + x) it may not use, shun: Set of tile ids it should keep
- * away from (where an earlier plan could not be built), onProgress(fraction), maxNodes }.
+ * away from (where an earlier plan could not be built), onProgress(fraction), maxNodes, cross (false: never
+ * over or across other track) }.
  * Returns { moves: [{ tok, x, y, p, sIn, sOut, h }], start (the head used), end (the head after the
  * last piece), joined, error: null | 'route-none' | 'route-long', nodes }.
  */
@@ -100,7 +101,7 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
       let g = Gc[i] + P.len * len + shun, k = 0, run = 0;
       if (tok) g += P.turn + (tok === last ? P.tight : tok === -last ? P.wiggle : 0);
       if (b0) {                                                         // other track: a diamond or over it
-        if (b0 & PIECES[p].bit || tok) continue;
+        if (b0 & PIECES[p].bit || tok || opts.cross === false) continue;
         if (isAxis(p) && b0 === PERP[p]) g += P.diamond; else { g += P.water * 1.5 * len; k = 1; run = RN[i] + 1; }
       }
       if (wet) {

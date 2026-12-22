@@ -16,11 +16,11 @@ import { yardHtml, goodsHtml, conditionHtml, overhaulHtml, ailState, ironHtml } 
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { consistHtml, consistClick } from './consist.js';
-import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear, viaMid, shortHtml } from './orders.js';
+import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear, viaMid, trackNear, shortHtml } from './orders.js';
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
 import { carsLen } from '../sim/rail/trains.js';
 import { canRepair } from '../sim/rail/repair.js';
-import { signalHtml, pieceNear } from './signaltool.js';
+import { signalHtml } from './signaltool.js';
 import { signalSpots } from '../render/signals.js';
 import { drawRoute } from '../render/routeline.js';
 import { drawWear } from '../render/wearline.js';
@@ -162,8 +162,13 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
     const w = world(), tr = w.trains.list.get(st.id); if (!tr) return;
     notice(w.orders.add(tr, s.id) ? T.orders.added(tr.orders.length, s.name) : T.orders.full); show();
   }
-  /** A tap on the map view: true if it added a stop. */
-  function mapTap(px, py) { const w = world(), s = w && st.mode === 'orders' && stationNear(w, getCam(), px, py); if (s) addStop(s); return !!s; }
+  /** With "Via point" on, the track tapped is where it must go over next. */
+  function addVia(px, py) {
+    const w = world(), tr = w.trains.list.get(st.id), q = trackNear(w, getCam(), px, py), ok = q && tr && w.orders.addVia(tr, q.x, q.y, q.p);
+    notice(ok ? T.orders.viaAdded(tr.orders.length) : q ? T.orders.full : T.orders.viaNo); if (ok) st.via = false; show(); return true;
+  }
+  /** A tap on the map view: true if it added a stop or a via point. */
+  function mapTap(px, py) { const w = world(); if (w && st.mode === 'orders' && st.via) return addVia(px, py); const s = w && st.mode === 'orders' && stationNear(w, getCam(), px, py); if (s) addStop(s); return !!s; }
   /** The open Route, or the track's wear, over the world or the map. */
   function drawOrders(ctx) {
     if (st.mode === 'repair' && world() && getCam()) return drawWear(ctx, world(), getCam());
@@ -175,10 +180,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
   /** A tap on the world with no build tool. Returns true if it was used. */
   function tap(px, py) {
     const w = world(), cam = getCam(); if (!w || !cam || cam.isMap) return false;
-    if (st.mode === 'orders' && st.via) {
-      const q = pieceNear(w, cam, px, py), tr = w.trains.list.get(st.id), ok = q && tr && w.orders.addVia(tr, q.x, q.y, q.p);
-      notice(ok ? T.orders.viaAdded(tr.orders.length) : q ? T.orders.full : T.orders.viaNo); if (ok) st.via = false; show(); return true;
-    }
+    if (st.mode === 'orders' && st.via) return addVia(px, py);
     if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
     const near = Math.max(14, 12 * cam.vis);
     let best = null;

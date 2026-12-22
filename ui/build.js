@@ -33,7 +33,7 @@ export function createBuild({ getWorld, getCam }) {
   el.innerHTML = `
     <div class="profile" hidden><canvas></canvas></div>
     <div class="status"></div>
-    <div class="drawbar" hidden>${['follow', 'level'].map(m => btn(`data-mode="${m}"`, m, B.modes[m], B.modeTips[m])).join('')}${ROUTE_PREFS.map(q => btn(`data-pref="${q}"`, q, B.prefs[q], B.prefTips[q])).join('')}</div>
+    <div class="drawbar" hidden>${['follow', 'level'].map(m => btn(`data-mode="${m}"`, m, B.modes[m], B.modeTips[m])).join('')}${ROUTE_PREFS.map(q => btn(`data-pref="${q}"`, q, B.prefs[q], B.prefTips[q])).join('')}${btn('data-act="cross"', 'crossing', B.cross, B.crossTip)}</div>
     <div class="toolbar" hidden></div>
     <div class="palette" hidden>
       <div class="row">${pieceKeys.map(k => btn(`data-piece="${k}"`, k, B.pieces[k], B.pieceTips[k], 'icon')).join('')}</div>
@@ -106,6 +106,7 @@ export function createBuild({ getWorld, getCam }) {
     show('[data-mode]', st.tool === 'draw'); show('[data-pref]', st.tool === 'route');
     $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === st.mode));
     $$('[data-pref]').forEach(b => b.classList.toggle('on', b.dataset.pref === st.pref));
+    show('[data-act="cross"]', st.tool === 'route'); $('[data-act="cross"]').classList.toggle('on', route.cross);
     show('[data-act="profile"]', planning());
     $('[data-act="profile"]').classList.toggle('on', st.showProfile);
     const prof = $('.profile'), pts = w && st.showProfile && planning() ? profileOf(w.track, st.head, st.plan) : [];
@@ -167,7 +168,8 @@ export function createBuild({ getWorld, getCam }) {
   function undo() {
     const w = world(); if (!w) return;
     const k = w.builder.undo();
-    if (k === 'blocked' || k === 'ridden') { say(`<b class="red">${B.reasons[k === 'ridden' ? 'ridden' : 'train']}</b>`); return; }
+    const no = { blocked: 'train', ridden: 'ridden', depotUsed: 'depotUsed' }[k];
+    if (no) { say(`<b class="red">${B.reasons[no]}</b>`); return; }
     st.steps = []; st.repeat = false; if (st.head && !st.head.ground) st.head = null;
     recompute(); say(k ? B.undone : B.nothingToUndo);
   }
@@ -200,7 +202,7 @@ export function createBuild({ getWorld, getCam }) {
     else if (b.dataset.menu) { st.menu = st.menu === b.dataset.menu ? null : b.dataset.menu; refresh(); }
     else if (b.dataset.grade !== undefined) { st.grade = b.dataset.grade; st.menu = null; recompute(); }
     else if (b.dataset.type !== undefined) setType(b.dataset.type);
-    else ({ build: doBuild, cancel, undo, back: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); }, profile: () => { st.showProfile = !st.showProfile; refresh(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
+    else ({ build: doBuild, cancel, undo, back: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); }, cross: () => { route.cross = !route.cross; if (route.goal) route.search(st.pref); else refresh(); }, profile: () => { st.showProfile = !st.showProfile; refresh(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
   });
 
   // ---- the map ----
@@ -209,7 +211,7 @@ export function createBuild({ getWorld, getCam }) {
     if (st.tool === 'demolish') { st.dragSeen.clear(); demolishAt(px, py, null); return; }
     if (st.tool === 'depot') {
       const hit = ringAt(px, py) || pick(w.map, cam, px, py); if (!hit) return;       // a ring, or the end's tile itself
-      const r = w.stations.addDepot(hit.x, hit.y);
+      const r = w.builder.depot(hit.x, hit.y);
       say(r.why ? `<b class="red">${B.placeWhy[r.why]}</b>` : B.depotBuilt);
       return;
     }

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, lay, touching } from './layouts.js';
+import { planPieces } from '../../sim/build/pieces.js';
 import { World } from '../../sim/world.js';
 import { DWELL, carsLen } from '../../sim/rail/trains.js';
 import { stops, routed } from '../../sim/rail/orders.js';
@@ -102,4 +103,17 @@ test('via points, platforms and passed stations are saved; a v16 save loads; a c
   const old = JSON.parse(JSON.stringify(w.toSave())); old.v = 16;
   for (const t of old.game.rail.trains.trains) { delete t.any; delete t.cut; t.orders = t.orders.filter(o => !o[3]).map(([id, m]) => [id, m]); t.at = 0; }
   const v = World.fromSave(old, w.map); assert.deepEqual(v.trains.list.get(tr.id).orders.map(o => o.lane), [null, null]); for (let i = 0; i < 500; i++) v.step();
+});
+
+test('a via point on a bridge and in a tunnel', () => {
+  for (const kind of ['bridge', 'tunnel']) {
+    const w = flatWorld(kind), m = w.map;
+    const up = (x0, x1, h) => { for (let y = 40; y <= 48; y++) for (let x = x0; x <= x1; x++) m.setCorner(x, y, h); };
+    if (kind === 'bridge') up(50, 56, 1); else up(50, 58, 9);
+    const p = planPieces(w.track, { x: 4, y: 44, side: 2, h: 0, z: 16 }, [Array(kind === 'bridge' ? 46 : 45).fill('S'), { span: kind }, Array(30).fill('S')]);
+    assert.ok(!p.error, `${kind}: ${p.error}`); const r = w.builder.build(p.pieces, p.spans); assert.notEqual(r.status, 'red', JSON.stringify(r.reasons));
+    const q = p.pieces.find(a => a.span !== undefined && a.p >= 6), d = w.stations.addDepot(4, 44), a = w.stations.add(14, 44, 4), b = w.stations.add(74, 44, 4), tr = w.trains.buy(d.id, 'tank', ['coach']); assert.ok(q && tr.id, `${b.why} ${tr.why}`);
+    w.orders.set(tr, [{ id: a.id }]); assert.equal(w.orders.addVia(tr, q.x, q.y, q.p), true); w.orders.add(tr, b.id); assert.deepEqual(w.orders.round(tr).missing, []);
+    let over = false; run(w, 6000, () => { over ||= tr.at === 2; return tr.station === b.id && tr.calling; }); assert.equal(tr.station, b.id); assert.ok(over, 'by way of it');
+  }
 });

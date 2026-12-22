@@ -1,14 +1,16 @@
 // The Route tool (PLAN §4.2): tap a start (a gold ring, a point on a line to branch from, or open
 // ground) and an end (track to join, or ground); the line is searched in a worker with a progress
 // line and can be cancelled. The result is steps for the build pipeline, shown as the ghost with
-// its price, like the other tools. Drag the ghost to put a waypoint there and search again.
+// its price, like the other tools. Drag the ghost to put a waypoint there and search again; drag a
+// waypoint to move it, tap it to take it out. "Cross lines" off: never over or across other track.
 // Changing the preference (Cheapest, Direct, Tunnels, Follow ground) searches again.
 import { pick, toScreen, landAt, pointWorld } from '../render/ghost.js';
 import { stampedInit } from '../workers/load.js';
-import { routeStarts, routeArea, routeTooFar, routeLegs, finishRoute, shunAround, RETRIES } from '../sim/build/routesteps.js';
+import { routeStarts, routeArea, routeTooFar, routeLegs, finishRoute, shunAround, routeGoal, RETRIES } from '../sim/build/routesteps.js';
 import { cutRoute, RouteMap } from '../sim/build/routemap.js';
 import { PIECES } from '../sim/track/bits.js';
 
+const TAP_PX = 6;             // a press that moves less is a tap
 const GRAB_PX = 22;          // how near the ghost a drag must start to move it
 
 export class RouteTool {
@@ -18,6 +20,7 @@ export class RouteTool {
    */
   constructor({ world, cam, startAt, plan, onPlan, onChange }) {
     Object.assign(this, { world, cam, startAt, getPlan: plan, onPlan, onChange });
+    this.cross = true;                       // may it cross other lines?
     this.worker = null; this.ready = null; this.id = 0;
     this.forget();
   }
@@ -46,7 +49,7 @@ export class RouteTool {
       return true;
     }
     if (!hit) return false;
-    this.goal = { x: hit.x, y: hit.y, track: !!(w.track.bitsAt(hit.x, hit.y) & 63) };
+    this.goal = routeGoal(w, hit.x, hit.y, this.start);
     this.search();
     return true;
   }
@@ -58,7 +61,7 @@ export class RouteTool {
     const w = this.world(), points = [...this.via, this.goal], far = routeTooFar(this.start, points);
     this.stop();
     if (far) { this.onPlan({ error: far }); return; }
-    const job = { id: ++this.id, track: w.track, starts: routeStarts(w.track, this.start), points, pref: this.pref, box: routeArea(this.start, points), shun: new Set(), tries: 0 };
+    const job = { id: ++this.id, track: w.track, starts: routeStarts(w.track, this.start), points, pref: this.pref, cross: this.cross, box: routeArea(this.start, points), shun: new Set(), tries: 0 };
     this.busy = job; this.progress = 0;
     this.onChange();
     this.run(job);
@@ -74,7 +77,7 @@ export class RouteTool {
       this.busy = null;
       this.onPlan(r);
     };
-    if (typeof Worker === 'undefined') { done(routeLegs(new RouteMap(cut), job.starts, job.points, job.pref, null, job.shun)); return; }
+    if (typeof Worker === 'undefined') { done(routeLegs(new RouteMap(cut), job.starts, job.points, job.pref, null, job.shun, job.cross)); return; }
     this.spawn().then(wk => {
       if (this.busy !== job) return;
       wk.onmessage = e => {
@@ -84,7 +87,7 @@ export class RouteTool {
         else if (d.error) { this.busy = null; this.onPlan({ error: 'route-none' }); }
         else done(d.legs);
       };
-      wk.postMessage({ id: job.id, cut, starts: job.starts, points: job.points, pref: job.pref, shun: [...job.shun] }, [cut.heights.buffer, cut.flags.buffer, cut.bits.buffer, cut.block.buffer]);
+      wk.postMessage({ id: job.id, cut, starts: job.starts, points: job.points, pref: job.pref, cross: job.cross, shun: [...job.shun] }, [cut.heights.buffer, cut.flags.buffer, cut.bits.buffer, cut.block.buffer]);
     });
   }
 
@@ -105,23 +108,30 @@ export class RouteTool {
     return p ? p.pieces.map(q => toScreen(cam, ...pointWorld(q.x, q.y, PIECES[q.p].sides[1], q.zb))) : [];
   }
 
-  /** A drag on the map: on the ghost it moves a waypoint (phase: start, move, end, cancel). */
+  /** Screen position of a tile's middle on the land. */
+  spot({ x, y }) { const w = this.world(); return toScreen(this.cam(), (x + 0.5) * 16, (y + 0.5) * 16, landAt(w.map, (x + 0.5) * 16, (y + 0.5) * 16)); }
+
+  /** A drag on the map (phase: start, move, end, cancel): from the ghost it puts a waypoint, from a waypoint it moves it; a tap on a waypoint takes it out. */
   dragAt(px, py, phase) {
     if (phase === 'start') {
       if (!this.goal || this.busy) return false;
       const pts = this.piecePoints();
       let best = -1, bd = GRAB_PX;
       pts.forEach(([x, y], i) => { const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = i; } });
-      if (best < 0) return false;
-      this.drag = { i: best, px, py, pts };
+      let v = -1, vd = GRAB_PX;
+      this.via.forEach((q, i) => { const [x, y] = this.spot(q), d = Math.hypot(x - px, y - py); if (d < vd) { vd = d; v = i; } });
+      if (best < 0 && v < 0) return false;
+      this.drag = { i: best, v, px, py, x0: px, y0: py, far: false, from: v >= 0 ? this.spot(this.via[v]) : pts[best] };
       return true;
     }
     if (!this.drag) return false;
-    if (phase === 'move') { this.drag.px = px; this.drag.py = py; return true; }
+    if (phase === 'move') { Object.assign(this.drag, { px, py }); this.drag.far ||= Math.hypot(px - this.drag.x0, py - this.drag.y0) > TAP_PX; return true; }
     const d = this.drag; this.drag = null;
     if (phase !== 'end') return true;
+    if (!d.far) { if (d.v >= 0) { this.via.splice(d.v, 1); this.search(); } return true; }
     const w = this.world(), hit = pick(w.map, this.cam(), px, py);
     if (!hit) return true;
+    if (d.v >= 0) { this.via[d.v] = { x: hit.x, y: hit.y }; this.search(); return true; }
     // in order along the line: after the waypoints that lie before the grabbed piece
     const at = v => { let b = 0, bd2 = Infinity; this.getPlan().pieces.forEach((q, i) => { const e = (q.x - v.x) ** 2 + (q.y - v.y) ** 2; if (e < bd2) { bd2 = e; b = i; } }); return b; };
     const k = this.via.filter(v => at(v) < d.i).length;
@@ -132,15 +142,15 @@ export class RouteTool {
 
   /** The start, the end, the waypoints and a waypoint being dragged, over the frame. */
   drawMarks(ctx) {
-    const w = this.world(), cam = this.cam(); if (!w || !cam) return;
-    const at = ({ x, y }) => toScreen(cam, (x + 0.5) * 16, (y + 0.5) * 16, landAt(w.map, (x + 0.5) * 16, (y + 0.5) * 16));
+    if (!this.world() || !this.cam()) return;
+    const at = q => this.spot(q);
     const dot = ([x, y], r, fill) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
     ctx.save(); ctx.strokeStyle = '#1c2226'; ctx.lineWidth = 2;
     if (this.start?.ground) dot(at(this.start), 7, '#ffd770');
     if (this.goal) { const [x, y] = at(this.goal); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 22); ctx.stroke(); dot([x + 6, y - 19], 6, '#ffd770'); }
     for (const v of this.via) dot(at(v), 6, '#ffffff');
-    if (this.drag) {
-      const [x0, y0] = this.drag.pts[this.drag.i];
+    if (this.drag?.far) {
+      const [x0, y0] = this.drag.from;
       ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(this.drag.px, this.drag.py); ctx.stroke(); ctx.setLineDash([]);
       dot([this.drag.px, this.drag.py], 7, '#ffffff');
     }

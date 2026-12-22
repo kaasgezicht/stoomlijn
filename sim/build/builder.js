@@ -7,6 +7,7 @@
 // train stands on or has run over since it was built (PLAN §4.3; 'blocked' / 'ridden').
 // Money (FT1): a plan that costs more than the cash in hand is red ('money'); building pays,
 // demolishing refunds part, undo gives back or takes back exactly what the action moved. The same
+// Stations and depots placed with the tools are on the same undo list (`station`, `depot`). The same
 // goes for wood and iron ('wood', 'iron'; PLAN §26): a check's `bill`. The Costs slider scales both.
 import { checkPlan, piecesOn } from './plan.js';
 import { COSTS } from './costs.js';
@@ -97,8 +98,11 @@ export class Builder {
     const st = this.world.stations;
     if (st) {                                           // a station or depot goes first, the track stays
       const s = st.stationAt(x, y), d = st.depotAt(x, y);
-      if (s) { st.remove(s.id); return 0; }
-      if (d) { st.removeDepot(d.id); return 0; }
+      if (s) {
+        const old = { ...s, tracks: [...s.tracks] }, routes = this.world.orders.note(s.id);
+        this.push({ kind: 'stationGone', old, routes, ...this.booked(() => st.remove(s.id)) }); return 0;
+      }
+      if (d) { this.push({ kind: 'depotGone', old: { ...d }, ...this.booked(() => st.removeDepot(d.id)) }); return 0; }
     }
     if (this.world.trains?.occupied(x, y)) return null;
     const sp = this.track.spanAt(x, y), pieces = sp ? [] : piecesOn(this.track, x, y);
@@ -112,6 +116,27 @@ export class Builder {
     if (group !== null && top?.kind === 'demolish' && top.group === group) { top.pieces.push(...pieces); top.spans.push(...spans); top.refund += refund; top.bills.push(bill); top.worn.push(...worn); }
     else this.push({ kind: 'demolish', pieces, spans, refund, bills: [bill], worn, signals, group });
     return refund;
+  }
+
+  /** Do something that books its own money and goods; returns { cost, bill } (what it took, less than 0: gave) to undo it by. */
+  booked(act) {
+    const { money: m, stores } = this.world, cash = m.cash, had = { ...stores.have };
+    this.did = act();
+    const bill = {}; for (const k in had) if (Math.abs(had[k] - stores.have[k]) > 1e-6) bill[k] = had[k] - stores.have[k];
+    this.spent += cash - m.cash;
+    return { cost: cash - m.cash, bill };
+  }
+  /** Place, lengthen or widen a station by its plan (stationplan.js), undone like track. Returns the station or { why }. */
+  station(p) {
+    const st = this.world.stations, was = p?.id && st.list.get(p.id), old = was ? { ...was, tracks: [...was.tracks] } : null, b = this.booked(() => st.build(p)), s = this.did;
+    if (!s.why) this.push({ kind: 'station', id: s.id, old, ...b });
+    return s;
+  }
+  /** Put a depot at a line's end, undone like track. Returns it or { why }. */
+  depot(x, y) {
+    const b = this.booked(() => this.world.stations.addDepot(x, y)), d = this.did;
+    if (!d.why) this.push({ kind: 'depot', id: d.id, ...b });
+    return d;
   }
 
   /** What a list of signal changes ({ x, y, p, s, kind, or null to take it away }) costs: new ones less half of what they replace. */
@@ -149,9 +174,23 @@ export class Builder {
 
   /** Undo the newest build or demolition. Returns its kind, or null. */
   undo() {
+    const st0 = this.world.stations, gone = a => (a?.kind === 'station' && !st0.list.has(a.id)) || (a?.kind === 'depot' && !st0.depots.has(a.id));
+    while (gone(this.undoList.at(-1))) this.undoList.pop();                 // taken away some other way: nothing left to undo
     const a = this.undoList[this.undoList.length - 1];
     if (!a) return null;
     if (a.kind === 'signals') { this.undoList.pop(); this.setSignals(a.old); this.spend(-a.cost); return a.kind; }
+    if (a.id || a.old?.id) {                              // a station or a depot
+      const st = this.world.stations, s = st.list.get(a.id);
+      if (a.kind === 'depot' && [...this.world.trains.list.values()].some(t => t.depot === a.id)) return 'depotUsed';
+      this.undoList.pop();
+      if (a.kind === 'depot') st.dropDepot(a.id);
+      else if (a.kind === 'depotGone') st.putDepot(a.old);
+      else if (a.kind === 'stationGone') { st.put(a.old); this.world.orders.restore(a.routes); }
+      else if (a.old) { st.unput(s); const { name, own } = s; st.put(Object.assign(s, a.old, { name, own })); }
+      else st.drop(a.id);
+      this.spend(-a.cost, a.bill, -1);
+      return a.kind;
+    }
     const busy = q => this.world.trains?.occupied(q.x, q.y) || this.world.stations?.blocks(q.x, q.y);
     if (a.kind === 'build' && a.pieces.some(busy)) return 'blocked';
     const tr = this.world.trains, spanTiles = () => a.spans.flatMap(id => { const sp = this.track.spans.get(id); return sp ? spanPieces(sp).pieces : []; });

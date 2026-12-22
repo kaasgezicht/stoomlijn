@@ -7,6 +7,8 @@ import { routed, stops } from '../sim/rail/orders.js';
 import { layoutOf } from '../sim/rail/stations.js';
 import { toScreen } from '../render/ghost.js';
 import { TILE } from '../sim/map.js';
+import { pieceLine } from '../render/wearline.js';
+import { Wear } from '../sim/track/wear.js';
 import { MID, PIECES } from '../sim/track/bits.js';
 
 const O = T.orders, R = T.rail, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -70,6 +72,16 @@ export function stationMid(w, s) {
 export function viaMid(w, [x, y, p]) {
   const [a, b] = PIECES[p].sides, l = PIECES[p].layer;
   return [(x + (MID[a][0] + MID[b][0]) / 2) * TILE, (y + (MID[a][1] + MID[b][1]) / 2) * TILE, w.track.sideZ(x, y, a, l) * 2];
+}
+/** The piece of track (bridges and tunnels too) nearest a tap, in the world or on the map view: { x, y, p } or null. */
+export function trackNear(w, cam, px, py) {
+  let best = null, d0 = cam.isMap ? 20 : Math.max(16, 14 * cam.vis);
+  for (const key of w.graph.pieceEdge.keys()) {
+    const [[ax, ay], [bx, by]] = pieceLine(w, cam, key), dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+    const d = Math.hypot(px - ax - dx * t, py - ay - dy * t); if (d < d0) { d0 = d; best = key; }
+  }
+  if (best === null) return null;
+  const [x, y, p] = Wear.piece(w, best); return { x, y, p };
 }
 /** The station nearest a tap on the map view (within a finger), or null. */
 export function stationNear(w, cam, px, py) {

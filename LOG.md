@@ -40,3 +40,4 @@
 - 2026-12-21 E2 Signals (PLAN §27.4): path and one-way signals, trains take a free platform; Signals tool (tap, drag, whole line, undo), semaphores by shape with moving arms, block overlay, tap a signal for why it is red; save v16, tests and scene signals.
 - 2026-12-22 D3 Orders, the rest (PLAN §26.5.7): via points, Drive through, a platform per stop (another when it stays taken), trains with more wagons than the platform holds stand longer and are warned about; save v17, tests and scene orders.
 - 2026-12-22 D4 Passengers and money, the rest (PLAN §22.6): getting off and on timed at the doors and shown, the automatic player and long balance runs; save v18, tests boarding and balance, scene boarding.
+- 2026-12-22 D5a Build tools (PLAN §29.1): Cross lines, waypoints moved and removed, routes to a platform end, via points on any track and the map view, undo for stations and depots; tests undo, route, orders, scene tools.

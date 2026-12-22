@@ -49,6 +49,7 @@ export class Stations {
   /** @param {import('../world.js').World} world */
   constructor(world) {
     this.world = world;
+    world.track.taken = (x, y) => this.blocks(x, y);        // for the Route tool's search
     const m = world.map;
     this.w = m.w; this.h = m.h;
     this.list = new Map();           // id -> station { id, name, cls, axis, x, y, len, side, tracks: [offsets], ind (industry id or -1), own (renamed) }
@@ -160,8 +161,10 @@ export class Stations {
   remove(id) {
     const s = this.list.get(id); if (!s) return false;
     this.world.money?.book('build', this.world.money.cost(stationCost(s) * MONEY.refund)); this.goods(s.cls, -MONEY.refund);
-    this.unput(s); this.list.delete(id); this.changed = true; this.world.orders?.forget(id); return true;
+    this.drop(id); return true;
   }
+  /** Take a station off the map (no money moves). */
+  drop(id) { this.unput(this.list.get(id)); this.list.delete(id); this.changed = true; this.world.orders?.forget(id); }
 
   /**
    * Plan a depot on tile (x, y): the only piece there, at an open track end.
@@ -190,13 +193,15 @@ export class Stations {
     if (p.why) return p;
     const d = { id: this.next++, ...p };
     this.world.money?.book('build', -this.world.money.cost(MONEY.depot)); this.goods('depot', 1);
-    this.depots.set(d.id, d); this.depotOf.set(this.t(x, y), d.id); this.changed = true;
+    this.putDepot(d);
     return d;
   }
+  putDepot(d) { this.depots.set(d.id, d); this.depotOf.set(this.t(d.x, d.y), d.id); this.changed = true; }
+  dropDepot(id) { const d = this.depots.get(id); if (d) { this.depotOf.delete(this.t(d.x, d.y)); this.depots.delete(id); this.changed = true; } }
   removeDepot(id) {
     const d = this.depots.get(id); if (!d) return false;
     this.world.money?.book('build', this.world.money.cost(MONEY.depot * MONEY.refund)); this.goods('depot', -MONEY.refund);
-    this.depotOf.delete(this.t(d.x, d.y)); this.depots.delete(id); this.changed = true; return true;
+    this.dropDepot(id); return true;
   }
   /** The tile a depot's trains leave into. */
   depotExit(d) { return [d.x + DX[d.out], d.y + DY[d.out], opposite(d.out)]; }

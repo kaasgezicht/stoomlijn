@@ -66,6 +66,11 @@ export class Orders {
   /** A station went away: out of every list. */
   forget(id) { for (const tr of this.world.trains.list.values()) if (tr.orders.some(o => o.id === id)) { const gone = tr.orders.slice(0, tr.at).filter(o => o.id === id).length; tr.at -= gone; this.set(tr, tr.orders.filter(o => o.id !== id)); } }
 
+  /** The routes that call at station id, and what `forget` leaves of them, to put back if it returns: [[train, orders, at, left]]. */
+  note(id) { return [...this.world.trains.list.values()].filter(tr => tr.orders.some(o => o.id === id)).map(tr => [tr.id, tr.orders.map(o => ({ ...o })), tr.at, JSON.stringify(tr.orders.filter(o => o.id !== id))]); }
+  /** Give trains their noted routes back, unless the player changed them since. */
+  restore(list) { for (const [id, orders, at, left] of list) { const tr = this.world.trains.list.get(id); if (tr && JSON.stringify(tr.orders) === left) { tr.at = at; this.set(tr, orders); } } }
+
   // ---- finding the way ----
   goals(tr, to = tr.orders[tr.at]?.id, lane = null) {
     const { stations: st, track, trains } = this.world;

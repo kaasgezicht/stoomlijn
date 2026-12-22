@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { TileMap, FLAG } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { generate } from '../../sim/gen/index.js';
-import { routeSteps, routeStarts, routeArea, routeLegs } from '../../sim/build/routesteps.js';
+import { routeSteps, routeStarts, routeArea, routeLegs, routeGoal, finishRoute } from '../../sim/build/routesteps.js';
 import { cutRoute, RouteMap } from '../../sim/build/routemap.js';
 import { planPieces } from '../../sim/build/pieces.js';
 import { layPath } from '../../sim/track/lay.js';
@@ -145,4 +145,25 @@ test('the search in parts (as the worker runs it) gives the same line', () => {
   assert.equal(legs.error, null);
   assert.equal(legs.moves.length, whole.steps.reduce((a, s) => a + (s.span ? s.n : 1), 0));
   assert.ok(MID && PIECES);
+});
+
+test('Cross lines off: round the end of the line in the way; no way round is no route', () => {
+  const go = (w, cross) => { const start = { x: 40, y: 10, ground: true }, pts = [{ x: 40, y: 50, track: false }], rm = new RouteMap(cutRoute(w.track, ...routeArea(start, pts))); return finishRoute(w.track, routeLegs(rm, routeStarts(w.track, start), pts, 'cheapest', null, null, cross), 'cheapest'); };
+  const w = world(); layPath(w.track, { x: 20, y: 30, side: 2, h: 0, z: 16 }, 'S'.repeat(30).split(''));
+  const over = plan(w, go(w, true)), round = plan(w, go(w, false));
+  assert.ok(over.plan.pieces.some(q => q.y === 30 && q.x >= 20 && q.x < 50)); assert.notEqual(round.check.status, 'red', JSON.stringify(round.check.reasons));
+  assert.ok(!round.plan.pieces.some(q => w.track.bitsAt(q.x, q.y)), 'touches no other track'); assert.ok(length(round.plan) > length(over.plan));
+  const wall = world(); layPath(wall.track, { x: 1, y: 30, side: 2, h: 0, z: 16 }, 'S'.repeat(94).split('')); assert.equal(go(wall, false).error, 'route-none'); assert.equal(go(wall, true).error, null);
+});
+
+test('to a station: it joins at the nearest end of the platform, and never runs through one', () => {
+  const w = world(); layPath(w.track, { x: 40, y: 50, side: 2, h: 0, z: 16 }, 'S'.repeat(8).split(''));
+  const s = w.stations.add(43, 50, 8); assert.equal(s.len, 8);
+  for (const [from, end] of [[{ x: 12, y: 30 }, 40], [{ x: 80, y: 30 }, 47]]) {
+    const g = routeGoal(w, 44, 50, from); assert.deepEqual(g, { x: end, y: 50, track: true });
+    const r = routeSteps(w.track, { ...from, ground: true }, g); assert.equal(r.error, null); assert.ok(r.joined);
+    const c = plan(w, r).check; assert.notEqual(c.status, 'red', JSON.stringify(c.reasons));
+  }
+  const r = routeSteps(w.track, { x: 44, y: 30, ground: true }, { x: 44, y: 70, track: false }), p = plan(w, r);
+  assert.ok(!p.plan.pieces.some(q => w.stations.stationAt(q.x, q.y))); assert.notEqual(p.check.status, 'red', JSON.stringify(p.check.reasons));
 });

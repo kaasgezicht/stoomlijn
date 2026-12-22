@@ -534,6 +534,12 @@ Settled with the user. This replaces §25's iron ore, smelting, depot coal stage
 5. **The Signals tool** (E2, `ui/signaltool.js`, `sim/build/signalplan.js`): tap for one signal (its direction, the other, both, none), drag for a row every 4-24 tiles, or Whole line from switch to switch with Turn round. A row puts path signals before switches and crossings and at the end of platforms by itself. Prices: block £150, path and one-way £250, half back; Undo. The tool colours the blocks; red with white dashes is a block with a train.
 6. **Looks:** semaphores on the left of the way they are for; one arm = block, two arms = path, two arms and a round plate = one-way; level = stop, up = go. Tapping one says why it is red.
 
+## 29. Build tools: the rest (22 Dec 2026, step D5)
+### 29.1 Route tool, via points, undo (D5a)
+- **Route**: "Cross lines" on the bar (on: over other lines, flat or on a bridge; off: round them). Drag the ghost to add a waypoint, drag a waypoint to move it, tap it to remove it. A tap on a station leads the line to the nearest end of its platform. Stations and depots are never in the way of a found line.
+- **Via points** can be tapped on any track: ground, bridges, tunnels, in the world and on the map view.
+- **Undo** covers stations and depots: placed, lengthened, second track, halt made a station, demolished. Money and goods come back exactly; a demolished station returns with its name and the trains get their stops back unless their route was changed since. The people waiting there are gone.
+
 ## 28. Decided in the loop, to confirm
 Choices made without asking while the player's loop runs. Each can still be changed.
 - **E1: signals exist in the simulation but can't be placed yet.** Placing, looks and the other kinds are E2, so E1 could be tested by itself.
@@ -552,3 +558,8 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **D4: fares are paid when the train stops**, not one by one at the doors, so a sum stays one "+£" over the train and a save half way can't lose money.
 - **D4: ten people a second per coach.** Slower would make every normal stop longer: the standard train has only one of its two coaches along a normal 4-tile platform, and a full exchange there now takes 13 s instead of 8.
 - **D4: Costs 10 was left as it is.** The automatic player can't afford any first line there (all prices ×4, and buying the missing iron drives its price up). Lowering the slider's top or giving more starting goods would fix it; say so if you want that.
+- **D5a: one step split in two.** a: the Route tool, via points and undo for stations; b: Draw and the junction layouts.
+- **D5a: "Cross lines" is on by default**, as you answered before; off means neither flat nor on a bridge.
+- **D5a: undo gives a placed station's full price back**, like track; Demolish still gives half. A depot that trains belong to can't be undone.
+- **D5a: Demolish still takes a whole station at once.** Undo brings it back now, with its name and the trains' stops, so taking away one platform is not a separate tool.
+- **D5a: a route to a station joins at the nearest end of its platform** and never runs through a station or depot.

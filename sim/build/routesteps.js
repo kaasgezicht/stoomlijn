@@ -22,6 +22,16 @@ export function routeStarts(track, start) {
   return start.ground ? SIDE_FOR.map((_, h) => ({ ...headOnGround(track.map, start.x, start.y, h), ground: true })) : [start];
 }
 
+/** The goal for a tap on tile (x, y): on a station the end of its track nearest to `from`, where a line can join. */
+export function routeGoal(world, x, y, from) {
+  const s = world.stations.stationAt(x, y);
+  if (s) {
+    const lane = s.tracks.map(o => world.stations.tiles(s, o)).find(ts => ts.some(t => t[0] === x && t[1] === y)) || world.stations.tiles(s), d = ([a, b]) => Math.hypot(a - from.x, b - from.y);
+    [x, y] = d(lane[0]) <= d(lane.at(-1)) ? lane[0] : lane.at(-1);
+  }
+  return { x, y, track: !!(world.track.bitsAt(x, y) & 63) };
+}
+
 /** Why the route can't be searched as asked (too far between two points), or null. */
 export function routeTooFar(start, points) {
   let a = start;
@@ -42,14 +52,14 @@ export function routeArea(start, points) {
 
 /**
  * The search, leg by leg: from starts through points [{ x, y, track? }] (the last is the goal).
- * Returns { moves, start, joined, error, nodes }.
+ * cross: may it cross other lines? Returns { moves, start, joined, error, nodes }.
  */
-export function routeLegs(rm, starts, points, pref, onProgress = null, shun = null) {
+export function routeLegs(rm, starts, points, pref, onProgress = null, shun = null, cross = true) {
   const moves = [], avoid = new Set();
   let heads = starts, start = null, joined = false, nodes = 0;
   for (let k = 0; k < points.length; k++) {
     const last = k === points.length - 1, goal = last ? points[k] : { x: points[k].x, y: points[k].y, track: false };
-    const r = searchRoute(rm, heads, goal, pref, { avoid, shun, onProgress: onProgress && (f => onProgress((k + f) / points.length)) });
+    const r = searchRoute(rm, heads, goal, pref, { avoid, shun, cross, onProgress: onProgress && (f => onProgress((k + f) / points.length)) });
     nodes += r.nodes;
     if (r.error) return { moves: [], start: null, joined: false, error: r.error, nodes };
     start = start || r.start;

@@ -2,15 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 21 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next what is left of D5, then E3 and phases F-M.
+**Progress (21 Dec 2026):** 21 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). D5a done, next D5b, then E3 and phases F-M.
 
 ## Next up
-What is left of **D5** (phase D below), then E3.
+**D5b** (phase D below), then E3.
 
-Handover from D4 Passengers and money (22 Dec 2026, PLAN §22.6, §28):
-- Done: getting off and on timed at the doors (`sim/rail/passengers.js` `boarding`, `exchange`, `doorsAt`), shown on the platform (`render/people.js` `doorSprites`) and in the panels; the automatic player (`tests/sim/autoplayer.js`) and long balance runs. Save v18. Tests `boarding`, `balance1`, `balance2`; scene `boarding`.
+Handover from D5a Build tools: Route, via points, undo (22 Dec 2026, PLAN §29.1, §28):
+- Done: `trackNear` in `ui/orders.js`; `cross`, `routeGoal` in `sim/build/routesteps.js`, waypoints in `ui/route.js`; `builder.station`, `builder.depot`, `booked` (undo for stations and depots) and `orders.note`/`restore`. No save change. Tests `undo`, `route`, `orders`; scene `tools`.
+- Tools must place stations and depots through `world.builder` (undo); `world.stations.add` and `addDepot` bypass the undo list (tests, console).
 - Open: Costs 10 makes a first line unaffordable (PLAN §28, for the player to decide).
-- Next: D5.
+- Next: D5b.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -200,12 +201,12 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Done in FT1 (PLAN §22): passengers from villages, waiting crowds (pictured, not timed), fares by distance and time, cash, loan, interest, books, pop-ups; building, stations, depots and trains pay. Done in the loop: boarding and alighting timed at the doors, the automatic player and the long balance run with it.
 - *Done when:* the A↔B line earns money in the auto-player run; the money stays balanced (income − costs = change in cash) in a long test.
 
-**D5 Build tools: the rest.** Refs: §4.2, §4.3, §5.1
-- Carried over (D3): via points (Route panel) can only be tapped on ground track in the world: also on bridges, in tunnels and on the map view (`pieceNear` in `ui/signaltool.js`).
+**D5a Build tools: Route, via points, undo.** ✅ done 22 Dec 2026 (PLAN §29.1). Refs: §4.2, §4.3, §5.1
+- Done in the loop: via points on bridges, in tunnels and on the map view; "Cross lines" on the Route bar; waypoints moved and removed; a route to a station joins at its end; undo for stations and depots. Dropped: demolishing one platform of a station (undo brings a station back).
+
+**D5b Build tools: Draw and junction layouts.** Refs: §4.2, §4.3, §29
 - Carried over (C4): a Draw stroke that crosses itself is refused ('draw-self'), not split into a diamond crossing. There's no live ghost while the finger moves, only when it lifts. The "20 strokes" check is a Node test with numbers; its picture sheet has 4 strokes (`draw` scene): add a sheet of 20 drawn strokes.
-- Carried over (C5): PLAN's "may cross other lines" switch is not on the Route bar: crossing is always allowed (your answer); add the switch if wanted. A waypoint can't be taken out except by starting a new route (tap elsewhere). A route that ends in the middle of a station's platform turns red (stations are protected); joining at its end ring works.
 - Carried over (C5, via C6b): measure the Route tool's search times on a phone (Node: about 0.2 s average, the longest about 1.5 s); only a real phone can tell.
-- Carried over (D1): placing a halt or station (and joining, upgrading) is not on the undo list; Demolish takes the whole station away at once.
 - Carried over (C6): templates snap only onto straight lines along the grid (not diagonal lines), and only by a tap (no ghost following the mouse before the tap). The double-track junction's branches end after a few diagonal tiles; the flying junction is big (about 26 by 15 tiles) and needs flat-ish land round it. A double-line layout put on a single line lays the second track along its length too.
 - *Done when:* the items above are done or dropped with your answer; pictures for each.
 

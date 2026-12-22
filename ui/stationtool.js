@@ -61,7 +61,7 @@ export class StationTool {
   }
 
   build() {
-    const r = this.world().stations.build(this.plan);
+    const r = this.world().builder.station(this.plan);
     this.forget();
     return r;
   }
