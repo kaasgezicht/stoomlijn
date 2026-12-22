@@ -504,7 +504,7 @@ Usage is limited, so three lean steps come first (STEPS "Fast track"): each make
 ## 25. Coal, iron, fuel and upkeep (21 Dec 2026, steps FT2a and FT2b)
 - Settled with the user: unlock after a set amount of wood brought to workshops; animation as detailed as the wood crane; growth like the sawmill (to 3× while served, back when neglected); a New game slider each for coal mines, iron mines and factories; fuel, iron and breakdowns in the same go.
 - **Unlock:** 200 t of logs delivered (`data/stations.json` bulk.unlock). One "Coal & iron" station class for all three places, over the industry's track row.
-- **Mines:** a tub of 5 t × level comes up every 75 steps (`prog`) into a bunker of 200 t × level; a full bunker stops the winding. A chute carriage on a gallery travels to each hopper wagon (20 t of coal or ore), lowers its spout and pours 0.2 t a step. The train does not draw forward.
+- **Mines:** a tub of 5 t × level comes up every 75 steps (`prog`) into a bunker of 200 t × level; a full bunker stops the winding. A chute carriage on a gallery travels to each hopper wagon (20 t of coal or ore), lowers its spout and pours 0.2 t a step. A train longer than the station draws forward (§44).
 - **Factory:** hoppers empty over a pit, one after another, into a yard of each kind (120 t × level); a heat takes 5 t coal + 10 t ore × level and gives 2.5 t of iron to the company. Freight is paid as it lands (`cargo.json` coal, ore), like wood.
 - **Coal as fuel:** engines burn by work done. They fill from a depot's coal stage (hoppers of coal standing in the depot fill it, 60 t), else buy there when under half; at a colliery from the bunker; at a Station they buy when under a third (not at a halt). Empty = a crawl at 10 km/h, never stuck.
 - **Iron:** the company starts with 80 t; engines take 20 or 40 t, wagons and coaches 2 t; selling gives it back; 10 t lots can be bought dear (£300 a t).
@@ -641,6 +641,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **G2b: everyone pays for each ride when getting off**, so each train earns its own part. A change counts as 40 tiles of detour: a direct train is preferred if it isn't much further.
 - **G2b: a train without a route takes everybody, as before**; so do stations where no route leads to another village.
 - **G2b: a train the player has stopped doesn't count**: nobody waits for it.
+- **I1: a train draws forward only when it is longer than the station**, and then for as many wagons as fit at once, not wagon by wagon as §3 had it: the machinery travels already (H2), and one move is quicker.
+- **I1: no track beyond the station, no drawing forward.** The train serves the wagons in reach and goes on, as before; the panels say that track beyond is needed. Held up by a red signal or another train it waits 15 seconds (as anywhere before turning back), then leaves with what it has, also with "Until full": waiting longer could lock a line.
+- **I1: it draws forward at 20 km/h at most**, the way it will leave by, claiming its track and obeying signals like any move.
+- **I1: longer goods trains now earn more, prices unchanged.** Eight wagons used to earn less than four; see §44 for the numbers. The market and the works' size keep a long train from running away with it.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -724,7 +728,7 @@ Choices made without asking while the player's loop runs. Each can still be chan
 ## 41. Goods: woods, stock, load stages (22 Dec 2026, step H1)
 - **Woods feed the sawmill**: 2,000 trees within 12 tiles (about what sawmills have on generated maps) give the full 15 t a day × level; more trees up to ×1.4, fewer down to ×0.25. Bushes don't count. The station panel says how many there are.
 - **Stock**: sawmills and mines fill up to their room (160 t, 200 t, × level). After 30 days without a train taking goods the stock is sold nearby and drops slowly to what there was at the start; the panel says so. The next train that loads ends that.
-- **Loading**: per wagon by the machinery (§23, §25). "Load/unload" goes on with what there was after a wait, "Until full" stays until every wagon the station reaches is full. The panel shows the tonnes on the train.
+- **Loading**: per wagon by the machinery (§23, §25). "Load/unload" goes on with what there was after a wait, "Until full" stays until every wagon the station reaches, drawing forward too (§44), is full. The panel shows the tonnes on the train.
 - **Load stages**: timber wagon empty, one bundle, two; hopper empty and four heights of coal or iron.
 - **Balance**: a train of four wagons on a 130-tile line earns the same as before in normal and long games, also with no trees at all. The woods decide how many trains a sawmill can fill: 45 t a day at the top level with full woods, 11 t without.
 - **Saves** (v27) keep the days since a train last took goods.
@@ -741,3 +745,10 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **A whole run** (automatic player, small maps, one train of three timber wagons): the wood line opens after about four months, when 200 passengers have been carried. It has paid for itself in 2½ to 3 years and then adds about £20k a year to the £30k of the passenger line (normal pace); in a long game that takes about four years. The village by the workshop grows to the next level in the third year on goods alone.
 - A wood line led over a passenger line's single track makes both trains wait for each other and can earn less than nothing: passing places and signals (§27) are the answer.
 - Drawing only: nothing new in the save, income unchanged.
+
+## 44. Drawing forward at the coal, iron and wood stations (22 Dec 2026, step I1)
+- **What happens**: when the chute, pit or crane has done every wagon it reaches, a longer train goes on along its way until the next wagons are in reach (as many as fit), and the work goes on. It works in both directions, at mines, factory, sawmill and workshop. A train that fits stands still as before.
+- **Room**: it needs track beyond the station, about as long as the part of the train that sticks out behind. Without that, or when held up for 15 seconds, it leaves with what it has. The train panel says "Drawing forward at …"; the depot and Route panels say which stations are shorter than the train.
+- **Balance** (one goods train, 3 years, stations of 8 tiles, woods all round, freight a year before → after): four hoppers £73k/71k/43k, unchanged; eight hoppers £58k/36k/13k → £81k/67k/39k (long game £29k/27k/26k → £41k/41k/34k); eight timber wagons £57k/43k/19k → £64k/65k/53k. These runs had full-grown industries, so they are an upper bound.
+- **The colliery** also has its boiler house and lamp room now (§3).
+- Save v28: each train's `pull` (tiles still to go, -1: given up at this station).

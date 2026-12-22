@@ -2,7 +2,8 @@
 // along a gallery beside the track to each hopper wagon, lowers its spout and pours; at a factory
 // each hopper opens its doors over the pit under the track, one after another, and the load lands
 // in the yard, and in the company's stores. A train that calls is held (`tr.load`) until its hoppers under the station are full
-// (mine) or empty (factory), or until it has waited CARGO.wait steps; it need not draw forward.
+// (mine) or empty (factory), or until it has waited CARGO.wait steps; a longer one then
+// draws forward for its next wagons (drawup.js).
 // What a wagon holds is exactly what was poured: every step moves the same tonnes on both sides.
 // Machine: { ph (phase), a (tiles along the station), z (spout: 0 up, 1 down; at a factory: doors
 // open), f (1 while it pours), wi (wagon), train, wait, due, got, kind (£ earned and goods brought by the wagon so far) }, with
@@ -10,6 +11,7 @@
 import { CARGO, STOCK } from '../data.js';
 import { MINES } from './industries.js';
 import { haulPay } from './gantry.js';
+import { drawFor, drawUp, drawing } from './drawup.js';
 import { kmhOf } from './passengers.js';
 
 const B = CARGO.bulk, RELEASE_WAIT = 15, EPS = 1e-6;
@@ -27,18 +29,19 @@ export class Bulk {
 
   /** The hoppers of train tr in station s that this place has work for: [{ wi, a }]. */
   work(tr, s) {
-    const ind = this.industryOf(s), kind = ind && MINES[ind.type]; if (!ind) return [];
-    const loads = this.world.gantry.loadsOf(tr);
-    return this.world.gantry.spots(tr, s, 'bulk').filter(({ wi }) => {
-      const l = loads[wi];
-      return kind ? l.t < STOCK.wagons[tr.wagons[wi]].capacity - EPS && (l.t <= 0 || l.k === kind) : l.t > EPS;
-    });
+    return this.industryOf(s) ? this.world.gantry.spots(tr, s, 'bulk').filter(({ wi }) => this.wants(tr, s, wi)) : [];
   }
+  wants(tr, s, wi) {
+    const kind = MINES[this.industryOf(s)?.type], spec = STOCK.wagons[tr.wagons[wi]], l = this.world.gantry.loadsOf(tr)[wi]; if (spec.cargo !== 'bulk') return false;
+    return kind ? l.t < spec.capacity - EPS && (l.t <= 0 || l.k === kind) : l.t > EPS;
+  }
+  /** Nothing to do for it here, neither on the hoppers in reach nor on any that would be after drawing forward? */
+  idle(tr, s) { return !this.work(tr, s).length && !(this.industryOf(s) && drawFor(this.world, tr, s, wi => this.wants(tr, s, wi)).d); }
 
   /** A train calls: hold it if there is work on it. */
   arrive(tr, s) {
     const m = this.machine(s);
-    if ((m.train && m.train !== tr.id) || !this.work(tr, s).length) return false;
+    if ((m.train && m.train !== tr.id) || this.idle(tr, s)) return false;
     tr.load = s.id; m.train = tr.id; m.wait = 0; this.world.ratings.call(s.id);
     return true;
   }
@@ -55,13 +58,14 @@ export class Bulk {
   run(s, m) {
     const w = this.world, ind = this.industryOf(s), mine = ind && MINES[ind.type];
     const tr = m.train ? w.trains.list.get(m.train) : null;
+    if (tr && drawing(tr, s)) return;                       // it brings its next wagons
     if (m.train && (!tr || tr.load !== s.id)) { this.settle(m, 0); m.train = 0; if (m.ph !== 'idle') m.ph = 'raise'; }
     const l = tr && m.train ? w.gantry.loadsOf(tr)[m.wi] : null;
     switch (m.ph) {
       case 'idle': {
         if (!m.train) { this.home(s, m, mine); return; }
         const next = this.work(tr, s).sort((p, q) => Math.abs(p.a - m.a) - Math.abs(q.a - m.a))[0];
-        if (!next) return this.free(m, tr);
+        if (!next) { m.wait = 0; if (!drawUp(w, tr, s, wi => this.wants(tr, s, wi))) this.free(m, tr); return; }
         const ready = mine ? ind.stock > EPS : w.industries.roomFor(ind, this.kind(tr, next.wi)) > EPS;
         if (!ready) { if (++m.wait > (mine ? CARGO.wait.load : CARGO.wait.unload)) this.free(m, tr); return; }
         m.wi = next.wi; m.to = next.a; m.ph = 'travel';

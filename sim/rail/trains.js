@@ -23,6 +23,7 @@ import { billOf } from '../stores.js';
 import { MINES } from './industries.js';
 import { isYard } from './yardplan.js';
 import { canRepair } from './repair.js';
+import { DRAW_MS, drawn } from './drawup.js';
 import { freshOrders, routed, stops, TURN_WAIT } from './orders.js';
 
 export { TURN_WAIT };
@@ -86,7 +87,7 @@ export class Trains extends Switches {
   place(base, d) {
     const len = lengthOf(partsOf(base.loco, base.wagons));
     const tr = { ...base, depot: d.id, len, path: [{ x: d.x, y: d.y, p: d.p, s: otherSide(d.p, d.out) }],
-      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0, res: [], behind: 0, atRed: false };
+      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0, res: [], behind: 0, atRed: false, pull: 0 };
     this.refreshOcc();
     if (this.world.claims.owner(tr.path[0], tr.id)) return { why: 'depotBusy' };
     const r = advance(this.world, tr, len);
@@ -185,10 +186,11 @@ export class Trains extends Switches {
   targets(tr, brake, was) {
     const w = this.world, had = new Set(was), max = (tr.v * tr.v) / (2 * brake) / TILE_M + 3 + (tr.job.size ? tr.len : 0);
     let { pieces, end } = w.claims.ahead(tr, max, had); const out = [];
-    if (tr.plan && (tr.v > 0 || w.tick % 10 === tr.id % 10) && pieces.some((a, i) => i && !had.has(w.claims.key(a.q)) && tr.plan.turns.has(Trains.endKey(pieces[i - 1].q)))
+    if (tr.plan && !(tr.pull > 0) && (tr.v > 0 || w.tick % 10 === tr.id % 10) && pieces.some((a, i) => i && !had.has(w.claims.key(a.q)) && tr.plan.turns.has(Trains.endKey(pieces[i - 1].q)))
       && w.orders.choose(tr)) ({ pieces, end } = w.claims.ahead(tr, max, had));
     if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: 'end' });
     const work = w.repair.target(tr, pieces, brake); if (work < Infinity) out.push({ at: Math.min(work, end), v: 0, kind: 'work' });
+    if (tr.pull > 0) out.push({ at: tr.pull, v: 0, kind: 'pull' });           // drawing forward (drawup.js)
     let stn = null, stnEnd = 0, closed = false;      // the next station to call at: its platform end
     const route = routed(tr); let at0 = tr.at, goal = w.orders.goal(tr);
     for (const { q, at } of pieces) {
@@ -212,7 +214,7 @@ export class Trains extends Switches {
     if (tr.v === 0 && tr.atRed && tr.behind && !tr.hold && !tr.wait && w.tick % 5 !== tr.id % 5) { tr.blocked++; tr.lastMove = 0; return; }   // at a red signal it asks twice a second
     w.claims.release(tr); tr.behind = 0; tr.atRed = false;                      // claimed again below, if it goes on
     // a station it has wholly left can be called at again
-    if (tr.station && !tr.path.some(q => w.stations.stationAt(q.x, q.y)?.id === tr.station)) tr.station = 0;
+    if (tr.station && !tr.path.some(q => w.stations.stationAt(q.x, q.y)?.id === tr.station)) tr.station = tr.pull = 0;
     if (tr.load) { tr.v = 0; tr.lastMove = 0; return; }        // held by a yard's machinery (gantry.js, bulk.js)
     if (tr.wait > 0) {
       tr.v = 0; tr.lastMove = 0;
@@ -223,10 +225,10 @@ export class Trains extends Switches {
     if (tr.broke > 0 && tr.v === 0) { tr.lastMove = 0; w.upkeep.mend(tr); return; }
     if (tr.v === 0 && !tr.hold && w.repair.work(tr)) { tr.lastMove = 0; return; }
     if (tr.hold && tr.v === 0) { tr.lastMove = 0; return; }      // stopped by the player: it keeps no track ahead of it from the others
-    const stay = !tr.hold && routed(tr) && w.orders.hold(tr);
+    const stay = !tr.hold && !(tr.pull > 0) && routed(tr) && w.orders.hold(tr);
     if (stay && tr.v === 0) { tr.lastMove = 0; return; }
     const mass = this.massOf(tr), ts = this.targets(tr, brake, had);
-    let allowed = tr.hold || stay ? 0 : this.limitHere(tr), stop = null;
+    let allowed = tr.hold || stay ? 0 : tr.pull > 0 ? Math.min(DRAW_MS, this.limitHere(tr)) : this.limitHere(tr), stop = null;
     for (const t of ts) {
       const a = Math.sqrt(t.v * t.v + 2 * brake * Math.max(0, t.at - tr.v * DT / TILE_M) * TILE_M);   // where it will be after this step
       if (a < allowed) allowed = a;
@@ -249,7 +251,7 @@ export class Trains extends Switches {
     if (stop && dist >= stop.at) { dist = Math.max(0, stop.at); tr.v = 0; }
     const was = tr.path[tr.path.length - 1], r = dist > 0 ? advance(w, tr, dist) : { moved: 0, end: false };
     for (let i = tr.path.length - 1; tr.path[i] !== was; i--) w.wear.pass(tr.path[i], mass / 1000);
-    tr.lastMove = r.moved;
+    tr.lastMove = r.moved; if (tr.pull > 0) tr.pull = Math.max(1e-9, tr.pull - r.moved);
     tr.odo += tr.flip ? -r.moved : r.moved;                  // tiles the loco has rolled, + = chimney first (wheels, chuffs)
     w.upkeep.ran(tr, force, r.moved);
     if (r.end) tr.v = 0;
@@ -260,6 +262,7 @@ export class Trains extends Switches {
   arrive(tr, stop, end) {
     if (stop && stop.at > 0.02 && !end) return;              // still pulling away
     const kind = end ? 'end' : stop?.kind;
+    if (tr.pull > 0 && drawn(this.world, tr, kind, stop?.id, GIVE_UP)) return;
     if (kind === 'station') {
       const s = this.world.stations.list.get(stop.id);
       tr.wait = Math.round(DWELL * Math.min(3, Math.max(1, s ? carsLen(tr.loco, tr.wagons) / s.len : 1))); tr.calling = routed(tr);
@@ -286,6 +289,7 @@ export class Trains extends Switches {
   /** Do what there is to do at station s, by the order's mode. */
   callAt(tr, s) {
     const w = this.world, mode = tr.orders[tr.at]?.mode || 'auto', ind = w.industries.get(s.ind);
+    if (tr.station !== s.id) tr.pull = 0;
     tr.station = s.id; tr.blocked = 0;
     w.upkeep.call(tr, s);
     if (mode === 'none') return;
@@ -297,7 +301,7 @@ export class Trains extends Switches {
   export() {
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
-      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0,
+      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0, pull: t.pull,
       coal: t.coal, wear: t.wear, broke: t.broke, limp: t.limp, auto: t.auto, work: t.work, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) })) };
   }
   import(o) {

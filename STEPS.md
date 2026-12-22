@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 33 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-H are done. Next I1, then the rest of phases I-M.
+**Progress (22 Dec 2026):** 34 of 48 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-H are done. I1 too. Next I2, then the rest of phases I-M.
 
 ## Next up
-**I1 The coal mine station** (phase I below).
+**I2 The iron mine station** (phase I below).
 
-Handover from H3 The wood workshop station (22 Dec 2026, PLAN §43, §28), the end of phase H:
-- Done: the workshop works in view (`models/wood/pit.js` saw pit, two sawyers, boards, chimney smoke; drawn with the mill by `render/woodwork.js`), faster with a yard half full (`industries.busy`); the panel says when it stands still and that goods help a village. The automatic player builds a wood line (`AutoPlayer.wood`). Tests workshop, scene workshop. No new state: save stays v27.
-- Measured: PLAN §43. Benchmark at the end of phase H: 60 fps at 1x, ½ and ¼, map 43; 100 trains 59-60 (map 42; 55 at ¼ and 4× speed), grand 60, cities 60. Draw p95 3.7/3.6/7.8 ms against 2.6/2.1/4.7 at the end of phase G, but the phase G version measured on the same machine right after gave 3.8-5.3/4.8-6.4/7.2-7.6 (new: 5.1/5.4-5.8/8.3-8.9), so at most about 1 ms more at ¼. Baseline not replaced.
+Handover from I1 The coal mine station (22 Dec 2026, PLAN §44, §28):
+- Done: a train longer than a coal, iron or wood station draws forward until every wagon is served, if there is track beyond (`sim/rail/drawup.js`; `idle` and `wants` in `bulk.js` and `gantry.js`). Panels say so. The colliery has a boiler house and a lamp room. Save v28 (`pull`). Tests drawup, scene coalmine.
+- Measured: PLAN §44. Eight wagons earned less than four before; now as much or more.
 - Open, for the player: Route search times on a real phone.
-- Next: I1, mostly done in FT2a. Its "Carried over" is the real work: a train longer than a yard station draws forward (coal, iron and wood).
+- Next: I2, mostly done in FT2a. Left: a hillside site for the iron mine, a strip of one loading cycle, polish.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -299,8 +299,8 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ## Phase I: Coal and iron to the factory (3 steps)
 
-**I1 The coal mine station.** Mostly done in FT2a (PLAN §25): the chute travels, the train does not draw forward. Left: polish from play. Refs: §3 (coal mine)
-- Carried over (§26): wagons behind the end of a yard station (coal, iron, wood) are never served; the panel says how many it reaches. Let a longer train draw forward.
+**I1 The coal mine station.** Mostly done in FT2a (PLAN §25). Left: longer trains drawing forward, polish. Refs: §3 (coal mine), §44 · done 22 Dec 2026
+- Carried over (§26), done: wagons behind the end of a yard station (coal, iron, wood) were never served; a longer train now draws forward.
 - Headframe with turning winding wheels, tubs, tipple, bunker over the track, chute; the coal heap rising in each hopper; the train drawing forward.
 - *Done when:* a frame strip of one loading cycle; the amounts match on and off screen.
 

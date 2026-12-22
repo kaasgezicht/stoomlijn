@@ -8,9 +8,10 @@
 // timber wagons from the log piles; at a wood workshop it unloads them onto the yard piles, and
 // each bundle is paid when it lands (tonnes × distance as the crow flies × a speed factor × pace).
 // A train that calls is held until its wagons under the runway are full (sawmill) or empty
-// (workshop), or until it has waited CARGO.wait steps for logs or yard room; then it goes on.
+// (workshop), or until it has waited CARGO.wait steps for logs or yard room; then it goes on. A longer train draws forward
+// for its next wagons (drawup.js).
 import { CARGO, STOCK } from '../data.js';
-import { partsOf } from './trains.js';
+import { drawFor, drawUp, drawing, wagonsBack } from './drawup.js';
 import { pointBack } from './path.js';
 import { stationRect } from './stationnames.js';
 import { kmhOf } from './passengers.js';
@@ -58,12 +59,10 @@ export class Gantries {
 
   /** Wagons for a cargo of a train standing in station s, under its machinery: [{ wi, a }]. */
   spots(tr, s, cargo = 'wood') {
-    const out = [], parts = partsOf(tr.loco, tr.wagons), nl = parts.length - tr.wagons.length, gap = STOCK.gap, track = this.world.track;
-    let c = 0;
-    parts.forEach((p, pi) => {
-      const mid = c + p.len / 2, wi = pi - nl; c += p.len + gap;
-      if (wi < 0 || STOCK.wagons[tr.wagons[wi]].cargo !== cargo) return;
-      const [X, Y] = pointBack(track, tr, tr.flip ? tr.len - mid : mid);
+    const out = [], track = this.world.track;
+    wagonsBack(tr).forEach(({ wi, back }) => {
+      if (STOCK.wagons[tr.wagons[wi]].cargo !== cargo) return;
+      const [X, Y] = pointBack(track, tr, back);
       const a = (s.axis ? Y : X) / 16 - (s.axis ? s.y : s.x), across = (s.axis ? X : Y) / 16 - (s.axis ? s.x : s.y) - 0.5;
       if (a > 0.3 && a < s.len - 0.3 && Math.abs(across) < 0.3) out.push({ wi, a });
     });
@@ -71,16 +70,19 @@ export class Gantries {
   }
 
   /** The timber wagons of train tr in station s that the crane has work on. */
-  work(tr, s) {
-    const loads = this.loadsOf(tr), saw = this.industryOf(s)?.type === 'sawmill';
-    return this.spots(tr, s).filter(({ wi }) => (saw ? loads[wi].t < STOCK.wagons[tr.wagons[wi]].capacity : loads[wi].t > 0));
+  work(tr, s) { return this.spots(tr, s).filter(({ wi }) => this.wants(tr, s, wi)); }
+  wants(tr, s, wi) {
+    const spec = STOCK.wagons[tr.wagons[wi]], l = this.loadsOf(tr)[wi]; if (spec.cargo !== 'wood') return false;
+    return this.industryOf(s)?.type === 'sawmill' ? l.t < spec.capacity : l.t > 0;
   }
+  /** Nothing to do for it here, neither on the wagons in reach nor on any that would be after drawing forward? */
+  idle(tr, s) { return !this.work(tr, s).length && !drawFor(this.world, tr, s, wi => this.wants(tr, s, wi)).d; }
 
   /** A train calls at wood station s: hold it if the crane has work on it. */
   arrive(tr, s) {
     const ind = this.industryOf(s); if (!ind) return false;
     const k = this.crane(s);
-    if (!this.work(tr, s).length || (k.train && k.train !== tr.id)) return false;
+    if ((k.train && k.train !== tr.id) || this.idle(tr, s)) return false;
     tr.load = s.id; k.train = tr.id; k.wait = 0; this.world.ratings.call(s.id);
     return true;
   }
@@ -140,13 +142,14 @@ export class Gantries {
   /** Idle: the next bundle, or let the train go, or go home. */
   plan(s, k) {
     const w = this.world, ind = this.industryOf(s), tr = k.train && w.trains.list.get(k.train);
+    if (tr && drawing(tr, s)) return;                       // it brings its next wagons
     if (k.train && (!tr || tr.load !== s.id)) { k.train = 0; if (tr) tr.load = 0; }
     if (!tr || !ind) { this.home(s, k); return; }
     const loads = this.loadsOf(tr), cap = wi => STOCK.wagons[tr.wagons[wi]].capacity, spots = this.spots(tr, s), slots = slotsOf(w, s, ind);
     const n = w.industries.bundles(ind), near = list => list.sort((p, q) => Math.abs(p.a - k.a) - Math.abs(q.a - k.a))[0];
     if (ind.type === 'sawmill') {
       const open = spots.filter(p => loads[p.wi].t + CARGO.bundle <= cap(p.wi));
-      if (!open.length) return this.release(k, tr);
+      if (!open.length) return this.next(s, k, tr);
       if (n < 1) { if (++k.wait > CARGO.wait.load) this.release(k, tr); return; }
       const slot = Math.min(slots.length - 1, Math.ceil(n / CARGO.pileMax) - 1), p = near(open), top = pileOf(n, slot);
       k.wait = 0;
@@ -154,7 +157,7 @@ export class Gantries {
         { a: p.a, c: 0, z: GEO.deckZ + loads[p.wi].t / CARGO.bundle * GEO.bundleH, ev: { what: 'put', to: 'wagon', wi: p.wi } });
     } else {
       const full = spots.filter(p => loads[p.wi].t >= CARGO.bundle);
-      if (!full.length) return this.release(k, tr);
+      if (!full.length) return this.next(s, k, tr);
       if (!w.industries.room(ind)) { if (++k.wait > CARGO.wait.unload) this.release(k, tr); return; }
       const slot = Math.min(slots.length - 1, Math.floor(n / CARGO.pileMax)), p = near(full), top = pileOf(n, slot);
       k.wait = 0;
@@ -183,6 +186,8 @@ export class Gantries {
     mv.push({ k: 'z', to: to.z, n: stepsFor('z', to.z - GEO.carryZ) });
     k.moves = mv; k.mi = 0; k.mt = 0;
   }
+  /** Done with the wagons in reach: the next ones, or let it go. */
+  next(s, k, tr) { k.wait = 0; if (!drawUp(this.world, tr, s, wi => this.wants(tr, s, wi))) this.release(k, tr); }
   release(k, tr = null) {
     if (tr) { tr.load = 0; tr.wait = RELEASE_WAIT; }
     k.train = 0; k.wait = 0;

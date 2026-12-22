@@ -64,6 +64,7 @@ export function ailState(w, tr) {
   const S = R.state;
   if (tr.work) return S[tr.work];
   if (tr.load) { const s = w.stations.list.get(tr.load), i = s && w.industries.get(s.ind); return i ? S[i.type === 'workshop' || i.type === 'factory' ? 'unloading' : 'loading'](s.name) : null; }
+  if (tr.pull > 0) return S.drawing(w.stations.list.get(tr.station)?.name ?? '');
   if (tr.broke > 0) return S.broke(Math.ceil(tr.broke / 10));
   return tr.coal <= 0 ? S.noCoal : tr.limp > 0 ? S.limp : null;
 }

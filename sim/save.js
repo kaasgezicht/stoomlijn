@@ -20,6 +20,7 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v28 (§44): trains add pull (drawing forward at a yard station: tiles to go, -1: given up)
 // v27 (§41): industries add idle (days since a train last took goods)
 // v26 (§40): game.books = Books.export()
 // v25 (§39): game.pax: waiting [id, n, acc, wait, seq, [[village, n]]], riders [n, f, from, t, stops, village or null]
@@ -29,13 +30,15 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v27 -> v28: no train is drawing forward
+  27: s => ({ ...s, v: 28, game: { ...s.game, rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, pull: 0 })) } } } }),
   // v1 -> v2: wrap the snapshot, no terrain edits yet
   1: s => ({ format: FORMAT, v: 2, game: { seed: s.seed, size: s.size ?? 256, tick: s.tick, rng: s.rng, edits: { corners: [], ground: [] } }, meta: {} }),
   // v2 -> v3: those worlds came from the A3 test map (generator v1)

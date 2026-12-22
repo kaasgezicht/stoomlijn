@@ -188,7 +188,7 @@ export class Orders {
     const w = this.world, ind = w.industries.get(s.ind);
     if (!isYard(s.cls)) return w.passengers.onBoard(tr.id).n >= seatsOf(tr.wagons).all;
     if (ind && (ind.type === 'workshop' || ind.type === 'factory')) return true;
-    return s.cls === 'bulk' ? !w.bulk.work(tr, s).length : !w.gantry.work(tr, s).length;
+    return (s.cls === 'bulk' ? w.bulk : w.gantry).idle(tr, s);
   }
 
   // ---- the whole route, for the map and the warning ----

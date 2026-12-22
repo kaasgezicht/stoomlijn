@@ -34,8 +34,8 @@ export function sharedWith(w, tr) {
 
 /** The warning for stations with platforms shorter than the train ('' for none). */
 export function shortHtml(w, ids) {
-  const names = ids.map(id => w.stations.list.get(id)?.name).filter(Boolean), more = names.length - 3;
-  return names.length ? `<p class="warn"><small>${O.short(names.slice(0, 3).map(esc).join(', ') + (more > 0 ? O.more(more) : ''))}</small></p>` : '';
+  const ss = ids.map(id => w.stations.list.get(id)).filter(Boolean), list = l => l.slice(0, 3).map(s => esc(s.name)).join(', ') + (l.length > 3 ? O.more(l.length - 3) : '');
+  return [['warn', O.short, ss.filter(s => !isYard(s.cls))], ['', O.long, ss.filter(s => isYard(s.cls))]].map(([c, text, l]) => (l.length ? `<p class="${c}"><small>${text(list(l))}</small></p>` : '')).join('');
 }
 
 /** via: the next tap on track adds a via point; more: further warnings. */

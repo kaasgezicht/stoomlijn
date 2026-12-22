@@ -81,6 +81,8 @@ export function coalmine() {
   const pr = [
     ...shed(-hx + 2, -hx + 26, back + 2, back + 22, 13, (x, y, z) => (y > back + 21 && Math.abs(((x + 200) % 8) - 4) < 1.4 && z > 4 && z < 10 ? 'glass' : bk(x + y, z)), 'slate'),   // winding house
     ...stack(-hx + 7, back + 27, 2.6, 0, 62),
+    ...shed(-hx + 11, -hx + 27, back + 22.5, back + 31, 7, (x, y, z) => (y > back + 30 && Math.abs(x + hx - 19) < 2.4 && z < 6 ? 'black' : bk(x + y, z)), 'roof', 4),   // boiler house, its fire door to the yard
+    ...shed(-2, 22, back + 1, back + 10, 9, (x, y, z) => (y > back + 9 && z > 3 && z < 7 && Math.abs(((x + 200) % 6) - 3) < 1.3 ? 'glass' : bk(x + y, z)), 'slate', 5),   // lamp room, behind the tubs
     box(fx - 8, fx + 8, fy - 8, fy + 8, -2, 3, (x, y, z) => (z > 1 && Math.max(Math.abs(x - fx), Math.abs(y - fy)) < 4.5 ? 'black' : 'stone')),   // shaft collar
   ];
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) pr.push(bar([fx + sx * 7, fy + sy * 7, 0], [fx + sx * 3.2, fy + sy * 3.6, H - 1], 0.8, 'timber'));   // four legs leaning in
