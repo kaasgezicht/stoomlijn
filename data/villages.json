@@ -1,0 +1,22 @@
+{
+  "clear": 1,
+  "anger": 3,
+  "raze": 1500,
+  "names": ["hamlet", "village", "town", "city"],
+  "kinds": {
+    "cottage": { "len": 1, "depth": 1, "homes": 1, "looks": 6 },
+    "house": { "len": 1, "depth": 1, "homes": 1.5, "looks": 4 },
+    "inn": { "len": 1, "depth": 1, "homes": 1, "looks": 2 },
+    "terrace": { "len": 1, "depth": 1, "homes": 2, "looks": 4 },
+    "shop": { "len": 1, "depth": 1, "homes": 1.5, "looks": 4 },
+    "block": { "len": 1, "depth": 1, "homes": 4, "looks": 6 },
+    "church": { "len": 2, "depth": 1, "homes": 0, "looks": 2, "keep": true },
+    "townhall": { "len": 2, "depth": 2, "homes": 0, "looks": 1, "keep": true }
+  },
+  "levels": [
+    { "fill": 0.12, "core": 1, "middle": { "cottage": 1 }, "edge": { "cottage": 1 }, "one": [] },
+    { "fill": 0.4, "core": 0.5, "middle": { "house": 3, "cottage": 1 }, "edge": { "cottage": 1 }, "one": ["inn"] },
+    { "fill": 0.75, "core": 0.35, "middle": { "shop": 3, "terrace": 2 }, "edge": { "terrace": 3, "house": 1 }, "one": ["church", "inn"] },
+    { "fill": 1, "core": 0.6, "middle": { "block": 4, "shop": 1 }, "edge": { "terrace": 3, "block": 1 }, "one": ["townhall", "church"] }
+  ]
+}

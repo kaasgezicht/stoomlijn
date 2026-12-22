@@ -26,9 +26,12 @@ const RAMPS = {
   [GROUND.wheat]: ramp(['#5c5420', '#7a6f28', '#9a8c33', '#b8a540', '#d0bd55', '#e2d273']),
   [GROUND.plough]: ramp(['#3a2618', '#4c3220', '#5f3f28', '#714c31', '#835a3a', '#946846']),
   [GROUND.yard]: ramp(['#34363c', '#43464c', '#53565d', '#64686f', '#777b82', '#8b8f96']),   // cinders: cooler than rock
+  [GROUND.street]: ramp(['#3f3b38', '#544f4a', '#6a645d', '#807970', '#968e83', '#aba295']),
 };
 const TEX = { [GROUND.grass]: 0.1, [GROUND.rock]: 0.16, [GROUND.sand]: 0.08, [GROUND.snow]: 0.05, [GROUND.water]: 0, [GROUND.earth]: 0.2,
-  [GROUND.lane]: 0.16, [GROUND.wheat]: 0.12, [GROUND.plough]: 0.14, [GROUND.yard]: 0.14 };
+  [GROUND.lane]: 0.16, [GROUND.wheat]: 0.12, [GROUND.plough]: 0.14, [GROUND.yard]: 0.14, [GROUND.street]: 0.08 };
+// a town's street: setts 4 by 2.7 units in staggered rows, their joints darker
+const settsAt = (X, Y) => { const r = Math.floor(Y / 2.7), u = X + (r & 1) * 2; return Y / 2.7 - r < 0.3 || ((u % 4) + 4) % 4 < 0.8 ? -0.13 : 0.03; };
 // fields: rows 4 units apart (furrows darker); the FLAG.rowsY bit turns them along y
 const rowsAt = (g, f, X, Y) => { const u = f & FLAG.rowsY ? X : Y, r = ((u % 4) + 4) % 4; return g === GROUND.plough ? (r < 1.5 ? -0.22 : 0.04) : (r < 1 ? -0.16 : 0.05); };
 const SHIFT = 1.2;                          // flat ground sits mid-ramp, so slopes have room both ways
@@ -118,6 +121,7 @@ export function renderChunk(d, levels = [0]) {
       if (grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
       else if (isWater) li += (ripple(px, py) - 0.5) * 0.16;
       else if (rock) li += strata(X, Y, Z);
+      else if (g === GROUND.street) li += settsAt(X, Y);
       else if (field >= 0) li += rowsAt(g, field, X, Y);
       let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (bay(px, py) - 0.5) * 0.6);
       shade = shade < 0 ? 0 : shade >= rl ? rl - 1 : shade;

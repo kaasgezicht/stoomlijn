@@ -12,6 +12,7 @@ import { Stations } from './rail/stations.js';
 import { Trains } from './rail/trains.js';
 import { Passengers } from './rail/passengers.js';
 import { Ratings } from './rail/ratings.js';
+import { Villages } from './villages.js';
 import { Money } from './money.js';
 import { Industries } from './rail/industries.js';
 import { Gantries } from './rail/gantry.js';
@@ -52,6 +53,7 @@ export class World {
     this.trains = new Trains(this);        // trains and switch settings (D2)
     this.passengers = new Passengers(this); // waiting, riding, fares (FT1)
     this.ratings = new Ratings(this);      // what people think of a station (§36)
+    this.villages = new Villages(this);    // their buildings by level, houses taken down (§37)
     this.money = new Money(this, pace, rules);
     this.orders = new Orders(this);        // routes: stops in turn, finding the way (§26.5)
     this.wear = new Wear(this);            // the track's (§26.6)
@@ -80,7 +82,7 @@ export class World {
   /** A save: seed + changes. meta is the shell's (name, camera, ...). */
   toSave(meta = {}) {
     return { format: FORMAT, v: SAVE_VERSION,
-      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave() }, meta };
+      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave(), villages: this.villages.export() }, meta };
   }
 
   /** Industries, their stations' machinery, goods on trains, the stores (save v12). */
@@ -103,6 +105,7 @@ export class World {
     w.tick = g.tick;
     w.rng = Rng.from(g.rng);
     try { w.map.applyEdits(g.edits); } catch (e) { throw new SaveError(e.message); }
+    try { w.villages.import(g.villages); } catch (e) { throw new SaveError(`its villages are damaged (${e.message})`); }
     try { w.track.import(g.track); w.track.importSpans(g.spans); w.wear.import(g.wear); w.signals.import(g.signals); } catch (e) { throw new SaveError(e.message); }
     try { w.stations.import(g.rail.stations); w.trains.import(g.rail.trains); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
     try { w.money.import(g.money); w.passengers.import(g.pax); w.ratings.import(g.pax.ratings); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }

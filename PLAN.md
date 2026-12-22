@@ -607,6 +607,14 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - **F3: a rating moves at most 2 points a day**, so one late train does no harm.
 - **F3: a small station's building follows its village** in three looks (hamlet, village, town and city); junction and grand stations keep their own. Villages don't grow until G2, so today all are hamlets.
 - **F3: people who walk through a station are only drawn**; they don't count as passengers.
+- **G1: villages don't grow yet.** The four levels exist and are tested; what makes a village grow is G2. So in play today only taking houses down is new.
+- **G1: a house costs £1,500 per home** (a cottage £1,500, a terrace £3,000, a city block £6,000; × the Costs slider): much more than the track on its tile (£100), so going round is usually cheaper. Undo pays it back.
+- **G1: displeasure = 3 rating points off** every rated station that serves the village, per building taken down. A village without stations doesn't mind yet; in G2 it can slow its growth.
+- **G1: a church and a town hall can't be taken down.** They are the middle of the place and stay as it grows.
+- **G1: only the Track tool and Junctions offer it.** Draw and Route keep going round houses, so a long line never flattens half a village unseen. Stations, depots and Land work still need free land.
+- **G1: houses stand level on sloping plots, on a foundation**, instead of flattening the land, so growth never moves ground under or beside track.
+- **G1: growth clears the undo list**, because an undo could otherwise put land or track back under a new house.
+- **G1: a town's and a city's lanes become cobbled streets.** Only looks.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -653,3 +661,11 @@ Choices made without asking while the player's loop runs. Each can still be chan
 - The panel names what costs most ("People wait long: 12 days") and shows whether it is rising or falling.
 - **People** walk from the building over the footbridge, down the subway or round by the concourse to a place on a platform, stand a while and walk back; the more passengers a day, the more of them (at most 36). The waiting crowd stands over the whole width of an island platform, clear of the stairs.
 - **Building**: a small station in a hamlet is of buff brick, in a village of red brick with a clock, in a town two floors high.
+
+## 37. Village levels (22 Dec 2026, step G1)
+- **Levels** (`data/villages.json`): hamlet, village, town, city. Always the same square of 14 by 14 tiles and the same lanes; a higher level builds on more of the plots and replaces what stood there: a hamlet about 12 %, a village 40 %, a town 75 %, a city all of them.
+- **Buildings**: cottages; houses with gardens and an inn; terraces, shops with awnings and a church; city blocks of three and four storeys and a town hall with a clock. Bigger ones stand in the middle, a terrace has one look all along its street.
+- **Homes** are what passengers are counted by (a cottage 1, a terrace 2, a city block 4). In the test worlds a crossroads village went 6, 20, 53, 108 homes; one with a full grid of lanes reached about 290 as a city.
+- **What stays free**: track, water, stations with one tile round them.
+- **Taking houses down**: plan track through them with the Track tool; the plan turns amber, says how many houses go and what they cost. The village then likes its stations less.
+- **Saves** (v23) keep the buildings of every village that differs from the generated one.

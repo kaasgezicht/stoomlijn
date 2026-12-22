@@ -13,7 +13,7 @@ export async function run(page, { shot, expect }) {
     const { layPath } = await import('./sim/track/lay.js'), w = game.world, m = w.map; m.sites.villages.length = 0; m.sites.industries.length = 0;
     window.flat = (x0, y0, x1, y1) => { for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { m.setCorner(i, j, 6); if (i < x1 && j < y1) { m.setGround(i, j, 0); m.setFlags(i, j, 0); } } };
     window.look = (x, y, z) => { const c = game.view.cam; c.lookAtTile(x, y, z); c.y -= 48; c.clamp(); c.moved = true; };
-    window.village = (x, y, built, name) => m.sites.villages.push({ id: m.sites.villages.length, x, y, w: 3, h: 3, cx: x + 1, cy: y + 1, built, name });
+    window.village = (x, y, built, name) => m.sites.villages.push({ id: m.sites.villages.length, x, y, w: 3, h: 3, cx: x + 1, cy: y + 1, built, name, level: built >= 35 ? 2 : built >= 14 ? 1 : 0 });
     window.stop = (x, y, len, cls, adds, conc) => {
       layPath(w.track, { x: conc ? x : x - 6, y, side: 2, h: 0, z: 24 }, `${len + (conc ? 6 : 12)}S`); const s = w.stations.add(x + 3, y, 8, 'station', true); w.builder.resize(s.id, -1, s.len + s.x - x); w.builder.resize(s.id, 1, Math.min(len, 8));
       for (const c of ['junction', 'grand']) if (s.cls !== cls) w.builder.upgrade(s.id); if (s.len !== len) w.builder.resize(s.id, 1, len);

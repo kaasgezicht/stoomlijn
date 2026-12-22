@@ -11,6 +11,7 @@ import upkeep from '../data/upkeep.json' with { type: 'json' };
 import stores from '../data/stores.json' with { type: 'json' };
 import track from '../data/track.json' with { type: 'json' };
 import ratings from '../data/ratings.json' with { type: 'json' };
+import villages from '../data/villages.json' with { type: 'json' };
 
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
@@ -103,7 +104,15 @@ export const STORES = freeze(stores);
  * Station ratings (PLAN §36; sim/rail/ratings.js). start; step: most points a day; parts: weight, and
  * the values that count fully (good) or not at all (bad): days between calls, days waited, km/h, share
  * of the platforms or yard that is full, days since the first call; people, goods: how much more or less
- * comes at 100 % or 0 %; words: where the names of the ratings change; levels: the houses from which a
- * village counts as a hamlet, village, town and city (its station building follows).
+ * comes at 100 % or 0 %; words: where the names of the ratings change.
  */
 export const RATINGS = freeze(ratings);
+
+/**
+ * Villages (PLAN §37; sim/villages.js). clear: tiles kept free around stations; raze: the price of taking a
+ * house down for track (£ per home, at least one); anger: rating points the stations there lose per house;
+ * kinds: footprint (len back from the street, depth along it), homes (what passengers are counted by),
+ * looks, keep (never replaced or taken down); levels: fill (share of the plots built on), core (share of
+ * those that counts as the middle), middle and edge (which kinds, by weight), one (kinds it has one of).
+ */
+export const VILLAGES = freeze(villages);

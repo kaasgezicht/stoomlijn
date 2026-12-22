@@ -69,7 +69,7 @@ test('kept in a save; a v21 save starts without ratings', () => {
 
 test('the building follows the largest village it serves', () => {
   const { w, a } = line(60, null, 0), v = w.map.sites.villages[0];
-  for (const [n, l] of [[5, 0], [14, 1], [35, 2], [90, 3]]) { v.built = n; assert.equal(servedLevel(w, a), l, `${n} houses`); }
+  for (const l of [0, 1, 2, 3]) { v.level = l; assert.equal(servedLevel(w, a), l); }
 });
 
 test('people walk to every platform of every kind of station without a jump, never over a track but by the bridge', () => {

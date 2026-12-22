@@ -72,7 +72,7 @@ export class Track {
     if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1) return 'edge';
     if (bits & PIECES[p].bit) return 'exists';
     if (!l && m.flags[t] & FLAG.water) return 'water';
-    if (!l && m.flags[t] & FLAG.built) return 'built';
+    if (!l && m.flags[t] & FLAG.built && !this.razed?.has(t)) return 'built';
     if (![za, zb].every(z => Number.isInteger(z) && z >= 0 && z < NONE)) return 'height';
     if (!isAxis(p) && za !== zb) return 'grade';
     if (Math.abs(za - zb) > MAX_GRADE) return 'grade';

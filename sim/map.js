@@ -10,8 +10,8 @@ export const TILE = 16;
 export const CHUNK = 16;              // render chunk size in tiles
 export const MARGIN = 17;             // tiles around a chunk its drawing looks at (shadows reach 16)
 
-// lane: village dirt lane; wheat, plough: farm fields (rows along x, or y with FLAG.rowsY); yard: industry ground
-export const GROUND = { grass: 0, rock: 1, sand: 2, snow: 3, water: 4, earth: 5, lane: 6, wheat: 7, plough: 8, yard: 9 };
+// lane: village dirt lane; wheat, plough: farm fields (rows along x, or y with FLAG.rowsY); yard: industry ground; street: a town's cobbled lane
+export const GROUND = { grass: 0, rock: 1, sand: 2, snow: 3, water: 4, earth: 5, lane: 6, wheat: 7, plough: 8, yard: 9, street: 10 };
 // Tile flags. Rivers keep their flow direction (0..7, k * 45 degrees from +x towards +y);
 // trees: count 0..3 and kind (0 broadleaf, 1 pine, 2 bush, 3 yellow broadleaf); rocks: count 0..3;
 // site: the tile belongs to a village, farm or industry (kept free of trees and rocks);
@@ -45,6 +45,9 @@ export class TileMap {
   /** Set the generator's buildings and sites (plain data, e.g. from the worker). */
   setSites(objects, sites) { this.objects = objects; this.sites = sites; this.objIndex = null; }
 
+  /** Other buildings now (villages grow, houses go), kept in id order. */
+  setObjects(list) { this.objects = list.sort((a, b) => a.id - b.id); this.objIndex = null; }
+
   /** The objects whose footprint meets tiles x0..x1, y0..y1 (inclusive). */
   objectsIn(x0, y0, x1, y1) {
     if (!this.objIndex) {
@@ -62,6 +65,9 @@ export class TileMap {
         for (const o of this.objIndex.get(`${cx},${cy}`) || []) if (o.x <= x1 && o.y <= y1 && o.x + o.w > x0 && o.y + o.h > y0) out.add(o);
     return [...out].sort((a, b) => a.id - b.id);
   }
+
+  /** The village building on tile (x, y), or null. */
+  houseAt(x, y) { return this.objectsIn(x, y, x, y).find(o => /^v\d+$/.test(o.site || '')) || null; }
 
   /** A map around existing arrays (e.g. made by the generator in a worker). */
   static fromArrays(w, h, heights, ground, flags) {

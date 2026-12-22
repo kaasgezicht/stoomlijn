@@ -37,6 +37,9 @@ export class Ratings {
     return best === null ? 1 : 1 + (best - 50) / 50 * C.goods;
   }
 
+  /** Its rating moves by d at once (within 0-100; not before its first train). Returns by how much it did. */
+  shift(id, d) { const q = this.list.get(id); if (!q) return 0; const r = q.r; q.r = Math.min(100, Math.max(0, r + d)); return q.r - r; }
+
   /** A train serves station id now. */
   call(id) {
     const now = this.world.tick, q = this.list.get(id);

@@ -2,17 +2,17 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 26 of 47 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-F are done. Next G1, then the rest of phases G-M.
+**Progress (22 Dec 2026):** 27 of 47 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-F are done, and G1. Next G1, then the rest of phases G-M.
 
 ## Next up
-**G1** (phase G below).
+**G2** (phase G below).
 
-Handover from F3 Station ratings and life (22 Dec 2026, PLAN §36, §28), the end of phase F:
-- Done: `sim/rail/ratings.js` (`world.ratings`, numbers in `data/ratings.json`), its effect on passengers and on what sawmills and mines make; the rating in the station panel (`ui/rating.js`); people walking through stations (`render/walkers.js`); crowds over the whole island; a station's building by its village's level (`villageLevel`, `servedLevel` in `stationnames.js`); save v22.
-- Benchmark at the end of phase F: 60 fps at 1x, 1/2 and 1/4 (draw p95 4.2 / 5.7 / 7.7 ms; phase E 3.9 / 4.9 / 7.2), map 39 fps. 100 trains: 1/4 47-58 fps, map 38-49, the same as phase E run beside it that day (50-57, 35-61; runs differ by 10 fps). A crowded grand station of 8 tracks with 8 trains (`bench.js --grand`): 60 fps at every zoom but the map (42), draw p95 at most 10.3 ms. It found the passenger rates being worked out anew for every station (fixed: `stations.version`).
+Handover from G1 Village layout and building sets (22 Dec 2026, PLAN §37, §28):
+- Done: `sim/villages.js` (`world.villages`: `plan`, `grow(village, level)`, `set`, `raze`, `restore`; numbers in `data/villages.json`); building sets in `models/sites/town.js`; cobbled streets (`GROUND.street`); track through houses for a price (`checkPlan(..., raze)`, `cost.houses`, reason `landmark`); `ratings.shift`; save v23.
+- `villageLevel(v)` is now the village's own level (`v.level`), and station buildings follow it; the house limits in `data/ratings.json` are gone.
 - Open, for the player: Costs 10 makes a first line unaffordable (PLAN §28); Route search times on a real phone. A repair train locked at a worn platform is written in J2.
-- Carried into G2: villages have 4-7 houses today, all hamlets, so the larger station buildings only show once they grow.
-- Next: G1.
+- Carried into G2: nothing calls `grow` in play yet; homes grow up to 48 times, so passengers need balancing; a city must be timed on the benchmark.
+- Next: G2.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -258,14 +258,14 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 
 ## Phase G: Villages into cities (3 steps)
 
-**G1 Village layout and building sets.** ⚠ Refs: §1 (village growth), §9.2
+**G1 Village layout and building sets.** Refs: §1 (village growth), §9.2, §37 · done 22 Dec 2026
 - Streets and plots from the site plan; building sets per level as modular recipes: Hamlet cottages, Village houses and inn, Town terraces, shops and church, City blocks and town hall.
 - Villages keep track, stations and their reserved space free; demolishing houses for track has a price.
-- Carried over (C2): the build check refuses `built` tiles outright (`sim/build/plan.js`); let the Pieces tool offer to demolish village houses for a price (removed buildings must go into the save's edits). Village lanes, empty plots and farms can be crossed by track today.
 - *Done when:* a picture sheet of one village at all 4 levels on the same footprint (it gets denser and taller, not wider).
 
 **G2 Growth and passenger destinations.** Refs: §1 (village growth), §9.1
-- Carried over (F3): station buildings follow `villageLevel` (houses, `data/ratings.json` levels 0, 14, 35, 70): tie it to the real growth levels; let a good rating help a village grow.
+- Carried over (F3): let a good rating help a village grow.
+- Carried over (G1): call `world.villages.grow(v, level)` when a village has earned it (it clears the undo list and rebuilds in one step; check that the frame it happens in stays smooth). Taking houses down should also cost growth. A hamlet has 4-7 homes, a city 108 (crossroads) to about 290 (grid): balance passengers per home (`perHouse`) so income stays steady. Time a map full of cities on the benchmark. Station buildings must change look when their village grows.
 - Growth points from transport → levels; plots rebuilt bigger and taller; demand grows with level.
 - Passengers with destination villages and changes at shared stations (the second stage of 9.1).
 - News messages.

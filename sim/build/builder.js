@@ -32,7 +32,7 @@ export class Builder {
 
   get track() { return this.world.track; }
   check(pieces, spans = []) {
-    const r = checkPlan(this.track, pieces, spans), st = this.world.stations, tr = this.world.trains;
+    const r = checkPlan(this.track, pieces, spans, true), st = this.world.stations, tr = this.world.trains;
     for (const q of pieces) {
       const why = st?.blocks(q.x, q.y) ? 'station' : tr?.occupied(q.x, q.y) ? 'train' : null;
       if (why && !r.reasons.some(x => x.code === why && x.x === q.x && x.y === q.y)) { r.reasons.push({ code: why, x: q.x, y: q.y }); r.status = 'red'; }
@@ -59,7 +59,7 @@ export class Builder {
   build(pieces, spans = []) {
     const r = this.check(pieces, spans);
     if (r.status === 'red') return r;
-    const m = this.world.map, vw = m.vw, flags = [], ground = [];
+    const m = this.world.map, vw = m.vw, flags = [], ground = [], razed = r.houses.length ? this.world.villages.raze(r.houses) : null;
     for (const [i, , v] of r.earth.corners) m.setCorner(i % vw, (i - i % vw) / vw, v);
     for (const t of r.earth.bare) { ground.push([t, m.ground[t]]); m.setGround(t % m.w, (t - t % m.w) / m.w, GROUND.earth); }
     for (const t of r.earth.clear) {
@@ -75,7 +75,7 @@ export class Builder {
     }
     const ids = spans.map(s => this.track.addSpan(s.span).id);
     this.spend(r.cost.total, r.bill);
-    this.push({ kind: 'build', bill: r.bill, pieces: pieces.filter(q => q.span === undefined).map(q => ({ ...q })), spans: ids, corners: r.earth.corners, flags, ground, cost: r.cost.total });
+    this.push({ kind: 'build', bill: r.bill, pieces: pieces.filter(q => q.span === undefined).map(q => ({ ...q })), spans: ids, corners: r.earth.corners, flags, ground, razed, cost: r.cost.total });
     return r;
   }
 
@@ -223,6 +223,7 @@ export class Builder {
       for (const [t, f] of a.flags) m.setFlags(t % m.w, (t - t % m.w) / m.w, f);
       for (const [t, g] of a.ground) m.setGround(t % m.w, (t - t % m.w) / m.w, g);
       for (const [i, old] of a.corners) m.setCorner(i % vw, (i - i % vw) / vw, old);
+      if (a.razed) this.world.villages.restore(a.razed);
       this.spend(-a.cost, a.bill, -1);
     } else {
       for (const q of a.pieces) this.track.lay(q.x, q.y, q.p, q.za, q.zb);

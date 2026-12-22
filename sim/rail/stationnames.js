@@ -8,7 +8,7 @@
 //   halt, "Coldridge Summit" well above the village, else "Fenton Road";
 // - on a map with no villages: the next name of the pool.
 // Names are unique on a map (a number is added if need be). The player can rename any station.
-import { NAMES, RATINGS, STATION_CLASSES } from '../data.js';
+import { NAMES, STATION_CLASSES } from '../data.js';
 import { layoutOf, laneTile } from './stations.js';
 
 const SUMMIT = 4;                    // levels above the village that make a station a "Summit"
@@ -37,10 +37,8 @@ export function catchment(world, s) {
   return { rect, villages: vs.map(a => a[0]), industries: is };
 }
 
-/** How far a village has grown: 0 hamlet, 1 village, 2 town, 3 city (its houses; G2 lets them grow). */
-export const villageLevel = v => RATINGS.levels.findLastIndex(n => v.built >= n);
 /** The level of the largest village a station serves. */
-export const servedLevel = (world, s) => Math.max(0, ...catchment(world, s).villages.map(villageLevel));
+export const servedLevel = (world, s) => Math.max(0, ...catchment(world, s).villages.map(v => v.level || 0));
 
 /** The industry whose track row one of the station's track tiles lies on, or -1. */
 export function industryOf(world, s) {

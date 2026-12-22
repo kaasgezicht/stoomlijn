@@ -8,7 +8,7 @@ import { goodsList } from './market.js';
 const B = T.build;
 
 /** "Track 1,200 · Earthworks 300 · …" for a check result. */
-export const costList = c => ['track', 'joint', 'earth', 'clear', 'bridge', 'tunnel'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
+export const costList = c => ['track', 'joint', 'earth', 'clear', 'houses', 'bridge', 'tunnel'].filter(k => c.cost[k]).map(k => `${B.cost[k]} ${B.money(c.cost[k])}`).join(' · ');
 
 /** The status line's HTML. st: the build bar's state; w: the world; route: the Route tool. */
 export function statusHtml(st, w, route, planning) {
@@ -36,5 +36,5 @@ export function checkHtml(st, c, plan) {
   const last = plan.spans[plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
   const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
   const hint = st.tool === 'route' ? ` <span class="cost">${B.hintRouteDrag}</span>` : '';
-  return `${st.repeat ? `<b>${B.repeat}</b> ` : ''}<b class="${c.status}">${B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)} · ${goodsList(c.bill)}</b></span>${hint}`;
+  return `${st.repeat ? `<b>${B.repeat}</b> ` : ''}<b class="${c.status}">${c.houses?.length && c.status !== 'red' ? B.razes(c.houses.length) : B.status[c.status]}</b> ${span}${why} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)} · ${goodsList(c.bill)}</b></span>${hint}`;
 }

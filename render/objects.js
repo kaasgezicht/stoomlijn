@@ -5,12 +5,15 @@
 import { build, render, mul, LG } from './voxel.js';
 import { PALETTE } from '../models/palette.js';
 import { cottage, farmhouse, barn, fencePiece } from '../models/sites/houses.js';
+import * as TOWN from '../models/sites/town.js';
+import { VILLAGES } from '../sim/data.js';
 import * as IND from '../models/sites/industry.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
 
 // kind -> recipe(v) and its footprint at rot 0 (len along x, depth along y, in tiles)
 export const KINDS = {
   cottage: { recipe: cottage, len: 1, depth: 1 },
+  ...Object.fromEntries(['house', 'inn', 'terrace', 'shop', 'block', 'church', 'townhall'].map(k => [k, { recipe: TOWN[k], len: VILLAGES.kinds[k].len, depth: VILLAGES.kinds[k].depth }])),
   farmhouse: { recipe: farmhouse, len: 1, depth: 1 },
   barn: { recipe: barn, len: 2, depth: 1 },
   fence: { recipe: fencePiece, len: 1, depth: 1 },

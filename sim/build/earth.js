@@ -29,7 +29,7 @@ export function earthworks(o, pieces, tunnelTiles = []) {
     for (let y = Math.max(0, y0 - r); y < Math.min(m.h, y0 + r + 1); y++) for (let x = Math.max(0, x0 - r); x < Math.min(m.w, x0 + r + 1); x++) {
       const t = y * m.w + x, f = m.flags[t];
       if (f & FLAG.water) lockTile(x, y, 'water');
-      else if (f & FLAG.built) lockTile(x, y, 'built');
+      else if (f & FLAG.built && !o.razed?.has(t)) lockTile(x, y, 'built');
       else if (!planTiles.has(t) && o.base.bitsAt(x, y) & 63) lockTile(x, y, 'track');
       else if (o.base.spanAt(x, y)?.kind === 'tunnel') fixTile(t);
     }

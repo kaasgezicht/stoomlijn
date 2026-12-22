@@ -6,6 +6,8 @@ import { PIECES, piecesOf, endsAt, partnersAt, LAYER } from '../track/bits.js';
 import { NONE } from '../track/track.js';
 import { earthworks } from './earth.js';
 import { COSTS, HEAVY } from './costs.js';
+import { FLAG } from '../map.js';
+import { VILLAGES } from '../data.js';
 import { spanCost, spanLong } from './bridges.js';
 
 /**
@@ -43,20 +45,29 @@ export function industryTiles(map) {
 /**
  * Check new pieces [{ x, y, p, za, zb, span? }] (za, zb: quarter levels at PIECES[p].sides[0] and
  * [1]; span: index into spans, for the layer-1 pieces of a bridge or tunnel) and the spans
- * [{ span, why }] (as planPieces gives them).
+ * [{ span, why }] (as planPieces gives them). raze: village houses in the way come down, for a price
+ * (amber; houses: the buildings); without it, and for a church or town hall, they are a reason.
  * Returns { status: 'green' | 'amber' | 'red', reasons: [{ code, x, y }], cost: { track, joint,
  * earth, clear, bridge, tunnel, total }, earth (see earthworks), pieces, spans, heavy, long }.
  */
-export function checkPlan(track, pieces, spans = []) {
+export function checkPlan(track, pieces, spans = [], raze = false) {
   const o = overlay(track), reasons = [], map = track.map, ind = industryTiles(map);
-  const cost = { track: 0, joint: 0, earth: 0, clear: 0, bridge: 0, tunnel: 0, total: 0 };
+  const cost = { track: 0, joint: 0, earth: 0, clear: 0, bridge: 0, tunnel: 0, houses: 0, total: 0 }, houses = [];
   const red = (code, x, y) => { if (!reasons.some(r => r.code === code && r.x === x && r.y === y)) reasons.push({ code, x, y }); };
   if (!pieces.length) red('empty', -1, -1);
+  o.razed = new Set();
+  if (raze) for (const { x, y, span } of pieces) {
+    if (span !== undefined || !map.inside(x, y) || !(map.flagsAt(x, y) & FLAG.built) || o.razed.has(y * map.w + x)) continue;
+    const h = map.houseAt(x, y); if (!h) continue;
+    if (VILLAGES.kinds[h.kind].keep) { red('landmark', x, y); continue; }
+    houses.push(h); cost.houses += VILLAGES.raze * Math.max(1, VILLAGES.kinds[h.kind].homes);
+    for (let j = 0; j < h.h; j++) for (let i = 0; i < h.w; i++) o.razed.add((h.y + j) * map.w + h.x + i);
+  }
   for (const { x, y, p, za, zb, span } of pieces) {
     o.laying = span === undefined ? null : spans[span].span;
     const why = o.whyNot(x, y, p, za, zb);
     o.laying = null;
-    if (why) { red(why, x, y); continue; }
+    if (why) { if (why !== 'built' || !reasons.some(r => r.code === 'landmark')) red(why, x, y); continue; }
     if (span !== undefined) { o.laying = spans[span].span; o.add(x, y, p, za, zb); o.laying = null; continue; }
     if (ind.get(y * map.w + x) === 'industry') { red('industry', x, y); continue; }
     if (o.bitsAt(x, y) & 63) cost.joint += COSTS.joint;
@@ -84,9 +95,9 @@ export function checkPlan(track, pieces, spans = []) {
   cost.earth = earth.volume * COSTS.earth;
   cost.clear = earth.clear.length * COSTS.clear;
   for (const k of ['track', 'joint', 'earth', 'clear']) cost[k] = Math.round(cost[k]);
-  cost.total = cost.track + cost.joint + cost.earth + cost.clear + cost.bridge + cost.tunnel;
+  cost.total = cost.track + cost.joint + cost.earth + cost.clear + cost.bridge + cost.tunnel + cost.houses;
   const heavy = earth.volume > HEAVY.volume || earth.depth >= HEAVY.depth;
-  return { status: reasons.length ? 'red' : heavy || long ? 'amber' : 'green', reasons, cost, earth, pieces, spans, heavy, long };
+  return { status: reasons.length ? 'red' : heavy || long || houses.length ? 'amber' : 'green', reasons, cost, earth, pieces, spans, heavy, long, houses };
 }
 
 /** The ground pieces on a tile with their end heights, for demolishing and undo. */

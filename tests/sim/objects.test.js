@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import { TileMap, TILE } from '../../sim/map.js';
 import { renderChunk, ABOVE, SIDE } from '../../render/terrain.js';
 import { KINDS, objectLook, kindHeight } from '../../render/objects.js';
+import { VILLAGES } from '../../sim/data.js';
 import { herds, animalAt } from '../../render/animals.js';
 import { seamCheck } from './chunkcheck.js';
 
-const VARIANTS = { cottage: 6, farmhouse: 3, barn: 2 };
+const VARIANTS = { farmhouse: 3, barn: 2, ...Object.fromEntries(Object.entries(VILLAGES.kinds).map(([k, q]) => [k, q.looks])) };
 
 test('every building fits the chunk images: height under ABOVE, pixels near their own tile', () => {
   for (const kind of Object.keys(KINDS)) for (let v = 0; v < (VARIANTS[kind] || 1); v++) for (const rot of [0, 1, 2, 3]) {
