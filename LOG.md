@@ -73,3 +73,4 @@
 - 2026-12-22 Feedback: Buy always in view on phones, floating station signs instead of nameboards, the DR Class 01 remade at double density (fine sprites at 2x and in the store), scenes storephone and dr01.
 - 2026-12-22 Testing switch in Settings: unlimited money and resources, everything unlocked (PLAN §60).
 - 2026-12-22 Plan: phase V, the player's wishes (faster trains, turning loops, driving by hand, a far more detailed 01, all stock and the world looking better), before L1b.
+- 2026-12-22 Plan: phase V now 12 steps (added: installable, style study, four real engines, all buildings, farms at work, experimental lighting).

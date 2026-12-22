@@ -970,3 +970,13 @@ Asked for by the player; nothing of it is built yet.
 4. **Driving by hand:** regulator, brake, direction, whistle and switches. It was under "Later, if wanted". Proposal: the safety rules stay on.
 5. **The 01, far more detailed:** four times the resolution of §59 (2 pixels a world unit, so 8). Baking all of that would be far too large (16 times the pixels, times many more frames), so: the body baked once a heading, the moving gear drawn live from the same geometry as `models/locos/motion.js`. At 2x zoom there are not enough screen pixels for it: a closer zoom step, or drawing in the screen's own pixels.
 6. **The look of the game** goes further: all stock in the new detail, then the world, by sample pictures the player chooses from.
+
+## 62. More wishes, planned (22 Dec 2026, phase V)
+Nothing of it is built yet.
+1. **Installable** through Chrome ("Install and create shortcut"), and playable offline.
+2. **The style study comes before the art.** The player finds the buildings lazily made and the old engines too coarse and round. First find out what makes pixel art good and what resolution suits a Victorian world, then make everything after that one guide.
+3. **Four real engines** with the quality of the 01. Choice, for variety in size, time, colour and shape: Terrier (small tank engine), Stirling Single (one huge driving wheel), S 3/6 (elegant four-cylinder Pacific), Mallard (streamlined). The four engines there are stay and are redone in V8.
+4. **All buildings** at higher resolution and detail, with more variety.
+5. **Farms** with tractors and combines. The game starts in 1870, so they are steam ones: traction engines that plough, steam-driven combines (both existed in the 19th century).
+6. **Improved lighting** as an experimental setting, after research.
+7. **Defaults while the loop runs:** km/h shown stay as they are, only the ground covered is 4 times as much; a train driven by hand still brakes for red signals, other trains and the end of the track; a closer zoom step for the fine engines if the study shows it is right; where a step lets the player choose from samples, Claude chooses, shows the samples and writes down why.
