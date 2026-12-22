@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 40 of 52 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) has U1 and U2 done; then U3 and phases K-M.
+**Progress (22 Dec 2026):** 41 of 52 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phase U (the interface) is done; then phases K-M.
 
 ## Next up
-**U3b The panels of the railway, and what you click in the world** (phase U below). K1 comes after phase U.
+**K1 The store and the roster** (phase K below). It is big: consider splitting it into a (the 0-6-0 and the 2-8-0) and b (the express, bigger wagons, turning previews). A locked engine can use `shade` and `need` in `ui/portrait.js` and `ui/shopparts.js`.
 
-Handover from U3a Menus, Money and Market (22 Dec 2026, PLAN §52, §28):
-- Done: a start screen with a landscape and a train under the sign, menu buttons with icons, saves as paper cards with a question of our own before one is deleted, New game in groups with Start always in reach, a train that leaves while the world is made; Money (purse, loan bar, graphs in steps of art pixels), Market (awning, ware windows, trend arrows, "too dear" plates), legend and map marks, crash notice, drop-downs with an arrow, Money and Market above the build bar with a × that stays. Tests interface, books; scene menus. No new state, save stays v30.
-- Carried over to U3b: the last browser dialog (Sell this train), and everything listed there.
-- Open, for the player: Route search times on a real phone; whether the letters read well on their phone.
-- Next: U3b, with the benchmark at the end of phase U, then K1 (consider splitting K1: a the 0-6-0 and 2-8-0, b the express, bigger wagons and previews). The last benchmark (end of phase J): 60 fps at 1x, ½ and ¼, map 41; draw p95 5.0/4.0/8.1 ms; 100 trains 59-60 at 1x and ½, 54 at ¼, map 31-38, a step 1.9-2.6 ms; grand 59-60, map 35; cities 60, map 43. Baseline not replaced.
+Handover from U3b The panels of the railway (22 Dec 2026, PLAN §53, §28), the last step of phase U:
+- Done: every panel of trains, stations, villages, news, signals, depot and lineside places in the interface's style, with its title and × in view while scrolling; a train's own picture, gauges and icons on its buttons; selling asks in the panel; dull plates when money or goods are short; on a phone the panels leave the build bar free (the store fills the height on purpose). All marks in the world (routes, wear, blocks, switches, rings, handles, alerts, drawn stroke, height profile) in square pixels from `render/marks.js`. Scene panels opens all of them by finger and by mouse. No new state, save stays v30.
+- Benchmark: see the end of PLAN §53. Baseline not replaced.
+- Open, for the player: Route search times on a real phone; whether the letters read well on their phone; 60 fps at 2048² on their Mac.
+- Next: K1.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -346,7 +346,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 **U3a Menus, Money and Market. DONE 22 Dec 2026** (PLAN §52). Refs: §49
 - Start and pause menu, New game and its preview, settings, saves, bug report, crash notice; Money with its graphs, Market, map legend and marks. Tests interface, books; scene menus.
 
-**U3b The panels of the railway, and what you click in the world.** Refs: §49, §50-§52
+**U3b The panels of the railway, and what you click in the world. DONE 22 Dec 2026** (PLAN §53). Refs: §49, §50-§52
 - Trains list, train, route, wagon editor, repair; station, rating, going to, village, news, signal, water tower and coal stage; the options and status of each build tool, height profile. In the world: switch and signal marks, rings, handles, alerts, selection.
 - *Done when:* a before-and-after sheet with every panel and menu, none left in the old look (scene menus has the check `old`: no rounded corners, hairlines or emoji); all scenes green on desktop and phone.
 - Carried over from U1: the × in the Route list; "too dear" plates in stations and repairs; the Trains panel lies over the build bar's bottom row on a phone.

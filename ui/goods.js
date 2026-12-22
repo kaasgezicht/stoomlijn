@@ -1,6 +1,8 @@
 // Parts of the trains panel for goods, coal, iron and wear (PLAN §23, §25, §26; ui/trains.js puts
 // them in): a yard station's text, a train's load, coal and condition, and the iron a train takes.
 import { T } from './strings.js';
+import { act, lackOf } from './shopparts.js';
+import { art } from './portrait.js';
 import { STOCK, UPKEEP, CARGO } from '../sim/data.js';
 import { MINES } from '../sim/rail/industries.js';
 import { crewIn } from '../sim/rail/rescue.js';
@@ -40,25 +42,33 @@ export function yardHtml(w, s) {
   return `<p>${info}</p><p class="live">${yard}<br><small>${lines.join('<br>')}</small></p>`;
 }
 
-/** What a train's goods wagons hold, a line per kind of wagon ('' without them). */
+/** A figure of a train as text with a bar under it: full from 0 to 1; low: it needs care. */
+export const gauge = (text, full, low = false) => `<span class="gauge${low ? ' low' : ''}"><span class="${low ? 'red' : ''}">${text}</span><span class="bar"><i style="width:${Math.round(100 * Math.max(0, Math.min(1, full)))}%"></i></span></span>`;
+
+/** What a train's goods wagons hold, a gauge per kind of wagon ('' without them). */
 export function goodsHtml(w, tr) {
   const cap = c => capOf(tr, c), out = [];
-  if (cap('wood')) out.push(R.wood(w.gantry.onBoard(tr, 'wood'), cap('wood')));
+  if (cap('wood')) out.push(gauge(R.wood(w.gantry.onBoard(tr, 'wood'), cap('wood')), w.gantry.onBoard(tr, 'wood') / cap('wood')));
   if (cap('bulk')) {
     const n = { coal: 0, iron: 0 }; for (const l of w.gantry.loads.get(tr.id) || []) if (l.k in n) n[l.k] += l.t;
     const has = Object.keys(n).filter(k => n[k] > 0.05);
-    out.push(...(has.length ? has : ['']).map(k => R.goods[k](Math.round(n[k] || 0), cap('bulk'))));
+    out.push(...(has.length ? has : ['']).map(k => gauge(R.goods[k](Math.round(n[k] || 0), cap('bulk')), (n[k] || 0) / cap('bulk'))));
   }
-  return out.map(l => l + '<br>').join('');
+  return out.join('');
 }
 
 /** Coal, water and condition of a train's engine. */
-export const conditionHtml = tr => `<span class="${tr.coal < bunkerOf(tr) * 0.15 ? 'red' : ''}">${R.coalLeft(tr.coal, bunkerOf(tr))}</span> · <span class="${tr.water < tankOf(tr) * 0.15 ? 'red' : ''}">${R.waterLeft(tr.water, tankOf(tr))}</span><br> <span class="${tr.wear > UPKEEP.wear.from ? 'red' : ''}">${R.condition(Math.round(100 * (1 - Math.min(1, tr.wear))))}</span>${tr.care > 0 ? `, ${R.care(Math.ceil(tr.care / 100) * 100)}` : tr.wear >= UPKEEP.shed.from ? `, ${R.unserved}` : ''}`;
+export function conditionHtml(tr) {
+  const coal = tr.coal / bunkerOf(tr), water = tr.water / tankOf(tr), good = 1 - Math.min(1, tr.wear);
+  return gauge(R.coalLeft(tr.coal, bunkerOf(tr)), coal, coal < 0.15) + gauge(R.waterLeft(tr.water, tankOf(tr)), water, water < 0.15)
+    + gauge(R.condition(Math.round(100 * good)) + (tr.care > 0 ? `, ${R.care(Math.ceil(tr.care / 100) * 100)}` : tr.wear >= UPKEEP.shed.from ? `, ${R.unserved}` : ''), good, tr.wear > UPKEEP.wear.from);
+}
 
 /** Its Overhaul button (in a depot) and the switch for doing it by itself. */
 export function overhaulHtml(w, tr) {
   const c = w.upkeep.price(tr);
-  return `${w.trains.inDepot(tr) && tr.wear > 0.05 && tr.work !== 'overhaul' ? `<button data-act="overhaul" title="${R.overhaulTip(money(c.money), c.iron)}">${R.overhaul} ${money(c.money)}</button>` : ''}<button data-act="auto" class="${tr.auto ? 'on' : ''}" title="${R.autoTip}">${R.auto}</button>`;
+  const lack = lackOf(w, c.money, { iron: c.iron });
+  return `${w.trains.inDepot(tr) && tr.wear > 0.05 && tr.work !== 'overhaul' ? act('overhaul', 'wrench', `${R.overhaul} ${money(c.money)}`, { tip: lack || R.overhaulTip(money(c.money), c.iron), dear: !!lack }) : ''}${act('auto', 'gear', R.auto, { cls: tr.auto ? 'on' : '', tip: R.autoTip })}`;
 }
 
 /** What an ailing, coaling or loading train is doing, or null. */
@@ -75,5 +85,5 @@ export function ailState(w, tr) {
 /** The panel of a water tower or coal stage. */
 export function placeHtml(w, o) {
   const L = UPKEEP.lineside, pc = v => Math.round(v * 100), tr = o.by && w.trains.list.get(o.by), idle = !(w.track.bitsAt(o.tx, o.ty) & (1 << o.p));
-  return `<h3>${T.build.line.names[o.type]}</h3>${idle ? `<p class="red">${R.place.idle}</p>` : ''}${tr?.served === o.id && tr.work === o.type ? `<p class="live">${R.place.now(tr.name)}</p>` : ''}<p><small>${R.place[o.type](pc(L.below[o.type]), pc(L.via))}</small></p>`;
+  return `<h3>${T.build.line.names[o.type]}</h3><div class="scene lawn">${art(`lineside.${o.type}`, [{ name: `line.${o.type}`, th: 0 }])}</div>${idle ? `<p class="red">${R.place.idle}</p>` : ''}${tr?.served === o.id && tr.work === o.type ? `<p class="live">${R.place.now(tr.name)}</p>` : ''}<p><small>${R.place[o.type](pc(L.below[o.type]), pc(L.via))}</small></p>`;
 }

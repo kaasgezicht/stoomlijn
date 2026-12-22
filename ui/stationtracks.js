@@ -3,6 +3,8 @@
 // the panel says what comes, the reasons and the price, with Build and Cancel. "Connect automatically" (on to
 // begin with) leads the new tracks into the line; "Connect tracks" does that for tracks laid before (F2b, §34).
 // "Upgrade" makes it the next class; "Terminus" lays a concourse at the end of the line, or takes it away (F2c, §35).
+import { ICONS } from './icons.js';
+import { pxDisc, pxLine, pxEdge, RED } from '../render/marks.js';
 import { T } from './strings.js';
 import { tileOutline, toScreen, pointWorld, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
 import { laneTile } from '../sim/rail/stations.js';
@@ -10,7 +12,7 @@ import { PIECES } from '../sim/track/bits.js';
 import { siteTiles } from '../sim/rail/stationsite.js';
 import { concTiles } from '../sim/rail/terminus.js';
 import { STATION_CLASSES } from '../sim/data.js';
-import { priceHtml, whyText } from './stationends.js';
+import { priceHtml, whyText, short } from './stationends.js';
 
 const S = T.stationTracks, B = T.build;
 
@@ -36,19 +38,19 @@ export class StationTracks {
   buttons() {
     const w = this.world(), s = this.station(), up = w.builder.planUpgrade(s.id);
     const full = s.tracks.length >= STATION_CLASSES[s.cls].tracks;
-    return `<button data-act="addTrack" ${full ? `disabled title="${S.full}"` : `title="${S.addTip}"`}>${S.add}</button>${s.tracks.length > 1 && w.builder.planJoin(s.id) ? `<button data-act="joinTracks" title="${S.connectTip}">${S.connect}</button>` : ''}${s.conc || w.builder.planTerminus(s.id) ? `<button data-act="terminus" title="${s.conc ? S.openTip : S.terminusTip}">${s.conc ? S.open : S.terminus}</button>` : ''}${up ? `<button data-act="upgrade" title="${S.upgradeTip}">${S.upgrade}</button>` : ''}`;
+    return `<button class="ico2" data-act="addTrack" ${full ? `disabled title="${S.full}"` : `title="${S.addTip}"`}>${ICONS.pieces}<span>${S.add}</span></button>${s.tracks.length > 1 && w.builder.planJoin(s.id) ? `<button class="ico2" data-act="joinTracks" title="${S.connectTip}">${ICONS.junction}<span>${S.connect}</span></button>` : ''}${s.conc || w.builder.planTerminus(s.id) ? `<button class="ico2" data-act="terminus" title="${s.conc ? S.openTip : S.terminusTip}">${ICONS.buffer}<span>${s.conc ? S.open : S.terminus}</span></button>` : ''}${up ? `<button class="ico2" data-act="upgrade" title="${S.upgradeTip}">${ICONS.up}<span>${S.upgrade}</span></button>` : ''}`;
   }
   /** The panel while it is open. */
   html() {
     this.replan(); const p = this.plan, s = this.station(); if (!p) return '';
-    const acts = `<div class="acts"><button data-act="tracksCancel">${S.cancel}</button><button class="go" data-act="tracksBuild" ${p.why ? 'disabled' : ''}>${S.build}</button></div>`;
+    const acts = `<div class="acts"><button data-act="tracksCancel">${S.cancel}</button><button class="${short(p) ? 'dear' : 'go'}" data-act="tracksBuild" ${p.why ? 'disabled' : ''}>${S.build}</button></div>`;
     const why = p.why ? `<p class="red"><small>${p.why === `${p.result.cls}Locked` ? S.locked(B.classes[p.result.cls], Math.floor(p.got), p.need) : whyText(p.why)}</small></p>` : '';
     if (this.what === 'upgrade') { const c = STATION_CLASSES[p.result.cls]; return `<p>${S.becomes(B.classes[p.result.cls], c.tracks, c.maxLen, c.reach)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`; }
     if (this.what === 'join') return `<p>${this.joins(p)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
     if (this.what === 'terminus') return `<p>${p.off ? S.opens : `${S.closes}${p.result.site?.head ? ` ${S.across}` : ''}`}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
     const side = d => S.sides[s.axis][d], on = (a, b) => (a === b ? 'on' : '');
     return `<div class="acts wrap">${[1, 2].map(n => `<button data-tracks="${n}" class="${on(n, this.n)}">${S.count(n)}</button>`).join('')}${[-1, 1].map(d => `<button data-side="${d}" class="${on(d, this.dir)}">${side(d)}</button>`).join('')}</div>
-      <p>${!this.fits(p) ? '' : S.gives(this.n, p.islands.length)}</p><div class="acts wrap"><button data-join="1" class="${on(true, this.join)}" aria-pressed="${this.join}">${this.join ? '✓ ' : ''}${S.auto}</button></div><p>${this.join && !p.bad.length && this.fits(p) ? this.joins(p) : `<small>${this.join ? '' : S.join}</small>`}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
+      <p>${!this.fits(p) ? '' : S.gives(this.n, p.islands.length)}</p><div class="acts wrap"><button data-join="1" class="${on(true, this.join)}" aria-pressed="${this.join}">${S.auto}</button></div><p>${this.join && !p.bad.length && this.fits(p) ? this.joins(p) : `<small>${this.join ? '' : S.join}</small>`}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
   }
 
   /** Does its class allow the tracks of plan p? */
@@ -76,14 +78,10 @@ export class StationTracks {
   /** The new switches' tracks as lines, and a dot where a signal comes. */
   drawThroat(ctx, cam, t, look) {
     const at = (x, y, s, z) => toScreen(cam, ...pointWorld(x, y, s, z)), w = Math.max(3, 4 * cam.vis);
-    ctx.save(); ctx.lineCap = 'round';
-    for (const [style, width] of [['rgba(20, 20, 20, 0.6)', w + 3], [STATUS_LINE[look], w]]) {
-      ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath();
-      for (const q of t.pieces) { const [a, b] = PIECES[q.p].sides; ctx.moveTo(...at(q.x, q.y, a, q.za)); ctx.lineTo(...at(q.x, q.y, b, q.zb)); }
-      ctx.stroke();
-    }
-    const z = t.pieces[0]?.za ?? 0; ctx.fillStyle = '#ff5a44'; ctx.strokeStyle = '#1c2226'; ctx.lineWidth = 2;
-    for (const g of t.signals) if (g.kind) { ctx.beginPath(); ctx.arc(...at(g.x, g.y, g.s, z), Math.max(4, 2.5 * cam.vis), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    ctx.save();
+    const lines = t.pieces.map(q => { const [a, b] = PIECES[q.p].sides; return [at(q.x, q.y, a, q.za), at(q.x, q.y, b, q.zb)]; });
+    for (const l of lines) pxEdge(ctx, l, w); for (const l of lines) pxLine(ctx, l, STATUS_LINE[look], w);
+    const z = t.pieces[0]?.za ?? 0; for (const g of t.signals) if (g.kind) pxDisc(ctx, ...at(g.x, g.y, g.s, z), Math.max(6, 3 * cam.vis), RED);
     ctx.restore();
   }
 }

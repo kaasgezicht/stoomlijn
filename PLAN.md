@@ -692,6 +692,11 @@ U3a, menus, Money and Market:
 - *The Market gets the shop's awning, but keeps dark boards:* it is a list of figures, paper cards are for things to pick.
 - *Phase U has four steps now:* U3 was split into a (menus, Money, Market) and b (trains, stations, tools, marks in the world).
 
+- U3b: the store and the wagon editor keep the full height of a phone, over the build bar; every other panel stops above it. Reason: the till with the price and Buy has to stay in view, and you don't build while shopping.
+- U3b: "Sell this train?" is asked at the bottom of the train's panel, with "Keep it" beside it. Reason: the same as deleting a save, and no browser window over the game.
+- U3b: marks in the world are drawn on a grid of 2 screen pixels with a dark edge, at every zoom. Reason: they match the interface and stay readable on grass, snow and rock; following the zoom would make them blocky close up.
+- U3b: the handles of a station are a little bigger (32 px across). Reason: easier for a finger, and the two-way arrow needs the room.
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -865,3 +870,11 @@ The request: "I want all the buttons to fit into the pixel style, look aesthetic
 - **Map marks:** square pixels in the map, the preview and the legend (`drawPlace`).
 - **Drop-downs** have an arrow: `border-image` hides the browser's own.
 - **Checks:** scene `menus` goes through all of them by touch and looks for leftovers of the old look (rounded corners, hairlines, emoji, browser dialogs).
+
+## 53. The panels of the railway and the marks in the world (22 Dec 2026, step U3b)
+- `render/marks.js`: `pxLine` (runs of 2 px, optional dashes), `pxEdge` (what goes under a line as its rim, a pixel longer so that it closes on a slope), `pxRimmed`, `pxDisc`, `pxRing`, `pxPoly`, `pxArrow`, `pxBothWays`, `pxPlate`, `pxText`. Everything drawn over the finished frame uses them: no `stroke()`, `arc()` or `setLineDash` elsewhere. Rims first for all lines, then all colours, so that joints stay clean.
+- Panels: `show()` in `ui/trains.js` puts the title (h3 or the rename form) and the × in a `<header>` that sticks. `act()` in `ui/shopparts.js` is a button with an icon, dull (`dear`) with the shortage as its tip; `gauge()` in `ui/goods.js` a figure with a bar, red when it needs care.
+- A train: its picture (`.scene.strip`), state in a sunken window, gauges for goods, seats, coal, water, condition. Rows of the list show the engine. Station and village names stand on an enamel sign. A signal has a lamp.
+- Phone: `#trains` ends above the build bar (`--hud`, `--bar`; more room taken while a tool's options are open).
+- Checks: scene panels, every panel and every tool by finger and by mouse: no rounded corners, hairlines or text signs, inside the screen, × reachable after scrolling, buttons of 40 px or more on a phone.
+- Benchmark at the end of phase U (draw p95 at 1x, ½, ¼): 60 fps, map 44, 3.0/3.2/5.5 ms (end of phase J: 5.0/4.0/8.1); 100 trains 59-60 at 1x and ½, 58 at ¼ (was 54), map 43 (was 31-38), a step 1.8-2.5 ms; grand 59-60, map 43; cities 60, map 43. Part of the gain may be the machine: the sim did not change in this phase.

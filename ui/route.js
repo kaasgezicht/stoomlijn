@@ -4,6 +4,7 @@
 // its price, like the other tools. Drag the ghost to put a waypoint there and search again; drag a
 // waypoint to move it, tap it to take it out. "Cross lines" off: never over or across other track.
 // Changing the preference (Cheapest, Direct, Tunnels, Follow ground) searches again.
+import { pxDisc, pxLine, pxPoly, pxRimmed, RIM, GOLD } from '../render/marks.js';
 import { pick, toScreen, landAt, pointWorld } from '../render/ghost.js';
 import { stampedInit } from '../workers/load.js';
 import { routeStarts, routeArea, routeTooFar, routeLegs, finishRoute, shunAround, routeGoal, RETRIES } from '../sim/build/routesteps.js';
@@ -146,16 +147,11 @@ export class RouteTool {
   drawMarks(ctx) {
     if (!this.world() || !this.cam()) return;
     const at = q => this.spot(q);
-    const dot = ([x, y], r, fill) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
-    ctx.save(); ctx.strokeStyle = '#1c2226'; ctx.lineWidth = 2;
-    if (this.start?.ground) dot(at(this.start), 7, '#ffd770');
-    if (this.goal) { const [x, y] = at(this.goal); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 22); ctx.stroke(); dot([x + 6, y - 19], 6, '#ffd770'); }
-    for (const v of this.via) dot(at(v), 6, '#ffffff');
-    if (this.drag?.far) {
-      const [x0, y0] = this.drag.from;
-      ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(this.drag.px, this.drag.py); ctx.stroke(); ctx.setLineDash([]);
-      dot([this.drag.px, this.drag.py], 7, '#ffffff');
-    }
+    ctx.save();
+    if (this.start?.ground) pxDisc(ctx, ...at(this.start), 8, GOLD);
+    if (this.goal) { const [x, y] = at(this.goal); pxLine(ctx, [[x, y], [x, y - 26]], RIM, 4); pxPoly(ctx, [[x + 2, y - 28], [x + 18, y - 22], [x + 2, y - 14]], GOLD); }
+    for (const v of this.via) pxDisc(ctx, ...at(v), 8, '#ffffff');
+    if (this.drag?.far) { pxRimmed(ctx, [this.drag.from, [this.drag.px, this.drag.py]], '#ffffff', 2, { dash: [6, 6] }); pxDisc(ctx, this.drag.px, this.drag.py, 8, '#ffffff'); }
     ctx.restore();
   }
 }

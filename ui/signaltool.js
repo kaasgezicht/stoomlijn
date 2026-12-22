@@ -113,5 +113,5 @@ export class SignalTool {
 export function signalHtml(w, g) {
   const { go, id } = w.signals.shows(g), tr = id && w.trains.list.get(id), path = g.kind !== 'block';
   const why = go ? (path ? S.state.set : S.state.clear) : tr ? (path ? S.state.waits : S.state.busy)(tr.name) : S.state.idle;
-  return `<h3>${S.title[g.kind]}</h3><p class="live"><b class="${go ? 'green' : 'red'}">${go ? S.go : S.stop}</b> ${why}</p><p><small>${S.tips[g.kind]}</small></p>${tr ? `<div class="acts"><button data-train="${id}">${S.show(tr.name)}</button></div>` : ''}`;
+  return `<h3>${S.title[g.kind]}</h3><p class="live state"><i class="lamp ${go ? 'go' : ''}"></i><span><b class="${go ? 'green' : 'red'}">${go ? S.go : S.stop}</b> ${why}</span></p><p><small>${S.tips[g.kind]}</small></p>${tr ? `<div class="acts"><button data-train="${id}">${S.show(tr.name)}</button></div>` : ''}`;
 }

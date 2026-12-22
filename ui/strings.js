@@ -228,7 +228,7 @@ export const T = {
     why: { iron: 'Not enough iron: bring it to a factory, or buy it on the market (map view).', noDepot: 'That depot is gone.', depotBusy: 'A train is in the way at the depot.', noRoom: 'Not enough track in front of the depot for this train.',
       tooLong: 'Too many coaches.', money: 'Not enough money: borrow more or wait for the fares.', unknown: 'Unknown engine or coach.', noTrain: 'That train is gone.', notInDepot: 'The train must stand in a depot to change its wagons.' },
     stop: 'Stop', go: 'Go', turn: 'Turn round', turnTip: 'Turn round (when it stands still)', follow: 'Follow', unfollow: 'Stop following', whistle: 'Whistle', clone: 'Clone', sell: 'Sell',
-    confirmSell: p => `Sell this train for ${p}?`, sold: p => `Sold for ${p}.`,
+    confirmSell: p => `Sell this train for ${p}?`, keep: 'Keep it', sold: p => `Sold for ${p}.`,
     // passengers and money (FT1)
     waiting: (n, cap) => `${n} waiting${n >= cap ? ' (full)' : ''}`, perDay: n => `${n.toFixed(0)} passengers a day.`, noPassengers: 'No village in reach: no passengers here.',
     gettingOff: n => `${n} getting off`, gettingOn: n => `${n} getting on`,

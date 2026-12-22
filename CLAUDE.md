@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§52)
+## Decided (PLAN §9.1, §10–§53)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h. Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes/turntables lift it.
@@ -56,6 +56,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `ui/hud.js` top bar, debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
 - the look (PLAN §50): `ui/pixelart.js` strokes → grid → SVG · `ui/icons.js` 16 x 16 icons · `ui/skin.js` plates and frames as CSS variables · `ui/skin.css` how everything looks, `style.css` where it stands · `ui/parts.js` page of all parts (`?view=parts`) · `fonts/` Jersey 10 (OFL)
 - the store (PLAN §51): `ui/portrait.js` pictures of sprites for panels · `ui/shopparts.js` price tags, figures, before and after, buy button · `ui/store.js` depot, counters, till · `ui/consist.js` the train on its track
+- `render/marks.js` all marks over the world in square pixels: lines, rings, discs, arrows, plates (PLAN §53)
 - `ui/menu.js` menu overlay (PLAN §52) · `ui/backdrop.js` the landscape behind the start screen · `ui/settings.js` · `ui/bug.js` bug report + crash notice
 - `demo/ashby.html` original demo (the atlas scene compares against it)
 

@@ -5,6 +5,7 @@
 // villages it would serve, the name, and the price; Build puts it down. Near a station it joins it
 // (lengthens it or becomes its second track); "New station" (or Shift) keeps it separate. With
 // the mouse the tap-sized ghost follows the pointer before any press.
+import { pxLine } from '../render/marks.js';
 import { T } from './strings.js';
 import { pick, tileOutline, toScreen, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
 import { TILE } from '../sim/map.js';
@@ -124,5 +125,5 @@ function drawRect(ctx, cam, m, [x0, y0, x1, y1], line, fill) {
   const pts = [[x0, y0], [x1 + 1, y0], [x1 + 1, y1 + 1], [x0, y1 + 1]].map(([x, y]) => toScreen(cam, x * TILE, y * TILE, land(x, y)));
   ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  ctx.setLineDash([6, 4]); ctx.strokeStyle = line; ctx.stroke(); ctx.setLineDash([]);
+  pxLine(ctx, pts, line, 2, { closed: true, dash: [8, 6] });
 }

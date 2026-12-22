@@ -5,6 +5,7 @@
 // (no depth): smoke, the switch settings, and on the map, trains and platforms as flat marks.
 // FT1: the waiting passengers on the platforms and the fares rising over the trains (people.js).
 // Yard stations have no platforms: gantry.js draws the wood yards and logs, bulk.js coal and iron.
+import { pxLine, pxEdge, pxRimmed, pxRing, pxArrow, RIM, GOLD } from './marks.js';
 import { TILE } from '../sim/map.js';
 import { MID, PIECES, otherSide, headingOut } from '../sim/track/bits.js';
 import { pointBack } from '../sim/rail/path.js';
@@ -107,22 +108,19 @@ export class RailOverlay {
   /** Zoomed out: platforms as pale bands, trains as coloured strokes along their cars. */
   flat(ctx, world, cam, alpha, selected) {
     const st = world.stations, w = Math.max(2, 10 * cam.vis);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(240, 232, 210, 0.9)'; ctx.lineWidth = w * 1.4;
     for (const s of st.list.values()) for (const { o, side } of layoutOf(s).lanes) {
-      ctx.strokeStyle = s.cls === 'wood' ? 'rgba(150, 96, 56, 0.9)' : s.cls === 'bulk' ? 'rgba(70, 74, 84, 0.9)' : 'rgba(240, 232, 210, 0.9)';
+      const colour = s.cls === 'wood' ? '#96603a' : s.cls === 'bulk' ? '#464a54' : '#f0e8d2';
       const t = st.tiles(s, o), a = t[0], b = t[t.length - 1], z = world.track.pieceZ(a[0], a[1], s.axis)[0] * 2, off = side * 0.35;
       const A = toScreen(cam, (a[0] + (s.axis ? 0.5 + off : 0.1)) * TILE, (a[1] + (s.axis ? 0.1 : 0.5 + off)) * TILE, z);
       const B = toScreen(cam, (b[0] + (s.axis ? 0.5 + off : 0.9)) * TILE, (b[1] + (s.axis ? 0.9 : 0.5 + off)) * TILE, z);
-      ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.stroke();
+      pxLine(ctx, [A, B], colour, w * 1.4);
     }
     for (const t of world.trains.list.values()) {
       if (!trainNear(world, cam, t)) continue;
       const cars = carsOf(world, t, (1 - alpha) * t.lastMove);
       for (const c of cars) {
         const dx = Math.cos(c.th) * c.len * 7, dy = Math.sin(c.th) * c.len * 7;
-        ctx.strokeStyle = t.id === selected ? '#ffd770' : c.loco ? '#1b1b20' : '#7a4a30'; ctx.lineWidth = Math.max(3, w);
-        ctx.beginPath(); ctx.moveTo(...toScreen(cam, c.X - dx, c.Y - dy, c.Z)); ctx.lineTo(...toScreen(cam, c.X + dx, c.Y + dy, c.Z)); ctx.stroke();
+        pxLine(ctx, [toScreen(cam, c.X - dx, c.Y - dy, c.Z), toScreen(cam, c.X + dx, c.Y + dy, c.Z)], t.id === selected ? GOLD : c.loco ? '#1b1b20' : '#7a4a30', Math.max(4, w));
       }
     }
   }
@@ -130,36 +128,29 @@ export class RailOverlay {
   /** Each switch: a short stroke along the way it is set, gold, or red while a train has it (zoomed in enough to see it). */
   switches(ctx, world, cam) {
     if (cam.vis < 0.4) return;
-    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, 2.5 * cam.vis);
     const seen = n => { const X = n.x * TILE, Y = n.y * TILE; return onScreen(cam, X, Y, landAt(world.map, X, Y), 80 * Math.max(1, cam.vis) + 40); };
     for (const s of world.trains.switchList(seen)) {
       const e = s.node.ends[s.i], to = s.to;
       const px = (e.x + MID[e.s][0]) * TILE, py = (e.y + MID[e.s][1]) * TILE, z = world.track.sideZ(e.x, e.y, e.s, e.p >= 6 ? 1 : 0) * 2 + 3;
       const far = (q, f) => { const m = MID[q.s], o = MID[otherSide(q.p, q.s)]; return [(q.x + m[0] + (o[0] - m[0]) * f) * TILE, (q.y + m[1] + (o[1] - m[1]) * f) * TILE]; };
       const back = far(e, 0.45), on = far(to, 0.6);
-      const path = () => { ctx.beginPath(); ctx.moveTo(...toScreen(cam, back[0], back[1], z)); ctx.lineTo(...toScreen(cam, px, py, z)); ctx.lineTo(...toScreen(cam, on[0], on[1], z)); ctx.stroke(); };
-      ctx.strokeStyle = 'rgba(20, 20, 20, 0.7)'; ctx.lineWidth = Math.max(3, 4 * cam.vis); path();
-      ctx.strokeStyle = s.node.ends.some(q => world.claims.owner(q, 0)) ? '#ff7a5a' : '#ffd770'; ctx.lineWidth = Math.max(2, 2.2 * cam.vis); path();
+      const busy = s.node.ends.some(q => world.claims.owner(q, 0)), pts = [[...back, z], [px, py, z], [...on, z]].map(q => toScreen(cam, ...q)), [m, tip] = pts.slice(1), l = Math.hypot(tip[0] - m[0], tip[1] - m[1]) || 1;
+      pxRimmed(ctx, pts, busy ? '#ff7a5a' : GOLD, Math.max(4, 2 * cam.vis)); if (cam.vis > 0.7) pxArrow(ctx, ...tip, (tip[0] - m[0]) / l, (tip[1] - m[1]) / l, 4 * Math.max(1, cam.vis), busy ? '#ff7a5a' : GOLD);
     }
   }
 
   /** The track the selected train has claimed ahead (claims.js), a pale green line. */
   claimed(ctx, world, cam, t) {
     if (!t?.res.length) return;
-    ctx.lineCap = 'round';
-    for (const [style, width] of [['rgba(20, 20, 20, 0.6)', 7], ['#8cf07c', 4]]) {
-      ctx.strokeStyle = style; ctx.lineWidth = Math.max(width * 0.6, width * cam.vis); ctx.beginPath();
-      for (const k of t.res) { const [a, b] = pieceLine(world, cam, k); ctx.moveTo(...a); ctx.lineTo(...b); }
-      ctx.stroke();
-    }
+    const lines = t.res.map(k => pieceLine(world, cam, k)), w = Math.max(2, 4 * cam.vis);
+    for (const q of lines) pxEdge(ctx, q, w); for (const q of lines) pxLine(ctx, q, '#8cf07c', w);
   }
 
   /** A ring under the selected train's loco. */
   mark(ctx, world, cam, alpha, id) {
     const t = world.trains.list.get(id); if (!t) return;
     const loco = carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco), [x, y] = toScreen(cam, loco.X, loco.Y, loco.Z - RAIL);
-    ctx.strokeStyle = '#ffd770'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(x, y, 22 * cam.vis, 11 * cam.vis, 0, 0, Math.PI * 2); ctx.stroke();
+    pxRing(ctx, x, y, 22 * cam.vis + 2, 11 * cam.vis + 2, 6, RIM); pxRing(ctx, x, y, 22 * cam.vis, 11 * cam.vis, 2, GOLD);
   }
 }
 

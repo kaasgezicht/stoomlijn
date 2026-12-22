@@ -3,10 +3,11 @@
 // A small chart in the build bar; the same function gives the numbers for tests.
 import { PIECES, MID, DX, DY } from '../sim/track/bits.js';
 import { landAtPoint } from '../sim/build/bridges.js';
+import { pxLine, pxText } from '../render/marks.js';
 import { T } from './strings.js';
 
 const B = T.build;
-const COL = { land: '#8a6a45', track: { green: '#8be39a', amber: '#f5c860', red: '#ff8a7e' }, bridge: '#c9d1d9', tunnel: '#9aa6b2' };
+const COL = { track: { green: '#8be39a', amber: '#f5c860', red: '#ff8a7e' }, bridge: '#c9d1d9', tunnel: '#9aa6b2' };
 
 /**
  * Points along a plan, in order: [{ s (tiles from the head), land, z (quarter levels), kind }].
@@ -43,24 +44,21 @@ export function drawProfile(cv, pts, status = 'green') {
   let lo = Math.min(...zs) - 4, hi = Math.max(...zs) + 4;
   if (hi - lo < 24) { const m = (hi + lo) / 2; lo = m - 12; hi = m + 12; }
   const pad = 22, X = s => pad + (s / L) * (w - pad - 6), Y = z => h - 14 - ((z - lo) / (hi - lo)) * (h - 22);
-  // grid: a line every level step that keeps them apart, labelled in levels
-  g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.55)'; g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1;
-  const stepL = Math.max(1, Math.ceil((hi - lo) / 4 / 4));
-  for (let l = Math.ceil(lo / 4 / stepL) * stepL; l * 4 <= hi; l += stepL) { const y = Math.round(Y(l * 4)) + 0.5; g.beginPath(); g.moveTo(pad, y); g.lineTo(w - 4, y); g.stroke(); g.fillText(String(l), 2, y + 3); }
-  g.fillText(`${L.toFixed(1)} ${B.profileTiles}`, w - 60, h - 2);
-  // land, filled
-  g.beginPath(); g.moveTo(X(0), h - 14);
-  for (const p of pts) g.lineTo(X(p.s), Y(p.land));
-  g.lineTo(X(L), h - 14); g.closePath(); g.fillStyle = 'rgba(138,106,69,.55)'; g.fill();
-  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p.s), Y(p.land)) : g.moveTo(X(p.s), Y(p.land)))); g.strokeStyle = COL.land; g.lineWidth = 1.5; g.stroke();
+  // grid: a dotted line every level step that keeps them apart, labelled in levels
+  const ink = '#e4d9ba', stepL = Math.max(1, Math.ceil((hi - lo) / 4 / 4)), left = (t, x, y) => { pxText(g, t, 0, -99, ink, 15); g.textAlign = 'left'; g.fillText(t, x, y); };
+  for (let l = Math.ceil(lo / 4 / stepL) * stepL; l * 4 <= hi; l += stepL) { const y = Y(l * 4); pxLine(g, [[pad, y], [w - 4, y]], '#4a3426', 2, { dash: [2, 4] }); left(String(l), 2, Math.round(y)); }
+  left(`${L.toFixed(1)} ${B.profileTiles}`, w - 60, h - 6);
+  // the land, in columns of two pixels, grass on top
+  const base = h - 14; let k = 1;
+  for (let x = pad; x < X(L); x += 2) {
+    const s = (x - pad) / (X(L) - pad) * L; while (k < pts.length - 1 && pts[k].s < s) k++;
+    const a = pts[k - 1], b = pts[k], f = b.s > a.s ? Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s))) : 0, y = Math.round(Y(a.land + (b.land - a.land) * f) / 2) * 2;
+    g.fillStyle = '#654329'; g.fillRect(x, y, 2, Math.max(0, base - y)); g.fillStyle = '#66a34a'; g.fillRect(x, y, 2, 2);
+  }
   // the track, piece by piece in the colour of what it is on
-  g.lineWidth = 2.5; g.lineCap = 'round';
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i];
-    g.strokeStyle = b.kind === 'ground' ? COL.track[status] : COL[b.kind];
-    g.setLineDash(b.kind === 'tunnel' ? [4, 3] : []);
-    g.beginPath(); g.moveTo(X(a.s), Y(a.z)); g.lineTo(X(b.s), Y(b.z)); g.stroke();
-    if (b.kind === 'bridge') { g.lineWidth = 1; g.beginPath(); g.moveTo(X(b.s), Y(b.z)); g.lineTo(X(b.s), Y(b.land)); g.stroke(); g.lineWidth = 2.5; }
+    if (b.kind === 'bridge') pxLine(g, [[X(b.s), Y(b.z)], [X(b.s), Y(b.land)]], '#a0744f', 2);
+    pxLine(g, [[X(a.s), Y(a.z)], [X(b.s), Y(b.z)]], b.kind === 'ground' ? COL.track[status] : COL[b.kind], 4, { dash: b.kind === 'tunnel' ? [4, 4] : null });
   }
-  g.setLineDash([]);
 }

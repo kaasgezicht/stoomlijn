@@ -3,6 +3,7 @@
 // the screen, raised by its height like the world itself, so the map lines up with the world while
 // the zoomed-out frame fades over it (nothing shifts). Built once, rebuilt on edits. Villages and
 // industries get a coloured mark on top (places.js), the same size at every scale.
+import { pxLine, GOLD } from './marks.js';
 import { TILE, GROUND, FLAG, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
 import { placesOf, drawPlace } from './places.js';
 import { toScreen, landAt } from './ghost.js';
@@ -105,7 +106,6 @@ export class MapView {
     if (!cam.isMap || cam.anim || !cam.back) return;
     const [bx, by] = cam.back, hw = cam.W / 2, hh = cam.H / 2;
     const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([dx, dy]) => cam.toScreen(bx + dx, by + dy));
-    ctx.strokeStyle = '#ffd770'; ctx.lineWidth = 1;
-    ctx.beginPath(); corners.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
+    pxLine(ctx, corners, GOLD, 2, { closed: true });
   }
 }

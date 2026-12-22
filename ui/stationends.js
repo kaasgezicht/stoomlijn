@@ -2,6 +2,7 @@
 // gold handle stands at each end. Drag one along the track: the ghost shows the tiles that come (green)
 // or go (red) and the tile that stops it; the panel gives the price, with Build and Cancel. Mouse and one
 // finger; a handle is easier to hit than it looks.
+import { pxDisc, pxBothWays } from '../render/marks.js';
 import { T } from './strings.js';
 import { TILE } from '../sim/map.js';
 import { toScreen, tileOutline, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
@@ -16,10 +17,12 @@ const E = T.stationEnds, B = T.build, GRAB = 26;                // screen px (ca
 
 /** Why something about a station can't be, in words. */
 export const whyText = k => E.why[k] || B.placeWhy[k] || B.reasons[k] || k;
+/** Is it only money or goods that a plan is short of? */
+export const short = p => ['money', 'wood', 'iron'].includes(p.why);
 /** A plan's price: money and goods (red when they aren't there) or what comes back, and the part that is new track. */
 export function priceHtml(p) {
   const price = p.cost < 0 ? E.back(B.money(-p.cost)) : [B.money(p.cost), goodsList(p.bill)].filter(Boolean).join(' · ');
-  return `<b class="${['money', 'wood', 'iron'].includes(p.why) ? 'red' : ''}">${price}</b>${p.track ? `<br><small>${E.track(p.pieces.length, B.money(p.track.cost.total))}${p.signalCost > 0 ? T.stationTracks.signals(B.money(p.signalCost)) : ''}</small>` : ''}`;
+  return `<b class="${short(p) ? 'red' : ''}">${price}</b>${p.track ? `<br><small>${E.track(p.pieces.length, B.money(p.track.cost.total))}${p.signalCost > 0 ? T.stationTracks.signals(B.money(p.signalCost)) : ''}</small>` : ''}`;
 }
 
 export class StationEnds {
@@ -86,7 +89,7 @@ export class StationEnds {
     if (!p) return `<p><small>${E.hint(STATION_CLASSES[s.cls].maxLen)}</small></p>${warn}`;
     const stop = p.stop ? `<p class="red"><small>${p.kind === 'same' ? '' : `${E.stops} `}${whyText(p.stop.why)}</small></p>` : '';
     return `<p class="live">${p.kind === 'same' ? E.size(n) : E.sizes(s.len, n)}${p.kind === 'same' ? '' : ` ${priceHtml(p)}`}</p>${stop}${p.why ? `<p class="red"><small>${B.reasons[p.why] || p.why}</small></p>` : ''}${warn}
-      <div class="acts"><button data-act="endsCancel">${E.cancel}</button>${p.kind === 'same' ? '' : `<button class="go" data-act="endsBuild" ${p.why ? 'disabled' : ''}>${E.build}</button>`}</div>`;
+      <div class="acts"><button data-act="endsCancel">${E.cancel}</button>${p.kind === 'same' ? '' : `<button class="${short(p) ? 'dear' : 'go'}" data-act="endsBuild" ${p.why ? 'disabled' : ''}>${E.build}</button>`}</div>`;
   }
 
   /** The handles and the ghost. */
@@ -102,14 +105,9 @@ export class StationEnds {
       if (longer) for (const [x, y] of siteTiles(r, r.site)) tileOutline(ctx, cam, x, y, 'rgba(200, 120, 80, 0.4)', Z);
       if (p.stop?.at) { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis); tileOutline(ctx, cam, ...p.stop.at, null, Z); }
     }
-    const R = Math.max(13, 7 * cam.vis);
+    const R = Math.max(16, 8 * cam.vis);
     for (const h of hs) {
-      ctx.beginPath(); ctx.arc(h.x, h.y, R, 0, Math.PI * 2); ctx.fillStyle = p && p.end === h.end ? '#ffe39a' : '#f2c14e'; ctx.fill();
-      ctx.lineWidth = Math.max(2, R / 6); ctx.strokeStyle = '#2b2113'; ctx.stroke();
-      ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.u); ctx.fillStyle = '#2b2113';
-      ctx.fillRect(-R * 0.4, -R * 0.09, R * 0.8, R * 0.18);
-      for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(d * R * 0.8, 0); ctx.lineTo(d * R * 0.32, -R * 0.36); ctx.lineTo(d * R * 0.32, R * 0.36); ctx.closePath(); ctx.fill(); }
-      ctx.restore();
+      pxDisc(ctx, h.x, h.y, R, p && p.end === h.end ? '#fff3c2' : '#ddb954'); pxBothWays(ctx, h.x, h.y, Math.sin(h.u) * Math.cos(h.u) < 0, 2 * Math.max(1, Math.floor(R / 16)), '#26140c');
     }
     ctx.restore();
   }

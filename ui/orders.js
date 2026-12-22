@@ -2,6 +2,7 @@
 // added by tapping stations in the world or on the map view, a warning for stops out of reach and
 // for track shared with other trains. render/routeline.js draws the round over the world.
 import { T } from './strings.js';
+import { ICONS } from './icons.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { routed, stops } from '../sim/rail/orders.js';
 import { layoutOf } from '../sim/rail/stations.js';
@@ -47,7 +48,7 @@ export function ordersHtml(w, tr, via = false, more = '') {
   const rows = tr.orders.map((o, i) => {
     const s = w.stations.list.get(o.id), lanes = s ? w.orders.lanes(s) : [];
     return `<li class="${i === tr.at && !tr.depotRun ? 'now' : ''}"><button data-stop="${i}" class="n" title="${O.goTip}">${i + 1}</button><span class="${missing.includes(i) ? 'red' : ''}">${o.via ? viaName(w, o.via) : esc(s?.name ?? '?')}</span><span class="how">${lanes.length > 1 ? `<button data-lane="${i}" class="mode" title="${O.laneTip}">${O.lane(lanes.indexOf(o.lane) + 1)}</button>` : ''}${o.via ? '' : `
-      <button data-mode="${i}" class="mode" title="${O.modeTips[o.mode]}">${isYard(s?.cls || 'station') || o.mode !== 'auto' ? O.modes[o.mode] : O.modes.stop}</button>`}</span><button data-drop="${i}" class="x" title="${O.drop}">×</button></li>`;
+      <button data-mode="${i}" class="mode" title="${O.modeTips[o.mode]}">${isYard(s?.cls || 'station') || o.mode !== 'auto' ? O.modes[o.mode] : O.modes.stop}</button>`}</span><button data-drop="${i}" class="x" title="${O.drop}" aria-label="${O.drop}">${ICONS.cancel}</button></li>`;
   }).join('');
   return `<h3>${R.train(tr.name)}: ${O.title}</h3>${rows ? `<ol class="stops">${rows}</ol>` : `<p>${O.none}</p>`}
     <p><small>${via ? O.viaHint : tr.orders.length === 1 ? O.one : O.hint}</small></p>

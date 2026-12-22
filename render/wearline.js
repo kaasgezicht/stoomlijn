@@ -1,6 +1,7 @@
 // The track's wear as coloured lines over the world and the map view (PLAN §26.6): green (light) by
 // way of yellow and orange to red (worn out), and white-edged blue for what a repair train is to mend.
 // Shown while a repair train's Repair panel is open.
+import { pxLine, pxEdge } from './marks.js';
 import { PIECES, MID } from '../sim/track/bits.js';
 import { TILE } from '../sim/map.js';
 import { Wear } from '../sim/track/wear.js';
@@ -27,12 +28,12 @@ export function wornOnScreen(world, cam) {
 }
 
 export function drawWear(ctx, world, cam) {
-  ctx.save(); ctx.lineCap = 'round';
-  const w = Math.max(2, 4 * cam.vis), list = wornOnScreen(world, cam), stroke = ({ line: [a, b] }, colour, width) => { ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); };
+  ctx.save();
+  const w = Math.max(2, 4 * cam.vis), list = wornOnScreen(world, cam), stroke = ({ line }, colour, width) => pxLine(ctx, line, colour, width);
   const picked = list.filter(q => world.repair.by(q.key));
-  for (const q of list) stroke(q, 'rgba(20, 20, 20, 0.6)', w + 2);
-  for (const q of picked) stroke(q, '#ffffff', w * 1.5 + 3);
-  for (const q of picked) stroke(q, PICKED, w * 1.5 + 1);
-  for (const q of list) stroke(q, WEAR_COLOURS[world.wear.stage(q.key)], world.repair.by(q.key) ? w * 0.6 : w);
+  for (const q of list) pxEdge(ctx, q.line, w);
+  for (const q of picked) pxEdge(ctx, q.line, w + 4, '#ffffff');
+  for (const q of picked) stroke(q, PICKED, w + 4);
+  for (const q of list) stroke(q, WEAR_COLOURS[world.wear.stage(q.key)], world.repair.by(q.key) ? Math.max(2, w - 2) : w);
   ctx.restore();
 }

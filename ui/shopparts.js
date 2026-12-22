@@ -19,6 +19,8 @@ export function lackOf(w, cost, bill = {}) {
 }
 /** A buy button that says "too dear" when something is short, with what is. */
 export function buyButton(act, label, lack) { return `<button class="${lack ? 'dear' : 'go'}" data-act="${act}" ${lack ? 'disabled' : ''}>${label}</button>`; }
+/** A button with an icon: something a train or a station can do. dear: there is too little for it. */
+export const act = (name, icon, label, { cls = '', tip = '', off = false, dear = false } = {}) => `<button class="ico2 ${dear ? 'dear' : cls}" data-act="${name}"${tip ? ` title="${tip}"` : ''}${off || dear ? ' disabled' : ''}>${ICONS[icon]}<span>${label}</span></button>`;
 export const lackHtml = lack => (lack ? `<small class="lack red">${lack}</small>` : '');
 
 /** One figure as a bar: v of max. */

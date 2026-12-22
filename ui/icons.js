@@ -60,6 +60,10 @@ const DRAWN = {
   throat: 's R 1 5 14 2;s R 1 9 14 2;y W 5 5 9 2 13 2;y W 5 9 9 12 13 12', flying: 's R 1 8 14 2;s R 1 12 14 2;h R 9 6 2 8;y W 1 8 5 3 10 3 12 5 12 13', wye: 's R 1 2 14 2;y W 2 3 7 8 7 13;y W 12 3 7 8',
   terraform: 'G F 0 15 5 7 8 11 11 8 16 15;g F 2 11 5 7 7 10;y R 10 3 2 5;y F 11 0 7 5 15 5',
   carLeft: 'w F 1 8 8 1 8 15;w R 7 6 8 4', bin: 'i R 3 5 10 10;s R 4 6 2 8;d R 7 6 2 8;d R 10 6 2 8;s R 1 3 14 2;s R 6 1 4 2', seats: 'r R 3 1 3 9;R R 3 9 10 3;r R 3 8 10 2;o R 3 12 2 3;o R 11 12 2 3',
+  // what a train or station can do
+  whistle: 'b R 6 6 4 8;y R 6 6 1 8;B R 5 5 6 1;b R 7 2 2 3;w L 12 3 14 2;w L 12 6 15 6;w L 12 9 14 10;w L 3 3 1 2;w L 3 6 0 6;w L 3 9 1 10', clone: 'U R 1 1 9 10;u R 2 2 7 8;U R 6 5 9 10;w R 7 6 7 8;U R 10 7 1 6;U R 8 9 5 1',
+  wrench: 's W 4 11 10 5;s D 11.5 4.5 3.5;. R 11 0 2 5;s D 3.5 12.5 2.5;d R 3 12 1 1', pen: 'y W 4 11 11 4;r R 11 2 3 3;c R 2 12 2 2;d R 2 13 1 1', eye: 'w F 0 8 4 4 12 4 16 8 12 12 4 12;U D 8 8 3;k D 8 8 1.6', house: 'T F 0 8 8 1 16 8;c R 2 8 12 7;C R 2 14 12 1;O R 7 10 3 5;u R 3 9 2 2;u R 11 9 2 2',
+  round: 'y C 8 8 6;. R 8 0 8 6;y F 7 0 13 3 7 7', buffer: 'r R 3 3 10 3;w R 5 3 2 3;w R 9 3 2 3;i R 3 6 2 8;i R 11 6 2 8;O R 1 14 14 1',
   // the menus
   pick: 'c F 3 6 13 6 8 11',  play: 'g F 3 1 14 8 3 15;w L 4 4 4 11', save: 'O R 2 1 12 14;R R 3 1 11 13;r R 3 1 2 13;c R 7 3 5 3;b R 12 5 2 2;b R 12 10 2 2;w R 4 14 10 1', load: 'O R 1 4 14 10;o R 1 3 6 2;c R 3 2 10 6;w R 3 2 10 1;o R 1 7 14 7;O R 6 9 4 2',
   world: 'U D 8 8 7;u D 8 8 6;G F 3 4 8 3 9 7 6 10 3 8;g F 3 4 8 3 8 6 4 7;G F 9 9 13 8 12 12 10 13', exportFile: 'O R 2 9 12 6;o R 2 9 12 1;y R 7 5 2 7;y F 8 0 3 6 13 6', importFile: 'O R 2 9 12 6;o R 2 9 12 1;y R 7 1 2 6;y F 3 6 13 6 8 12',

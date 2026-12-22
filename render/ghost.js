@@ -1,6 +1,7 @@
 // Build overlays drawn on the screen over the finished frame (not depth tested): the ghost of a
 // plan coloured by its status, the gold rings at open track ends, the build head with its arrow,
 // and the tile under the demolish cursor. Also picking: screen point -> tile on the land.
+import { pxLine, pxEdge, pxRimmed, pxRing, pxArrow, RIM } from './marks.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
 import { PIECES, MID, HEAD } from '../sim/track/bits.js';
 import { spanPieces } from '../sim/track/spans.js';
@@ -49,7 +50,7 @@ function band(ctx, cam, A, B, hw) {
 function line(ctx, cam, A, B, off) {
   const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy), nx = -dy / l * off, ny = dx / l * off;
   const a = toScreen(cam, A[0] + nx, A[1] + ny, A[2]), b = toScreen(cam, B[0] + nx, B[1] + ny, B[2]);
-  ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+  pxLine(ctx, [a, b], ctx.strokeStyle, ctx.lineWidth);
 }
 
 /** Draw planned pieces [{ x, y, p, za, zb }] in a status colour; tiles in `bad` get a red edge. */
@@ -69,8 +70,7 @@ export function drawPlan(ctx, cam, pieces, status, bad = [], map = null) {
 /** An iso ring around a world point, radius r (world units). */
 function ring(ctx, cam, X, Y, Z, r, colour, width) {
   const [cx, cy] = toScreen(cam, X, Y, Z);
-  ctx.strokeStyle = colour; ctx.lineWidth = width;
-  ctx.beginPath(); ctx.ellipse(cx, cy, r * cam.vis * 1.41, r * cam.vis * 0.71, 0, 0, Math.PI * 2); ctx.stroke();
+  const R = Math.max(4, r * cam.vis * 1.41); pxRing(ctx, cx, cy, R + 2, R / 2 + 2, width + 4, RIM); pxRing(ctx, cx, cy, R, R / 2, width, colour);
 }
 
 /** Gold rings at the open ends [{ x, y, side, z }] (heads leaving the end), and where they are on screen. */
@@ -79,8 +79,7 @@ export function drawRings(ctx, cam, ends) {
   const out = [];
   for (const e of ends) {
     const P = pointWorld(e.x, e.y, e.side, e.z + 1);
-    ring(ctx, cam, ...P, 7, 'rgba(0,0,0,0.5)', Math.max(3, 3 * cam.vis));
-    ring(ctx, cam, ...P, 7, GOLD, Math.max(1.5, 1.5 * cam.vis));
+    ring(ctx, cam, ...P, 7, GOLD, Math.max(3, 3 * cam.vis));
     out.push(toScreen(cam, ...P));
   }
   ctx.restore();
@@ -94,13 +93,8 @@ export function drawHead(ctx, cam, head) {
   const P = pointWorld(head.x, head.y, head.side, head.z + 1), d = HEAD[head.h];
   ring(ctx, cam, ...P, 7, '#ffffff', Math.max(2, 2 * cam.vis));
   const a = toScreen(cam, ...P), b = toScreen(cam, P[0] + d[0] * 14, P[1] + d[1] * 14, P[2]);
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, 2 * cam.vis);
-  ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
-  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), k = 6 * Math.max(1, cam.vis);
-  ctx.beginPath(); ctx.moveTo(...b);
-  ctx.lineTo(b[0] - k * Math.cos(ang - 0.5), b[1] - k * Math.sin(ang - 0.5));
-  ctx.lineTo(b[0] - k * Math.cos(ang + 0.5), b[1] - k * Math.sin(ang + 0.5)); ctx.closePath();
-  ctx.fillStyle = '#ffffff'; ctx.fill();
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l;
+  pxRimmed(ctx, [a, b], '#ffffff', Math.max(2, 2 * cam.vis)); pxArrow(ctx, ...b, ux, uy, 7 * Math.max(1, cam.vis), '#ffffff');
   ctx.restore();
 }
 
@@ -110,22 +104,19 @@ export function tileOutline(ctx, cam, x, y, fill, map = null) {
   const p = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(([i, j]) => toScreen(cam, i * TILE, j * TILE, z(i, j) + 1));
   ctx.beginPath(); ctx.moveTo(...p[0]); for (const q of p.slice(1)) ctx.lineTo(...q); ctx.closePath();
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  ctx.stroke();
+  pxLine(ctx, p, ctx.strokeStyle, ctx.lineWidth, { closed: true });
 }
 
 /** Tunnels as dotted centre lines from portal to portal (they are hidden in the hill). */
 export function drawTunnels(ctx, cam, spans, colour) {
   ctx.save();
-  ctx.lineWidth = Math.max(2, 2 * cam.vis); ctx.setLineDash([3 * Math.max(1, cam.vis), 4 * Math.max(1, cam.vis)]);
+  const on = 4 * Math.max(1, Math.round(cam.vis));
   for (const sp of spans) {
     if (sp.kind !== 'tunnel') continue;
     const lay = spanPieces(sp); if (!lay) continue;
     const f = lay.pieces[0], l = lay.pieces[lay.pieces.length - 1];
     const a = toScreen(cam, ...pointWorld(f.x, f.y, f.sIn, sp.z + 2)), b = toScreen(cam, ...pointWorld(l.x, l.y, l.sOut, sp.z + sp.g * sp.n + 2));
-    for (const [c, wd] of [['rgba(0,0,0,0.55)', 2], [colour, 0]]) {
-      ctx.strokeStyle = c; ctx.lineWidth = Math.max(1.5, 1.5 * cam.vis) + wd;
-      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
-    }
+    pxEdge(ctx, [a, b], Math.max(2, 2 * cam.vis)); pxLine(ctx, [a, b], colour, Math.max(2, 2 * cam.vis), { dash: [on, on] });
   }
   ctx.restore();
 }

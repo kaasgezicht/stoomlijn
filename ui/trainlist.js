@@ -9,6 +9,7 @@ import { lockRisks } from '../sim/rail/lockrisk.js';
 import { rescueCost } from '../sim/rail/rescue.js';
 import { roundOf } from './orders.js';
 import { ICONS } from './icons.js';
+import { stockArt } from './portrait.js';
 
 const L = T.trainList, R = T.rail, money = T.build.money;
 export const SORTS = ['number', 'profit', 'trouble'];
@@ -54,10 +55,10 @@ export function listHtml(w, stateOf, sort) {
   const alerts = w.stuck.list, bad = new Map(); alerts.forEach(a => { a.ids.forEach(id => bad.set(id, 2)); a.behind.forEach(id => bad.set(id, 1)); });
   if (sort === 'profit') list.sort((a, b) => profitOf(w, b.id) - profitOf(w, a.id) || a.id - b.id);
   if (sort === 'trouble') list.sort((a, b) => (bad.get(b.id) || 0) - (bad.get(a.id) || 0) || a.id - b.id);
-  const place = (cls, text, at) => `<button class="row alert ${cls}" data-place="${at}" title="${L.showTip}">${text}</button>`;
+  const place = (cls, text, at) => `<button class="row alert ${cls}" data-place="${at}" title="${L.showTip}"><i class="ico warn"></i><span>${text}</span></button>`;
   const rows = list.map(tr => {
     const p = profitOf(w, tr.id), run = runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs;
-    return `<div class="train"><button class="row ${bad.get(tr.id) === 2 ? 'bad' : ''}" data-train="${tr.id}"><b>${R.train(tr.name)}</b><b class="sum ${p < 0 ? 'red' : 'green'}">${money(p)}</b><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small><small class="sum">${L.running(money(run))}</small></button><button class="goto" data-goto="${tr.id}" title="${L.goto(tr.name)}" aria-label="${L.goto(tr.name)}">${ICONS.goto}</button></div>`;
+    return `<div class="train"><button class="row ${bad.get(tr.id) === 2 ? 'bad' : ''}" data-train="${tr.id}"><span class="scene pic">${stockArt(tr.loco)}</span><b>${R.train(tr.name)}</b><b class="sum ${p < 0 ? 'red' : 'green'}">${money(p)}</b><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small><small class="sum">${L.running(money(run))}</small></button><button class="goto" data-goto="${tr.id}" title="${L.goto(tr.name)}" aria-label="${L.goto(tr.name)}">${ICONS.goto}</button></div>`;
   }).join('');
   return `<h3>${R.trains} (${list.length})</h3>${alerts.map(a => place('red', alertText(w, a), a.at)).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
     ${list.length > 1 ? `<div class="sorts"><small>${L.sort}</small>${SORTS.map(s => `<button data-sort="${s}" class="${s === sort ? 'on' : ''}">${L.sorts[s]}</button>`).join('')}</div>` : ''}${rows}<p><small>${L.year}</small></p>`;

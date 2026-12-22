@@ -3,6 +3,7 @@
 // point on a line (a branch), or open ground. While it is drawn and when it ends it becomes steps for the build
 // pipeline (sim/build/draw.js), shown as the ghost with its price, like the Pieces tool's plan.
 // Changing the mode (level / follow the land) plans the same stroke again.
+import { pxRimmed, GOLD, RED } from '../render/marks.js';
 import { pick, toScreen, landAt } from '../render/ghost.js';
 import { drawSteps } from '../sim/build/draw.js';
 
@@ -82,10 +83,7 @@ export class DrawTool {
     const pts = this.active ? this.screen
       : this.bad && w && cam ? this.bad.map(([x, y]) => toScreen(cam, x * 16, y * 16, landAt(w.map, x * 16, y * 16))) : [];
     if (pts.length < 2) return;
-    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const path = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); };
-    ctx.strokeStyle = 'rgba(20, 20, 20, 0.55)'; ctx.lineWidth = 7; path();
-    ctx.strokeStyle = this.active ? '#ffd770' : '#ff5a4e'; ctx.lineWidth = 3.5; path();
+    ctx.save(); pxRimmed(ctx, pts, this.active ? GOLD : RED, 4);
     ctx.restore();
   }
 }

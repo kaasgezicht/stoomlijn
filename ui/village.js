@@ -1,6 +1,7 @@
 // The village panel (a tap on a village: how far it has grown, what it needs for more, its stations) and the
 // news (a tap on the date), both shown in the trains panel (ui/trains.js). Rules: sim/villages.js, sim/news.js (PLAN §38).
 import { T } from './strings.js';
+import { ICONS } from './icons.js';
 import { CITY, villageLevel } from '../sim/villages.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { isYard } from '../sim/rail/yardplan.js';
@@ -18,13 +19,13 @@ export function villageAt(w, x, y) {
 
 export function villageHtml(w, v) {
   const level = villageLevel(v), part = w.villages.progress(v), st = [...w.stations.list.values()].filter(s => !isYard(s.cls) && catchment(w, s).villages.includes(v));
-  const next = level < CITY ? `<p><small>${V.next(V.levels[level + 1], Math.floor(part * 100))}</small><span class="bar"><i style="width:${Math.round(part * 100)}%;background:#6fbf5f"></i></span></p>` : `<p><small>${V.top}</small></p>`;
-  return `<h3>${safe(v.name)}</h3><p>${V.info(V.levels[level], Math.round(v.built))}</p>${next}<p><small>${st.length ? V.how : V.none}</small></p>${st.map(s => `<button class="row" data-station="${s.id}">${safe(s.name)}</button>`).join('')}`;
+  const next = level < CITY ? `<p><small>${V.next(V.levels[level + 1], Math.floor(part * 100))}</small><span class="bar"><i style="width:${Math.round(part * 100)}%;background:#7dbd5a"></i></span></p>` : `<p><small>${V.top}</small></p>`;
+  return `<h3 class="sign">${safe(v.name)}</h3><p>${V.info(V.levels[level], Math.round(v.built))}</p>${next}<p><small>${st.length ? V.how : V.none}</small></p>${st.map(s => `<button class="row pict" data-station="${s.id}">${ICONS.station}<span>${safe(s.name)}</span></button>`).join('')}`;
 }
 
 export const newsText = e => V.news[e.kind](e.name, V.levels[e.level]);
 export function newsHtml(w) {
-  const rows = [...w.news.list].reverse().map(e => { const d = dateOf(e.tick); return `<button class="row" data-place="${e.at}" title="${T.trainList.showTip}"><small>${d.day + 1} ${T.months[d.month]} ${d.year}</small><br>${safe(newsText(e))}</button>`; });
+  const rows = [...w.news.list].reverse().map(e => { const d = dateOf(e.tick); return `<button class="row pict" data-place="${e.at}" title="${T.trainList.showTip}">${ICONS[e.kind === 'grew' ? 'house' : 'trains']}<span><small>${d.day + 1} ${T.months[d.month]} ${d.year}</small><br>${safe(newsText(e))}</span></button>`; });
   return `<h3>${V.newsTitle}</h3>${rows.join('') || `<p>${V.noNews}</p>`}`;
 }
 /** Tells each piece of news once: what is new since the last look, the newest of it. */

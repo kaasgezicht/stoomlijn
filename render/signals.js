@@ -1,6 +1,7 @@
 // Signals in the world (E2, PLAN §27.4): the semaphores as sprites, their arms moving to what they show;
 // zoomed out, and for the tool's plan, arrow marks; the block overlay of the Signals tool: every block
 // its own colour, one with a train in it red and dashed.
+import { pxLine, pxEdge, pxPoly } from './marks.js';
 import { TILE } from '../sim/map.js';
 import { MID, PIECES, headingOut, HEAD } from '../sim/track/bits.js';
 import { toScreen } from './ghost.js';
@@ -33,8 +34,7 @@ export function signalSpots(world, cam) {
 export function signalMark(ctx, world, cam, g, fill) {
   const [X, Y, Z] = spot(world, g), [dx, dy] = ahead(g), cx = X + dy * LEFT * 1.6, cy = Y - dx * LEFT * 1.6;
   const [x, y] = toScreen(cam, cx, cy, Z), [x1, y1] = toScreen(cam, cx + dx, cy + dy, Z), l = Math.hypot(x1 - x, y1 - y), ux = (x1 - x) / l, uy = (y1 - y) / l, r = Math.max(5, 6 * cam.vis);
-  ctx.beginPath(); ctx.moveTo(x + ux * r * 1.6, y + uy * r * 1.6); ctx.lineTo(x - ux * r - uy * r, y - uy * r + ux * r); ctx.lineTo(x - ux * r * 0.4, y - uy * r * 0.4); ctx.lineTo(x - ux * r + uy * r, y - uy * r - ux * r); ctx.closePath();
-  ctx.lineWidth = 2; ctx.strokeStyle = '#141414'; ctx.stroke(); ctx.fillStyle = fill; ctx.fill();
+  pxPoly(ctx, [[x + ux * r * 1.6, y + uy * r * 1.6], [x - ux * r - uy * r, y - uy * r + ux * r], [x - ux * r * 0.4, y - uy * r * 0.4], [x - ux * r + uy * r, y - uy * r - ux * r]], fill);
 }
 
 let made = '', colours = new Map(), owner = null;
@@ -58,11 +58,9 @@ export function drawBlocks(ctx, world, cam) {
     const c = busy.has(b) ? BUSY : col.get(b); if (!lines.has(c)) lines.set(c, []);
     lines.get(c).push(pieceLine(world, cam, k));
   }
-  ctx.save(); ctx.lineCap = 'butt';
-  const w = Math.max(2, 3.5 * cam.vis), draw = (list, style, width) => { ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath(); for (const [a, b] of list) { ctx.moveTo(...a); ctx.lineTo(...b); } ctx.stroke(); };
-  for (const [c, list] of lines) {
-    draw(list, 'rgba(20, 20, 20, 0.55)', w + 2); draw(list, c, w);
-    if (c === BUSY) { ctx.setLineDash([5, 6]); draw(list, '#ffffff', w * 0.6); ctx.setLineDash([]); }
-  }
+  ctx.save();
+  const w = Math.max(2, 3.5 * cam.vis);
+  for (const list of lines.values()) for (const q of list) pxEdge(ctx, q, w);
+  for (const [c, list] of lines) for (const q of list) { pxLine(ctx, q, c, w); if (c === BUSY) pxLine(ctx, q, '#ffffff', Math.max(2, w - 4), { dash: [4, 6] }); }
   ctx.restore();
 }
