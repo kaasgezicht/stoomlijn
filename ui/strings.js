@@ -174,6 +174,7 @@ export const T = {
     confirmSell: p => `Sell this train for ${p}?`, sold: p => `Sold for ${p}.`,
     // passengers and money (FT1)
     waiting: (n, cap) => `${n} waiting${n >= cap ? ' (full)' : ''}`, perDay: n => `${n.toFixed(0)} passengers a day.`, noPassengers: 'No village in reach: no passengers here.',
+    gettingOff: n => `${n} getting off`, gettingOn: n => `${n} getting on`,
     riders: (n, seats) => `${n} of ${seats} seats taken`, running: c => `Running costs ${c} a day`,
     profit: (y, l) => `Profit this year ${y}${l === null ? '' : ` · last year ${l}`}`,
     state: { run: 'Running', station: n => `At ${n}`, turning: 'Turning round', waiting: n => `Waiting for train ${n}`, red: n => `At a red signal: train ${n} is in the way`, held: 'Stopped', starting: 'Starting',

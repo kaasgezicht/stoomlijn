@@ -7,8 +7,13 @@
 // off: fare × the distance as the crow flies from where they boarded (riding back home pays
 // nothing, and nobody gets off where they got on) × a speed factor (average speed against refKmh) × 2 in first class, × the pace.
 // Seats in first class are filled in proportion to their share of the train's seats.
+// Getting off and on takes time at the doors (PLAN §22.6): one passenger at a time (`door` steps) through
+// every coach that stands along the platform, first off, then on. Who goes where and what they pay is
+// settled when the train stops; `boarding` holds what is still going on, for the wait, panels and pictures.
 import { MONEY, STOCK, STATION_CLASSES } from '../data.js';
 import { TICKS_PER_DAY, DT } from '../clock.js';
+import { pointBack } from './path.js';
+import { TILE } from '../map.js';
 import { catchment, stationRect } from './stationnames.js';
 
 const P = MONEY.passengers;
@@ -40,6 +45,7 @@ export class Passengers {
     this.world = world;
     this.waiting = new Map();      // station id -> { n, acc (a fraction of a passenger) }
     this.riders = new Map();       // train id -> [{ n, f (in first class), from (station id), t (tick boarded), stops (left) }]
+    this.boarding = new Map();     // train id -> { id (station), off, on, t (tick it began), doors (cars at the platform, 0 = the engine) }
     this.rates = null;             // station id -> passengers a day (worked out again when stations change)
     this.carried = 0;              // passengers who got off at another station (unlocks the wood station)
     this.key = '';
@@ -65,11 +71,37 @@ export class Passengers {
   /** Riders on a train: { n, first }. */
   onBoard(id) { let n = 0, f = 0; for (const g of this.riders.get(id) || []) { n += g.n; f += g.f; } return { n, first: f }; }
 
+  /** What still goes on at a train's doors: { id (station), off, on (people to go) }, or null. */
+  exchange(id) {
+    const b = this.boarding.get(id); if (!b) return null;
+    const done = Math.floor((this.world.tick - b.t) * b.doors.length / P.door), off = Math.max(0, b.off - done), on = Math.min(b.on, Math.max(0, b.off + b.on - done));
+    return off || on ? { id: b.id, off, on } : null;
+  }
+  /** People on a platform now: the waiting and those still getting on. */
+  standingAt(id) { let n = this.waitingAt(id); for (const k of this.boarding.keys()) { const e = this.exchange(k); if (e?.id === id) n += e.on; } return n; }
+  /** People inside a train now: its riders, less those still getting on, and those still getting off. */
+  inside(id) { const e = this.exchange(id), n = this.onBoard(id).n; return e ? n - e.on + e.off : n; }
+  /** The coaches of a train that stand along station s (car numbers from the engine); the nearest one if none does. */
+  doorsAt(tr, s) {
+    const w = this.world, out = []; let near = -1, best = Infinity, c = 0, i = 0;
+    for (const [kind, parts] of [[null, STOCK.locos[tr.loco].parts], ...tr.wagons.map(k => [STOCK.wagons[k], STOCK.wagons[k].parts])]) for (const p of parts) {
+      const mid = c + p.len / 2, back = tr.flip ? tr.len - mid : mid;
+      if (kind?.seats) {
+        const [X, Y] = pointBack(w.track, tr, back);
+        if (w.stations.stationAt(Math.floor(X / TILE), Math.floor(Y / TILE))?.id === s.id) out.push(i);
+        if (back < best) { best = back; near = i; }
+      }
+      c += p.len + STOCK.gap; i++;
+    }
+    return out.length || near < 0 ? out : [near];
+  }
+
   step(w) {
     if (w.tick % SPAWN_EVERY) return;
     const st = w.stations;
     for (const id of this.waiting.keys()) if (!st.list.has(id)) this.waiting.delete(id);
     for (const id of this.riders.keys()) if (!w.trains.list.has(id)) this.riders.delete(id);
+    for (const id of this.boarding.keys()) if (!w.trains.list.has(id) || !this.exchange(id)) this.boarding.delete(id);
     const per = SPAWN_EVERY / TICKS_PER_DAY;
     for (const [id, rate] of this.ratesNow()) {
       if (!rate) continue;
@@ -84,11 +116,11 @@ export class Passengers {
 
   /**
    * A train calls at station `id`: riders get off and pay, the waiting board (unless board is false).
-   * next: the next stop for passengers of a train with a route (null: none, so nobody rides on). Returns { off, on, paid }.
+   * next: the next stop for passengers of a train with a route (null: none, so nobody rides on). Returns { off, on, paid, time (steps it takes at the doors) }.
    */
   call(tr, id, { board = true, next = undefined } = {}) {
     const w = this.world, s = w.stations.list.get(id);
-    if (!s) return { off: 0, on: 0, paid: 0 };
+    if (!s) return { off: 0, on: 0, paid: 0, time: 0 };
     const end = next === undefined ? this.lineEnds(tr, id) : !next || next === id;                     // the train turns round next: everyone gets off
     let off = 0, paid = 0, keep = [];
     for (const g of this.riders.get(tr.id) || []) {
@@ -112,7 +144,9 @@ export class Passengers {
     }
     keep = keep.filter(g => g.n > 0);
     if (keep.length) this.riders.set(tr.id, keep); else this.riders.delete(tr.id);
-    return { off, on, paid: Math.round(paid) };
+    const doors = off || on ? this.doorsAt(tr, s) : [];
+    if (doors.length) this.boarding.set(tr.id, { id, off, on, t: w.tick, doors }); else this.boarding.delete(tr.id);
+    return { off, on, paid: Math.round(paid), time: doors.length ? Math.ceil((off + on) * P.door / doors.length) : 0 };
   }
 
   /** Does the track end ahead of a train standing at station id before it reaches another station? */
@@ -124,6 +158,7 @@ export class Passengers {
 
   /** A train got other wagons: riders over the seats get off (unpaid). */
   fit(tr) {
+    this.boarding.delete(tr.id);
     const gs = this.riders.get(tr.id); if (!gs) return;
     let room = seatsOf(tr.wagons).all, firstRoom = seatsOf(tr.wagons).first;
     for (const g of gs) { g.n = Math.min(g.n, room); g.f = Math.min(g.f, g.n, firstRoom); room -= g.n; firstRoom -= g.f; }
@@ -133,12 +168,14 @@ export class Passengers {
 
   export() {
     return { carried: this.carried, waiting: [...this.waiting].map(([id, q]) => [id, q.n, q.acc]),
-      riders: [...this.riders].map(([id, gs]) => [id, gs.map(g => [g.n, g.f, g.from, g.t, g.stops])]) };
+      riders: [...this.riders].map(([id, gs]) => [id, gs.map(g => [g.n, g.f, g.from, g.t, g.stops])]),
+      boarding: [...this.boarding].map(([id, b]) => [id, b.id, b.off, b.on, b.t, b.doors]) };
   }
   import(o) {
     if (!o) return;
     this.carried = o.carried || 0;
     for (const [id, n, acc] of o.waiting) this.waiting.set(id, { n, acc });
     for (const [id, gs] of o.riders) this.riders.set(id, gs.map(([n, f, from, t, stops]) => ({ n, f, from, t, stops })));
+    for (const [id, stn, off, on, t, doors] of o.boarding) this.boarding.set(id, { id: stn, off, on, t, doors: [...doors] });
   }
 }

@@ -16,6 +16,7 @@
 // v11 (§25): game.wood adds delivered (t of logs), bulk (Bulk.export()), upkeep { iron, stages }; industries add ore, prog;
 //          trains add coal, wear, broke, limp, auto, work; loads add the cargo
 // v12 (§26): game.wood.stores = Stores.export() instead of upkeep; loads and yards of ore are iron; game.money.rules
+// v18 (§22.6): game.pax.boarding: [[train, station, off, on, tick, doors]]
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
@@ -23,7 +24,7 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -51,6 +52,8 @@ const MIGRATIONS = {
   // v10 -> v11: full bunkers, new engines, the starting iron
   10: s => ({ ...s, v: 11, game: { ...s.game, wood: { ...s.game.wood, delivered: 0, bulk: [], upkeep: { iron: STORES.start.iron, stages: [] } },
     rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, coal: STOCK.locos[t.loco].bunker, wear: 0, broke: 0, limp: 0, auto: true, work: '' })) } } } }),
+  // v17 -> v18: nobody is in a doorway
+  17: s => ({ ...s, v: 18, game: { ...s.game, pax: { ...s.game.pax, boarding: [] } } }),
   // v16 -> v17: stops may name a platform, via points between them
   16: s => ({ ...s, v: 17, game: { ...s.game, rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, any: false, cut: false, orders: (t.orders || []).map(([id, mode]) => [id, mode, null, null]) })) } } } }),
   // v15 -> v16: which train a train waits for

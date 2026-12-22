@@ -1,17 +1,19 @@
 // Passengers in the world (FT1): the waiting crowd as little people on the platforms (billboards
 // composited with depth, full size only), and the fares a train is paid ("+£240") rising over it
 // in the pixel font. Drawing only: who stands where follows from the station and a person's
-// number, so nothing is stored; the crowd shows up to PER_TILE people a platform tile.
+// number, so nothing is stored; people getting off and on walk between doors and platform; the crowd shows up to PER_TILE people a platform tile.
 import { toSprite } from './animals.js';
 import { hash } from './voxel.js';
 import { PEOPLE_ART, PEOPLE_COLOURS as PC } from '../models/scenery/people.js';
 import { layoutOf } from '../sim/rail/stations.js';
+import { MONEY } from '../sim/data.js';
 import { TILE } from '../sim/map.js';
 import { textWidth, glyphAt } from './font.js';
 import { toScreen } from './ghost.js';
 
 export const PER_TILE = 4;
 const KINDS = 24, PLATFORM_TOP = 3.4, ACROSS = 6.2;      // world units: platform height and its middle from the track
+const EVERY_S = 0.6, WALK_S = 1.4, WALK = 12;              // at the doors: someone every so often, their walk (s, world units)
 const POP_S = 4, POP_RISE = 30;                           // pop-up: game seconds shown, world units risen
 
 const pick = (a, r) => a[Math.floor(r * a.length) % a.length];
@@ -38,6 +40,27 @@ export function crowdSprites(world, s, n, t, add) {
     const Z = world.track.pieceZ(x, y, s.axis)[0] * 2 + PLATFORM_TOP;
     const kind = SPR[Math.floor(r(4) * KINDS) % KINDS], fidget = Math.sin(t * 0.9 + r(5) * 40) > 0.97;
     add((fidget ? kind.step : kind.stand)[r(6) < 0.5 ? 0 : 1], X, Y, Z);
+  }
+}
+
+/**
+ * People at the doors of a standing train (passengers.js `boarding`): a stream per coach along the
+ * platform, out of its compartments and off along the platform, then in from it. cars: carsOf(tr).
+ */
+export function doorSprites(world, tr, cars, alpha, add) {
+  const b = world.passengers.boarding.get(tr.id), s = b && world.stations.list.get(b.id); if (!s) return;
+  const head = tr.path[tr.path.length - 1], lane = layoutOf(s).lanes.find(l => (s.axis ? s.x + l.o === head.x : s.y + l.o === head.y)); if (!lane) return;
+  const per = MONEY.passengers.door / b.doors.length / 10, offT = b.off * per, endT = offT + b.on * per, now = (world.tick - 1 + alpha - b.t) / 10;
+  const lo = (s.axis ? s.y : s.x) * TILE + 2, hi = lo + s.len * TILE - 4, Z = world.track.pieceZ(head.x, head.y, s.axis)[0] * 2 + PLATFORM_TOP;
+  for (const i of b.doors) {
+    const c = cars[i]; if (!c) continue;
+    for (let j = Math.max(0, Math.floor((now - WALK_S) / EVERY_S) - 1); j * EVERY_S < Math.min(endT, now + WALK_S); j++) {
+      const r = n => hash(b.t * 31 + i * 7 + j * 131, tr.id * 17 + n), at = j * EVERY_S + r(1) * 0.3, out = at < offT;     // when this one is in the doorway
+      const f = (out ? now - at : at - now) / WALK_S; if (f < 0 || f > 1 || at > endT) continue;                             // 0 in the doorway, 1 out on the platform
+      const door = (s.axis ? c.Y : c.X) + (Math.floor(r(2) * 4) - 1.5) * 5.3, way = r(3) < 0.5 ? -1 : 1, along = Math.min(hi, Math.max(lo, door + way * WALK * f)), across = lane.side * (5.4 + 2 * Math.min(1, f * 3));
+      const right = (way > 0) === out ? !s.axis : !!s.axis, kind = SPR[Math.floor(r(4) * KINDS) % KINDS];
+      add((Math.floor(now * 5 + r(5) * 2) % 2 ? kind.step : kind.stand)[right ? 0 : 1], s.axis ? (head.x + 0.5) * TILE + across : along, s.axis ? along : (head.y + 0.5) * TILE + across, Z);
+    }
   }
 }
 

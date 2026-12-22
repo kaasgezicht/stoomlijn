@@ -1,0 +1,123 @@
+// The automatic player for balance tests (PLAN §22.6): it plays a generated world through the same
+// calls as the tools and panels. It joins two villages with the Route tool, builds a station at each
+// and a depot, buys a train with a works wagon and gives it a route; every month it pays back the
+// loan, buys iron or wood when short, sends worn track to be mended, and with cash to spare builds
+// the next line. `cheap`: the shortest line, without the works wagon. Deterministic.
+import { headOnGround, planPieces } from '../../sim/build/pieces.js';
+import { routeSteps } from '../../sim/build/routesteps.js';
+import { FLAG } from '../../sim/map.js';
+import { catchment } from '../../sim/rail/stationnames.js';
+import { TICKS_PER_MONTH, TICKS_PER_YEAR } from '../../sim/clock.js';
+import { World } from '../../sim/world.js';
+import { KINDS } from '../../sim/money.js';
+import assert from 'node:assert/strict';
+import { MONEY } from '../../sim/data.js';
+
+const LONG = 9, PLAT = 4;                     // a terminus: straight track, platform
+export const TRAIN = ['tank', ['coach', 'coach', 'works']];
+
+export class AutoPlayer {
+  constructor(world, { near = 50, far = 170, lines = 1, reserve = 15000, cheap = false } = {}) {
+    Object.assign(this, { w: world, near, far, max: lines, reserve, cheap, lines: [], tried: new Set(), log: [] });
+  }
+
+  /** Pairs of villages it may join, the ones nearest to `near`..`far` apart, big ones first. */
+  pairs() {
+    const vs = this.w.map.sites.villages, used = new Set(this.lines.flatMap(l => l.villages)), out = [];
+    for (const a of vs) for (const b of vs) {
+      const d = Math.hypot(a.cx - b.cx, a.cy - b.cy), key = `${a.id}-${b.id}`;
+      if (a.id < b.id && d >= this.near && d <= this.far && !used.has(a.id) && !used.has(b.id) && !this.tried.has(key)) out.push({ a, b, d, key });
+    }
+    return out.sort((p, q) => (this.cheap ? p.d - q.d : 0) || (q.a.built + q.b.built) - (p.a.built + p.b.built) || p.d - q.d);
+  }
+  /** Places beside village v for a straight terminus whose open end looks towards `to`: flattest first. */
+  spots(v, to) {
+    const m = this.w.map, out = [], sx = to.cx > v.cx ? 1 : -1, sy = to.cy > v.cy ? 1 : -1;
+    for (const h of [sx > 0 ? 0 : 4, sy > 0 ? 2 : 6]) for (const side of [-1, 1]) for (let off = 1; off <= 2; off++) for (let sh = -4; sh <= 4; sh += 2) {
+      const ax = h % 4 === 0, dir = h === 0 || h === 2 ? 1 : -1;
+      const c0 = (ax ? v.cx : v.cy) + sh - dir * Math.floor(LONG / 2), row = ax ? (side < 0 ? v.y - off : v.y + v.h - 1 + off) : (side < 0 ? v.x - off : v.x + v.w - 1 + off);
+      let lo = 99, hi = 0, ok = true;
+      for (let k = 0; k < LONG + 3 && ok; k++) {
+        const x = ax ? c0 + dir * k : row, y = ax ? row : c0 + dir * k;
+        if (!m.inside(x, y) || m.flagsAt(x, y) & (FLAG.water | FLAG.built | FLAG.site) || this.w.track.bitsAt(x, y)) { ok = false; break; }
+        const c = m.corner(x, y); lo = Math.min(lo, c); hi = Math.max(hi, c);
+      }
+      if (ok) out.push({ x: ax ? c0 : row, y: ax ? row : c0, h, dir, ax, rough: hi - lo });
+    }
+    return out.sort((p, q) => p.rough - q.rough || Math.abs(p.x - v.cx) + Math.abs(p.y - v.cy) - Math.abs(q.x - v.cx) - Math.abs(q.y - v.cy)).slice(0, 3);
+  }
+  /** Buy what a bill lacks on the market, on the loan if need be. */
+  stock(bill) { for (const k in bill) while (this.w.stores.have[k] < bill[k]) if (this.w.stores.buy(k, 10) && !this.w.money.borrow()) return false; return true; }
+  borrowFor(sum) { while (this.w.money.cash < sum && this.w.money.borrow()); return this.w.money.cash >= sum; }
+  build(p) {
+    const w = this.w; let c = w.builder.check(p.pieces, p.spans);
+    this.borrowFor(c.cost.total); this.stock(c.bill); c = w.builder.build(p.pieces, p.spans);
+    return c.status === 'red' ? { why: c.reasons.map(r => r.code).join() || 'red' } : { cost: c.cost.total };
+  }
+  /** Take back everything since undo step n. */
+  back(n) { while (this.w.builder.undoList.length > n) this.w.builder.undo(); return null; }
+
+  /** A line between two villages with a train on it, or null (nothing left behind). */
+  join({ a, b }) {
+    const w = this.w, u = w.builder.undoList.length, ends = [];
+    for (const [v, to] of [[a, b], [b, a]]) {
+      let done = null;
+      for (const s of this.spots(v, to)) {
+        const p = planPieces(w.track, headOnGround(w.map, s.x, s.y, s.h), [Array(LONG).fill('S')]);
+        if (!p.error && !this.build(p).why) { done = { ...s, head: p.head }; break; }
+      }
+      if (!done) return this.back(u);
+      ends.push(done);
+    }
+    const [A, B] = ends, r = routeSteps(w.track, A.head, { x: B.head.x, y: B.head.y, track: true });
+    if (r.error || !r.joined) return this.back(u);
+    const p = planPieces(w.track, r.head, r.steps);
+    if (p.error || this.build(p).why) return this.back(u);
+    const at = (e, k) => (e.ax ? [e.x + e.dir * k, e.y] : [e.x, e.y + e.dir * k]);
+    const c = m => m * w.money.costs;
+    if (!this.borrowFor(c(20000)) || !this.stock({ wood: c(60), iron: c(80) }) || !this.borrowFor(c(14000))) return this.back(u);
+    const st = ends.map(e => w.stations.add(...at(e, 4), PLAT, 'station', true)), d = w.stations.addDepot(A.x, A.y), tr = d.id && w.trains.buy(d.id, ...(this.cheap ? ['tank', ['coach', 'coach']] : TRAIN));
+    if (!tr?.id || st.some(s => s.why)) throw new Error(`line not finished: ${JSON.stringify([st.map(s => s.why), d.why, tr?.why])}`);
+    w.orders.set(tr, st.map(s => ({ id: s.id })));
+    const line = { villages: [a.id, b.id], stations: st.map(s => s.id), depot: d.id, train: tr.id, serves: st.map((s, i) => catchment(w, s).villages.some(v => v.id === [a, b][i].id)) };
+    this.lines.push(line);
+    return line;
+  }
+  expand() {
+    for (const p of this.pairs().slice(0, 6)) { this.tried.add(p.key); const l = this.join(p); if (l) return l; }
+    return null;
+  }
+
+  /** Once a month: the books, the track, a new line. */
+  month() {
+    const w = this.w, m = w.money, keys = [...w.wear.tonnes.keys()];
+    if (w.stores.have.iron < 60 && m.cash > 5000) this.stock({ iron: 100 });
+    for (const l of this.lines) {
+      const tr = w.trains.list.get(l.train);
+      if (!tr || tr.job.size) continue;
+      l.keys ||= this.keysOf(tr);
+      const own = keys.filter(k => l.keys.has(k));                              // once some of it slows trains down: all of it in one go
+      if (own.some(k => w.wear.stage(k))) for (const k of own) if (w.wear.of(k) >= 0.2) w.repair.add(tr, k);
+    }
+    while (m.loan && m.cash > this.reserve + MONEY.loanStep) m.repay();
+    if (this.lines.length < this.max && !m.loan && m.cash > this.reserve + 40000) this.expand();
+    this.log.push({ cash: m.cash, loan: m.loan, lines: this.lines.length });
+  }
+  /** The pieces of the line a train runs on. */
+  keysOf(tr) { const out = new Set(); for (const e of this.w.orders.round(tr).edges.values()) for (const [x, y, p] of e.pieces) out.add(this.w.trains.key(x, y, p)); return out; }
+
+  play(ticks) { for (let i = 0; i < ticks; i++) { this.w.step(); if (this.w.tick % TICKS_PER_MONTH === 0) this.month(); } }
+}
+
+const books = m => KINDS.reduce((s, k) => s + m.total[k], 0);
+/** Play a world for some years, the books checked every year. Returns { w, a, cash (less the loan: at the start, after each year), gain }. */
+export function play(seed, years, { pace = 'normal', rules = {}, map = null, ...o } = {}) {
+  const w = new World(seed, { size: 256, pace, rules, map }), a = new AutoPlayer(w, o), line = a.expand(), cash = [w.money.cash - w.money.loan];
+  assert.ok(line, `${seed}: a first line`); assert.deepEqual(line.serves, [true, true], 'both stations serve their village');
+  for (let y = 0; y < years; y++) {
+    a.play(TICKS_PER_YEAR); const m = w.money; cash.push(m.cash - m.loan);
+    assert.equal(m.cash, MONEY.start + m.loan + books(m), `income − costs = change in cash, year ${y + 1}`);
+    for (const tr of w.trains.list.values()) assert.equal(tr.lost, false);
+  }
+  return { w, a, cash, gain: cash.at(-1) - cash[0] };
+}

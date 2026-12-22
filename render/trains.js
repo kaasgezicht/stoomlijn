@@ -13,7 +13,7 @@ import { STOCK } from '../sim/data.js';
 import { layoutOf, laneTile as laneTileOf } from '../sim/rail/stations.js';
 import { toScreen, landAt } from './ghost.js';
 import { Steam } from './steam.js';
-import { crowdSprites, drawPopups } from './people.js';
+import { crowdSprites, doorSprites, drawPopups } from './people.js';
 import { woodSprites } from './gantry.js';
 import { bulkSprites } from './bulk.js';
 import { signalSprites } from './signals.js';
@@ -78,7 +78,7 @@ export function railSprites(world, atlas, cam, alpha) {
   const out = [], st = world.stations, tr = world.track;
   const add = (name, th, X, Y, Z, ph = 0) => { if (onScreen(cam, X, Y, Z)) out.push({ spr: atlas.sprite(name, th, ph), X, Y, Z }); };
   const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
-  for (const s of st.list.values()) if (!isYard(s.cls)) { stationSprites(world, s, add); crowdSprites(world, s, world.passengers.waitingAt(s.id), world.tick / 10, person); }
+  for (const s of st.list.values()) if (!isYard(s.cls)) { stationSprites(world, s, add); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); }
   signalSprites(world, add);
   const cars = t => carsOf(world, t, (1 - alpha) * t.lastMove);
   woodSprites(world, alpha, add, person, cars);
@@ -89,7 +89,8 @@ export function railSprites(world, atlas, cam, alpha) {
   }
   for (const t of world.trains.list.values()) {
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
-    for (const c of carsOf(world, t, lag)) add(c.model, c.th, c.X, c.Y, c.Z, c.wheel ? wheelPhase(t, lag, c.wheel) : ph);
+    const cs = carsOf(world, t, lag); doorSprites(world, t, cs, alpha, person);
+    for (const c of cs) add(c.model, c.th, c.X, c.Y, c.Z, c.wheel ? wheelPhase(t, lag, c.wheel) : ph);
   }
   return out;
 }

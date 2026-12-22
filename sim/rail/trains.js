@@ -1,7 +1,7 @@
 // Trains (D2): bought at a depot, they run on their own along the track. Physics per step: pulling
 // force (tractive effort, then power), weight on gradients, rolling resistance, speed limits of the
 // track (bends, switch branches) and of the loco, and braking in time for what lies ahead: a track
-// end, a station platform end (each station is called at once per visit, 8 s), track another train
+// end, a station platform end (each station is called at once per visit, 8 s or as long as getting off and on takes), track another train
 // has (claims.js), a red signal.
 // At a track end a train waits and reverses. Switches: switches.js; routes: orders.js. Limits besides the track's own: a loco with a tender runs at most
 // `tenderFirst` km/h tender first (after reversing); taking a switch or junction off the straight
@@ -286,7 +286,7 @@ export class Trains extends Switches {
     if (mode === 'none') return;
     const loads = ind && (ind.type === 'sawmill' || MINES[ind.type]);
     if (isYard(s.cls)) { if (!(loads && mode === 'unload')) (s.cls === 'wood' ? w.gantry : w.bulk).arrive(tr, s); }
-    else w.passengers?.call(tr, s.id, { board: mode !== 'unload', next: tr.orders.some(stops) ? w.orders.nextFor(tr) : undefined });
+    else tr.wait = Math.max(tr.wait, w.passengers.call(tr, s.id, { board: mode !== 'unload', next: tr.orders.some(stops) ? w.orders.nextFor(tr) : undefined }).time);
   }
 
   export() {

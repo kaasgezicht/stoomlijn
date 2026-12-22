@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (21 Dec 2026):** 20 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next what is left of D4 and D5, then E3 and phases F-M.
+**Progress (21 Dec 2026):** 21 of 45 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, E1, E2), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Next what is left of D5, then E3 and phases F-M.
 
 ## Next up
-What is left of **D4** (phase D below), then D5, then E3.
+What is left of **D5** (phase D below), then E3.
 
-Handover from D3 Orders and routing (22 Dec 2026, PLAN §26.5.7, §28):
-- Done: via points, "Drive through", a platform per stop, longer stops for trains with more wagons than the platform holds and the warnings (`sim/rail/orders.js` `way`, `after`, `lanes`; `carsLen` in `trains.js`; `ui/orders.js`). Save v17. Tests `orders`; scene `orders`.
-- Open, each in its step: via points can't be put on bridges or in tunnels, or on the map view (D5).
-- Next: D4.
+Handover from D4 Passengers and money (22 Dec 2026, PLAN §22.6, §28):
+- Done: getting off and on timed at the doors (`sim/rail/passengers.js` `boarding`, `exchange`, `doorsAt`), shown on the platform (`render/people.js` `doorSprites`) and in the panels; the automatic player (`tests/sim/autoplayer.js`) and long balance runs. Save v18. Tests `boarding`, `balance1`, `balance2`; scene `boarding`.
+- Open: Costs 10 makes a first line unaffordable (PLAN §28, for the player to decide).
+- Next: D5.
 
 ## Fast track (PLAN §21): a playable base game first
 Lean steps, in this order. After each one: check, commit, push, and you play it. What a step leaves out stays in the full step named.
@@ -193,11 +193,11 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - Done in the loop: via points, drive through, a platform per stop, long trains.
 - *Done when:* tests for these.
 
-**D4 Passengers and money.** Refs: §2.6, §1 (money), §9.1
+**D4 Passengers and money.** ✅ done 22 Dec 2026 (PLAN §22, §22.6). Refs: §2.6, §1 (money), §9.1
 - Villages make passengers (first simple model); waiting crowds; boarding and alighting timed at the doors (from the demo); fares by distance and time.
 - Money: cash, loans, interest, daily ledger, income pop-ups; never game over.
 - The automatic player for balance tests (builds a line between two villages, buys a train).
-- Done in FT1 (PLAN §22): passengers from villages, waiting crowds (pictured, not timed), fares by distance and time, cash, loan, interest, books, pop-ups; building, stations, depots and trains pay. Left here: boarding and alighting timed at the doors, the automatic player and the long balance run with it.
+- Done in FT1 (PLAN §22): passengers from villages, waiting crowds (pictured, not timed), fares by distance and time, cash, loan, interest, books, pop-ups; building, stations, depots and trains pay. Done in the loop: boarding and alighting timed at the doors, the automatic player and the long balance run with it.
 - *Done when:* the A↔B line earns money in the auto-player run; the money stays balanced (income − costs = change in cash) in a long test.
 
 **D5 Build tools: the rest.** Refs: §4.2, §4.3, §5.1

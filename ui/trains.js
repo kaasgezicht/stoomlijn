@@ -29,6 +29,9 @@ import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { NAME_MAX } from '../sim/rail/stations.js';
 
+/** ' · 12 getting off · 30 getting on' while a train stands at a platform. */
+const doorsText = (w, tr) => { const e = w.passengers.exchange(tr.id); return e ? [e.off && T.rail.gettingOff(e.off), e.on && T.rail.gettingOn(e.on)].filter(Boolean).map(s => ` · ${s}`).join('') : ''; };
+
 const R = T.rail, money = T.build.money;
 
 export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} }) {
@@ -76,7 +79,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
       const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
       return `<h3>${R.train(tr.name)}</h3><p>${consist(tr)}</p><p class="live">${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</p>
-        <p class="live">${goodsHtml(w, tr)}${seatsOf(tr.wagons).all ? R.riders(w.passengers.onBoard(tr.id).n, seatsOf(tr.wagons).all) + '<br>' : ''}${conditionHtml(tr)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
+        <p class="live">${goodsHtml(w, tr)}${seatsOf(tr.wagons).all ? R.riders(w.passengers.inside(tr.id), seatsOf(tr.wagons).all) + doorsText(w, tr) + '<br>' : ''}${conditionHtml(tr)}<br><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>
         <div class="acts wrap"><button data-act="orders" class="go" title="${T.orders.tip}">${T.orders.title}${tr.orders.length ? ` (${tr.orders.length})` : ''}</button>${w.trains.inDepot(tr) ? '' : `<button data-act="toDepot" class="${tr.depotRun === 'stay' ? 'on' : ''}" title="${T.orders.depotTip}">${tr.depotRun === 'stay' ? T.orders.depotOff : T.orders.depot}</button>`}${canRepair(tr) ? `<button data-act="repair" class="go" title="${T.repair.tip}">${T.repair.button}${tr.job.size ? ` (${tr.job.size})` : ''}</button>` : ''}<button data-act="hold">${tr.hold ? R.go : R.stop}</button><button data-act="turn" title="${R.turnTip}" ${tr.v > 0.05 ? 'disabled' : ''}>${R.turn}</button>
         <button data-act="follow" class="${st.follow === tr.id ? 'on' : ''}">${st.follow === tr.id ? R.unfollow : R.follow}</button><button data-act="whistle">${R.whistle}</button><button data-act="clone">${R.clone}</button>${w.trains.inDepot(tr) ? `<button data-act="sell">${R.sell}</button><button data-act="change" title="${R.changeTip}">${R.change}</button>` : ''}${overhaulHtml(w, tr)}</div>`;
     }
@@ -90,7 +93,7 @@ export function createTrains({ getWorld, getCam, notice, onWhistle = () => {} })
       const name = st.renaming ? `<form class="rename"><input name="n" maxlength="${NAME_MAX}" value="${s.name.replace(/"/g, '&quot;')}" aria-label="${R.rename}"><button class="go">${R.ok}</button></form>`
         : `<h3>${s.name}</h3>`;
       if (isYard(s.cls)) return `${name}${yardHtml(w, s)}<div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
-      const rate = w.passengers.rateAt(s.id), n = w.passengers.waitingAt(s.id);
+      const rate = w.passengers.rateAt(s.id), n = w.passengers.standingAt(s.id);
       return `${name}<p>${R.stationInfo(T.build.classes[s.cls], s.len, s.tracks.length)}</p><p>${serves.length ? R.serves(serves.join(', ')) : R.servesNone}</p>
         <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>
         <div class="acts wrap"><button data-act="rename">${R.rename}</button></div>`;
