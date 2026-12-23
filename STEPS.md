@@ -2,16 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 52 of 58 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 52 of 58 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V9d Machinery and what stands beside the track** (phase V below). After phase V: L1b Seasons.
+**V10 Farms at work** (phase V below). After phase V: L1b Seasons.
 
-Handover from V9c Industries anew (23 Dec 2026, PLAN §77, §28):
-- Done: the buildings of the sawmill, workshop, coal mine, iron mine and ironworks redrawn, each from parts with a sprite of their own (`models/sites/works/`), at every zoom. The old way of drawing buildings is gone from `render/objects.js`. Shadows that fell twice on a neighbouring chunk are fixed, for houses too. Scene workslook.
-- V9c was split: all that moves, and water towers and coal stages, went to V9d. To V12: the yard's ground beside the new buildings is coarse at 4x.
-- Also fixed: a flick on a slow device was dropped after one slow frame (`ui/controls.js` timed the finger by when it was handled). Found because scene mobile failed in two full checks; tests/sim/flick.test.js. Two scene tests no longer depend on how busy the computer is: `mobile` waits for the glide to end, `rolling` compares each frame's pace with those around it (and is stricter: 5 %, was 10 %).
-- Next: V9d. The moving parts keep their places (`models/bulk/layout.js`, `models/wood/mill.js`, `pit.js`); the new buildings are made to fit them.
+Handover from V9d Machinery and what stands beside the track (23 Dec 2026, PLAN §78, §28):
+- Done: every machine at the works and yards, water towers and coal stages redrawn for every zoom (`models/machines.js`, `render/machines.js`), with more steps of movement and shadows of their own. Scene machines, test machines.
+- To V12: the "+£" texts are huge at 4x. (Yards' ground, people, signals and buffer stops were there already.)
+- Next: V10. A tractor or combine is best a machine like these, or like a wagon (`models/detailed.js`) if it has to turn in more than four headings.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -453,7 +452,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - The buildings of the mines, sawmill, workshop and factory, with their fixed machinery visible. (What moves: V9d.)
 - *Done when:* as V9a, for every industry.
 
-**V9d Machinery and what stands beside the track.** Refs: §62.4, §76, §77, docs/style.md
+**V9d Machinery and what stands beside the track.** ✅ 23 Dec 2026. Refs: §62.4, §76, §77, docs/style.md
 - All that moves at the works, still enlarged 1x pixels beside the new buildings at 2x and 4x: the wood crane and its rails, the saw, its log carriage and the pit saw with its men (`models/wood/`), the winding wheels, cage, tubs, gallery, chute carriage, spout, feeder, coal and ore pit, conveyors, stockpiles, skip, flame and tapping (`models/bulk/`). As parts from the worker, like the stations' (`render/stationparts.js`).
 - Carried over from V8b: the flaps of the coal pit and chute (`bulk.doors`) are coarse beside the new hoppers; their colour goes with `oxide`.
 - Carried over from V9b: water towers and coal stages (`models/lineside/`).
@@ -471,6 +470,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - *Done when:* the same six views with and without, morning, noon, evening and night; frame time on and off measured; pixels stay crisp.
 
 **V12 The world looks better.** ⚠ may become two. Refs: §61.6
+- Carried over from V9d: the rising "+£" texts are far too large at 4x (`render/people.js`).
 - Carried over from V9c: the ground of yards is enlarged 1x pixels beside the works at 4x.
 - Carried over from V9b: people on platforms, signals and buffer stops are enlarged 1x pixels beside the new stations at 2x and 4x.
 - Starts with a look at the whole game at every zoom and sample pictures of improvements for the player to choose from: land and grass, trees, water, track and ballast, steam and smoke, people.

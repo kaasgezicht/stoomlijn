@@ -66,6 +66,7 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - Static buildings (`models/sites/`) are drawn into the terrain chunks: every pixel belongs to the footprint tile of the voxel it shows, and only that tile's chunk draws it, so they may cross chunk edges. They must stay under `ABOVE` (72 px) above their tile (a test checks). Things that move (cranes, trains, animals) are separate sprites.
 - A large works is made of parts (`models/sites/works/index.js`), each with its own tiles and sprite: keep a part's grid under 25 million cells at 4x. Name boards hang in front of the gutter, not behind it.
 - Parts of stations and depots (`models/stations/index.js`) are never baked, at 1x neither. A part that goes on into the next tile is drawn past the edge and cut there (`clip`). Nothing that must show at 1x is thinner than half a unit.
+- Machines (`models/machines.js`): something that moves needs steps small enough that no edge jumps more than about 2.5 units; a leaning leg is a `post` (cut level), a tie or brace a `bar`. A part that slides is a sprite of its own, not more steps.
 - The face of a clock is `dialV`: it shines at night, so use it for nothing else.
 
 ## The interface (PLAN §49, §50)

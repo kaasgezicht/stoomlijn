@@ -5,7 +5,7 @@ import { LG } from './voxel.js';
 import { PALETTE } from '../models/palette.js';
 import { DETAILED } from '../models/detailed.js';
 import { RECIPES } from '../models/sites/index.js';
-import { partOf } from '../models/stations/index.js';
+import { partOf } from '../models/parts.js';
 
 export const S = 4;                          // pixels a world unit
 export const HEADINGS = 128;                 // so the ends of an engine move 2 pixels at most from one to the next
@@ -30,7 +30,7 @@ function gridOf(name, S) {
 }
 
 /** Cut away what is empty all round. */
-function crop({ w, h, ox, oy, col, dep }) {
+export function crop({ w, h, ox, oy, col, dep }) {
   let x0 = w, x1 = 0, y0 = h, y1 = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (dep[y * w + x] > -Infinity) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; y1 = y + 1; }
   const W = Math.max(1, x1 - x0), H = Math.max(1, y1 - y0), c = new Uint32Array(W * H), d = new Float32Array(W * H).fill(-Infinity);

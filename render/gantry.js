@@ -12,25 +12,10 @@ import { slotsOf, pileOf } from '../sim/rail/gantry.js';
 import { FRONT_Y, TROLLEY_Z, BUNDLE_H, DECK_Z, backY } from '../models/wood/gantry.js';
 import { millSprites, workshopSprites } from './woodwork.js';
 import { landAt } from './ghost.js';
-import { C } from './voxel.js';
+import { rope } from './machines.js';
 
 export const TH = axis => (axis ? 3 * Math.PI / 2 : 0);                  // the model's +y (camera side) to the station's front
 const ROPE_X = 1.4, ROPE_TOP = TROLLEY_Z + 0.9, ROPE_BOTTOM = BUNDLE_H + 6.6;
-const ROPE = C('#2a2622'), ROPE_LIT = C('#5a5248');                // wire rope, a glint every fourth pixel
-
-const ropes = new Map();
-/** A hoist rope h pixels long as a billboard sprite (each pixel's depth is its height). */
-export function rope(h) {
-  h = Math.max(1, Math.round(h));
-  let s = ropes.get(h);
-  if (!s) {
-    const col = new Uint32Array(h), dep = new Float32Array(h);
-    for (let y = 0; y < h; y++) { col[y] = (y & 3) === 1 ? ROPE_LIT : ROPE; dep[y] = h - y - 0.5; }
-    s = { w: 1, h, ox: 0, oy: -h, col, dep };
-    ropes.set(h, s);
-  }
-  return s;
-}
 
 /** A station-like frame for an industry's track row: { axis, x, y, len } (for piles with no station). */
 function rowOf(site) {
@@ -42,7 +27,7 @@ function rowOf(site) {
 export const at = (s, a, c) => (s.axis ? [(s.x + 0.5 - c) * TILE, (s.y + a) * TILE] : [(s.x + a) * TILE, (s.y + 0.5 - c) * TILE]);
 
 /**
- * Every wood sprite: add(name, th, X, Y, Z, phase) for atlas sprites, raw(spr, X, Y, Z) for the ropes.
+ * Every wood sprite: add(name, th, X, Y, Z, phase) for atlas sprites, raw(f, X, Y, Z) for the ropes (f(S): the sprite at S pixels a unit).
  * cars(train) gives a train's cars as drawn now (render/trains.js carsOf); near(X, Y, Z): worth drawing?
  */
 export function woodSprites(world, alpha, add, raw, cars, near = () => true) {
@@ -50,7 +35,7 @@ export function woodSprites(world, alpha, add, raw, cars, near = () => true) {
   for (const s of world.stations.list.values()) if (s.cls === 'wood') byInd.set(s.ind, s);
   for (const site of sites) {
     const i = WOOD_TYPES.includes(site.type) && ind.get(site.id); if (!i) continue;
-    (site.type === 'sawmill' ? millSprites : workshopSprites)(world, site, i, alpha, TH(site.rot ? 1 : 0), add, near, raw);
+    (site.type === 'sawmill' ? millSprites : workshopSprites)(world, site, i, alpha, TH(site.rot ? 1 : 0), add, near);
     const s = byInd.get(site.id), f = s || rowOf(site), th = TH(f.axis);
     const base = s ? world.track.pieceZ(s.x, s.y, s.axis)[0] * 2 : null;
     const n = ind.bundles(i), slots = slotsOf(world, f, i);
@@ -83,8 +68,8 @@ function crane(world, s, ind, base, th, alpha, add, raw) {
   const [BX, BY] = at(s, p.a, 0), [X, Y] = at(s, p.a, p.c);
   add(`gantry.bridge${rows}`, th, BX, BY, base);
   const drum = p.z / 3 - Math.floor(p.z / 3);
-  add('gantry.trolley', th, X, Y, base, Math.floor(drum * 4) / 4);
-  add('gantry.grab', th, X, Y, base + p.z, Math.round(p.g * 3) / 4);
+  add('gantry.trolley', th, X, Y, base, drum);
+  add('gantry.grab', th, X, Y, base + p.z, Math.round(p.g * 7) / 8, p.z);
   if (p.carry) add('load.bundle', th, X, Y, base + p.z);
   const len = ROPE_TOP - p.z - ROPE_BOTTOM;
   if (len > 0) for (const dx of [-ROPE_X, ROPE_X]) {

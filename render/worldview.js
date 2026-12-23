@@ -124,14 +124,14 @@ export class WorldView {
   /** What stands still at 2x and 4x: land, track, buildings and stations with their shadows; kept from the second picture of the same view on. */
   ground(f, frame, r) {
     const m = r.scale, S = this.still, fine = m === 4;
-    if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); if (fine) this.track.mask.set(S.mask); return; }
+    if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); (fine ? this.track.mask : this.blank(frame)).set(S.mask); return; }
     frame.enlarge(f.frame, m); this.last.waiting = this.built.waiting;
     if (fine) this.last.waiting += this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
     this.built.draw(frame, m, r.ox, r.oy, this.last.bare, fine ? this.track.mask : null);
     drawParts(frame, this.extra, m, r.ox, r.oy, fine ? this.track.mask : this.blank(frame));
     if (S?.key !== r.key) { this.still = { key: r.key }; return; }
     if (S.FB?.length === frame.FB.length) { S.FB.set(frame.FB); S.FD.set(frame.FD); } else { S.FB = frame.FB.slice(); S.FD = frame.FD.slice(); }
-    S.mask = fine ? this.track.mask.slice() : null;
+    S.mask = (fine ? this.track.mask : this.mask).slice();
   }
 
   /** 2x and 4x: the land enlarged to the pixels of the screen, then every sprite as fine as there is one, to the pixel
@@ -141,8 +141,10 @@ export class WorldView {
     const m = r.scale, out = this.frameFor(r.fw * m, r.fh * m), { frame } = out, ox = r.ox * m, oy = r.oy * m, G = this.ghost;
     const at = s => [(s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - s.Z) * m - oy, s.X + s.Y + s.Z], ghost = () => frame.compUp(G.spr, -ox, -oy, 0, m, G.xray);
     this.ground(f, frame, r);
+    const done = m === 4 ? this.track.mask : this.mask;         // shadows on the ground: of trains at 4x, of machines at 2x too
+    for (const s of this.extra) if (s.cast) { const g = s.cast; if (g.ground.w) frame.shadow(g.ground, (g.X - g.Y) * m - ox, ((g.X + g.Y) / 2 - g.Z) * m - oy, g.Z, m, r.oy, inShade, done, m / g.S); }
     if (m === 4) {
-      const done = this.track.mask; for (const s of this.extra) if (s.made) { const g = s.Z - 1.5; frame.shadow(s.made.ground, (s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - g) * m - oy, g, m, r.oy, inShade, done); }
+      for (const s of this.extra) if (s.made && s.cast === undefined) { const g = s.Z - 1.5; frame.shadow(s.made.ground, (s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - g) * m - oy, g, m, r.oy, inShade, done); }
     }
     if (G && lit < 0) ghost();
     for (const s of this.sprites.concat(this.extra)) {

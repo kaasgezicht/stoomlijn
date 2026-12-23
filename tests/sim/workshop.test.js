@@ -18,7 +18,7 @@ function yard() {
   const map = new TileMap(64, 48); map.heights.fill(4); map.sites = { villages: [], industries: [{ id: 1, type: 'workshop', x: 20, y: 18, w: 6, h: 3, rot: 0, z: 4, track: [20, 20, 25, 20] }] };
   const w = new World('pit', { map }); return { w, ind: w.industries.get(1) };
 }
-const drawn = (w, near) => { const n = { people: 0 }; woodSprites(w, 0, name => { n[name] = (n[name] || 0) + 1; }, () => { n.people++; }, () => [], near); return n; };
+const drawn = (w, near) => { const n = { people: 0 }; woodSprites(w, 0, name => { if (/^pit\.(top|low)$/.test(name)) n.people++; else n[name] = (n[name] || 0) + 1; }, () => {}, () => [], near); return n; };
 const until = (w, f) => { while (!f()) w.step(); };
 
 test('the pit: a trunk goes up on the trestles, is sawn from end to end, and its boards go to the stack, without jumps', () => {

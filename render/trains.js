@@ -23,6 +23,8 @@ import { linesideSprites, trolleySprite } from './lineside.js';
 import { signalSprites } from './signals.js';
 import { pieceLine } from './wearline.js';
 import { stationPart } from './stationparts.js';
+import { machine, billboard } from './machines.js';
+import { MACHINES } from '../models/machines.js';
 import { DETAILED, detailOf } from '../models/detailed.js';
 import { isYard } from '../sim/rail/yardplan.js';
 
@@ -65,21 +67,23 @@ export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
   const out = [], st = world.stations, tr = world.track;
   const at4 = cam.vis > 2; if (cam.vis > 1) atlas.close.frame();        // 2x and 4x: bodies made by a worker (finesprites.js)
+  // dist: how far it has rolled; for a machine, how high it hangs over the ground (null: no shadow)
   const add = (name, th, X, Y, Z, ph = 0, dist = 0) => {
-    if (!onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) return;
+    if (!onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) return; if (MACHINES[name]) { out.push(machine(atlas, name, th, X, Y, Z, ph, dist, cam.vis)); return; }
     const n = detailOf(name, ph), made = at4 ? atlas.close.get(n, th) : null, fine = made || cam.vis <= 1 ? null : at4 ? atlas.close.peek(n, th, 2)?.spr : atlas.fine(n, th); out.push({ spr: atlas.sprite(name, th, ph), fine, made, gear: (made || fine) && (() => DETAILED[n].gear(dist)), X, Y, Z });
   };
   const put = o => { if (onScreen(cam, o.X, o.Y, o.Z, 100 * Math.max(1, cam.vis))) out.push(stationPart(atlas, o, cam.vis)); };
   const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
+  const bill = (f, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) out.push(billboard(f, X, Y, Z + 0.5, cam.vis)); };
   // things far off the screen are left out before their parts are worked out
   const near = (X, Y, Z, tiles) => onScreen(cam, X, Y, Z, 120 + tiles * TILE * 1.5 * Math.max(1, cam.vis));
   const stnNear = s => near((s.x + 0.5) * TILE, (s.y + 0.5) * TILE, tr.pieceZ(...st.tiles(s)[0], s.axis)[0] * 2, s.len + 6);
   for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, put); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); walkerSprites(world, s, (world.tick - 1 + alpha) / 10, person); }
   signalSprites(world, add, (X, Y, Z) => onScreen(cam, X, Y, Z));
-  linesideSprites(world, alpha, add);
+  linesideSprites(world, alpha, add, bill);
   const cars = t => carsOf(world, t, (1 - alpha) * t.lastMove);
-  woodSprites(world, alpha, add, person, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
-  bulkSprites(world, alpha, add, person, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
+  woodSprites(world, alpha, add, bill, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
+  bulkSprites(world, alpha, add, bill, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
   for (const d of st.depots.values()) {            // over the middle of its piece, open where the trains leave
     const [a, b] = PIECES[d.p].sides.map(s => MID[s]);
     put({ name: d.shed ? 'depot.engines' : 'depot.shed', th: headingOut(d.p, d.out) * Math.PI / 4, X: (d.x + (a[0] + b[0]) / 2) * TILE, Y: (d.y + (a[1] + b[1]) / 2) * TILE, Z: tr.pieceZ(d.x, d.y, d.p)[0] * 2 });

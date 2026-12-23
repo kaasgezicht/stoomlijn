@@ -4,12 +4,10 @@
 import { TILE } from '../sim/map.js';
 import { TICKS_PER_DAY } from '../sim/clock.js';
 import { MILL, TRIP, millPose } from '../models/wood/mill.js';
-import { PIT, PIT_R, BOARD_H, pitPose } from '../models/wood/pit.js';
+import { PIT, PIT_R, BOARD_H, STROKE, MEN, pitPose } from '../models/wood/pit.js';
 import { landAt } from './ghost.js';
-import { SPR } from './people.js';
-import { hash } from './voxel.js';
 
-const TRIPS = TICKS_PER_DAY / TRIP, MEN = SPR.filter((_, k) => hash(k * 31 + 7, 1) >= 0.5), trips = new WeakMap();
+const TRIPS = TICKS_PER_DAY / TRIP, trips = new WeakMap();
 /** An industry's work in this third of a day: { n, run (trunks sawn in it: 0, 1, or 2 when well stocked), done (trunks earlier today) }. A trunk begun is finished. */
 export function shiftOf(world, ind, alpha = 0) {
   let all = trips.get(world); if (!all) trips.set(world, all = new Map());
@@ -31,20 +29,20 @@ function place(world, site, near) { const pos = siteFrame(site), [cx, cy] = pos(
 /** The log carriage, its trunk and the saw. */
 export function millSprites(world, site, ind, alpha, th, add, near) {
   const w = place(world, site, near); if (!w) return;
-  const p = tripOf(world, ind, alpha), q = millPose(p), put = (name, x, y, z, ph = 0) => add(name, th, ...w.pos(x, y), w.Z + z, ph);
+  const p = tripOf(world, ind, alpha), q = millPose(p), put = (name, x, y, z, ph = 0) => add(name, th, ...w.pos(x, y), w.Z + z, ph, z);
   put('mill.carriage', q.x, MILL.y, 0.9); if (q.log) put('mill.trunk', q.log[0], q.log[1], q.log[2] + 0.9);
-  put('mill.saw', MILL.saw.x, MILL.saw.y, MILL.saw.z, p > 0 ? Math.floor((world.tick + alpha) * 1.7 % 4) / 4 : 0);
+  put('mill.saw', MILL.saw.x, MILL.saw.y, MILL.saw.z, p > 0 ? (world.tick + alpha) * 0.43 : 0);
 }
 
-/** The trunk over the pit, the saw with a man above and one below, the boards sawn today. raw(spr, X, Y, Z): a person. */
-export function workshopSprites(world, site, ind, alpha, th, add, near, raw) {
+/** The trunk over the pit, the saw with a man above and one below, the boards sawn today. */
+export function workshopSprites(world, site, ind, alpha, th, add, near) {
   const w = place(world, site, near); if (!w) return;
-  const { run, done, n } = shiftOf(world, ind, alpha), f = ((world.tick + alpha) / TRIP - n) * run, q = pitPose(f - Math.floor(f), 20 / Math.max(1, run)), put = (name, x, y, z) => add(name, th, ...w.pos(x, y), w.Z + z, 0);
+  const { run, done, n } = shiftOf(world, ind, alpha), f = ((world.tick + alpha) / TRIP - n) * run, q = pitPose(f - Math.floor(f), 20 / Math.max(1, run)), put = (name, x, y, z, ph = 0) => add(name, th, ...w.pos(x, y), w.Z + z, ph, z);
   if (q.log) put('pit.trunk', ...q.log);
   const layers = done + Math.floor(f); for (let k = 0; k < layers; k++) put('pit.boards', PIT.stack.x, PIT.stack.y, k * BOARD_H);
   if (q.boards) put('pit.boards', q.boards[0], q.boards[1], Math.max(q.boards[2] * (1 - (q.boards[0] - PIT.x) / (PIT.stack.x - PIT.x)), layers * BOARD_H));
   if (!q.saw) return;
-  const x = PIT.x + q.saw[0], mid = PIT.top + PIT_R, who = j => MEN[(site.id * 5 + j) % MEN.length].stand[j % 2];
+  const x = PIT.x + q.saw[0], mid = PIT.top + PIT_R, arms = Math.round((q.saw[1] / STROKE + 1) / 2 * (MEN - 1)) / MEN;
   put('pit.saw', x, PIT.y, mid + q.saw[1]);
-  raw(who(0), ...w.pos(x - 2.5, PIT.y + 1.8), w.Z + PIT.top + 2 * PIT_R); raw(who(1), ...w.pos(x + 2.5, PIT.y + 1), w.Z - 2);
+  put('pit.top', x - 2.5, PIT.y, PIT.top + 2 * PIT_R - 0.2, arms); add('pit.low', th + Math.PI, ...w.pos(x + 2.5, PIT.y + 0.6), w.Z - 2, arms, null);
 }

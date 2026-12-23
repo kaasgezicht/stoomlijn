@@ -1,6 +1,6 @@
 import { FineSprites } from './finesprites.js';
 import { makeSprite, headingOf, turnsOf } from './finemake.js';
-import { partOf } from '../models/stations/index.js';
+import { partOf } from '../models/parts.js';
 
 // Loads the baked sprite atlas (tools/bake-atlas.js) into sprites the compositor uses:
 // { w, h, ox, oy, col: Uint32Array, dep: Float32Array (-Infinity = empty) }.

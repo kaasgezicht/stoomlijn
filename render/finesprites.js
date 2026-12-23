@@ -3,7 +3,7 @@
 // there; until it is, the nearest one that is there is used, and before any is, the caller shows the baked sprite.
 import { headingsAt, headingOf, turnsOf, bytesOf } from './finemake.js';
 import { DETAILED } from '../models/detailed.js';
-import { partOf } from '../models/stations/index.js';
+import { partOf } from '../models/parts.js';
 import { stampedInit } from '../workers/load.js';
 
 const NEAR = 3, LATE = 30;                    // headings a sprite may be off while the right one is being made; pictures of the screen a wish lasts
@@ -36,10 +36,11 @@ export class FineSprites {
     this.ask(name, k, 0, S); for (const d of S < 4 ? [1, -1] : [1, -1, 2, -2]) this.ask(name, at(d), Math.abs(d), S);
     this.pump(); return this.peek(name, th, S);                                // (in the store nothing else starts it)
   }
-  /** The best sprite there is of a part of a station (m.S says how fine), those for 2x made first; null: none yet. */
-  part(name, th, S = 4) {
+  /** The best sprite there is of a part of a station (m.S says how fine), those for 2x made first; null: none yet. later: not needed at once (another step of
+   *  a movement); it comes after what is on the screen now, with the spare headings of trains. */
+  part(name, th, S = 4, later = 0) {
     this.open(); const k = headingOf(th, turnsOf(name, S)), two = this.exact(name, k, 2), four = S === 4 ? this.exact(name, k, 4) : null;
-    if (!four) { if (!two) this.ask(name, k, 0.5, 2); else if (S === 4) this.ask(name, k, 3, 4); this.pump(); }
+    if (!four) { if (!two) this.ask(name, k, 0.5 + later, 2); else if (S === 4) this.ask(name, k, 0.8 + later, 4); this.pump(); }
     return four || two;
   }
   /** The same if it is there already, without asking for it. */
