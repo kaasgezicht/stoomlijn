@@ -72,6 +72,8 @@ export const PALETTE = makePalette([
   ['ochre', ['#5c3209', '#8a4c10', '#b46a1b', '#d3882c', '#e9a548', '#f6c572']], ['olive', ['#12180d', '#1f2917', '#2e3b22', '#42522f', '#5b6d42']], ['claret', ['#2e0a10', '#4c121a', '#6d1d26', '#8e2d35', '#b04a4e']],
   ['gnr', ['#0d2412', '#17391c', '#235026', '#336a32', '#4a8542', '#6fa45c']], ['gnrD', ['#08160c', '#0e2513', '#16361c', '#214a26', '#325f35']], ['line', ['#6e6238', '#978754', '#bba96e', '#d6c68d', '#eadfb0']],
   ['lead2', ['#5c6067', '#74787d', '#8c8f91', '#a2a4a2', '#b7b7b0', '#cbc9c0']], ['bright', ['#3c414b', '#5b616d', '#7c838f', '#9ca3ae', '#bdc3cb']],
+  // Bavarian green, bluer and deeper, its darker edge; garter blue
+  ['bav', ['#081612', '#0e241e', '#15352c', '#1f4a3d', '#316554', '#548a76']], ['bavD', ['#050f0c', '#091914', '#0f261f', '#18382e', '#264e41']], ['garter', ['#0a1730', '#0f264a', '#153969', '#1d4f87', '#2f6ba5', '#5790c2']], ['garterD', ['#060f20', '#0a1b36', '#0f2a4d', '#153a66', '#1f4d80']],
   // small things on painted black steel (models/locos/dr01.js): rivets, seams and pipes; the crew's faces and overalls
   ['rivet', ['#1b1c23', '#2b2d36', '#3b3e49', '#4e525e', '#646976', '#7f8592', '#9da3af']], ['skin', ['#6b3f2c', '#94593d', '#bb7852', '#d99a70', '#efbd95']], ['overall', ['#151b2e', '#222c47', '#324062', '#46577e', '#62749b']],
   // the rods of the running gear (models/locos/gear.js), less bright than `steel`: the connecting rod, coupling rods, valve gear

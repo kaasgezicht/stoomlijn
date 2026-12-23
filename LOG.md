@@ -83,3 +83,4 @@
 - 2026-12-22 V6a: a closer zoom, 4x: the DR Class 01 with wheels, rods and valve gear drawn live, finer track, smoke in pixels (PLAN §69).
 - 2026-12-22 V6b: the DR Class 01 in every detail: rivets, pipes, 01 118 to read, crew, coal; the same at 2x and in the store with turning wheels (PLAN §70).
 - 2026-12-22 V7a: two engines after real ones: the Brighton Terrier and the Stirling Single, with their own gear, sound and figures (PLAN §71).
+- 2026-12-23 V7b: the Bavarian S 3/6 and Mallard, with their own gear, sound and figures; engines can be sparing with coal (PLAN §72).

@@ -40,7 +40,7 @@ export class Upkeep {
   /** The train moved `tiles` (as the engine feels it: its running time, clock.js PACE) with the engine pulling `force` newtons. */
   ran(tr, force, tiles) {
     if (tiles <= 0) return;
-    if (force > 0) { const mj = force * tiles * 16 / 1e6; tr.coal = Math.max(0, tr.coal - mj * U.coal.perMJ); tr.water = Math.max(0, tr.water - mj * U.water.perMJ); }
+    if (force > 0) { const mj = force * tiles * 16 / 1e6 * (STOCK.locos[tr.loco].thrift || 1); tr.coal = Math.max(0, tr.coal - mj * U.coal.perMJ); tr.water = Math.max(0, tr.water - mj * U.water.perMJ); }
     tr.wear = Math.min(U.wear.max, tr.wear + tiles / STOCK.locos[tr.loco].life * (tr.care > 0 ? U.shed.wear : 1));
     const good = tr.care > 0 ? U.shed.chance : 1; tr.care = Math.max(0, tr.care - tiles);
     if (tr.limp > 0) { tr.limp = Math.max(0, tr.limp - tiles); return; }

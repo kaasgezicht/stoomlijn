@@ -49,16 +49,16 @@ export function smallTurn(R, r, spokes) {
  * Both sides' motion. o: { drivers: [x...] (coupled axles, the first driven by the connecting rod, the others in any order),
  * R (driver radius), rc (crank throw), cyl: [x0, x1] (cylinder, front of the engine), cz (cylinder
  * centre height), L (connecting rod length), yw (wheel centre plane), yr (rod plane), paint, small:
- * [[x, r], ...] other wheels (turned to match), yc, rcyl (cylinder centre across, radius), cylinder (its colour, else paint), phase }.
+ * [[x, r], ...] other wheels (turned to match), yc, rcyl (cylinder centre across, radius), cylinder (its colour, else paint), spoke (the wheels' colour), phase }.
  */
 export function motion(o) {
   const out = [], a0 = o.phase * TAU, { R, rc, L, cz } = o;
   for (const side of [1, -1]) {
     const a = a0 + (side > 0 ? 0 : Math.PI / 2), yw = side * o.yw, yr = side * o.yr, y1 = Math.min(yr, yr + side * 0.9), y2 = Math.max(yr, yr + side * 0.9);
     const pinAt = x => [x + rc * Math.cos(-a), R + rc * Math.sin(-a)];
-    for (const x of o.drivers) out.push(spoked(x, yw, R, a, { spokes: o.spokes || 14, cw: Math.PI, paint: o.paint }));
+    for (const x of o.drivers) out.push(spoked(x, yw, R, a, { spokes: o.spokes || 14, cw: Math.PI, colour: o.spoke }));
     // smaller wheels turn faster
-    for (const [x, r] of o.small || []) out.push(spoked(x, yw, r, a * smallTurn(R, r, 10), { spokes: 10, paint: o.paint, half: 0.5 }));
+    for (const [x, r] of o.small || []) out.push(spoked(x, yw, r, a * smallTurn(R, r, 10), { spokes: 10, colour: o.spoke, half: 0.5 }));
     // coupling rod through the crankpins (they all move together)
     const pins = o.drivers.map(pinAt);
     for (const [px, pz] of pins) out.push(cylY(px, pz, 0.55, Math.min(yw, yr), Math.max(yw, yr) + 0.4 * side, 'brass'));

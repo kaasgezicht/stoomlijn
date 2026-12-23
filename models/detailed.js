@@ -6,9 +6,15 @@ import { dr01 } from './locos/dr01.js';
 import { dr01Tender } from './locos/dr01tender.js';
 import { terrier, TERRIER } from './locos/terrier.js';
 import { stirling, stirlingTender, STIRLING, STIRLING_TENDER } from './locos/stirling.js';
+import { s36, s36Tender, S36, S36_TENDER } from './locos/s36.js';
+import { mallard, mallardTender, MALLARD, MALLARD_TENDER } from './locos/mallard.js';
 import { liveGear } from './locos/gear.js';
 
 export const DETAILED = {
+  'loco.s36': { body: S => s36(S), gear: d => liveGear(S36, d) },
+  'tender.s36': { body: S => s36Tender(S), gear: d => liveGear(S36_TENDER, d) },
+  'loco.mallard': { body: S => mallard(S), gear: d => liveGear(MALLARD, d) },
+  'tender.mallard': { body: S => mallardTender(S), gear: d => liveGear(MALLARD_TENDER, d) },
   'loco.stirling': { body: S => stirling(S), gear: d => liveGear(STIRLING, d) },
   'tender.stirling': { body: S => stirlingTender(S), gear: d => liveGear(STIRLING_TENDER, d) },
   'loco.terrier': { body: S => terrier(S), gear: d => liveGear(TERRIER, d) },

@@ -149,6 +149,34 @@
       "water": 24,
       "life": 11000
     },
+    "s36": {
+      "parts": [
+        {
+          "model": "loco.s36",
+          "len": 2.5
+        },
+        {
+          "model": "tender.s36",
+          "len": 1.4
+        }
+      ],
+      "wheel": 4.05,
+      "chimney": 13.6,
+      "mass": 142,
+      "te": 150,
+      "power": 1350,
+      "vmax": 120,
+      "brake": 0.8,
+      "price": 21000,
+      "plans": 20000,
+      "tenderFirst": 50,
+      "running": 190,
+      "iron": 165,
+      "bunker": 40,
+      "water": 27,
+      "thrift": 0.85,
+      "life": 12000
+    },
     "express": {
       "parts": [
         {
@@ -174,6 +202,34 @@
       "iron": 190,
       "bunker": 45,
       "water": 34,
+      "life": 12000
+    },
+    "mallard": {
+      "parts": [
+        {
+          "model": "loco.mallard",
+          "len": 2.55
+        },
+        {
+          "model": "tender.mallard",
+          "len": 1.5
+        }
+      ],
+      "wheel": 4.3,
+      "chimney": 11.2,
+      "mass": 168,
+      "te": 160,
+      "power": 2150,
+      "vmax": 160,
+      "brake": 0.8,
+      "price": 32000,
+      "plans": 45000,
+      "tenderFirst": 50,
+      "running": 235,
+      "iron": 210,
+      "bunker": 45,
+      "water": 25,
+      "thrift": 0.7,
       "life": 12000
     }
   },

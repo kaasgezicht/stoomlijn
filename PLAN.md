@@ -761,6 +761,10 @@ U3a, menus, Money and Market:
 - V7a: the Single costs £13,000, its plans £8,000; 120 km/h but only 70 kN. Reason: between the 4-4-0 and the 01 in speed, and one driving axle slips on hills, as the real one did.
 - V7a: the Terrier is Boxhill, the Single carries only a large 1 on its cab, not "No 1". Reason: the small "No" could not be read from an angle.
 - V7a: Boxhill's roof is light grey. Reason: Stroudley's roofs were white when new, but white glared in the picture.
+- V7b: the S 3/6 costs £21,000 and its plans £20,000 (120 km/h, 150 kN, 1,350 kW); Mallard £32,000 and £45,000 (160 km/h, 160 kN, 2,150 kW). Reason: the S 3/6 stands between the Single and the 01; Mallard is the last and dearest engine, and on a long line with a full train it earns the most.
+- V7b: engines have a new figure, thrift: the S 3/6 burns 0.85 and Mallard 0.7 of the coal and water for the same work. Reason: compound cylinders and a smooth shape did save coal, and the game has no air drag to show it otherwise.
+- V7b: the S 3/6 is green 3673 with green wheels, as it runs today; Mallard is 4468 in garter blue with its side skirts, as in York. Reason: these are the ones people know.
+- V7b: the number plate and the name plate are larger than the real ones. Reason: at their true size they cannot be read.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1125,3 +1129,24 @@ Two of the four: LB&SCR A1 "Terrier" Boxhill (1872) and Great Northern No. 1, St
 - **One recipe for all sizes:** the body at S 1 with plain wheels is the small sprite too, so there is no second model to keep the same.
 - **Earnings a day,** flat line, two villages of 80 houses, 210 tiles, four coaches: tank £1,447, Terrier £1,024, 4-4-0 £1,353, Single £1,272, 01 £1,353; at 60 tiles with two coaches £101, £90, −£40, −£127, −£413. A fast engine needs distance and passengers, as before.
 - **Measured** (Node, one engine's gear at 4x): Terrier 1.3 ms, Single 2.6, the 01 4.3. The finer atlas is 1.5 MB (was 0.75), fetched only when 2x or the store is first shown; the main atlas 3.9 MB (was 3.4). V7b adds about as much again: look then whether 64 headings can be fewer.
+
+## 72. Engines after real ones, part two (23 Dec 2026, step V7b)
+Bavarian S 3/6 number 3673 (1908) and LNER A4 4468 "Mallard" (1938). Drawn from photographs and measures, nothing copied.
+- **Sources:** en.wikipedia.org "Bavarian S 3/6", "LNER Class A4" and "LNER Class A4 4468 Mallard"; de.wikipedia.org "Bayerische S 3/6"; collection.sciencemuseum.org.uk co205732; lner.info A4; railadvent.co.uk; photographs on commons.wikimedia.org of 3673 (18 478), 18 451, Mallard at York, Dominion of Canada and Bittern.
+
+| | S 3/6 | Mallard |
+|---|---|---|
+| Wheels | 4-6-2, driving 1.87 m, leading 0.95, trailing 1.21 | 4-6-2, driving 2.03 m, leading 0.97, trailing 1.12 |
+| Length, weight | 21.4 m, 88 t without tender | 21.6 m, 168 t with tender |
+| Cylinders | four, compound: two large outside, two under the smokebox, all on the middle axle | three; those outside are behind the skirt |
+| Best known for | Rheingold express | 203 km/h, 3 July 1938, the record for steam |
+| In the game | 150 kN, 1,350 kW, 120 km/h, £21,000 and plans £20,000 | 160 kN, 2,150 kW, 160 km/h, £32,000 and plans £45,000 |
+
+- **Scale:** 4.4 units a metre in height and width, lengths pressed to about 0.66, as the 01.
+- **What makes them known at a glance.** S 3/6: the pointed smokebox door with a lamp on it, two flat domes close together, a tall chimney with a wide black lip, white-lined green, a cab with a wedge front, lined cylinder casings, high running plate. Mallard: the black wedge that bends back in a parabola with a white and red line, the wing-shaped skirts, the double chimney with the chime whistle before it, claret wheels, L N E R in gold.
+- **Rounds of looking:** 1. both too bright and minty, roof vents glaring, domes like mushrooms, tail rods of brass, number plate unreadable, skirt lost against the casing; 2. seams of Mallard now two pixels, now none (put on the pixel grid), name too small, handrail broken; 3. number plate a yellow slab (now dark, digits set apart), sloping plate by the smokebox too thin, skirt too low over the leading wheels, an orange pipe under it; 4. white bands too thick at 2x.
+- **Lines one pixel wide** stay one pixel side on when their middle lies on an eighth of a unit (x.125, x.375 …).
+- **Thrift** (`data/stock.json`): what an engine burns for the same work, 1 if absent.
+- **Earnings a day, the engine's price left out** (the figures in §71 had it in, spread over 60 days), flat line of 210 tiles, two villages of 80 houses, four coaches: tank £1,505, Terrier £1,064, 4-4-0 £1,503, Single £1,488, S 3/6 £1,728, 01 £1,786, Mallard £1,800; two coaches: £807, £617, £846, £851, £929, £883, £891. At 60 tiles with four: £292, £229, £261, £215, £231, £197, £185. So the big engines need distance and full trains; the small ones stay the best on short lines.
+- **Measured** (Node, one engine's gear at 4x): S 3/6 3.7 ms, Mallard 4.0, the 01 4.2. The finer atlas is 2.8 MB (was 1.5), fetched only when 2x or the store is first shown; the main atlas 4.6 MB (was 3.9). Not measured on a real phone.
+- **Headings.** All 64 stay for now: the finer atlas is not in the start. V8 adds every other engine and wagon, so there it must become fewer headings, or a file per vehicle.

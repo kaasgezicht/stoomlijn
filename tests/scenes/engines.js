@@ -1,7 +1,8 @@
-// The engines after real ones (PLAN §71) beside the 01: side on and at an angle at 4x (main, -angle), at 2x (-2x), 1x (-1x), at night
+// The engines after real ones (PLAN §71, §72) beside the 01: side on and at an angle at 4x (main, -angle), at 2x (-2x), 1x (-1x), at night
 // (-night), and in the store on a phone (-store). Checks that all are drawn fine at 2x and 4x and that a new one is bought by touch.
 export const query = '?seed=7&map=256&speed=0&hour=12';
-export const device = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
+const SHEET = { width: 1760, height: 1400 };
+export const device = { viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const settle = async page => { await frames(page); await page.waitForFunction(() => { const i = game.view.info(); return i.missing === 0 && i.queued === 0 && i.busy === 0; }, null, { timeout: 20000 }); await frames(page); };
 
@@ -13,20 +14,20 @@ export async function run(page, { shot, expect }) {
     for (let y = 20; y <= 130; y++) for (let x = 20; x <= 130; x++) { m.setCorner(x, y, 5); m.setFlags(x, y, 0); m.setGround(x, y, 0); }
     // at an angle on the screen (east), or after a curve side on (north-east)
     const put = (x, y, way, k, far) => { layPath(w.track, { x, y, side: 2, h: 0, z: 20 }, way); const d = w.stations.addDepot(x, y), b = w.trains.buy(d.id, k, []), t = w.trains.list.get(b.id); for (let i = 0; i < 3000 && t.odo < far; i++) w.step(); t.v = 0; t.hold = true; return { d: d.id, t: t.id, at: t.path.at(-1) }; };
-    window.K = ['terrier', 'stirling', 'express']; window.A = K.map((k, i) => put(40, 60 + i * 2.5 | 0, '18S', k, 9 - i * 0.6)); window.B = K.map((k, i) => put(70 + i * 2, 100 + i * 2, '4S L 24S', k, 11 + (k === 'terrier' ? -1 : 0)));
+    window.K = ['terrier', 'stirling', 's36', 'express', 'mallard']; window.A = K.map((k, i) => put(40, 60 + i * 2.5 | 0, '18S', k, 9 + i * 0.9)); window.B = K.map((k, i) => put(70 + i * 2, 100 + i * 2, '4S L 24S', k, 11 + (k === 'terrier' ? -1 : 0)));
     layPath(w.track, { x: 40, y: 50, side: 2, h: 0, z: 20 }, '18S'); window.FREE = w.stations.addDepot(40, 50).id;
     window.look = (x, y, z) => { const c = game.view.cam; c.lookAtTile(x, y, z); c.clamp(); c.moved = true; };
     return [...A, ...B].map(o => o.at);
   });
   await page.addStyleTag({ content: '#note, #toasts, #build { display: none !important; }' });
   const fine = () => page.evaluate(() => ({ m: game.view.shown.m, n: game.view.extra.filter(s => s.fine).length }));
-  const mid = l => [l.reduce((s, p) => s + p.x, 0) / l.length, l.reduce((s, p) => s + p.y, 0) / l.length], a = mid(n.slice(0, 3)), b = mid(n.slice(3));
+  const mid = l => [l.reduce((s, p) => s + p.x, 0) / l.length, l.reduce((s, p) => s + p.y, 0) / l.length], a = mid(n.slice(0, 5)), b = mid(n.slice(5));
   const view = async (p, z) => { await page.evaluate(([x, y, k]) => look(x, y, k), [...p, z]); await settle(page); await page.waitForTimeout(z < 0 ? 1500 : 100); await settle(page); };
-  await view([b[0] - 3.6, b[1] - 1.6], -1); await shot(); a[0] -= 3.4; a[1] -= 2.2; await view(a, -1); await shot('-angle');
-  await view(a, 0); const s = await fine(); expect(s.m === 2 && s.n >= 5, `all finer at 2x (${JSON.stringify(s)})`); await shot('-2x');
-  await page.evaluate(() => { game.hour = 22; }); await view(a, -1); await shot('-night'); await page.evaluate(() => { game.hour = 12; }); await view(a, 1); await shot('-1x');
+  await page.setViewportSize(SHEET); await view([b[0] - 3.6, b[1] - 1.6], -1); await shot(); a[0] -= 3.9; a[1] -= 2.7; await view(a, -1); await shot('-angle'); await page.setViewportSize(device.viewport);
+  await view(a, 0); const s = await fine(); expect(s.m === 2 && s.n >= 9, `all finer at 2x (${JSON.stringify(s)})`); await shot('-2x');
+  await page.evaluate(() => { game.hour = 22; }); await page.setViewportSize(SHEET); await view(a, -1); await shot('-night'); await page.setViewportSize(device.viewport); await page.evaluate(() => { game.hour = 12; }); await view(a, 1); await shot('-1x');
   await page.setViewportSize({ width: 390, height: 780 }); await page.evaluate(() => game.trains.open('store', FREE)); await frames(page);
-  for (const k of ['stirling', 'terrier']) {
+  for (const k of ['s36', 'mallard', 'stirling', 'terrier']) {
     await page.tap(`#trains [data-loco="${k}"]`); await page.waitForFunction(q => { const c = document.querySelector(`#trains canvas[data-turn="${q}"]`); return c && c.width === 256; }, k);
     await page.evaluate(() => { document.querySelector('#trains .panel').scrollTop = 0; }); await page.waitForTimeout(400); await shot(`-store-${k}`);
   }

@@ -17,6 +17,8 @@ import * as GRAND from './stations/grand.js';
 import { expressLoco, expressTender } from './locos/express.js';
 import { terrierSmall } from './locos/terrier.js';
 import { stirlingSmall, stirlingTenderSmall } from './locos/stirling.js';
+import { s36Small, s36TenderSmall } from './locos/s36.js';
+import { mallardSmall, mallardTenderSmall } from './locos/mallard.js';
 import { longCoach, longTimber, bigHopper, bigLoad } from './wagons/bogie.js';
 import { works } from './wagons/works.js';
 import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood/gantry.js';
@@ -41,7 +43,8 @@ export const MODELS = {
   'loco.goods': { recipe: goodsLoco, angles: 32, phases: 8 }, 'tender.goods': { recipe: goodsTender, angles: 32, phases: 8 },      // the goods engines (§54)
   'loco.heavy': { recipe: heavyLoco, angles: 32, phases: 8 }, 'tender.heavy': { recipe: heavyTender, angles: 32, phases: 8 },
   'loco.express': { recipe: expressLoco, angles: 32, phases: 8 }, 'tender.express': { recipe: expressTender, angles: 32, phases: 8 },      // §55, and the long wagons
-  'loco.terrier': { recipe: terrierSmall, angles: 32, phases: 8 }, 'loco.stirling': { recipe: stirlingSmall, angles: 32, phases: 8 }, 'tender.stirling': { recipe: stirlingTenderSmall, angles: 32, phases: 8 },      // engines after real ones (§71)
+  'loco.terrier': { recipe: terrierSmall, angles: 32, phases: 8 }, 'loco.stirling': { recipe: stirlingSmall, angles: 32, phases: 8 }, 'tender.stirling': { recipe: stirlingTenderSmall, angles: 32, phases: 8 },      // engines after real ones (§71, §72)
+  'loco.s36': { recipe: s36Small, angles: 32, phases: 8 }, 'tender.s36': { recipe: s36TenderSmall, angles: 32, phases: 8 }, 'loco.mallard': { recipe: mallardSmall, angles: 32, phases: 8 }, 'tender.mallard': { recipe: mallardTenderSmall, angles: 32, phases: 8 },
   'wagon.longCoach': { recipe: ph => longCoach('third', ph), angles: 32, phases: 4 }, 'wagon.longFirst': { recipe: ph => longCoach('first', ph), angles: 32, phases: 4 },
   'wagon.longTimber': { recipe: longTimber, angles: 32, phases: 4 }, 'wagon.bigHopper': { recipe: bigHopper, angles: 32, phases: 4 },
   ...kinds('load.big', m => ({ recipe: ph => bigLoad(m, ph), angles: 32, phases: 4 })),

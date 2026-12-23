@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 49 of 57 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the fourteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 50 of 57 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the fourteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V7b Real engines: S 3/6 and Mallard** (phase V below). After phase V: L1b Seasons.
+**V8 All engines and wagons in the new detail** (phase V below). After phase V: L1b Seasons.
 
-Handover from V7a Real engines: Terrier and Stirling Single (22 Dec 2026, PLAN §71, §28):
-- Done: V7 split in two; the first two engines are in the store, each with its own body, moving gear, smoke, sound, figures and text. Tests engines, roster; scene engines (all of them beside the 01). No save change: engines are only data.
-- Ready for V7b: one recipe a file now serves 1x, 2x, 4x and the store (`terrier.js`, `stirling.js`: `xxx(S)` and `xxxSmall(phase)`); `gear.js` does without outside cylinders or valve gear; `plates.js` has turned shapes, a flared smokebox, a door with straps, buffers, coupling, lined panels, some capitals (add the ones MALLARD needs). Add both to `K` in the scene; the four must be seen side on and at an angle.
-- Letters one pixel wide break up at an angle: make names at least two pixels to a stroke, or as large as BOXHILL.
-- Next: V7b. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
+Handover from V7b Real engines: S 3/6 and Mallard (23 Dec 2026, PLAN §72, §28):
+- Done: the last two of the four real engines are in the store, with their own body, moving gear, smoke, sound, figures and text; a new figure `thrift` (coal for the same work). Tests engines, roster; scenes engines (all four beside the 01, side on and at an angle), rollingstock, roster. No save change.
+- Ready for V8: `plates.js` has most capitals; `motion.js` takes `spoke` (the wheels' colour); `s36.js` is the fullest example of an engine with outside gear, `mallardTender` of a tender on fixed axles. One recipe a file serves 1x, 2x, 4x and the store.
+- Carried into V8: the size of the finer atlas (2.8 MB now). Into V12, as before: buffer stops coarse at 4x.
+- Next: V8. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -425,13 +425,14 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **V7a Real engines: Terrier and Stirling Single.** ✅ 22 Dec 2026. Refs: §62.3, §71
 - LB&SCR "Terrier" (1872) and Great Northern No. 1 (1870), drawn after photographs, each with its own gear, sound, figures, price and text; tested buying, running and earning.
 
-**V7b Real engines: S 3/6 and Mallard.** Refs: §62.3, §71, docs/style.md
+**V7b Real engines: S 3/6 and Mallard.** ✅ 23 Dec 2026. Refs: §62.3, §71, docs/style.md
 - Bavarian S 3/6 (1908) and LNER A4 "Mallard" (1938), each with the care of the 01, as in V7a.
 - For each: study drawings, dimensions and photos first (sources noted); right wheel arrangement, proportions, colours, lining and lettering; its own moving gear, chimney smoke, sound pitch, figures, price, plans and store text. Compare every model with photos from three sides and improve it at least twice.
 - *Done when:* a sheet of the four beside the 01, side on and at an angle, recognisable without the name; each buys, runs and earns (test); the balance still holds.
 
 **V8 All engines and wagons in the new detail.** Refs: §59, §61.5, §61.6
 - The tank engine, 4-4-0, 0-6-0, 2-8-0 and every wagon in the style of V6: crisp and less round, moving parts included, so that a train looks like one piece.
+- Carried over from V7b: the finer atlas (`atlas/fine.*`) is 2.8 MB for five engines; before adding the rest make it smaller: fewer headings (48 or 32), or a file per vehicle fetched when it is first seen (PLAN §72).
 - *Done when:* a picture sheet of all stock, side on and at an angle; the benchmark doesn't drop by more than 10 %.
 
 **V9 All buildings anew.** ⚠ may become three (stations; houses and town; industries and depots). Refs: §62.4, docs/style.md
