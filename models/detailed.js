@@ -18,12 +18,19 @@ import { hopper, bigHopper, hopperLoad, bigLoad, HOPPER_WHEELS, BIG_HOPPER_WHEEL
 import { works, WORKS_WHEELS } from './wagons/works.js';
 import { crewTrolley } from './lineside/trolley.js';
 import { liveGear } from './locos/gear.js';
+import { engine, engineGear } from './farm/engine.js';
+import { combine, combineGear } from './farm/combine.js';
+import { plough, ploughGear, drill, drillGear, mower, mowerGear, cart, cartGear } from './farm/tools.js';
 
 const on = (body, gear) => ({ body, gear: d => liveGear(gear, d) });
 /** Models that come in four pictures (`phases` in models/index.js): one entry each, name#0 to name#3. */
 const four = (name, body) => Object.fromEntries([0, 1, 2, 3].map(i => [`${name}#${i}`, { body: S => body(i / 4, S), gear: () => [] }]));
 
+/** A hay waggon for each of four loads. */
+const carts = (name, hay) => Object.fromEntries([0, 1, 2, 3].map(i => [`${name}#${i}`, { body: S => cart(i / 4, S, hay), gear: cartGear }]));
+
 export const DETAILED = {
+  'farm.engine': { body: engine, gear: engineGear }, 'farm.combine': { body: combine, gear: combineGear }, 'farm.plough': { body: plough, gear: ploughGear }, 'farm.drill': { body: drill, gear: drillGear }, 'farm.mower': { body: mower, gear: mowerGear }, ...carts('farm.cart', 'hay'), ...carts('farm.straw', 'straw'),      // the farms (PLAN §79)
   'wagon.coach': on(S => coach('third', S), COACH_WHEELS), 'wagon.first': on(S => coach('first', S), COACH_WHEELS), 'wagon.brake': on(S => coach('brake', S), COACH_WHEELS),
   'wagon.longCoach': on(S => longCoach('third', S), LONG_WHEELS), 'wagon.longFirst': on(S => longCoach('first', S), LONG_WHEELS),
   'wagon.timber': on(timberWagon, TIMBER_WHEELS), 'wagon.longTimber': on(longTimber, LONG_TIMBER_WHEELS), 'load.bundle': { body: S => bundle(S), gear: () => [] },

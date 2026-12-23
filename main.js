@@ -169,8 +169,8 @@ function frame(now) {
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
     if (w && !session.backdrop) setUnlimited(w, settings.unlimited);
     wv.hour = !settings.night ? null : hourSet ?? (w && !session.backdrop ? lightHour(w.tick) : null);
-    wv.draw();
-    if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null));
+    wv.tick = w ? Math.max(0, w.tick - 1 + loop.alpha) : 0; if (wv.cam.frameAlpha > 0) wv.extra = wv.extra.concat(wv.farms.sprites(atlas, wv.cam.vis)); wv.draw();
+    if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null), wv.farms);
     if (w) trains.drawOrders(screen.ctx);
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);

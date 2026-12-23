@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 52 of 58 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10 done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V10 Farms at work** (phase V below). After phase V: L1b Seasons.
+**V11 Improved lighting** (phase V below), then V12a Nicer trees (the player's wish of 23 Dec 2026), then V12. After phase V: L1b Seasons.
 
-Handover from V9d Machinery and what stands beside the track (23 Dec 2026, PLAN §78, §28):
-- Done: every machine at the works and yards, water towers and coal stages redrawn for every zoom (`models/machines.js`, `render/machines.js`), with more steps of movement and shadows of their own. Scene machines, test machines.
-- To V12: the "+£" texts are huge at 4x. (Yards' ground, people, signals and buffer stops were there already.)
-- Next: V10. A tractor or combine is best a machine like these, or like a wagon (`models/detailed.js`) if it has to turn in more than four headings.
+Handover from V10 Farms at work (23 Dec 2026, PLAN §79, §28):
+- Done: every farm works its fields through the year with a traction engine, its tools and a steam combine (`render/farms/`, `models/farm/`). Nothing is saved; all follows from the map and the tick. Scene farms, test farms.
+- To V12: rabbits and sheep are coarse beside the fields at 2x and 4x, and rabbits sit in standing corn. To L1b: the fields' colours by month (`season` in `render/farms/cover.js`) should agree with the seasons of trees and grass. To M1: measure 50 farms on a real phone.
+- For V11: field pixels in a shadow carry alpha 0xfe (`IN_SHADE`, `render/terrain.js`), and fields are laid after the ground, before sprites.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -376,7 +376,7 @@ Lean steps, in this order. After each one: check, commit, push, and you play it.
 - The end of phase K: run the benchmark and compare it with PLAN §53.
 - *Done when:* the guided start can be completed and skipped, with the mouse and by touch.
 
-## Phase V: The player's wishes (13 steps, added 22 Dec 2026; before L1b)
+## Phase V: The player's wishes (14 steps, added 22 Dec 2026; before L1b)
 
 Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop runs, take the default in PLAN §62.7 and write it in §28.
 
@@ -458,7 +458,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Carried over from V9b: water towers and coal stages (`models/lineside/`).
 - *Done when:* as V9a, for every machine; they still move without jumps.
 
-**V10 Farms at work.** Refs: §62.5; with L1b in mind
+**V10 Farms at work.** ✅ Done 23 Dec 2026 (PLAN §79). Refs: §62.5; with L1b in mind
 - Tractors and combines that work the land in rows: plough, sow, mow, harvest and bring in, with tracks left behind, straw, dust and steam; the field changes where they have been. They live in the farmyard and go home at night.
 - Decoration only (no money, no goods), without changing the simulation's results; work follows the time of year.
 - *Done when:* a field worked from start to end (picture series); it is smooth with 50 farms in view.
@@ -469,13 +469,23 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Carried over from V6b: at 4x at night four engines with tenders take 17 ms a frame on the test machine, just over 60 a second; the light is part of that.
 - *Done when:* the same six views with and without, morning, noon, evening and night; frame time on and off measured; pixels stay crisp.
 
+**V12a Nicer trees, and more kinds** (added 23 Dec 2026, the player's wish). Refs: §68, §75 (sprites over bare chunks), docs/style.md
+- Now there are four: one round broadleaf in green or yellow, one pine, one bush (`models/scenery/trees.js`), one pixel a unit, so they look coarse beside houses, trains and farms at 2x and 4x.
+- Research first, with sources noted: how the kinds differ in outline, bark and leaf (photos), and how good pixel art draws foliage (clumps of leaf with light tops and dark gaps, not balls).
+- Kinds, each known by its outline alone: oak, beech, birch, poplar, willow at the water, horse chestnut in blossom, apple trees at farms, Scots pine, spruce, larch; dead and fallen trunks, stumps where trees were felled, saplings; hedges, gorse, bramble, ferns, reeds. Each in several shapes and three ages, so that no two neighbours are the same.
+- Where they grow follows the land: birch and pine high and on sand, willow and poplar along water, oak and beech in the woods, lone old oaks in meadows, rows and orchards at farms and villages; young trees and bushes along a wood's edge. The seed decides; old saves keep each tree where it stands (the number of trees feeds the sawmill, §41, so that must not change).
+- Finer at 2x and 4x like the houses, made on the device; crowns stir a little in the wind if the frame time allows. Leave the leaf colours in ramps that L1b (seasons) can swap: blossom, summer green, autumn, bare, snow.
+- At least three rounds of looking for each kind, at every zoom, by day and night, alone and as a wood.
+- *Done when:* a sheet of all kinds and before and after pictures of a wood, a village, a river bank and a farm; test that maps and old saves keep their number of trees; the benchmark doesn't drop by more than 10 %; memory and download measured.
+
 **V12 The world looks better.** ⚠ may become two. Refs: §61.6
+- Carried over from V10: sheep and rabbits are enlarged 1x pixels beside the fields at 2x and 4x, and rabbits sit in standing corn (keep them off farms' fields, `render/animals.js`).
 - Carried over from V9d: the rising "+£" texts are far too large at 4x (`render/people.js`).
 - Carried over from V9c: the ground of yards is enlarged 1x pixels beside the works at 4x.
 - Carried over from V9b: people on platforms, signals and buffer stops are enlarged 1x pixels beside the new stations at 2x and 4x.
-- Starts with a look at the whole game at every zoom and sample pictures of improvements for the player to choose from: land and grass, trees, water, track and ballast, steam and smoke, people.
+- Starts with a look at the whole game at every zoom and sample pictures of improvements for the player to choose from: land and grass, water, track and ballast, steam and smoke, people.
 - Then build what was chosen, finer at close zoom where it shows.
-- Carried over from V5 and V6a: at 4x zoom the land, trees, water, bridges and buffer stops are still one pixel a unit and look coarse beside the models.
+- Carried over from V5 and V6a: at 4x zoom the land, water, bridges and buffer stops are still one pixel a unit and look coarse beside the models.
 - Carried over from V2: take the pictures of the install dialog again (`node tools/appshots.js`).
 - *Done when:* before and after pictures of the same six views; the direction chosen as in PLAN §62.7; the benchmark doesn't drop by more than 10 %.
 
@@ -488,6 +498,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Season palettes, snow, autumn trees, lake ice.
 - Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter). The chunk images are cached: a season must not redraw them all at once.
 - Carried over (C2b): land moved by earthworks turns to bare earth (`GROUND.earth`, saved as ground edits); grass should grow back over it in a season or two (except on the track bed).
+- Carried over (V10): the worked fields already follow the months by themselves (`season` in `render/farms/cover.js`: sown, green, ripe, stubble, ploughed); make grass, trees and snow agree with them, snow on fields included.
 - New season colours may not be ones that shine at night (`tests/sim/light.test.js`).
 - *Done when:* one view at 4 times of day × 4 seasons (picture sheet); the benchmark doesn't drop by more than 10 %.
 
@@ -501,6 +512,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 ## Phase M: Finishing (2 steps)
 
 **M1 Usability.** Refs: §9.3, §9.5
+- Carried over (V10): measure many farms in view on a real phone.
 - Carried over (L1a): on a real phone: are nights light enough to build in, and as smooth as days (lighting a frame costs 0.8 ms on the test machine)?
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
 - Carried over (U, C5), for the player: do the pixel letters read well on your phone, and how long do Route searches take there (F3 shows it)?

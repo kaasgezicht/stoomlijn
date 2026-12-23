@@ -102,14 +102,14 @@ export function railSprites(world, atlas, cam, alpha) {
 export class RailOverlay {
   constructor() { this.steam = new Steam(); this.last = 0; }
 
-  draw(ctx, world, cam, level, alpha, now, selected = null, hour = null, claims = selected) {
+  draw(ctx, world, cam, level, alpha, now, selected = null, hour = null, claims = selected, farms = null) {
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0; this.last = now;
     ctx.save();
     // sprites down to 1/4; on the map (and while the frame fades into it) trains are marks
     const fade = cam.isMap ? 1 : 1 - cam.frameAlpha;
     if (fade > 0) { ctx.globalAlpha = fade; this.flat(ctx, world, cam, alpha, selected); ctx.globalAlpha = 1; }
     if (!cam.isMap) {
-      this.steam.draw(ctx, world, cam, dt, t => trainNear(world, cam, t) && carsOf(world, t, (1 - alpha) * t.lastMove), hour);
+      this.steam.draw(ctx, world, cam, dt, t => trainNear(world, cam, t) && carsOf(world, t, (1 - alpha) * t.lastMove), hour, farms);
       drawPopups(ctx, world, cam, id => { const t = world.trains.list.get(id); return t ? carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco) : null; });
     } else this.steam.clear();
     if (claims) this.claimed(ctx, world, cam, world.trains.list.get(claims));         // not while only following it

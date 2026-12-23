@@ -41,6 +41,7 @@ export const SKIRT = 2;                     // map edge: earth sides go this man
 export const BARE = 3;                      // the 'level' of a full-size image without the buildings that have finer sprites (render/buildings.js)
 export const ABOVE = 72, SIDE = 12;         // px a chunk image reaches above its land (buildings) and to the sides
 const ABOVE_TREES = 40;                     // above its land when no building stands on it
+export const IN_SHADE = 0xfe;                // the alpha of a field's pixel in shadow; nobody can see it
 const SHADE = 0.4;                          // how much direct light is left in shadow
 
 /** Screen bounds of a chunk, aligned to 4 px so the half/quarter images line up. */
@@ -116,8 +117,8 @@ export function renderChunk(d, levels = [0]) {
       const Px = px + 0.5, Py = py + 0.5;
       // the world point under this pixel
       const Z = (D - 2 * Py) / 3, X = (D - Z + Px) / 2, Y = (D - Z - Px) / 2;
-      let li = base;
-      if (shadeAll || (shadePix && qA * Px + qB * Py + qC > SHADOW_EPS) || (treeSh && underTree(X, Y))) li = 0.3 + (li - 0.3) * SHADE;
+      let li = base, dark = false;
+      if (shadeAll || (shadePix && qA * Px + qB * Py + qC > SHADOW_EPS) || (treeSh && underTree(X, Y))) { li = 0.3 + (li - 0.3) * SHADE; dark = true; }
       // texture: clumps of 2x1 px plus soft patches, all in global pixels
       li += (hash(px >> 1, py) - 0.5) * tex;
       if (grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
@@ -127,7 +128,7 @@ export function renderChunk(d, levels = [0]) {
       else if (field >= 0) li += rowsAt(g, field, X, Y);
       let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (bay(px, py) - 0.5) * 0.6);
       shade = shade < 0 ? 0 : shade >= rl ? rl - 1 : shade;
-      col[k] = r[shade];
+      col[k] = dark && field >= 0 ? (r[shade] & 0xffffff | IN_SHADE << 24) >>> 0 : r[shade];      // marked, for what grows there (render/farms/patch.js)
       if (isWater) { wat[k] = waterKind(tile, X / TILE - tile.tx, Y / TILE - tile.ty, X, Y, Z, px, py) | ((shade < 5 ? shade : 5) << 3); water = true; }
       else wat[k] = 0;
     };

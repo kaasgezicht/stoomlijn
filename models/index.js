@@ -18,6 +18,9 @@ import { s36Small, s36TenderSmall } from './locos/s36.js';
 import { mallardSmall, mallardTenderSmall } from './locos/mallard.js';
 import { worksSmall } from './wagons/works.js';
 import { MACHINES } from './machines.js';
+import { engineSmall } from './farm/engine.js';
+import { combineSmall } from './farm/combine.js';
+import { ploughSmall, drillSmall, mowerSmall, cartSmall } from './farm/tools.js';
 import { signal } from './signals.js';
 import { demoCoach } from './wagons/democoach.js';
 import { crewTrolley } from './lineside/trolley.js';
@@ -49,6 +52,9 @@ export const MODELS = {
   // coal and iron (PLAN §25): hoppers and their loads
   'wagon.hopper': { recipe: hopperSmall, angles: 32, phases: 4 },
   ...kinds('load', m => ({ recipe: ph => hopperLoad(m, ph), angles: 32, phases: 4 })),
+  // the farms' machines (PLAN §79)
+  'farm.engine': { recipe: engineSmall, angles: 32, phases: 4 }, 'farm.combine': { recipe: combineSmall, angles: 32, phases: 4 }, 'farm.plough': { recipe: ploughSmall, angles: 32 }, 'farm.drill': { recipe: drillSmall, angles: 32 }, 'farm.mower': { recipe: mowerSmall, angles: 32 },
+  'farm.cart': { recipe: ph => cartSmall('hay', ph), angles: 32, phases: 4 }, 'farm.straw': { recipe: ph => cartSmall('straw', ph), angles: 32, phases: 4 },
   // all that moves at the works, yards and beside the track (PLAN §78), in the detailed style at one pixel a unit
   ...Object.fromEntries(Object.entries(MACHINES).filter(([, d]) => !d.still).map(([k, d]) => [k, { recipe: (ph = 0) => d.body(1, ph), angles: 4, phases: d.phases || 1, detail: true }])),
   'station.ashby': { angles: 4, recipe: () => demoStation({ len: 48, br: 'brick', br2: 'brickB', band: 'stone', clock: true, name: 'ASHBY', colM: 'col', flower: 'flowerR' }) },

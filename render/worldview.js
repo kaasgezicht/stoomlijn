@@ -8,6 +8,7 @@ import { MapView } from './mapview.js';
 import { pick } from './ghost.js';
 import { WATER_LUTS, waterFrame } from './water.js';
 import { Animals } from './animals.js';
+import { Farms } from './farms/index.js';
 import { Light, inShade } from './light.js';
 import { FineTrack } from './finetrack.js';
 import { Buildings } from './buildings.js';
@@ -44,6 +45,8 @@ export class WorldView {
     this.ghost = null;                // a build plan drawn as track: { spr (origin at world 0,0,0), xray (ABGR) }
     this.level = 0;                   // the zoom level of the last frame (0 = full-size pixels)
     this.animals = new Animals(map);
+    this.farms = new Farms(map);      // fields and machines at work, for the tick
+    this.tick = 0; this.when = null;  // (scenes may fix it)
     this.clock = () => performance.now() / 1000;     // animal time in seconds (scenes may fix it)
     this.waterClock = () => performance.now();       // water ripple time in ms (scenes may fix it)
     this.chunks.onArrive = () => { this.dirty = true; };
@@ -69,18 +72,19 @@ export class WorldView {
     if (alpha < 1) this.mapView.draw(ctx, cam);         // fading: the map shows through and where chunks are missing
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
     this.level = r.level;
-    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour);
-    if (this.dirty || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
+    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour), k = 1 << r.level, farmed = this.farms.update(this.when ?? this.tick, [r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k], r.scale > 1 ? r.scale : 1 / k);
+    if (this.dirty || farmed || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
       this.waterF = wf; this.lit = lit;
-      const close = r.scale > 1, key = [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, close ? signature(this.extra) : 0].join();
+      const close = r.scale > 1, key = [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, close ? signature(this.extra) : 0, this.farms.sig].join();
       r.kept = close && !this.dirty && !this.last.missing && !this.last.waiting && this.still?.key === key;
       r.key = key;
       if (!r.kept) {
         f.frame.clear(alpha < 1 ? 0 : SKY);
         if (close) this.built.ask(this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh), r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2);
         this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf], close ? (cx, cy) => this.built.ready(cx, cy) : null);
+        if (!close) this.farms.lay(f.frame, r.ox, r.oy);
         this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
-        r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, signature(this.extra)].join();
+        r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, signature(this.extra), this.farms.sig].join();
       }
       this.animalF = af;
       const { out, m } = r.scale > 1 ? this.close(f, r, lit) : this.far(f, r, lit);
@@ -128,7 +132,7 @@ export class WorldView {
     frame.enlarge(f.frame, m); this.last.waiting = this.built.waiting;
     if (fine) this.last.waiting += this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
     this.built.draw(frame, m, r.ox, r.oy, this.last.bare, fine ? this.track.mask : null);
-    drawParts(frame, this.extra, m, r.ox, r.oy, fine ? this.track.mask : this.blank(frame));
+    drawParts(frame, this.extra, m, r.ox, r.oy, fine ? this.track.mask : this.blank(frame)); this.farms.lay(frame, r.ox * m, r.oy * m, 'still'); this.last.waiting += this.farms.waiting;
     if (S?.key !== r.key) { this.still = { key: r.key }; return; }
     if (S.FB?.length === frame.FB.length) { S.FB.set(frame.FB); S.FD.set(frame.FD); } else { S.FB = frame.FB.slice(); S.FD = frame.FD.slice(); }
     S.mask = (fine ? this.track.mask : this.mask).slice();
@@ -140,9 +144,9 @@ export class WorldView {
   close(f, r, lit) {
     const m = r.scale, out = this.frameFor(r.fw * m, r.fh * m), { frame } = out, ox = r.ox * m, oy = r.oy * m, G = this.ghost;
     const at = s => [(s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - s.Z) * m - oy, s.X + s.Y + s.Z], ghost = () => frame.compUp(G.spr, -ox, -oy, 0, m, G.xray);
-    this.ground(f, frame, r);
+    this.ground(f, frame, r); this.farms.lay(frame, ox, oy, 'busy');
     const done = m === 4 ? this.track.mask : this.mask;         // shadows on the ground: of trains at 4x, of machines at 2x too
-    for (const s of this.extra) if (s.cast) { const g = s.cast; if (g.ground.w) frame.shadow(g.ground, (g.X - g.Y) * m - ox, ((g.X + g.Y) / 2 - g.Z) * m - oy, g.Z, m, r.oy, inShade, done, m / g.S); }
+    for (const s of this.extra) if (s.cast) { const g = s.cast; if (g.ground.w) frame.shadow(g.ground, (g.X - g.Y) * m - ox, ((g.X + g.Y) / 2 - g.Z) * m - oy, g.Z, m, r.oy, inShade, done, m / g.S, g.over); }
     if (m === 4) {
       for (const s of this.extra) if (s.made && s.cast === undefined) { const g = s.Z - 1.5; frame.shadow(s.made.ground, (s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - g) * m - oy, g, m, r.oy, inShade, done); }
     }

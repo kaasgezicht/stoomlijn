@@ -6,6 +6,7 @@
 // - smoke from a wood workshop's chimney and sawdust under its pit saw while it has logs;
 // - white puffs from a sawmill's engine and sawdust flying from its blade while it cuts;
 // - dark smoke from the chimneys of a colliery that winds and a factory in blast;
+// - smoke, dust and chaff of the farms' machines (render/farms/index.js puffs);
 // - sparks at the wheels of every car while the train brakes hard (read from the speed falling
 //   between simulation steps).
 import { lightAt } from './light.js';
@@ -19,9 +20,9 @@ import { siteFrame, tripOf } from './woodwork.js';
 import { WOOD_TYPES } from '../sim/rail/industries.js';
 
 const SPARK_DECEL = 0.9;            // m/s² of falling speed that strike sparks
-const COLOURS = { smoke: [225, 225, 230], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255], dust: [226, 190, 122] };
+const COLOURS = { smoke: [225, 225, 230], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255], dust: [226, 190, 122], earth: [158, 126, 92], chaff: [228, 204, 142] };
 
-const BILLOW = ['smoke', 'soot', 'steam', 'valve'];
+const BILLOW = ['smoke', 'soot', 'steam', 'valve', 'earth', 'chaff'];
 
 export class Steam {
   constructor() { this.parts = []; this.seen = new Map(); }
@@ -37,7 +38,7 @@ export class Steam {
   }
 
   /** Emit for every train (cars: from render/trains.js carsOf), move and draw all particles. */
-  draw(ctx, world, cam, dt, carsFor, hour = null) {
+  draw(ctx, world, cam, dt, carsFor, hour = null, farms = null) {
     const L = hour === null ? [1, 1, 1] : lightAt(hour).map(v => 0.12 + 0.88 * v);      // steam is lit by the hour too (light.js), sparks shine
     this.watch(world);
     const R = Math.random, add = p => this.parts.push({ age: 0, vx: 0, vy: 0, vz: 0, ...p });
@@ -74,6 +75,7 @@ export class Steam {
       }
       for (const [x, y, z] of STACKS[site.type]) if (R() < dt * 4) { const [X, Y] = at(x, y); add({ kind: 'soot', X, Y, Z: Z + z, vz: 11, vx: 5, life: 2.4 + R() * 1.4, r: 2.4 + R() * 1.5, grow: 3.5 }); }
     }
+    if (farms) for (const p of farms.puffs(dt, R)) add(p);
     for (const p of this.parts) {
       p.age += dt; p.X += p.vx * dt; p.Y += p.vy * dt; p.Z += p.vz * dt; p.r += (p.grow || 0) * dt;
       if (p.kind === 'spark' || p.kind === 'dust') p.vz -= 60 * dt; else { p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; }

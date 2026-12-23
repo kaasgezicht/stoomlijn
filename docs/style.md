@@ -45,6 +45,9 @@ Don't:
 - Don't mix sizes of pixels on one thing.
 - Letters start on a quarter unit; nothing (strap, chain, rib) crosses them. A size only changes the picture in steps of the voxel: 0.25 at 4x, 0.5 at 1x (PLAN §74).
 
+- **Machines on wheels off the rails** (V10, `models/farm/`): wheels are live parts; the body holds a thin hoop hidden in each rim (`hoop`), or the machine floats without a shadow. A straw hat needs a wide brim and a band, or it reads as fair hair.
+- **Worked ground** (V10, `render/farms/`): colour from a ramp of six per crop, light from height, in clumps; between two crops' colours a third one, never two hard ones side by side.
+
 Victorian vocabulary: red brick with bands and arches of yellow, blue or stone; corner stones; slate with red ridge tiles and a crest; carved barge-boards and finials; tall stacks with bands, caps and pots; sashes and bays; iron columns with brackets, glazed canopies with a toothed board; railings; enamel signs; gas lamps. Paint: maroon, bottle green, dark blue, off-white.
 
 **How it is stored and drawn** (built in V6a for trains, PLAN §69; V9a for houses, PLAN §75; V9b for stations and depots, PLAN §76; V9c for industries): sprites at 2 and 4 pixels a unit are **made on the device from the recipes, in a worker**, when first needed; the coarser one shows until then. Nothing is added to the download but code. The filled grid is kept while its model is in view, so another heading only has to be drawn. At most 48 MB of finished sprites, the longest unseen go first. What moves is not in the sprite: it is drawn live (`render/live.js`), so a recipe leaves wheels and rods out.

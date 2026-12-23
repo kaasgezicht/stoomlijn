@@ -144,7 +144,7 @@ export class Frame {
   }
 
   /** The shadow of something (render/detail.js shadowOf) on level ground at height Z: only what lies about there is
-   *  darkened, once; `done`: a byte a pixel shared by the shadows of a frame, whose 4 says it already is. u: pixels here a
+   *  darkened, once; `done`: a byte a pixel shared by the shadows of a frame, whose 4 says it already is. Its alpha says so too, for the crops drawn there later (render/farms/patch.js). u: pixels here a
    *  pixel of the shadow (1 or 2); lo, hi: from how far below Z to how far above. */
   shadow(g, sx, sy, Z, S, oy, dark, done, u = 1, [lo, hi] = [-5, 4]) {
     const { W, H, FB, FD } = this, bx = Math.round(sx) + g.ox * u, by = Math.round(sy) + g.oy * u, runs = g.runs ||= runsOf(g);
@@ -155,7 +155,7 @@ export class Frame {
         const t = 2 * ((y + 0.5) / S + oy), a = t + 3 * (Z + lo), b = t + 3 * (Z + hi);      // the depths there of its lowest and highest ground
         for (let q = y * W + x0, e = y * W + x1; q < e; q++) {
           const d = FD[q]; if (d <= a || d >= b || done[q] & 4) continue;
-          const c = FB[q], h = Math.imul(c, 0x9e3779b1) >>> 22; if (seen[h] !== c) { seen[h] = c; into[h] = dark(c); } done[q] |= 4; FB[q] = into[h];
+          const c = FB[q], h = Math.imul(c, 0x9e3779b1) >>> 22; if (seen[h] !== c) { seen[h] = c; into[h] = (dark(c) & 0xffffff | 0xfe000000) >>> 0; } done[q] |= 4; FB[q] = into[h];
         }
       }
     }
