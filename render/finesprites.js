@@ -1,8 +1,9 @@
 // The sprites for 2x, the store (2 pixels a unit) and the closest zoom (4; PLAN §69, §73): made by a worker from the recipes when first needed, kept in a cache of at
 // most 48 MB, the longest unseen go first. The headings either side are made ahead, so that in a curve the next one is
 // there; until it is, the nearest one that is there is used, and before any is, the caller shows the baked sprite.
-import { headingsAt, headingOf, bytesOf } from './finemake.js';
+import { headingsAt, headingOf, turnsOf, bytesOf } from './finemake.js';
 import { DETAILED } from '../models/detailed.js';
+import { partOf } from '../models/stations/index.js';
 import { stampedInit } from '../workers/load.js';
 
 const NEAR = 3, LATE = 30;                    // headings a sprite may be off while the right one is being made; pictures of the screen a wish lasts
@@ -25,15 +26,21 @@ export class FineSprites {
   }
   /** A new picture of the screen begins: what was asked for before and not again is dropped. */
   frame() { this.now++; for (const [k, q] of this.want) if (q.at < this.now - (q.S < 4 ? LATE : 2)) this.want.delete(k); this.pump(); }
-  has(name) { return !!DETAILED[name]; }
+  has(name) { return !!(DETAILED[name] || partOf(name)); }
   ask(name, k, prio, S = 4) { const key = `${name} ${S} ${k}`; if (!this.made.has(key) && !this.busy.has(key)) this.want.set(key, { name, k, S, prio, at: this.now }); }
   /** The sprite of a model at heading th (radians), { spr, ground, shade, th }, or null. */
   get(name, th, S = 4) {
-    if (!DETAILED[name]) return null;
-    this.open();
+    if (!this.has(name)) return null;
+    this.open(); if (partOf(name)) return this.part(name, th, S);
     const n = headingsAt(S), k = headingOf(th, n), at = d => (k + d + n) % n;
     this.ask(name, k, 0, S); for (const d of S < 4 ? [1, -1] : [1, -1, 2, -2]) this.ask(name, at(d), Math.abs(d), S);
     this.pump(); return this.peek(name, th, S);                                // (in the store nothing else starts it)
+  }
+  /** The best sprite there is of a part of a station (m.S says how fine), those for 2x made first; null: none yet. */
+  part(name, th, S = 4) {
+    this.open(); const k = headingOf(th, turnsOf(name, S)), two = this.exact(name, k, 2), four = S === 4 ? this.exact(name, k, 4) : null;
+    if (!four) { if (!two) this.ask(name, k, 0.5, 2); else if (S === 4) this.ask(name, k, 3, 4); this.pump(); }
+    return four || two;
   }
   /** The same if it is there already, without asking for it. */
   peek(name, th, S = 4) {

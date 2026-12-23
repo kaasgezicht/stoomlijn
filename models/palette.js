@@ -29,6 +29,7 @@ export const PALETTE = makePalette([
   ['siglit', ['#ff3a28', '#ff3a28', '#ff4a34', '#ff5a44', '#ff7a60']],
   ['siggreen', ['#1fd05a', '#1fd05a', '#2ce068', '#48f080', '#80ffa8']],
   ['lamp', ['#7a4a10', '#b8741a', '#e8a83a', '#ffd770', '#fff3c2']],
+  ['dialV', ['#5b5750', '#77726a', '#96908a', '#b4ae9f', '#cfc8b7', '#e6dfcd', '#f8f2e2']],          // the face of a station's clock, lit after dark
   ['coal', ['#060608', '#101014', '#1b1b21', '#292931', '#44444e'], {tex: .6}],
   ['brick', ['#4c1d18', '#752c22', '#97402f', '#b4553d', '#cc7258'], {tex: .1}],
   ['brickB', ['#461a15', '#6c271e', '#8c392a', '#a84c37', '#c16650'], {tex: .1}],

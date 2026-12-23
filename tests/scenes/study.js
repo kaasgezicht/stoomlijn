@@ -17,7 +17,7 @@ export async function run(page, { shot, expect }) {
     const Z = 40, U = 16, made = new Map(), old = pr => V.build(pr, PALETTE);
     // what stands where: [model, turn, x, y (tiles), height]
     const SPOTS = [['villa', 0, 62.7, 63.2, Z], ['station', 0, 65, 63.5 - 0.03, Z], ['engine', 0, 67.6, 64.5, Z + 1.5]];
-    const BEFORE = [[() => [...SB.endPart(-1)], Math.PI, 65.5, 63.4], [() => [...SB.endPart(1)], Math.PI, 64.5, 63.4], [() => cottage(0), 0, 62.7, 63.2]];
+    const BEFORE = [[() => [...SB.endPart(1, -1)], Math.PI, 65.5, 63.4], [() => [...SB.endPart(1, 1)], Math.PI, 64.5, 63.4], [() => cottage(0), 0, 62.7, 63.2]];
     const T = { fill: {}, draw: {}, frame: {}, bytes: {} };
     const sprite = (name, S, style) => {
       const key = `${name} ${S} ${style}`; if (made.has(key)) return made.get(key);

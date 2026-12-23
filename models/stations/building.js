@@ -1,104 +1,93 @@
-// Modular station parts (D1, PLAN §2.3, §2.5): the building is put together per tile from two
-// ends, repeating bays and an entrance, so any length looks right; a halt has a timber shelter;
-// an island platform tile between two tracks. Each part is one tile
-// long along x, at the tile centre; the platform (and the track) is on the -y side. Ground at z=0
-// for buildings, rail height for platform parts. 16 units per tile.
-import { P, box, cylZ } from '../../render/voxel.js';
-import { brick } from '../kit.js';
-import { platform } from './platform.js';
+// Station buildings (PLAN §76), after English stations of the 1860s to 90s, put together per tile from two ends, bays and an
+// entrance, so any length looks right. Written with the platform at +x and the street at -x (base.js `front` turns them).
+// Origin: the tile's middle at rail height, which is the street's level; one goes up three steps to the platform's floor.
+import { P, box } from '../../render/voxel.js';
+import { roof, stack, skin } from '../sites/parts.js';
+import { wallOf, shell, gables, bargeboard, gutter } from '../sites/walls.js';
+import { frontGable, steps, columns } from '../sites/front.js';
+import { hedge, bed, gasLamp } from '../sites/garden.js';
+import { FLOOR as F, OVER, front, about, both, flags, dial, words, edging, bracket } from './base.js';
+import { glazing, valance } from './platform.js';
 
-const D = 5;                  // half depth of the building (y)
-const RIDGE = 5.8;            // roof rise
-// the small station: one floor of buff brick; the junction station: two floors of red brick, a stone band between, a clock
-export const SMALL = { H: 10, a: 'buff', b: 'buffB', floors: [0] }, JUNCTION = { H: 17.5, a: 'brick', b: 'brickB', floors: [0, 7.6], clock: true };
-// a small station whose village has grown (F3): one floor of red brick with a clock; in a town two floors of buff brick
-export const VILLAGE = { H: 11.5, a: 'brick', b: 'brickB', floors: [0], clock: true }, TOWN = { H: 17.5, a: 'buff', b: 'buffB', floors: [0, 7.6], clock: true };
+// what a station is built of: a hamlet's, a village's (a clock), a town's (two floors of stone) and a junction's (two of brick)
+export const SMALL = { kind: 'yellow', corner: 'wallR', dark: 'wallR', pale: 'wallRl', H: 14.8, R: 5.8, two: false, door: 'paintG', cover: 'slate' };
+export const VILLAGE = { kind: 'red', corner: 'ashlar', dark: 'wallRl', pale: 'ashlar', H: 15.4, R: 6.4, two: false, door: 'paintB', cover: 'slate', clock: true };
+export const TOWN = { kind: 'rubble', corner: 'ashlar', dark: 'ashlar', pale: 'ashlarD', H: 23.4, R: 5.8, two: true, door: 'paintM', cover: 'slate', clock: true };
+export const JUNCTION = { kind: 'red', corner: 'ashlar', dark: 'wallY', pale: 'ashlar', H: 23.8, R: 6, two: true, door: 'paintG', cover: 'tile', clock: true };
 
-/** Wall material: buff brick, stone plinth and cornice, sash windows at the x centres in `wins` (both long faces). */
-function wall(wins, S) {
-  return (X, Y, Z) => {
-    if (Z < 1 || Z > S.H - 0.7 || (S.floors[1] && Math.abs(Z - S.floors[1] - 1.4) < 0.4)) return 'stone';
-    if (Math.abs(Y) > D - 0.6) for (const c of wins) {
-      const d = Math.abs(X - c);
-      for (const f of S.floors) {
-        if (d < 1.2 && Z > f + 3.4 && Z < f + 7.4) return 'glass';
-        if (d < 1.7 && ((Z > f + 2.8 && Z <= f + 3.4) || (Z >= f + 7.4 && Z < f + 8.1))) return 'stone';
-      }
-    }
-    return brick(X + Y, Z, S.a, S.b);
-  };
+const X1 = 5, HW = 6.1, END = 7;                          // half depth, half width at the eaves, where a gable end stands
+const win = (T, c, z0 = F + 2.4, h = 5.2, w = 2.5) => ({ c, z0, w, h, arch: 0.7, head: 'gauged', dark: T.dark, pale: T.pale, glass: 'glass' });
+const door = (T, c, w = 3) => ({ t: 'door', c, z0: F, w, h: 7.4, paint: T.door, head: 'gauged', dark: T.dark, pale: T.pale });
+const upper = (T, cs) => (T.two ? cs.map(c => win(T, c, 16, 4.4, 2.2)) : []);
+
+/** Walls, roof and the glazed roof before them, for one tile; l, r: does it end at -y, at +y? on: openings per face. */
+function body(S, T, { l = false, r = false, on, extra = null }) {
+  const a = l ? -END : -OVER, b = r ? END : OVER, H = T.H, far = 60;
+  const side = l || r ? [win(T, 0), ...upper(T, [0])] : [], m = wallOf(S, { x0: -X1, x1: X1, y0: l ? a : -far, y1: r ? b : far, kind: T.kind, on: { l: side, r: side, ...on }, corner: l || r ? T.corner : null, plinth: [1.4, 'wallB'], home: false, extra,
+    bands: [[F - 0.4, F + 0.1, T.pale], [H - 1.5, H - 1.05, T.dark], [H - 0.6, H, 'ashlar'], ...(T.two ? [[13.6, 14.2, 'ashlar']] : [])].map(([z0, z1, m]) => [z0, S < 2 ? z0 + 1 : z1, m]) });
+  const g = [r && 1, l && 0].filter(q => q !== false), top = H + T.R;
+  return [...shell({ x0: -X1, x1: X1, y0: a, y1: b, z1: H, foot: -8 }, m), ...gables({ x0: -X1, x1: X1, y0: a, y1: b }, H, top - 0.9, (X, Y, Z) => (S >= 2 && Math.hypot(X, Z - H - 2) < 1.05 ? (Math.hypot(X, Z - H - 2) < 0.7 ? 'soot' : 'ashlar') : skin(T.kind, X, Z, S)), 'y', g),
+    ...roof({ axis: 'y', c: 0, hw: HW, a: l ? a - 0.8 : a, b: r ? b + 0.8 : b, z0: H - 0.3, z1: top, S, cover: T.cover }),
+    ...(l ? bargeboard('y', 0, HW, a - 0.8, H - 0.3, top + 0.1, S, { out: -1 }) : []), ...(r ? bargeboard('y', 0, HW, b + 0.8, H - 0.3, top + 0.1, S) : []),
+    ...both(d => gutter('y', d * (HW - 0.1), a, b, H - 0.1, S, l || r ? [d * (X1 + 0.15), l ? a + 0.9 : b - 0.9] : null)), ...veranda(S, a, b)];
 }
-const roofMat = WALL => (X, Y, Z) => (Z > WALL + 0.6 + RIDGE - 0.8 ? 'ridge' : 'slate');
-/** A gabled roof along x from x0 to x1 (eaves over the walls). */
-const roof = (x0, x1, WALL) => P([x0, -D - 0.7, WALL + 0.6, x1, D + 0.7, WALL + 0.6 + RIDGE], (X, Y, Z) => Z - WALL - 0.6 <= RIDGE * (1 - Math.abs(Y) / (D + 0.7)), roofMat(WALL));
-
-/** A middle bay: two windows each side, the roof running through. */
-export function bayPart(S = SMALL) {
-  const WALL = S.H;
-  return [box(-8, 8, -D, D, 0, WALL, wall([-4, 4], S)), box(-8, 8, -D - 0.4, D + 0.4, WALL - 0.6, WALL + 0.6, 'stone'), roof(-8, 8, WALL)];
+/** The floor from the wall to the platform, and glass over it; lead against the wall. */
+function veranda(S, a, b) {
+  const w = [...glazing(S, a, b, -8, -4.9), valance(S, a, b, -7.9, -1)], z = 12.9;
+  return [box(X1 - 0.5, 8.3, a, b, -1.5, F, (X, Y, Z) => (Z > F - 0.4 ? flags(Y, X, S) : edging(X, Z, S))), ...w.map(turnBack), box(X1, X1 + 0.35, a, b, z + 1.4, z + 1.9, 'lead'),
+    ...(S >= 2 ? [bracket(S, 'x', X1, a > -8 ? a + 0.6 : 0, z, 2.6, 1), ...(b < 8 ? [bracket(S, 'x', X1, b - 0.6, z, 2.6, 1)] : [])] : [])];
 }
+// platform.js parts run along x and face -y: back into this file's frame
+const turnBack = ({ b, f, m, n }) => ({ b: [-b[4], b[0], b[2], -b[1], b[3], b[5]], f: f && ((X, Y, Z) => f(Y, -X, Z)), m: typeof m === 'function' ? (X, Y, Z) => m(Y, -X, Z) : m, n: n && ((X, Y, Z, e) => { const v = n(Y, -X, Z, e); return [-v[1], v[0], v[2]]; }) });
+/** A bill in a frame on the wall at (x, c): posters, the timetable. */
+const bill = (S, x, c, z, i = 0) => (S < 2 ? [] : [box(Math.min(x, x + 0.2 * Math.sign(x)), Math.max(x, x + 0.2 * Math.sign(x)), c - 0.8, c + 0.8, z, z + 2.4, (X, Y, Z) => { const u = Math.abs(Y - c), v = Z - z; if (S >= 4 && (u > 0.6 || v < 0.2 || v > 2.2)) return 'castI'; return v > 1.5 ? ['paintM', 'paintB', 'paintG'][i % 3] : v > 0.9 || (S >= 4 && Math.floor(Z / 0.25) & 1) ? 'blind' : ['ochreV', 'paintM', 'paintB'][i % 3]; })]);
+/** The street's side: beds under the windows, a lamp. */
+const garden = (S, y0, y1, seed) => (S < 2 ? [hedge(-7.4, -6, y0, y1, 0.9, S)] : [...bed(-7.4, -5.6, y0, y1, S, seed), box(-7.7, -7.4, y0, y1, -1, 0.7, 'ashlar')]);
 
-/** An end: the wall closes at the far x side with a gable, a window in it, and a chimney. dir -1: closed at -x. */
-export function endPart(dir = -1, S = SMALL) {
-  const WALL = S.H;
-  const e = 6.4, [x0, x1] = dir < 0 ? [-e, 8] : [-8, e], m = X => X * -dir;        // m: distance towards the open side
-  const gableWall = (X, Y, Z) => {
-    if (Math.abs(X - dir * e) < 0.6 && Math.abs(Y) < 1.2 && S.floors.some(f => Z > f + 3.4 && Z < f + 7.4)) return 'glass';
-    return wall([-dir * 0.8], S)(X, Y, Z);
-  };
-  const gable = P([x0, -D, WALL, x1, D, WALL + RIDGE], (X, Y, Z) => Z - WALL <= RIDGE * (1 - Math.abs(Y) / D) && m(X) < -e + 1.2, (X, Y, Z) => brick(Y, Z, S.a, S.b));
-  const [r0, r1] = dir < 0 ? [-e - 0.6, 8] : [-8, e + 0.6];
-  return [
-    box(x0, x1, -D, D, 0, WALL, gableWall), box(x0 - (dir < 0 ? 0.4 : 0), x1 + (dir > 0 ? 0.4 : 0), -D - 0.4, D + 0.4, WALL - 0.6, WALL + 0.6, 'stone'),
-    gable, roof(r0, r1, WALL),
-    box(dir * (e - 2.2) - 1.1, dir * (e - 2.2) + 1.1, -1.1, 1.1, WALL + 3, WALL + RIDGE + 3.2, (X, Y, Z) => brick(X, Z, 'brick', 'brickB')),
-    box(dir * (e - 2.2) - 1.5, dir * (e - 2.2) + 1.5, -1.5, 1.5, WALL + RIDGE + 3.2, WALL + RIDGE + 3.8, 'stone'),
-  ];
-}
+/** A middle bay: a door between two windows on the platform, windows and flowers to the street, a chimney. */
+export const bayPart = (S, T = SMALL) => front([...body(S, T, { on: { f: [win(T, -5), door(T, 0), win(T, 5), ...upper(T, [-5, 0, 5])], b: [win(T, -4), win(T, 4), ...upper(T, [-4, 4])] } }),
+  ...stack(0.3, 0, T.H + 1.5, T.H + T.R + 4.2, S, { hx: 0.8, hy: 1.4, n: 2, kind: T.kind }), ...bill(S, X1, 2.4, F + 2.4, 0), ...bill(S, X1, -2.4, F + 2.4, 1), ...garden(S, -7, 7, 3)]);
 
-/** The entrance: double door to the platform under a cross gable with a sign. */
-export function doorPart(S = SMALL) {
-  const WALL = S.H, w = wall(S.clock ? [-5, 5] : [], S), front = (X, Y, Z) => {
-    if (Y < -D + 0.6 && Math.abs(X) < 1.7 && Z < 6.6) return 'door';
-    if (Y < -D + 0.6 && Math.abs(X) < 2.3 && Z < 7.2) return 'stone';
-    if (Math.abs(Y) > D - 0.6 && Math.abs(X) > 4 && Math.abs(X) < 6 && Z > 3.4 && Z < 7.4) return 'glass';
-    return w(X, Y, Z);
-  };
-  const gh = 7, gz = WALL + 0.6;                                                     // the cross gable faces the platform
-  return [
-    box(-8, 8, -D, D, 0, WALL, front), box(-8, 8, -D - 0.4, D + 0.4, WALL - 0.6, WALL + 0.6, 'stone'), roof(-8, 8, WALL),
-    P([-gh, -D - 1.2, WALL, gh, 0, gz + gh], (X, Y, Z) => Z - WALL <= gh * (1 - Math.abs(X) / gh) && Y < -D + 0.4, (X, Y, Z) => brick(X, Z, S.a, S.b)),
-    P([-gh - 0.7, -D - 1.6, gz, gh + 0.7, 0, gz + gh + 0.4], (X, Y, Z) => Z - gz <= (gh + 0.4) * (1 - Math.abs(X) / (gh + 0.7)) && Z - gz >= (gh + 0.4) * (1 - Math.abs(X) / (gh + 0.7)) - 1.6, roofMat(WALL)),
-    box(-3.2, 3.2, -D - 1.0, -D - 0.6, 7.6, 9.2, (X, Y, Z) => (Math.abs(X) > 2.9 || Z < 7.9 || Z > 8.9 ? 'black' : 'white')),
-    ...(S.clock ? [P([-2, -D - 1.7, WALL + 1, 2, -D - 1.1, WALL + 5], (X, Y, Z) => X * X + (Z - WALL - 3) ** 2 <= 4, (X, Y, Z) => (X * X + (Z - WALL - 3) ** 2 > 2.6 || (Math.abs(X) < 0.3 && Z > WALL + 3) || (Math.abs(Z - WALL - 3) < 0.3 && X > 0) ? 'black' : 'white'))] : []),
-  ];
+/** An end with a gable, a window in it, and a chimney. dir -1: closed at -x of the model. */
+export function endPart(S, dir = -1, T = SMALL) {
+  const l = dir < 0, q = -dir;
+  return front([...body(S, T, { l, r: !l, on: { f: [win(T, dir * 3.6), door(T, q * 1.4), ...upper(T, [dir * 3.8, q * 1.4])], b: [win(T, dir * 3.2), win(T, q * 3), ...upper(T, [dir * 3.2, q * 3])] } }),
+    ...stack(0.3, dir * 4.2, T.H + 1.5, T.H + T.R + 4.6, S, { hx: 0.9, hy: 1.7, n: 3, kind: T.kind === 'rubble' ? 'rubble' : T.kind }), ...bill(S, X1, q * 4.6, F + 2.4, 2), ...garden(S, l ? -6.4 : -6, l ? 6 : 6.4, 5)]);
 }
 
-/** A halt's timber shelter: back and side walls, open to the platform, a lean-to roof, a bench. */
-export function shelter() {
-  const plank = (X, Y, Z) => (Math.round(Z * 2) % 3 === 0 ? 'choc' : 'wood');
-  return [
-    box(-5, 5, 2.6, 3.6, 0, 7, plank), box(-5, -4, -2.6, 3.6, 0, 6.4, plank), box(4, 5, -2.6, 3.6, 0, 6.4, plank),
-    P([-5.6, -3.6, 6, 5.6, 4.2, 8.4], (X, Y, Z) => Math.abs(Z - (6.4 + (Y + 3.6) * 0.27)) < 0.6, 'roof'),
-    box(-3.6, 3.6, 1.2, 2.6, 2, 2.6, 'wood'), box(-3.4, -2.8, 1.4, 2.4, 0, 2, 'black'), box(2.8, 3.4, 1.4, 2.4, 0, 2, 'black'),
-  ];
+/** The gable over an entrance, facing +x at x: a clock or a round window in it. */
+function crown(S, T, x, clock) {
+  const hw = 4.6, z0 = T.H, z1 = z0 + (T.two ? 6 : 6.3), cz = z0 + 2.4;
+  const m = (X, Y, Z) => { const r = Math.hypot(Y, Z - cz); if (r < 1.7) return clock ? dial(-Y, Z - cz, 1.7, S) : r < 1.2 ? (S >= 4 && (Math.abs(Y) < 0.13 || Math.abs(Z - cz) < 0.13) ? 'paintW' : 'glass') : 'ashlar'; if (r < 2.2) return 'ashlar'; if (Z < z0 + 0.5) return 'ashlar'; return S >= 4 && Math.floor(Y / 0.75 + Z / 0.75 + 60) % 3 === 0 && Math.floor(Z / 0.5) % 2 ? T.dark : skin(T.kind, Y, Z, S); };
+  // it stands out over the gutter on stone corbels
+  return [...frontGable(S, { x, c: 0, hw, z0, z1, back: x + 0.5, m, cover: T.cover, out: 0.7 }), box(x - 1.4, x, -hw + 0.4, hw - 0.4, z0 - 0.7, z0, 'ashlar'), ...both(d => [box(x - 1.4, x - 0.2, d * (hw - 1.1) - 0.5, d * (hw - 1.1) + 0.5, z0 - 1.7, z0 - 0.7, 'ashlar')])];
 }
 
-/** The bare island platform (under a footbridge's stairs). */
-export const islandBare = () => island().slice(0, 1);
-/** An island tile under a canopy: two columns in the middle and a low ridged roof that leaves the trains in view. */
-export function islandCanopy() {
-  return [
-    ...islandBare(), cylZ(-4, 0, 0.5, 3.4, 13, 'col'), cylZ(4, 0, 0.5, 3.4, 13, 'col'),
-    P([-8, -4.4, 13, 8, 4.4, 15.6], (X, Y, Z) => Z - 13 <= 2.6 * (1 - Math.abs(Y) / 4.4), X => (Math.round(X) % 3 ? 'canopy' : 'canopyB')),
-    box(-8, 8, -4.4, -4, 12.4, 13, 'white'), box(-8, 8, 4, 4.4, 12.4, 13, 'white'),
-  ];
+/** The entrance: double doors under a gable with a clock; to the street steps, a porch and the word STATION. */
+export function doorPart(S, T = SMALL) {
+  const say = words(S, 'STATION');
+  return front([...body(S, T, { on: { f: [win(T, -5.6, undefined, undefined, 2), door(T, 0, 4.2), win(T, 5.6, undefined, undefined, 2), ...upper(T, [-5.4, -1.7, 1.7, 5.4])], b: [win(T, -5.6, undefined, undefined, 2), door(T, 0, 3.6), win(T, 5.6, undefined, undefined, 2), ...upper(T, [-5.4, 0, 5.4])] } }),
+    ...crown(S, T, HW + 0.2, T.clock), ...about(crown(S, T, HW + 0.2, false)), ...bill(S, X1, 3.4, F + 2.4, 1), ...bill(S, X1, -3.4, F + 2.4, 2),
+    ...about([...steps(X1, 0, 2.6, F, S, 3), ...columns(S, X1, 0, 11.6, { w: 2.6, deep: 2.2 }).map(p => ({ ...p })), box(X1 + 2.2, X1 + 2.5, -3.9, 3.9, 11.4, 13.4, (X, Y, Z) => (S >= 2 && (Math.abs(Y) > 3.6 || Z < 11.65 || Z > 13.15) ? 'gilt' : say(-Y, Z - 12.4) ? 'gilt' : 'paintB')),
+      ...(S >= 2 ? [box(X1, X1 + 0.3, -2.9, -2.6, 0, F + 2.2, 'castI'), box(X1, X1 + 0.3, 2.6, 2.9, 0, F + 2.2, 'castI')] : [])])]);
 }
-/** An island platform tile between two tracks: flagstones, a lamp and a bench in the middle. */
-export function island() {
-  return [
-    box(-8, 8, -8, 8, -1, 3.4, (X, Y, Z) => (Z > 2.9 ? (((Math.floor((X + 100) / 4) + Math.floor((Y + 100) / 3)) & 1) ? 'flag1' : 'flag2') : 'stone')),
-    cylZ(-4, 0, 0.4, 3.4, 12, 'black'), box(-4.9, -3.1, -0.9, 0.9, 12, 13.6, 'lamp'), box(-5.1, -2.9, -1.1, 1.1, 13.6, 14.2, 'black'),
-    box(1, 6, -0.7, 0.7, 4.8, 5.4, 'wood'), box(1.4, 1.9, -0.5, 0.5, 3.4, 4.8, 'black'), box(5.1, 5.6, -0.5, 0.5, 3.4, 4.8, 'black'),
-  ];
+
+/** A station of one tile: both gables, a door and two windows, one chimney, the name of the company over the door. */
+export function stationHouse(S) {
+  const T = SMALL;
+  return front([...body(S, T, { l: true, r: true, on: { f: [win(T, -4.4, undefined, undefined, 2.2), door(T, 0), win(T, 4.4, undefined, undefined, 2.2)], b: [win(T, -4), door(T, 0, 2.8), win(T, 4)] } }),
+    ...stack(0.3, -4.2, T.H + 1.5, T.H + T.R + 4.6, S, { hx: 0.9, hy: 1.7, n: 3, kind: T.kind }), ...bill(S, X1, 2.4, F + 2.4, 0), ...bill(S, X1, -2.4, F + 2.4, 1), ...about(steps(X1, 0, 2, F, S, 3)), ...garden(S, -6.6, -2.8, 2), ...garden(S, 2.8, 6.6, 6)]);
 }
+
+/** A halt's timber shelter: boards on a frame, open to the platform, a slate roof with a toothed edge, a bench and bills. */
+export function shelter(S) {
+  const z = F + 7.6, plank = (u, Z) => (Z < F + 2.8 ? (S >= 4 && ((u + 40) % 0.8) < 0.25 ? 'soot' : 'oak') : Z < F + 3.1 ? 'paintW' : S >= 4 && ((u + 40) % 0.8) < 0.2 ? 'limeD' : 'lime'), post = (x, y) => box(x - 0.35, x + 0.35, y - 0.35, y + 0.35, F, z, 'oak');
+  const glass = (u, Z) => Z > F + 3.8 && Z < F + 6.2 && Math.abs(u) < 1.4;
+  return front([box(-5, 8.3, -7.4, 7.4, -6, F, (X, Y, Z) => (Z > F - 0.4 ? flags(Y, X, S) : edging(X + Y, Z, S))),
+    box(-4, -3.6, -6, 6, F, z, (X, Y, Z) => { const u = ((Y + 60) % 4) - 2; return glass(u, Z) ? (S >= 2 && (Math.abs(u) > 1.1 || (S >= 4 && (Math.abs(u) < 0.13 || Math.abs(Z - F - 5) < 0.13))) ? 'paintW' : 'glass') : plank(Y, Z); }),
+    ...both(d => [P([-3.6, d > 0 ? 5.6 : -6, F, 2.4, d > 0 ? 6 : -5.6, z + 2.6], (X, Y, Z) => Z < z + 2.4 - Math.abs(X + 0.2) * 0.62, (X, Y, Z) => (glass((X + 0.6) * 0.9, Z) ? (S >= 2 && Math.abs((X + 0.6) * 0.9) > 1.1 ? 'paintW' : 'glass') : plank(X, Z)), () => [0, d, 0]), post(-3.8, d * 5.8), post(2.4, d * 5.8), post(2.4, d * 2.2), ...(S >= 2 ? [bracket(S, 'y', d * 2.5, 2.4, z, 1.8, d, 'oak'), bracket(S, 'y', d * 5.5, 2.4, z, 1.8, -d, 'oak')] : [])]),
+    ...roof({ axis: 'y', c: -0.4, hw: 4.6, a: -7, b: 7, z0: z - 0.2, z1: z + 3, S, cover: 'slate' }), ...bargeboard('y', -0.4, 4.6, 7, z - 0.2, z + 3.1, S), ...bargeboard('y', -0.4, 4.6, -7, z - 0.2, z + 3.1, S, { out: -1 }), turnBack(valance(S, -7, 7, -4.2, -1, z + 0.1 - 0)),
+    box(-3.4, -2, -4.6, 4.6, F + 1.5, F + 1.9, 'oak'), ...[-4, 0, 4].map(y => box(-3.3, -2.2, y - 0.2, y + 0.2, F, F + 1.5, 'castI')), ...(S >= 4 ? [box(-3.6, -3.4, -5.4, -4.2, F + 3.6, F + 6, 'paintM')] : []), ...gasLamp(5.4, -6.4, S, F + 7.4, F)]);
+}
+/** Brickwork under a forecourt or concourse whose floor lies up to 3 quarter levels above its ground. */
+export const plinthWide = S => [box(-8, 8, -8, 8, -8, -1, (X, Y, Z) => edging(X + Y, Z, S))];

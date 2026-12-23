@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 52 of 58 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 52 of 58 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V9b Stations and depots anew** (phase V below). After phase V: L1b Seasons.
+**V9c Industries anew** (phase V below). After phase V: L1b Seasons.
 
-Handover from V9a Houses, town and farm anew (23 Dec 2026, PLAN §75, §28):
-- Done: every house, shop, block, inn, church, town hall, farmhouse, barn and fence redrawn, in three dresses so that neighbours differ. At 2x and 4x they are sprites from a worker (`render/buildings.js`) over land drawn bare. New test buildings, new scene buildings (all kinds, back, night, a city at three zooms, farm, phone). No save change.
-- To V9b: stations and depots, with the same way of drawing. To V9c: industries, `bulk.doors`. To V12: the ducks and the pond, pavers and grass are coarse beside the houses at 4x; buffer stops too.
-- Not checked: a real phone, for speed and memory (a city at 4x keeps 27 MB of building sprites).
-- Next: V9b. The benchmark may not drop by more than 10 %; the last ones are in PLAN §75.
+Handover from V9b Stations and depots anew (23 Dec 2026, PLAN §76, §28):
+- Done: halts, the three station buildings, junction, grand station with tower, train shed and concourse, platforms and their furniture, footbridges and both depots redrawn; sprites made on the device, the download is 0.3 MB smaller. Clocks shine at night, lamps show through glass. New tests stationparts, new scene stationlook. No save change.
+- To V9c: water towers and coal stages (still baked, coarse at 4x), beside the industries, the crane, chute and pit. To V12: people on platforms, signals and buffer stops are enlarged 1x pixels at 2x and 4x.
+- Not checked: a real phone, for speed and memory.
+- Next: V9c. The benchmark may not drop by more than 10 %; the last ones are in PLAN §76. Run old and new code in turn, nothing else beside it: runs differ by a third.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -444,7 +444,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Their own way at close zoom: sprites made in a worker, with shadows as fine; the land under them drawn without them. Footprints stay.
 - *Done when:* before and after sheets at every zoom, by day and night; the benchmark doesn't drop by more than 10 %.
 
-**V9b Stations and depots anew.** Refs: §62.4, §75, docs/style.md
+**V9b Stations and depots anew.** ✅ 23 Dec 2026. Refs: §62.4, §75, docs/style.md
 - Halts, station buildings, islands, the grand station (hall, clock tower, train shed, concourse, subway), footbridges and depots in the style of V9a, with canopies, clocks, lamps, benches, luggage and signs. Start from `models/study/station.js` and `models/sites/parts.js`. Water towers and coal stages if there is room, else V9c.
 - They are baked into the atlas now (`models/stations/`): use recipes and sprites from the worker, as `render/buildings.js` and the trains do; the download should become smaller.
 - *Done when:* as V9a, for every station class and depot.
@@ -452,6 +452,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **V9c Industries anew.** Refs: §62.4, §75, docs/style.md
 - Mines, sawmill, workshop and factory with their machinery visible; the wood crane, chute and pit beside them. Then `models/sites/plain.js` can go as far as the industries use it.
 - Carried over from V8b: the flaps of the coal pit and chute (`bulk.doors`) are coarse beside the new hoppers; their colour goes with `oxide`.
+- Carried over from V9b: water towers and coal stages (`models/lineside/`), as parts from the worker like the stations' (`render/stationparts.js`).
 - *Done when:* as V9a, for every industry.
 
 **V10 Farms at work.** Refs: §62.5; with L1b in mind
@@ -466,6 +467,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - *Done when:* the same six views with and without, morning, noon, evening and night; frame time on and off measured; pixels stay crisp.
 
 **V12 The world looks better.** ⚠ may become two. Refs: §61.6
+- Carried over from V9b: people on platforms, signals and buffer stops are enlarged 1x pixels beside the new stations at 2x and 4x.
 - Starts with a look at the whole game at every zoom and sample pictures of improvements for the player to choose from: land and grass, trees, water, track and ballast, steam and smoke, people.
 - Then build what was chosen, finer at close zoom where it shows.
 - Carried over from V5 and V6a: at 4x zoom the land, trees, water, bridges and buffer stops are still one pixel a unit and look coarse beside the models.

@@ -22,7 +22,7 @@ test('one day and night a month, starting in the morning', () => {
 
 // (render/marks.js and render/people.js's pop-ups draw over the lit picture, so its colours are free)
 test('nothing else in the world has a colour that shines', () => {
-  const on = new Set(shining().map(s => s[0])), own = /\['(glass|lamp|fire|siglit|siggreen)',/;
+  const on = new Set(shining().map(s => s[0])), own = /\['(glass|lamp|dialV|fire|siglit|siggreen)',/;
   const files = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? files(`${d}/${e.name}`) : e.name.endsWith('.js') ? [`${d}/${e.name}`] : []));
   let seen = 0;
   for (const f of [...files('render'), ...files('models')]) if (!/(light|marks)\.js$/.test(f)) for (const line of readFileSync(f, 'utf8').split('\n')) {

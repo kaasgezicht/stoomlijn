@@ -780,6 +780,10 @@ U3a, menus, Money and Market:
 - V9a: every building has three dresses (other walls, roof, paint, shop), chosen by its tile, so that two neighbours are never the same. Reason: streets repeated; nothing has to be saved. Houses in existing games change their look.
 - V9a: shops carry their trade (GROCER, DRAPER, TOOLS …), inns a name, bare end walls a painted advertisement, all in English. Reason: the villages and the engines are English too.
 - V9a: at 2x and 4x the old, coarser look shows for a moment until a whole chunk's sprites are ready. Reason: a street that changes house by house looks restless.
+- V9b: a grand station's tower stands at the outer end of its hall, with a gable wall only on the hall's side. Reason: it is where the tower already stood, and its face stays clear.
+- V9b: names are on boards on the platforms, in English capitals, in at most two lines; the floating names stay. Reason: a real station has them, and the floating ones are needed further out.
+- V9b: the faces of station clocks shine at night. Reason: they were lit from behind, and the tower is a landmark after dark.
+- V9b: water towers and coal stages move to V9c. Reason: there was no room, and they go with the machinery there.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1193,3 +1197,14 @@ Six cottages, four houses, two inns, four terraces, four shops, six blocks, two 
 - **Learned.** What lies on the ground must be at least half a unit thick. At one pixel a unit a window is glass with one pale line.
 - **Measured.** Download: code only, the pictures stay 4.48 MB. In a city at 4x (headless, other checks beside it): 0.6 ms a frame standing still (0.9 before), 6.1 moving (1.2 before); 2x moving 3.8 (0.9 before). 197 sprites, 27 MB of at most 40; one takes 0.13 to 0.25 s. Chunks 95 MB (83.5 before). Not measured on a real phone.
 - **Benchmark** (draw p95 at 1x, ½, ¼): 2.9/2.3/4.4 ms, last time 2.5/2.6/3.9, stored baseline 3.2/3.1/6.4; 60 fps at each, the map 49. Over forty cities, old and new code after each other: 2.0/1.8/2.6 before, 2.0/1.6/2.4 now.
+
+## 76. Stations and depots (23 Dec 2026, step V9b)
+Every part of the halts, stations, junctions and grand stations, the footbridges, subway, concourse and both depots in the style of §68; one recipe each for 1x, 2x and 4x.
+- **After real ones,** looked at only, nothing copied: survey photographs of Donabate, Malahide, Arklow and Killarney (buildingsofireland.ie): long low red or yellow brick, a gabled porch in the middle with open timberwork, chimney stacks along the ridge, pale quoins, dark grey slates, two-storey stone for a town. Cast-iron columns with spandrels under the canopies (victorianweb.org on Tynemouth; collection.sciencemuseumgroup.org.uk on Nine Elms). Ridge ventilators and arched windows on engine sheds (historicengland.org.uk, Ridge Locomotive Shed; Echuca, vhd.heritagecouncil.vic.gov.au). These last were read as search summaries. No photograph of a grand station was laid beside ours.
+- **Changed after the photographs:** chimneys on the middle bays too; long roofs had been bare.
+- **How they are drawn.** `models/stations/index.js` lists the parts; nothing is baked. At 1x a sprite is made on the page when first seen, at 2x and 4x in the worker, 2x first. `render/stationparts.js` draws them: platforms, then shadows, then what stands on them, nearest first. Parts run on into the next tile and are cut at the edge, so that no seam shows. Standing still, they are kept in the picture of the land.
+- **Rounds of looking:** 1. mirrored letters, blank gables, seams between tiles, dark roofs; 2. a gap beside the tower, thin copings at 1x; 3. a gable over the tower's face, a hall roof too dark, footbridges a dark lump at 1x, dark clocks at night, lamps dulled by the glass, bare roofs. A test found two more: roof boards and the posts of name boards missing at 1x.
+- **Learned.** Glass over a lamp must let its exact colour through, or it doesn't shine. What is thinner than half a unit may vanish at 1x: compare the outlines at 1x and 2x in a test.
+- **Faster:** shadows and glass are drawn along their filled stretches only, about ten times faster for shadows; trains and houses gain too.
+- **Measured.** Download: pictures 4.38 MB, 4.67 before. Grand station with others in view: 223 sprites, 14 MB of at most 48, 25 to 40 ms each in the worker. Not measured on a real phone.
+- **Benchmark** (draw p50 at 1x, ½, ¼, old and new code in turn, the runs spread out): 1.6/1.6/2.0 and 1.6/1.8/1.9 ms now, 1.5/1.5/2.0 before; p95 2.5 to 3.0, 3.1 to 4.9 and 4.3 now, 2.6/3.1/5.5 before; 60 fps. p95 differs by a third between runs of the same code, so a change under 10 % can't be proved with it. A grand station with eight trains, p50 at 2x, 1x, ½, ¼: 4.9/5.1/5.4/4.3 now, 7.5/4.9/5.0/4.2 before; p95 at 2x 13.8 to 22.6 now, 16.1 to 18.0 before.

@@ -59,13 +59,20 @@ function faces(m, i, j, k) {
   const l = Math.hypot(a, b, c); return [a / l, b / l, c / l];
 }
 
-/** Draw a filled grid turned th radians. at: the voxel (its place in the grid) each pixel shows, -1 for none. */
+/** Does voxel q lie at a plane where this part meets another (m.soft)? */
+function meets({ nx, ny, o, st, soft }, q) {
+  const i = q % nx, j = Math.floor(q / nx) % ny, near = (v, planes) => planes?.some(p => Math.abs(v - p) < st * 1.6);
+  return near(o[0] + (i + 0.5) * st, soft.x) || near(o[1] + (j + 0.5) * st, soft.y);
+}
+
+/** Draw a filled grid turned th radians. m.clip [x0, x1]: what lies past them is left out (the next tile shows it); m.soft: { x, y } planes where no outline is drawn. at: the voxel (its place in the grid) each pixel shows, -1 for none. */
 export function draw(m, th, pal, style = STYLES.rich) {
+  if (typeof style === 'string') style = STYLES[style];
   const { g, nx, ny, nz, o, st, S } = m, MAT = pal.MAT, c = Math.cos(th), s = Math.sin(th);
   let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, zt = o[2] + nz * st;
   for (const x of [o[0], o[0] + nx * st]) for (const y of [o[1], o[1] + ny * st]) for (const z of [o[2], zt]) { const X = x * c - y * s, Y = x * s + y * c; a0 = Math.min(a0, X - Y); a1 = Math.max(a1, X - Y); b0 = Math.min(b0, (X + Y) / 2 - z); b1 = Math.max(b1, (X + Y) / 2 - z); }
   const ox = Math.floor(a0 * S), oy = Math.floor(b0 * S), w = Math.ceil(a1 * S) - ox, h = Math.ceil(b1 * S) - oy, N = w * h;
-  const dep = new Float32Array(N).fill(-Infinity), at = new Int32Array(N).fill(-1), M = new Uint8Array(N), V = new Float32Array(N), NZ = new Float32Array(N);
+  const dep = new Float32Array(N).fill(-Infinity), at = new Int32Array(N).fill(-1), M = new Uint8Array(N), V = new Float32Array(N), NZ = new Float32Array(N), cut = m.clip && new Uint8Array(N);
   const lx = LG[0] * c + LG[1] * s, ly = -LG[0] * s + LG[1] * c, lz = LG[2];            // the light, turned back into the model
   // a step along the ray, in voxels: towards the viewer is (1, 1, 1) in the world
   const e = 0.5, di = -(c + s) * e, dj = -(c - s) * e, dk = -e;
@@ -80,11 +87,12 @@ export function draw(m, th, pal, style = STYLES.rich) {
       if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
       const I = i | 0, J = j | 0, K = k | 0, mt = g[(K * ny + J) * nx + I];
       if (!mt) continue;
+      if (cut && (o[0] + (I + 1.5) * st < m.clip[0] || o[0] + (I - 0.5) * st > m.clip[1])) { cut[y * w + x] = 1; break; }
       const q = y * w + x, mat = MAT[mt], [ax, ay, az] = faces(m, I, J, K), Z = o[2] + k * st, NX = ax * c - ay * s, NY = ax * s + ay * c;
       dep[q] = 2 * sy + 3 * Z; M[q] = mt; at[q] = (K * ny + J) * nx + I; NZ[q] = az;
       let li = 0.45 + 0.6 * Math.max(0, NX * LG[0] + NY * LG[1] + az * LG[2]) + FILL * Math.max(0, NY) + 0.05 * Math.max(0, NX);
       const px = o[0] + (I + 0.5 + ax * 1.6) * st, py = o[1] + (J + 0.5 + ay * 1.6) * st, pz = o[2] + (K + 0.5 + az * 1.6) * st;
-      if (style.shadow && ax * lx + ay * ly + az * lz > 0.02 && blocked(m, px, py, pz, lx, ly, lz, 60)) li -= style.shadow * (0.35 + 0.65 * az * az);
+      const sun = ax * lx + ay * ly + az * lz; if (style.shadow && sun > 0.02 && blocked(m, px, py, pz, lx, ly, lz, 60)) li -= Math.min(style.shadow * (0.35 + 0.65 * az * az), 0.6 * sun + 0.04);      // no more than the light it had
       if (style.corner) {                                                             // how much of the sky it sees, close by
         let hit = 0, all = 0;
         for (const [rx, ry, rz] of AROUND) { const dot = rx * ax + ry * ay + rz * az; if (dot <= 0.05) continue; all += dot; if (blocked(m, px, py, pz, rx, ry, rz, 2.2)) hit += dot; }
@@ -114,9 +122,9 @@ export function draw(m, th, pal, style = STYLES.rich) {
   const col = new Uint32Array(N), D = dep.slice();
   for (let q = 0; q < N; q++) if (M[q]) col[q] = MAT[M[q]].r[E[q]];
   if (style.outline !== 'none') for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const q = y * w + x; if (M[q]) continue; let best = -1, bd = -Infinity, soft = false;
+    const q = y * w + x; if (M[q] || cut?.[q]) continue; let best = -1, bd = -Infinity, soft = false;
     for (const [p, lit] of [[x > 0 ? q - 1 : -1, 0], [x < w - 1 ? q + 1 : -1, 1], [y > 0 ? q - w : -1, 0], [y < h - 1 ? q + w : -1, 1]]) if (p >= 0 && M[p] && dep[p] > bd) { bd = dep[p]; best = p; soft = lit; }
-    if (best < 0) continue;
+    if (best < 0 || (m.soft && meets(m, at[best]))) continue;
     const mt = MAT[M[best]]; col[q] = style.outline === 'soft' && soft ? mul(mt.r[Math.max(0, E[best] - 2)], 0.72, 0.72, 0.8) : mt.out; D[q] = bd - 0.05; at[q] = at[best];
   }
   return { w, h, ox, oy, col, dep: D, at };
@@ -124,10 +132,10 @@ export function draw(m, th, pal, style = STYLES.rich) {
 
 /**
  * The shadow a filled grid (turned th) throws on level ground, S pixels a unit: { w, h, ox, oy, on: Uint8Array }, its origin
- * under the model's. l: how far a shadow may reach.
+ * under the model's; the ground lies at height z0 of the model.
  */
-export function shadowOf(m, th) {
-  const { nx, ny, nz, o, st, S } = m, c = Math.cos(th), s = Math.sin(th), H = o[2] + nz * st, far = [-LG[0] / LG[2] * H, -LG[1] / LG[2] * H];
+export function shadowOf(m, th, z0 = 0) {
+  const { nx, ny, nz, o, st, S } = m, c = Math.cos(th), s = Math.sin(th), H = o[2] + nz * st - z0, far = [-LG[0] / LG[2] * H, -LG[1] / LG[2] * H];
   let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
   for (const x of [o[0], o[0] + nx * st]) for (const y of [o[1], o[1] + ny * st]) for (const f of [0, 1]) { const X = x * c - y * s + far[0] * f, Y = x * s + y * c + far[1] * f; a0 = Math.min(a0, X - Y); a1 = Math.max(a1, X - Y); b0 = Math.min(b0, (X + Y) / 2); b1 = Math.max(b1, (X + Y) / 2); }
   const ox = Math.floor(a0 * S), oy = Math.floor(b0 * S), w = Math.ceil(a1 * S) - ox, h = Math.ceil(b1 * S) - oy, on = new Uint8Array(w * h);
@@ -137,7 +145,7 @@ export function shadowOf(m, th) {
     // the ray to the light, from where it enters the grid
     let px = X * c + Y * s, py = -X * s + Y * c, t0 = 0, t1 = (H - 0.3) / lz;
     for (const [p, d, a, b] of [[px, lx, o[0], o[0] + nx * st], [py, ly, o[1], o[1] + ny * st]]) { if (Math.abs(d) < 1e-9) { if (p < a || p > b) t1 = -1; continue; } const u = (a - p) / d, v = (b - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
-    if (t1 > t0) { t0 += st; on[y * w + x] = blocked(m, px + lx * t0, py + ly * t0, 0.3 + lz * t0, lx, ly, lz, t1 - t0) ? 1 : 0; }
+    if (t1 > t0) { t0 += st; on[y * w + x] = blocked(m, px + lx * t0, py + ly * t0, z0 + 0.3 + lz * t0, lx, ly, lz, t1 - t0) ? 1 : 0; }
   }
   return { w, h, ox, oy, on };
 }

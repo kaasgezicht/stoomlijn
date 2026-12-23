@@ -13,6 +13,7 @@ import { FineTrack } from './finetrack.js';
 import { Buildings } from './buildings.js';
 import { drawLive } from './live.js';
 import { darkOf } from './finemake.js';
+import { drawParts, signature } from './stationparts.js';
 import { PALETTE } from '../models/palette.js';
 
 const ANIMAL_FPS = 10;     // animals move in steps of 1/10 s (pixel art; also caps redraws)
@@ -27,6 +28,7 @@ export class WorldView {
     this.chunks = new ChunkCache(map);
     this.mapView = new MapView(map);
     this.track = new FineTrack(map);
+    this.mask = new Uint8Array(0);    // the shadows' own, where there is no finer track
     this.built = new Buildings(map);  // houses at 2x and 4x
     this.built.sprites.onArrive = () => { this.dirty = true; };
     this.still = null;                // at 2x and 4x: the picture without what moves, kept while the view stands still
@@ -70,7 +72,7 @@ export class WorldView {
     const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour);
     if (this.dirty || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
       this.waterF = wf; this.lit = lit;
-      const close = r.scale > 1, key = [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0].join();
+      const close = r.scale > 1, key = [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, close ? signature(this.extra) : 0].join();
       r.kept = close && !this.dirty && !this.last.missing && !this.last.waiting && this.still?.key === key;
       r.key = key;
       if (!r.kept) {
@@ -78,7 +80,7 @@ export class WorldView {
         if (close) this.built.ask(this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh), r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2);
         this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf], close ? (cx, cy) => this.built.ready(cx, cy) : null);
         this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
-        r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0].join();
+        r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, signature(this.extra)].join();
       }
       this.animalF = af;
       const { out, m } = r.scale > 1 ? this.close(f, r, lit) : this.far(f, r, lit);
@@ -99,28 +101,34 @@ export class WorldView {
     const ghost = () => {                               // a build plan: full size, or shrunk like the trains
       if (L === 0) frame.comp(G.spr, -r.ox, -r.oy, 0, G.xray); else frame.compScaled(G.spr, 0, 0, 0, k, r.ox, r.oy, G.xray);
     };
+    if (L === 0 && this.extra.some(s => s.part)) drawParts(frame, this.extra, 1, r.ox, r.oy, this.blank(frame));
     if (G && lit < 0) ghost();
     if (L === 0) for (const s of this.sprites.concat(this.extra)) {
-      if (!s.glass) frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
+      if (!s.part) frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
     } else for (const s of this.extra) {                // zoomed out: shrunk into level pixels (trains down to 1/4)
       if (!s.glass) frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, k, r.ox, r.oy);
     }
+    const keep = lit >= 0 ? this.light.shiner(lit) : null;      // lamps shine through it
     for (const s of this.extra) if (s.glass) {          // glass last: it tints what is behind it
       const x = s.X - s.Y, y = (s.X + s.Y) / 2 - s.Z, d = s.X + s.Y + s.Z;
-      if (L === 0) frame.tint(s.spr, x - r.ox, y - r.oy, d, s.glass); else frame.tint(s.spr, x, y, d, s.glass, k, r.ox, r.oy);
+      if (L === 0) frame.tint(s.spr, x - r.ox, y - r.oy, d, s.glass, keep); else frame.tint(s.spr, x, y, d, s.glass, keep, k, r.ox, r.oy);
     }
     this.light.grade(frame, lit, r.ox, r.oy, L);
     if (G && lit >= 0) ghost();                         // after dark a plan is as bright as by day
     return { out: f, m: 1 };
   }
 
-  /** What stands still at 2x and 4x: land, track, buildings with their shadows; kept from the second picture of the same view on. */
+  /** An empty mask as large as a frame. */
+  blank({ W, H }) { if (this.mask.length !== W * H) this.mask = new Uint8Array(W * H); else this.mask.fill(0); return this.mask; }
+
+  /** What stands still at 2x and 4x: land, track, buildings and stations with their shadows; kept from the second picture of the same view on. */
   ground(f, frame, r) {
     const m = r.scale, S = this.still, fine = m === 4;
     if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); if (fine) this.track.mask.set(S.mask); return; }
     frame.enlarge(f.frame, m); this.last.waiting = this.built.waiting;
     if (fine) this.last.waiting += this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
     this.built.draw(frame, m, r.ox, r.oy, this.last.bare, fine ? this.track.mask : null);
+    drawParts(frame, this.extra, m, r.ox, r.oy, fine ? this.track.mask : this.blank(frame));
     if (S?.key !== r.key) { this.still = { key: r.key }; return; }
     if (S.FB?.length === frame.FB.length) { S.FB.set(frame.FB); S.FD.set(frame.FD); } else { S.FB = frame.FB.slice(); S.FD = frame.FD.slice(); }
     S.mask = fine ? this.track.mask.slice() : null;
@@ -138,13 +146,14 @@ export class WorldView {
     }
     if (G && lit < 0) ghost();
     for (const s of this.sprites.concat(this.extra)) {
-      if (s.glass) continue;
+      if (s.part) continue;
       const [x, y, d] = at(s);
       const q = s.made || s.fine;
       if (s.made) frame.comp(s.made.spr, x, y, d); else if (s.fine) frame.compUp(s.fine, x, y, d, m / 2);
       if (q) drawLive(frame, s.gear(), q.th, x, y, d, m, PALETTE, darkOf(q.shade)); else frame.compUp(s.spr, x, y, d, m, s.xray ? XRAY : null);
     }
-    for (const s of this.extra) if (s.glass) frame.tintUp(s.spr, ...at(s), s.glass, m);
+    const keep = lit >= 0 ? this.light.shiner(lit) : null;
+    for (const s of this.extra) if (s.glass) { if (s.S === m) frame.tint(s.spr, ...at(s), s.glass, keep); else frame.tintUp(s.spr, ...at(s), s.glass, m / s.S, keep); }
     this.light.grade(frame, lit, ox, oy, m === 4 ? -2 : -1);
     if (G && lit >= 0) ghost();
     return { out, m };

@@ -61,7 +61,7 @@ export class Buildings {
 }
 
 /** Where each row of a sprite begins and ends. */
-function rowsOf({ w, h, dep }) {
+export function rowsOf({ w, h, dep }) {
   const rows = new Int16Array(2 * h);
   for (let y = 0; y < h; y++) { let a = 0, b = w; const r = y * w; while (a < w && dep[r + a] === -Infinity) a++; while (b > a && dep[r + b - 1] === -Infinity) b--; rows[2 * y] = a; rows[2 * y + 1] = b; }
   return rows;

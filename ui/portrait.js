@@ -29,7 +29,7 @@ export function putParts(f, parts, cx, cy, m = 1) {
   for (const { name, th = 0, X = 0, Y = 0, Z = 0, ph = 0, dist = 0 } of parts) {
     const s = atlas.sprite(name, th, ph), at = [(cx + X - Y) * m, (cy + (X + Y) / 2 - Z) * m, X + Y + Z];
     if (m === 1) { f.comp(s, ...at); continue; }
-    const q = atlas.fine(name, th); f.comp(q || doubled(s), ...at); if (q) drawLive(f, DETAILED[name].gear(dist), q.th, ...at, m, PALETTE, darkOf(q.shade));
+    const q = atlas.fine(name, th); f.comp(q || doubled(s), ...at); if (q && DETAILED[name]) drawLive(f, DETAILED[name].gear(dist), q.th, ...at, m, PALETTE, darkOf(q.shade));
   }
 }
 /** The picture `key` made of parts: `<i class="art artN">`. feet: keep the same ground line under every picture. */

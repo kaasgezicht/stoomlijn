@@ -35,13 +35,14 @@ const ramp = n => PALETTE.MAT[PALETTE.MI[n]].r;
 /** The same for a colour that may carry the mark of a window's hours, which it keeps. */
 export const shaded = c => { for (const t of [EVENING_WINDOW, LATE_WINDOW, DARK_WINDOW]) if (GLASS.has((c ^ t) >>> 0)) return (inShade((c ^ t) >>> 0) ^ t) >>> 0; return inShade(c); };
 export const GLASS = new Set([...ramp('glass'), ...ramp('glass').map(inShade)]);
-const LIT = ['#d98b35', '#eaa045', '#f6b958', '#ffd27a', '#fff0b8'].map(C), LAMPLIT = ['#ffc868', '#ffd888', '#ffe6a6', '#fff2c8', '#ffffff'].map(C);
+const LIT = ['#d98b35', '#eaa045', '#f6b958', '#ffd27a', '#fff0b8'].map(C), LAMPLIT = ['#ffc868', '#ffd888', '#ffe6a6', '#fff2c8', '#ffffff'].map(C), DIAL = C('#ffe9b0');
 
 /** Every colour that shines: [colour, kind, the colour it has when lit]. xray: outlines that stay as they are. */
 export function shining(keep = []) {
   const out = keep.map(c => [c, KEEP, c]);
   const add = (name, kind, lit) => ramp(name).forEach((c, i) => out.push([c, kind, lit ? lit[i] : c]));
   ramp('glass').forEach((c, i) => { for (const g of [c, inShade(c)]) out.push([g, NIGHT, LIT[i]], [(g ^ EVENING_WINDOW) >>> 0, EVENING, LIT[i]], [(g ^ LATE_WINDOW) >>> 0, LATE, LIT[i]]); });
+  ramp('dialV').forEach(c => out.push([c, NIGHT, DIAL]));      // evenly lit from behind
   add('lamp', LAMP, LAMPLIT); add('fire', FIRE); add('siglit', RED); add('siggreen', GREEN);
   return out.filter(([c], i) => out.findIndex(o => o[0] === c) === i);
 }
@@ -77,6 +78,9 @@ export class Light {
     this.on = Uint8Array.from(this.kind, k => (shines(k, this.hour) ? 1 : 0));
     this.seen.fill(0);
   }
+
+  /** Does this colour shine at step `step`? What does is seen through glass as it is (frame.js tint). */
+  shiner(step) { this.tables(step); const { keys, of, on, mul } = this; return c => { const h = Math.imul(c, mul) >>> 20; return keys[h] === (c | 0) && on[of[h]] === 1; }; }
 
   /** Grade frame (its corner at ox, oy in level pixels) for a step of stepOf. level -1: double density, -2: four pixels a unit. */
   grade(frame, step, ox, oy, level) {

@@ -22,8 +22,10 @@ export async function run(page, { shot, expect }) {
   // the turntable, by mouse
   await page.click('#trains [data-loco="express"]'); await frames(page);
   const big = '#trains canvas[data-turn="express"]', at = sel => page.evaluate(s => document.querySelector(s).dataset.k, sel), pixels = sel => page.evaluate(s => { const c = document.querySelector(s), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + d[i + 1] * 7) >>> 0; return h; }, sel);
+  // in one go: the panel may draw itself anew between finding a picture and measuring it
+  const boxOf = sel => page.evaluate(s => { const { x, y, width, height } = document.querySelector(s).getBoundingClientRect(); return { x, y, width, height }; }, sel);
   const k0 = await at(big); await page.waitForFunction(([s, k]) => document.querySelector(s).dataset.k !== k, [big, k0]); expect(true, 'it turns by itself');
-  const box = await page.locator(big).boundingBox(), k1 = Number(await at(big)), h1 = await pixels(big);
+  const box = await boxOf(big), k1 = Number(await at(big)), h1 = await pixels(big);
   await page.mouse.move(box.x + 60, box.y + 80); await page.mouse.down(); await page.mouse.move(box.x + 60 + 70, box.y + 84, { steps: 7 }); const k2 = Number(await at(big)); await page.mouse.up();
   expect(((k1 - k2 + 128) % 64) >= 18 && ((k1 - k2 + 128) % 64) <= 22 && h1 !== await pixels(big), `a drag turns it (${k1} to ${k2})`);
   await page.waitForTimeout(600); expect(Number(await at(big)) === k2, 'and it stays there a while'); await shot('-store');
@@ -33,7 +35,7 @@ export async function run(page, { shot, expect }) {
 
   // a phone, by touch
   await page.setViewportSize({ width: 390, height: 780 }); await page.evaluate(() => { document.querySelector('#trains .panel').scrollTop = 0; }); await frames(page); await shot('-phone');
-  const b2 = await page.locator(big).boundingBox(), cdp = await page.context().newCDPSession(page), k3 = Number(await at(big)), t = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: b2.y + 70 }] });
+  const b2 = await boxOf(big), cdp = await page.context().newCDPSession(page), k3 = Number(await at(big)), t = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: b2.y + 70 }] });
   await t('touchStart', b2.x + 60); for (let i = 1; i <= 8; i++) await t('touchMove', b2.x + 60 + i * 12); const k4 = Number(await at(big)); await t('touchEnd'); expect(k3 !== k4, `a finger turns it (${k3} to ${k4})`);
   await page.waitForTimeout(400); await page.tap('#trains [data-add="longTimber"]'); await frames(page);
   await page.evaluate(() => document.querySelector('#trains canvas[data-turn="longTimber"]').scrollIntoView({ block: 'center' })); await frames(page); await shot('-phone-wagon');

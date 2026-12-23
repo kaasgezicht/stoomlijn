@@ -1,6 +1,7 @@
 // A passenger station's sprites (D1, F2a, F2c; PLAN §2.5, §33, §35): platforms, islands, canopies,
 // footbridge or subway, the building, a terminus's concourse, a grand station's train shed.
-// put({ name, th, X, Y, Z, glass }) places a model of the atlas (glass: see-through, 0-256), put({ spr, X, Y, Z }) a sprite.
+// put({ name, th, X, Y, Z, glass, low }) places a part of models/stations/ (glass: see-through, 0-256; low: other parts throw
+// their shadow on it), drawn by render/stationparts.js.
 import { TILE } from '../sim/map.js';
 import { layoutOf, laneTile } from '../sim/rail/stations.js';
 import { bridgeOf } from '../sim/rail/footbridge.js';
@@ -8,8 +9,10 @@ import { concTiles, across } from '../sim/rail/terminus.js';
 import { past } from '../sim/rail/stationthroat.js';
 import { servedLevel } from '../sim/rail/stationnames.js';
 import { landAt } from './ghost.js';
+import { boardOf } from '../models/stations/index.js';
+import { FLOOR } from '../models/stations/base.js';
 
-const Q = Math.PI / 2, GLASS = 90;
+const Q = Math.PI / 2, GLASS = 64;
 /** Angle of a part whose platform (its +y, a building's -y) looks to `side` across the axis. */
 const angle = (axis, side) => (axis ? (side > 0 ? 3 : 1) : (side > 0 ? 0 : 2)) * Q;
 /** Angle of a building across the tracks at end e, its front to the station. */
@@ -23,14 +26,12 @@ export function shedSpans(s) {
 }
 
 export function stationSprites(world, s, put) {
-  const st = world.stations, tr = world.track, l = layoutOf(s), grand = s.cls === 'grand', big = s.cls === 'junction', lo = big ? 1 : Math.floor(s.len / 3), hi = grand ? 0 : s.len - lo, br = bridgeOf(s);
-  const ends = s.cls === 'halt' ? [] : [0, s.len - 1], under = i => br && (i === br.i || (!br.subway && i === br.i + 1));
+  const st = world.stations, tr = world.track, l = layoutOf(s), grand = s.cls === 'grand', big = s.cls === 'junction', lo = big ? 1 : Math.floor(s.len / 3), hi = grand || s.cls === 'halt' ? 0 : s.len - lo, br = bridgeOf(s);
+  const under = i => br && (i === br.i || (!br.subway && i === br.i + 1));
   const Z = tr.pieceZ(...laneTile(s, s.tracks[0], 0), s.axis)[0] * 2, add = (name, th, x, y, z = Z, glass = 0) => put({ name, th, ...mid(x, y), Z: z, glass });
-  for (const { o, side } of l.lanes) st.tiles(s, o).forEach(([x, y], i) => {
-    const isl = l.islands.includes(o + side);                            // its platform is the edge of the island beside it
-    add(under(i) || (isl && (side < 0 || !ends.includes(i))) ? 'station.bare' : s.cls !== 'halt' && i >= lo && i < hi ? 'station.canopy' : 'station.platform', angle(s.axis, side), x, y);
-  });
-  for (const o of l.islands) st.tiles(s, o).forEach(([x, y], i) => add(under(i) ? 'station.islandBare' : i >= lo && i < hi ? 'station.islandCanopy' : 'station.island', angle(s.axis, 1), x, y));
+  const row = { s, put, Z, lo, hi, under, mine: new Set(world.stations.building(s)?.tiles.map(([x, y]) => `${x},${y}`)) };
+  for (const { o, side } of l.lanes) platforms(row, st.tiles(s, o), angle(s.axis, side), l.islands.includes(o + side) ? 'edge' : 'side', s.axis ? [side, 0] : [0, side]);
+  for (const o of l.islands) platforms(row, st.tiles(s, o), angle(s.axis, 1), 'island');
   if (br?.subway) for (const f of br.feet) add(f.kind === 'island' ? 'station.subway' : 'station.subwaySide', angle(s.axis, f.side), ...laneTile(s, f.o, br.i));
   else if (br) {
     const first = br.feet[0].o, last = br.feet[br.feet.length - 1].o, dir = side => ((side > 0) !== !!s.axis ? 'R' : 'L');       // the stairs run on along the station whichever way the part is turned
@@ -41,11 +42,35 @@ export function stationSprites(world, s, put) {
   building(world, s, Z, add);
 }
 
+/** What stands on the platform tiles that have no other use, in turn: [part, along]. Under a roof: no lamps. */
+const OPEN = [[['lamp', -5], ['bench', 1]], [['tubs', 0]], [['lamp', -5], ['luggage', 2]], [['bench', 0]]], ROOFED = [[['bench', 0]], [['luggage', 0]], [['bench', 0]], [['tubs', 0]]];
+/**
+ * One platform along the station: its tiles, closed ends, roof and furniture. kind: 'side' (its track on -y), 'edge' (it is
+ * only the edge of an island), 'island' (that island); out: the step to the tile behind a side platform.
+ */
+function platforms({ s, put, Z, lo, hi, under, mine }, tiles, th, kind, out = null) {
+  const c = Math.round(Math.cos(th)), n = Math.round(Math.sin(th)), swap = c + n < 0, isl = kind === 'island', last = tiles.length - 1, roofed = i => i >= lo && i < hi && !under(i);
+  const at = (part, i, dx = 0, dy = 0, dz = 0, low = false) => { const { X, Y } = mid(...tiles[i]); put({ name: part.includes(':') ? part : `station.${part}`, th, X: X + dx * c - dy * n, Y: Y + dx * n + dy * c, Z: Z + dz, low }); };
+  const side = q => ((q > 0) !== swap ? 'R' : 'L'), back = isl ? -7.2 : 0;      // an island's furniture stands along its middle
+  tiles.forEach((t, i) => {
+    at(isl ? 'island' : 'platform', i, 0, 0, 0, true);
+    for (const q of [-1, 1]) if (i === (q < 0 ? 0 : last) && s.conc !== q) at(`${isl ? 'islandC' : 'c'}ap${side(q)}`, i, 0, 0, 0, true);
+    if (kind === 'edge') return;
+    if (roofed(i)) { at(isl ? 'islandRoof' : 'roof', i); for (const q of [-1, 1]) if (!roofed(i + q)) at(`${isl ? 'islandRoofC' : 'roofC'}ap${side(q)}`, i); }
+    if (under(i)) return;
+    const wall = out && mine.has(`${t[0] + out[0]},${t[1] + out[1]}`), first = [...tiles.keys()].find(j => !under(j) && !roofed(j)) ?? -1;
+    if (!isl && !wall && !roofed(i)) at('fence', i, 0, 0, FLOOR);
+    if (i === first) return at(boardOf(s.name), i, 0, back, FLOOR);
+    if (roofed(i) && i === (lo + hi) >> 1) at('clock', i, 0, isl ? 0 : 6.6, FLOOR);
+    for (const [part, dx] of (roofed(i) ? ROOFED : OPEN)[(i + (isl ? 1 : 0)) & 3]) if (!wall || part !== 'tubs') at(isl && part === 'bench' ? 'benches' : part, i, dx, isl && part === 'bench' ? 0 : back, FLOOR);
+  });
+}
+
 /** Brickwork under a tile whose floor lies a few quarter levels above the ground (after a gentle grade); the height to build at. */
 function footing(world, x, y, Z, part, th, add) {
   const { X, Y } = mid(x, y), land = landAt(world.map, X, Y), up = Z - land;
   if (up <= 0 || up >= 8) return land;
-  add(part, th, x, y); return Z;
+  if (part) add(part, th, x, y); return Z;
 }
 
 /** The building's parts. A quarter turn that runs the model's +x against the station's direction swaps the two ends. */
@@ -55,8 +80,8 @@ function building(world, s, Z, add) {
   const grown = s.cls === 'station' ? ['', 'village.', 'town.'][Math.min(2, servedLevel(world, s))] : '';      // it follows its village (§36)
   for (const [x, y, own] of b.tiles) {
     const part = own === 'house' ? own : grown + own;
-    const name = part.endsWith('endL') ? (swap ? part.replace('endL', 'endR') : part) : part.endsWith('endR') ? (swap ? part.replace('endR', 'endL') : part) : part;
-    add(`station.${name}`, th, x, y, footing(world, x, y, Z, 'station.plinth', th, add));
+    const name = part.endsWith('endL') ? (swap ? part.replace('endL', 'endR') : part) : part.endsWith('endR') ? (swap ? part.replace('endR', 'endL') : part) : part.endsWith('tower') ? part + (swap ? 'L' : 'R') : part;
+    add(`station.${name}`, th, x, y, footing(world, x, y, Z, null, th, add));
   }
 }
 

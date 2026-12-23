@@ -95,7 +95,7 @@ export function roof({ axis = 'y', c = 0, hw, a, b, z0, z1, S, t = 0.7, hip = 0,
   const top = (u, l) => Math.min(z1 - Math.abs(u - c) * k, hip ? z0 + end(l) * kh : 1e9), puff = cover === 'thatch' ? 0.5 : 0;
   const at = (X, Yy) => (Y ? [X, Yy] : [Yy, X]);
   const f = (X, Yy, Z) => { const [u, l] = at(X, Yy), q = top(u, l) - (puff && Math.abs(u - c) < 0.8 ? 0.2 : 0); return Z <= q && Z > q - t * len; };
-  const m = (X, Yy, Z) => { const [u, l] = at(X, Yy); if (!hip && end(l) < 0.3) return ed; if (Z < top(u, l) - t * len * 0.5) return ed; return hips(u, l) ? cov(u, (hip - end(l)) * lh, S) : cov(l, Math.abs(u - c) * len, S); };
+  const m = (X, Yy, Z) => { const [u, l] = at(X, Yy); if (!hip && end(l) < 0.3) return ed; if (S >= 2 && Z < top(u, l) - t * len * 0.5) return ed; return hips(u, l) ? cov(u, (hip - end(l)) * lh, S) : cov(l, Math.abs(u - c) * len, S); };
   const n = (X, Yy, Z, e) => { const [u, l] = at(X, Yy), w = (p, q, r) => (Y ? [p, q, r] : [q, p, r]); if (!hip && l > b - e) return w(0, 1, 0); if (!hip && l < a + e) return w(0, -1, 0); if (hips(u, l)) return w(0, (l > (a + b) / 2 ? 1 : -1) * kh / lh, 1 / lh); return w(u < c ? -nk : nk, 0, nz); };
   const lo = z0 - t * len, bb = Y ? [c - hw, a, lo, c + hw, b, z1] : [a, c - hw, lo, b, c + hw, z1];
   return [P(bb, f, m, n), ...(crest ? ridge(axis, c, a + hip, b - hip, z1, S, cover) : cover === 'thatch' ? [] : [Y ? box(c - 0.4, c + 0.4, a + hip, b - hip, z1 - 0.4, z1 + 0.2, ed) : box(a + hip, b - hip, c - 0.4, c + 0.4, z1 - 0.4, z1 + 0.2, ed)])];

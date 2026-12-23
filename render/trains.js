@@ -22,6 +22,7 @@ import { bulkSprites } from './bulk.js';
 import { linesideSprites, trolleySprite } from './lineside.js';
 import { signalSprites } from './signals.js';
 import { pieceLine } from './wearline.js';
+import { stationPart } from './stationparts.js';
 import { DETAILED, detailOf } from '../models/detailed.js';
 import { isYard } from '../sim/rail/yardplan.js';
 
@@ -68,7 +69,7 @@ export function railSprites(world, atlas, cam, alpha) {
     if (!onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) return;
     const n = detailOf(name, ph), made = at4 ? atlas.close.get(n, th) : null, fine = made || cam.vis <= 1 ? null : at4 ? atlas.close.peek(n, th, 2)?.spr : atlas.fine(n, th); out.push({ spr: atlas.sprite(name, th, ph), fine, made, gear: (made || fine) && (() => DETAILED[n].gear(dist)), X, Y, Z });
   };
-  const put = (o) => { if (onScreen(cam, o.X, o.Y, o.Z)) out.push(o.name ? { ...o, spr: atlas.sprite(o.name, o.th) } : o); };
+  const put = o => { if (onScreen(cam, o.X, o.Y, o.Z, 100 * Math.max(1, cam.vis))) out.push(stationPart(atlas, o, cam.vis)); };
   const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
   // things far off the screen are left out before their parts are worked out
   const near = (X, Y, Z, tiles) => onScreen(cam, X, Y, Z, 120 + tiles * TILE * 1.5 * Math.max(1, cam.vis));
@@ -81,7 +82,7 @@ export function railSprites(world, atlas, cam, alpha) {
   bulkSprites(world, alpha, add, person, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
   for (const d of st.depots.values()) {            // over the middle of its piece, open where the trains leave
     const [a, b] = PIECES[d.p].sides.map(s => MID[s]);
-    add(d.shed ? 'depot.engines' : 'depot.shed', headingOut(d.p, d.out) * Math.PI / 4, (d.x + (a[0] + b[0]) / 2) * TILE, (d.y + (a[1] + b[1]) / 2) * TILE, tr.pieceZ(d.x, d.y, d.p)[0] * 2);
+    put({ name: d.shed ? 'depot.engines' : 'depot.shed', th: headingOut(d.p, d.out) * Math.PI / 4, X: (d.x + (a[0] + b[0]) / 2) * TILE, Y: (d.y + (a[1] + b[1]) / 2) * TILE, Z: tr.pieceZ(d.x, d.y, d.p)[0] * 2 });
   }
   for (const t of world.trains.list.values()) {
     if (!trainNear(world, cam, t)) { trolleySprite(world, t, alpha, add); continue; }

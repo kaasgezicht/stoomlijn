@@ -5,6 +5,14 @@ const XRAY_GAP = 6;                 // world units: parts only just behind somet
 /** Colour a mixed over b, f parts of 256 of a. */
 const mix = (a, b, f) => { const g = 256 - f; return (0xff000000 | ((((a & 0xff00ff) * f + (b & 0xff00ff) * g) >>> 8) & 0xff00ff) | ((((a & 0xff00) * f + (b & 0xff00) * g) >>> 8) & 0xff00)) >>> 0; };
 
+// the last answers of a shadow's colours: there are few in a frame
+const seen = new Uint32Array(1024), into = new Uint32Array(1024); let seenFor = null;
+/** The dark stretches of a shadow: [row, from, to] after each other. */
+function runsOf({ w, h, on }) {
+  const out = []; for (let y = 0; y < h; y++) for (let x = 0, r = y * w; x < w; x++) if (on[r + x]) { const a = x; while (x < w && on[r + x]) x++; out.push(y, a, x); }
+  return Int16Array.from(out);
+}
+
 const twice = new WeakMap();
 /** A sprite with every pixel doubled, to go with double-density ones. */
 export function doubled(s) {
@@ -103,22 +111,35 @@ export class Frame {
 
   /** Glass: sprite spr tints what is behind it (after everything else is drawn), with strength f of 256; shrunk by `scale`
    *  full pixels a pixel (then once per pixel). sx, sy as in comp or compScaled. */
-  tint(spr, sx, sy, dOff, f, scale = 1, ox = 0, oy = 0) {
+  tint(spr, sx, sy, dOff, f, keep = null, scale = 1, ox = 0, oy = 0) {
     const { W, H, FB, FD } = this, bx = Math.round(sx) + spr.ox, by = Math.round(sy) + spr.oy;
+    if (scale === 1) {                                  // full size: along the stretches of glass, row by row
+      const runs = spr.runs ||= runsOf({ w: spr.w, h: spr.h, on: spr.dep.map(d => (d > -Infinity ? 1 : 0)) }), g = 256 - f, { dep, col } = spr;
+      for (let i = 0; i < runs.length; i += 3) {
+        const Y = by - oy + runs[i], off = bx - ox, r = Y * W + off, k0 = runs[i] * spr.w; if (Y < 0 || Y >= H) continue;
+        for (let x = Math.max(runs[i + 1], -off), e = Math.min(runs[i + 2], W - off), was = 0, rb = 0, gr = 0; x < e; x++) {
+          const q = r + x; if (dep[k0 + x] + dOff <= FD[q]) continue;
+          const b = FB[q], c = col[k0 + x]; if (keep && keep(b)) continue;
+          if (c !== was) { was = c; rb = (c & 0xff00ff) * f; gr = (c & 0xff00) * f; }
+          FB[q] = (0xff000000 | (((rb + (b & 0xff00ff) * g) >>> 8) & 0xff00ff) | (((gr + (b & 0xff00) * g) >>> 8) & 0xff00)) >>> 0;
+        }
+      }
+      return;
+    }
     for (let y = 0; y < spr.h; y++) {
       if ((by + y) % scale) continue; const Y = (by + y) / scale - oy; if (Y < 0 || Y >= H) continue;
       for (let x = 0; x < spr.w; x++) {
         if ((bx + x) % scale) continue; const X = (bx + x) / scale - ox; if (X < 0 || X >= W) continue;
-        const k = y * spr.w + x, q = Y * W + X; if (spr.dep[k] + dOff > FD[q]) FB[q] = mix(spr.col[k], FB[q], f);
+        const k = y * spr.w + x, q = Y * W + X; if (spr.dep[k] + dOff > FD[q] && !(keep && keep(FB[q]))) FB[q] = mix(spr.col[k], FB[q], f);
       }
     }
   }
 
   /** tint() with every pixel of the sprite m x m pixels here. */
-  tintUp(spr, sx, sy, dOff, f, m) {
+  tintUp(spr, sx, sy, dOff, f, m, keep = null) {
     const { W, H, FB, FD } = this, bx = Math.round(sx) + spr.ox * m, by = Math.round(sy) + spr.oy * m;
     for (let y = Math.max(0, by); y < Math.min(H, by + spr.h * m); y++) for (let x = Math.max(0, bx); x < Math.min(W, bx + spr.w * m); x++) {
-      const k = Math.floor((y - by) / m) * spr.w + Math.floor((x - bx) / m), q = y * W + x; if (spr.dep[k] + dOff > FD[q]) FB[q] = mix(spr.col[k], FB[q], f);
+      const k = Math.floor((y - by) / m) * spr.w + Math.floor((x - bx) / m), q = y * W + x; if (spr.dep[k] + dOff > FD[q] && !(keep && keep(FB[q]))) FB[q] = mix(spr.col[k], FB[q], f);
     }
   }
 
@@ -126,9 +147,17 @@ export class Frame {
    *  darkened, once; `done`: a byte a pixel shared by the shadows of a frame, whose 4 says it already is. u: pixels here a
    *  pixel of the shadow (1 or 2); lo, hi: from how far below Z to how far above. */
   shadow(g, sx, sy, Z, S, oy, dark, done, u = 1, [lo, hi] = [-5, 4]) {
-    const { W, H, FB, FD } = this, bx = Math.round(sx) + g.ox * u, by = Math.round(sy) + g.oy * u, w = g.w * u, h = g.h * u, k = u >> 1;
-    for (let y = Math.max(0, -by); y < h && by + y < H; y++) for (let x = Math.max(0, -bx), r = (y >> k) * g.w; x < w && bx + x < W; x++) if (g.on[r + (x >> k)]) {
-      const q = (by + y) * W + bx + x, z = (FD[q] - 2 * ((by + y + 0.5) / S + oy)) / 3; if (z < Z + hi && z > Z + lo && !(done[q] & 4)) { done[q] |= 4; FB[q] = dark(FB[q]); }
+    const { W, H, FB, FD } = this, bx = Math.round(sx) + g.ox * u, by = Math.round(sy) + g.oy * u, runs = g.runs ||= runsOf(g);
+    if (dark !== seenFor) { seenFor = dark; seen.fill(0); }
+    for (let i = 0; i < runs.length; i += 3) {
+      const y0 = Math.max(0, by + runs[i] * u), y1 = Math.min(H, by + (runs[i] + 1) * u), x0 = Math.max(0, bx + runs[i + 1] * u), x1 = Math.min(W, bx + runs[i + 2] * u);
+      for (let y = y0; y < y1; y++) {
+        const t = 2 * ((y + 0.5) / S + oy), a = t + 3 * (Z + lo), b = t + 3 * (Z + hi);      // the depths there of its lowest and highest ground
+        for (let q = y * W + x0, e = y * W + x1; q < e; q++) {
+          const d = FD[q]; if (d <= a || d >= b || done[q] & 4) continue;
+          const c = FB[q], h = Math.imul(c, 0x9e3779b1) >>> 22; if (seen[h] !== c) { seen[h] = c; into[h] = dark(c); } done[q] |= 4; FB[q] = into[h];
+        }
+      }
     }
   }
 
