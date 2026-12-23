@@ -22,7 +22,7 @@ import { bulkSprites } from './bulk.js';
 import { linesideSprites, trolleySprite } from './lineside.js';
 import { signalSprites } from './signals.js';
 import { pieceLine } from './wearline.js';
-import { DETAILED } from '../models/detailed.js';
+import { DETAILED, detailOf } from '../models/detailed.js';
 import { isYard } from '../sim/rail/yardplan.js';
 
 const RAIL = 1.5;                                  // model origin above the track height (world units)
@@ -66,7 +66,7 @@ export function railSprites(world, atlas, cam, alpha) {
   const at4 = cam.vis > 2; if (cam.vis > 1) atlas.close.frame();        // 2x and 4x: bodies made by a worker (finesprites.js)
   const add = (name, th, X, Y, Z, ph = 0, dist = 0) => {
     if (!onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) return;
-    const made = at4 ? atlas.close.get(name, th) : null, fine = made || cam.vis <= 1 ? null : at4 ? atlas.close.peek(name, th, 2)?.spr : atlas.fine(name, th); out.push({ spr: atlas.sprite(name, th, ph), fine, made, gear: (made || fine) && (() => DETAILED[name].gear(dist)), X, Y, Z });
+    const n = detailOf(name, ph), made = at4 ? atlas.close.get(n, th) : null, fine = made || cam.vis <= 1 ? null : at4 ? atlas.close.peek(n, th, 2)?.spr : atlas.fine(n, th); out.push({ spr: atlas.sprite(name, th, ph), fine, made, gear: (made || fine) && (() => DETAILED[n].gear(dist)), X, Y, Z });
   };
   const put = (o) => { if (onScreen(cam, o.X, o.Y, o.Z)) out.push(o.name ? { ...o, spr: atlas.sprite(o.name, o.th) } : o); };
   const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };

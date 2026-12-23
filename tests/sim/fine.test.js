@@ -21,14 +21,14 @@ function whole(name, th, S) {
 
 test('a detailed model stands where the plain one does, at 2x and 4x, with far more pixels', () => {
   for (const name of Object.keys(DETAILED)) for (const th of [0, 3 * Math.PI / 4]) {
-    const a = render(build(MODELS[name].recipe(0.25), PALETTE), th, PALETTE), b0 = [1e9, 1e9, -1e9, -1e9]; let n = 0;
+    const a = render(build(MODELS[name.split('#')[0]].recipe(name.includes('#') ? name.at(-1) / 4 : 0.25), PALETTE), th, PALETTE), b0 = [1e9, 1e9, -1e9, -1e9]; let n = 0;
     a.dep.forEach((d, k) => { if (d === -Infinity) return; const x = a.ox + k % a.w, y = a.oy + Math.floor(k / a.w); n++; b0[0] = Math.min(b0[0], x); b0[1] = Math.min(b0[1], y); b0[2] = Math.max(b0[2], x + 1); b0[3] = Math.max(b0[3], y + 1); }); const plain = b0;
     for (const S of [2, 4]) { const b = whole(name, th, S); plain.forEach((v, i) => assert.ok(Math.abs(v - b.at[i]) <= 2.5, `${name} ${th} at ${S}: ${plain} ${b.at}`)); assert.ok(b.n > 0.75 * S * S * n, `${name}: ${n} ${b.n}`); }
   }
 });
 
 test('every detailed model says how its body darkens its gear, at 2x as at 4x', () => {
-  for (const name of Object.keys(DETAILED)) { const m = makeSprite(name, 5, 2), n = m.shade.on.reduce((a, v) => a + v, 0); assert.equal(m.shade.on.length, m.shade.nx * m.shade.nz * 2); assert.ok(n > 20 && n < m.shade.on.length, `${name}: ${n}`); }
+  for (const name of Object.keys(DETAILED)) { const m = makeSprite(name, 5, 2), n = m.shade.on.reduce((a, v) => a + v, 0); assert.equal(m.shade.on.length, m.shade.nx * m.shade.nz * 2); assert.ok(n < m.shade.on.length && (n > 20 || !DETAILED[name].gear(0).length), `${name}: ${n}`); }
 });
 
 test('the 01: its number can be read, its lamps, windows and fire shine at night, two men in the cab', () => {

@@ -9,8 +9,8 @@ function layout() {
   [['station.ashby', 0, 'atlas'], ['station.ashby', 0, 'demo'], ['station.merevale', 3, 'atlas'], ['station.merevale', 3, 'demo']]
     .forEach(([name, k, src], i) => cells.push({ name, k, src, x: 85 + i * 157, y: 78 }));
   // rows 2-5: loco and coach at 8 headings, atlas row then reference row
-  ['loco.tank', 'wagon.coach'].forEach((name, r) => ['atlas', 'demo'].forEach((src, s) => {
-    for (let i = 0; i < 8; i++) cells.push({ name, k: i * 4, src, x: 62 + i * 76, y: 170 + (r * 2 + s) * 47 });
+  [['loco.tank', 4], ['coach.demo', 1]].forEach(([name, step], r) => ['atlas', 'demo'].forEach((src, s) => {
+    for (let i = 0; i < 8; i++) cells.push({ name, k: i * step, src, x: 62 + i * 76, y: 170 + (r * 2 + s) * 47 });
   }));
 }
 

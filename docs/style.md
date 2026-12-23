@@ -43,13 +43,14 @@ Don't:
 - No rows of the same window on every wall, no bare back or side walls, no roof without ridge, courses and gutter.
 - No detail for its own sake: if it can't be recognised at 4x, leave it out.
 - Don't mix sizes of pixels on one thing.
+- Letters start on a quarter unit; nothing (strap, chain, rib) crosses them. A size only changes the picture in steps of the voxel: 0.25 at 4x, 0.5 at 1x (PLAN §74).
 
 Victorian vocabulary: red brick with bands and arches of yellow, blue or stone; corner stones; slate with red ridge tiles and a crest; carved barge-boards and finials; tall stacks with bands, caps and pots; sashes and bays; iron columns with brackets, glazed canopies with a toothed board; railings; enamel signs; gas lamps. Paint: maroon, bottle green, dark blue, off-white.
 
 **How it is stored and drawn** (built in V6a for trains, PLAN §69; V9 for buildings): sprites at 2 and 4 pixels a unit are **made on the device from the recipes, in a worker**, when first needed; the coarser one shows until then. Nothing is added to the download but code. The filled grid is kept while its model is in view, so another heading only has to be drawn. At most 48 MB of finished sprites, the longest unseen go first. What moves is not in the sprite: it is drawn live (`render/live.js`), so a recipe leaves wheels and rods out.
 
 ## Double density (PLAN §59)
-For engines replaced by the detailed style: 2x and the store show the same recipe at `S` 2, made on the device (PLAN §73). For what is left (wagons until V8b):
+All engines and wagons are in the detailed style: 2x and the store show the same recipe at `S` 2, made on the device (PLAN §73, §74). What still holds:
 - A model may have a second recipe (`fine`) drawn at 2 pixels a world unit with voxels of 0.25: shown at 2x zoom and in the store. Details may be 0.25 to 0.5 thick there. Hardly any dither; upper edges a step lighter, so that plates and corners look crisp.
 - Both versions keep the same outline. Leave rivets, clamps and lettering out of the plain one. Spokes get a dark ground, or the far wheels show through.
 

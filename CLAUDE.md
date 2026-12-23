@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§73)
+## Decided (PLAN §9.1, §10–§74)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -63,7 +63,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - the detailed style (PLAN §68, docs/style.md): `render/detail.js` draws recipes at 1 to 8 pixels a unit with shadows · `models/study/` house, station front, their parts · `tools/study.js` one model large · scene study
 - the closest zoom, 4x (PLAN §69): `models/detailed.js` which models have it (`body`, `gear`) · `models/locos/dr01.js`, `dr01tender.js` the 01 in full (PLAN §70; `express.js` is its 1x version) · `terrier.js`, `stirling.js`, `s36.js`, `mallard.js` engines after real ones, one recipe for every size (PLAN §71, §72, scene engines) · `tankengine.js`, `mixed.js`, `goods.js`, `heavy.js` the other four, the same way, with `british.js` for what they share: linings, frames, beams, cab, six-wheeled tender (PLAN §73, scene classics) · `models/locos/plates.js` letters, rivets, pipes, domes, panels, smokebox, buffers, coal, crew for detailed engines · `render/finemake.js` + `workers/sprite.worker.js` make a body at a heading · `render/finesprites.js` their cache (`atlas.close`) · `models/locos/gear.js` wheels, rods, Walschaerts gear for any wheel angle · `render/live.js` draws them each frame · `render/finetrack.js` finer track · `tools/live.js` one model large, or a strip · scene closeup
 - engines and their plans (PLAN §54): `sim/rail/roster.js` (`world.roster`)
-- long wagons (PLAN §55): `models/wagons/bogie.js` · `sim/rail/bays.js` where the crane, chute and pit work on a wagon · `ui/turntable.js` the turning previews in the store
+- wagons (PLAN §55, §74): `models/wagons/under.js` wheels, frames, bogies, letters · `side.js` coach sides, roofs, ends · `coach.js` · `timber.js` with its logs · `hopper.js` with coal and ore · `works.js` · `democoach.js` (atlas scene only) · `detailOf` in `models/detailed.js` the sprite of a moving load's step · scene wagons · `sim/rail/bays.js` where the crane, chute and pit work on a wagon · `ui/turntable.js` the turning previews in the store
 - milestones and upgrades (PLAN §56): `data/goals.json` · `sim/goals.js` (`world.goals`) · `sim/rail/upgrades.js` (`world.upgrades`, `map.steel`) · `ui/upgrades.js` store cards, Milestones tab
 - the guided start (PLAN §57): `sim/guide.js` steps, the first line proposed (`world.guide`) · `ui/guide.js` card, rings, near taps
 - `ui/menu.js` menu overlay (PLAN §52) · `ui/backdrop.js` the landscape behind the start screen · `ui/settings.js` · `ui/bug.js` bug report + crash notice

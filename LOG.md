@@ -85,3 +85,4 @@
 - 2026-12-22 V7a: two engines after real ones: the Brighton Terrier and the Stirling Single, with their own gear, sound and figures (PLAN §71).
 - 2026-12-23 V7b: the Bavarian S 3/6 and Mallard, with their own gear, sound and figures; engines can be sparing with coal (PLAN §72).
 - 2026-12-23 V8a: the tank engine, 4-4-0, 0-6-0 and 2-8-0 redrawn after real ones, with live gear at every zoom; finer pictures made on the device, 2.9 MB less to download (PLAN §73).
+- 2026-12-23 V8b: all coaches, wagons, loads, the works wagon and the crew's trolley redrawn after real ones, with live wheels at every zoom (PLAN §74).

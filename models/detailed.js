@@ -12,9 +12,23 @@ import { tank242, TANK } from './locos/tankengine.js';
 import { mixed, mixedTender, MIXED, MIXED_TENDER } from './locos/mixed.js';
 import { goods, goodsTender, GOODS, GOODS_TENDER } from './locos/goods.js';
 import { heavy, heavyTender, HEAVY, HEAVY_TENDER } from './locos/heavy.js';
+import { coach, longCoach, COACH_WHEELS, LONG_WHEELS } from './wagons/coach.js';
+import { timberWagon, longTimber, bundle, TIMBER_WHEELS, LONG_TIMBER_WHEELS } from './wagons/timber.js';
+import { hopper, bigHopper, hopperLoad, bigLoad, HOPPER_WHEELS, BIG_HOPPER_WHEELS } from './wagons/hopper.js';
+import { works, WORKS_WHEELS } from './wagons/works.js';
+import { crewTrolley } from './lineside/trolley.js';
 import { liveGear } from './locos/gear.js';
 
+const on = (body, gear) => ({ body, gear: d => liveGear(gear, d) });
+/** Models that come in four pictures (`phases` in models/index.js): one entry each, name#0 to name#3. */
+const four = (name, body) => Object.fromEntries([0, 1, 2, 3].map(i => [`${name}#${i}`, { body: S => body(i / 4, S), gear: () => [] }]));
+
 export const DETAILED = {
+  'wagon.coach': on(S => coach('third', S), COACH_WHEELS), 'wagon.first': on(S => coach('first', S), COACH_WHEELS), 'wagon.brake': on(S => coach('brake', S), COACH_WHEELS),
+  'wagon.longCoach': on(S => longCoach('third', S), LONG_WHEELS), 'wagon.longFirst': on(S => longCoach('first', S), LONG_WHEELS),
+  'wagon.timber': on(timberWagon, TIMBER_WHEELS), 'wagon.longTimber': on(longTimber, LONG_TIMBER_WHEELS), 'load.bundle': { body: S => bundle(S), gear: () => [] },
+  'wagon.hopper': on(hopper, HOPPER_WHEELS), 'wagon.bigHopper': on(bigHopper, BIG_HOPPER_WHEELS), 'wagon.works': on(works, WORKS_WHEELS),
+  ...four('crew.trolley', crewTrolley), ...four('load.coal', (ph, S) => hopperLoad('coal', ph, S)), ...four('load.iron', (ph, S) => hopperLoad('ore', ph, S)), ...four('load.big.coal', (ph, S) => bigLoad('coal', ph, S)), ...four('load.big.iron', (ph, S) => bigLoad('ore', ph, S)),
   'loco.tankengine': { body: S => tank242(S), gear: d => liveGear(TANK, d) },
   'loco.mixed': { body: S => mixed(S), gear: d => liveGear(MIXED, d) },
   'tender.mixed': { body: S => mixedTender(S), gear: d => liveGear(MIXED_TENDER, d) },
@@ -32,3 +46,5 @@ export const DETAILED = {
   'loco.express': { body: S => dr01(S), gear: d => liveGear(GEAR, d) },
   'tender.express': { body: S => dr01Tender(S), gear: d => liveGear(TENDER_GEAR, d) },
 };
+/** The entry's name for a model at phase ph (0..1): its own, or that of the picture nearest below. */
+export const detailOf = (name, ph = 0) => (DETAILED[name] ? name : `${name}#${Math.floor(ph * 4 + 1e-6) % 4}`);

@@ -1,9 +1,11 @@
 // Every model that goes into the atlas. angles: 32 for rolling stock (any heading),
 // 4 for buildings (quarter turns); phases: animation frames, recipe(phase 0..1) per frame.
 // The finer sprites for 2x, 4x and the store come from models/detailed.js (PLAN §70).
-// Add a model here and run node tools/bake-atlas.js. loco.tank is the demo's engine (atlas scene).
+// Add a model here and run node tools/bake-atlas.js. loco.tank and coach.demo are the demo's engine and coach (atlas scene only).
 import { tankLoco } from './locos/tank.js';
-import { coach } from './wagons/coach.js';
+import { coachSmall, longCoachSmall } from './wagons/coach.js';
+import { timberSmall, longTimberSmall, bundle } from './wagons/timber.js';
+import { hopperSmall, bigHopperSmall, hopperLoad, bigLoad } from './wagons/hopper.js';
 import { demoStation } from './stations/demo.js';
 import { mixedSmall, mixedTenderSmall } from './locos/mixed.js';
 import { tank242Small } from './locos/tankengine.js';
@@ -18,14 +20,13 @@ import { terrierSmall } from './locos/terrier.js';
 import { stirlingSmall, stirlingTenderSmall } from './locos/stirling.js';
 import { s36Small, s36TenderSmall } from './locos/s36.js';
 import { mallardSmall, mallardTenderSmall } from './locos/mallard.js';
-import { longCoach, longTimber, bigHopper, bigLoad } from './wagons/bogie.js';
-import { works } from './wagons/works.js';
-import { gantryBridge, trolley, grab, bundle, runway, timberWagon } from './wood/gantry.js';
+import { worksSmall } from './wagons/works.js';
+import { gantryBridge, trolley, grab, runway } from './wood/gantry.js';
 import { carriage as millCarriage, trunk, saw } from './wood/mill.js';
 import { pitTrunk, boards, pitSaw } from './wood/pit.js';
-import { hopper, hopperLoad } from './bulk/hopper.js';
 import { signal } from './signals.js';
 import { waterTower, coalStage } from './lineside/places.js';
+import { demoCoach } from './wagons/democoach.js';
 import { crewTrolley } from './lineside/trolley.js';
 import * as BULK from './bulk/machines.js';
 
@@ -33,9 +34,10 @@ const kinds = (name, f) => Object.fromEntries([['coal', 'coal'], ['iron', 'ore']
 
 export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },
-  'wagon.coach': { recipe: ph => coach('third', ph), angles: 32, phases: 4 },
-  'wagon.brake': { recipe: ph => coach('brake', ph), angles: 32, phases: 4 },
-  'wagon.first': { recipe: ph => coach('first', ph), angles: 32, phases: 4 },
+  'coach.demo': { recipe: demoCoach, angles: 8 },
+  'wagon.coach': { recipe: ph => coachSmall('third', ph), angles: 32, phases: 4 },
+  'wagon.brake': { recipe: ph => coachSmall('brake', ph), angles: 32, phases: 4 },
+  'wagon.first': { recipe: ph => coachSmall('first', ph), angles: 32, phases: 4 },
   'loco.tankengine': { recipe: tank242Small, angles: 32, phases: 8 },
   'loco.mixed': { recipe: mixedSmall, angles: 32, phases: 8 },
   'tender.mixed': { recipe: mixedTenderSmall, angles: 32, phases: 8 },
@@ -44,8 +46,8 @@ export const MODELS = {
   'loco.express': { recipe: expressLoco, angles: 32, phases: 8 }, 'tender.express': { recipe: expressTender, angles: 32, phases: 8 },      // §55, and the long wagons
   'loco.terrier': { recipe: terrierSmall, angles: 32, phases: 8 }, 'loco.stirling': { recipe: stirlingSmall, angles: 32, phases: 8 }, 'tender.stirling': { recipe: stirlingTenderSmall, angles: 32, phases: 8 },      // engines after real ones (§71, §72)
   'loco.s36': { recipe: s36Small, angles: 32, phases: 8 }, 'tender.s36': { recipe: s36TenderSmall, angles: 32, phases: 8 }, 'loco.mallard': { recipe: mallardSmall, angles: 32, phases: 8 }, 'tender.mallard': { recipe: mallardTenderSmall, angles: 32, phases: 8 },
-  'wagon.longCoach': { recipe: ph => longCoach('third', ph), angles: 32, phases: 4 }, 'wagon.longFirst': { recipe: ph => longCoach('first', ph), angles: 32, phases: 4 },
-  'wagon.longTimber': { recipe: longTimber, angles: 32, phases: 4 }, 'wagon.bigHopper': { recipe: bigHopper, angles: 32, phases: 4 },
+  'wagon.longCoach': { recipe: ph => longCoachSmall('third', ph), angles: 32, phases: 4 }, 'wagon.longFirst': { recipe: ph => longCoachSmall('first', ph), angles: 32, phases: 4 },
+  'wagon.longTimber': { recipe: longTimberSmall, angles: 32, phases: 4 }, 'wagon.bigHopper': { recipe: bigHopperSmall, angles: 32, phases: 4 },
   ...kinds('load.big', m => ({ recipe: ph => bigLoad(m, ph), angles: 32, phases: 4 })),
   'station.platform': { recipe: platform, angles: 4 },
   'station.canopy': { recipe: canopy, angles: 4 },
@@ -85,11 +87,11 @@ export const MODELS = {
   ...Object.fromEntries(['block', 'path', 'oneway'].map(k => [`signal.${k}`, { recipe: ph => signal(k, ph * 4 / 3), angles: 8, phases: 4 }])),      // the arm goes up
   'line.water': { recipe: waterTower, angles: 4, phases: 6 }, 'line.coal': { recipe: coalStage, angles: 4, phases: 6 },      // beside the track (§47): the arm out, running
   'depot.shed': { recipe: depotShed, angles: 8 }, 'depot.engines': { recipe: engineShed, angles: 8 },
-  'crew.trolley': { recipe: crewTrolley, angles: 32, phases: 4 },      // the rescue (§48)
+  'crew.trolley': { recipe: ph => crewTrolley(ph), angles: 32, phases: 4 },      // the rescue (§48)
   // wood stations (PLAN §23): the gantry for a yard of 1 or 2 rows, trolley (drum turning), grab (opening), logs
-  'wagon.works': { recipe: works, angles: 32, phases: 4 },     // the repair train's (§26.6)
-  'wagon.timber': { recipe: timberWagon, angles: 32, phases: 4 },
-  'load.bundle': { recipe: bundle, angles: 32 },
+  'wagon.works': { recipe: worksSmall, angles: 32, phases: 4 },     // the repair train's (§26.6)
+  'wagon.timber': { recipe: timberSmall, angles: 32, phases: 4 },
+  'load.bundle': { recipe: () => bundle(), angles: 32 },
   'gantry.bridge1': { recipe: () => gantryBridge(1), angles: 4 },
   'gantry.bridge2': { recipe: () => gantryBridge(2), angles: 4 },
   'gantry.trolley': { recipe: trolley, angles: 4, phases: 4 },
@@ -99,7 +101,7 @@ export const MODELS = {
   'mill.carriage': { recipe: millCarriage, angles: 4 }, 'mill.trunk': { recipe: trunk, angles: 4 }, 'mill.saw': { recipe: saw, angles: 4, phases: 4 },     // the sawmill at work (§42)
   'pit.trunk': { recipe: pitTrunk, angles: 4 }, 'pit.boards': { recipe: boards, angles: 4 }, 'pit.saw': { recipe: pitSaw, angles: 4 },     // the wood workshop at work (§43)
   // coal and iron (PLAN §25): hoppers and their loads, loading gallery and chute, pit, mine and factory machinery
-  'wagon.hopper': { recipe: hopper, angles: 32, phases: 4 },
+  'wagon.hopper': { recipe: hopperSmall, angles: 32, phases: 4 },
   ...kinds('load', m => ({ recipe: ph => hopperLoad(m, ph), angles: 32, phases: 4 })),
   ...kinds('bulk.gallery', m => ({ recipe: () => BULK.gallery(m), angles: 4 })),
   'bulk.carriage': { recipe: BULK.carriage, angles: 4 },

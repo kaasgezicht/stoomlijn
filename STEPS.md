@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 51 of 58 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the fourteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 52 of 58 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the fourteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V8b All wagons in the new detail** (phase V below). After phase V: L1b Seasons.
+**V9 All buildings anew** (phase V below). After phase V: L1b Seasons.
 
-Handover from V8a The other four engines (23 Dec 2026, PLAN §73, §28):
-- Done: the tank engine, 4-4-0, 0-6-0 and 2-8-0 with their tenders redrawn, one recipe each for every zoom and the store, their gear drawn live. The finer atlas is gone: bodies at 2x and in the store are made on the device by the worker, as at 4x. Tests gears, closeup, fine; scenes classics, engines, dr01, install. No save change.
-- Ready for V8b: `models/locos/british.js` has linings, frames, beams, lamps, steps, brakes, number plates, roofs; an entry in `models/detailed.js` with a `gear` of only `small` wheels (as `MIXED_TENDER`) is all a wagon needs. `brighter()` lifts dark paints for the 1x sprites.
-- Into V12, as before: buffer stops coarse at 4x.
-- Next: V8b. The benchmark may not drop by more than 10 %; the last ones are at the end of PLAN §58 and in §73.
+Handover from V8b All wagons in the new detail (23 Dec 2026, PLAN §74, §28):
+- Done: all ten wagons, wood, coal and ore on them and the crew's trolley redrawn, one recipe each for every zoom and the store, wheels drawn live. Tests wagons, fine, longwagons; scenes wagons (sheet of all stock), dr01, atlas (its coach is now `coach.demo`, kept only to check the renderer). No save change.
+- Into V9: the flaps under the coal pit and chute (`bulk.doors`) are coarse beside the new hoppers. Into V12, as before: buffer stops coarse at 4x.
+- Not checked: the wooden hopper beside a photograph (none could be fetched); a long train on a curve at 4x, and a real phone, for speed.
+- Next: V9. The benchmark may not drop by more than 10 %; the last ones are in PLAN §74.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -435,13 +435,14 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - The finer atlas (2.8 MB for five engines) made smaller before the rest is added.
 - *Done when:* a picture sheet of the four, side on and at an angle; the download is smaller than before.
 
-**V8b All wagons in the new detail.** Refs: §59, §61.5, §61.6, §73
+**V8b All wagons in the new detail.** ✅ 23 Dec 2026. Refs: §59, §61.5, §61.6, §73
 - Every coach, wagon, load, the repair train and the crew's trolley in the style of V6 to V8a, wheels turning, so that a train looks like one piece.
 - *Done when:* a picture sheet of all stock, side on and at an angle; the benchmark doesn't drop by more than 10 %.
 
 **V9 All buildings anew.** ⚠ may become three (stations; houses and town; industries and depots). Refs: §62.4, docs/style.md
 - Every building at the resolution and in the style of V5: brick bonds, stone quoins, sash windows with curtains, chimney pots, slate and tile roofs, bargeboards, ironwork, shop fronts and signs, gardens, dirt and wear; more variety, so that a street doesn't repeat.
 - Stations and depots with canopies, clocks, lamps, benches and luggage; mines, sawmill, workshop and factory with their machinery visible.
+- Carried over from V8b: the flaps of the coal pit and chute (`bulk.doors`) are coarse beside the new hoppers; their colour goes with `oxide`.
 - Buildings are drawn into the land's chunks: finer ones need their own way at close zoom: sprites made in a worker, as for trains (docs/style.md, PLAN §68). Start from `models/study/`; move what is used into `models/sites/` and `models/stations/`, and shadows at the same fineness (`shadowOf`). Footprints stay, so saves and track don't change.
 - *Done when:* before and after sheets of every building at every zoom, by day and night; the benchmark doesn't drop by more than 10 %.
 

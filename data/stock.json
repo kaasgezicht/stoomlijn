@@ -239,7 +239,7 @@
         {
           "model": "wagon.coach",
           "len": 1.85,
-          "wheel": 2.6
+          "wheel": 2.2
         }
       ],
       "mass": 18,
@@ -270,7 +270,7 @@
         {
           "model": "wagon.first",
           "len": 1.85,
-          "wheel": 2.6
+          "wheel": 2.2
         }
       ],
       "mass": 18,
@@ -301,7 +301,7 @@
         {
           "model": "wagon.timber",
           "len": 1.35,
-          "wheel": 2.6
+          "wheel": 2.2
         }
       ],
       "mass": 9,
@@ -337,7 +337,7 @@
         {
           "model": "wagon.hopper",
           "len": 1.35,
-          "wheel": 2.6
+          "wheel": 2.2
         }
       ],
       "mass": 9,
@@ -374,7 +374,7 @@
         {
           "model": "wagon.brake",
           "len": 1.85,
-          "wheel": 2.6
+          "wheel": 2.2
         }
       ],
       "mass": 19,
@@ -389,7 +389,7 @@
         {
           "model": "wagon.works",
           "len": 1.35,
-          "wheel": 2.6
+          "wheel": 2.2
         }
       ],
       "mass": 14,

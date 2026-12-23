@@ -66,7 +66,7 @@ const block = (x0, x1, z0, z1, y0, y1, m) => part(x0, z0, x1, z1, y0, y1, () => 
 const pinOf = (p, r, y0, y1, m = 'steel') => part(p[0] - r, p[1] - r, p[0] + r, p[1] + r, y0, y1, (x, z) => (Math.hypot(x - p[0], z - p[1]) < r ? m : null), (x, z) => [x - p[0], z - p[1]]);
 
 /** A spoked wheel turned by a, two parts: tyre, painted rim, boss, crank boss and counterweight; and inside them the thinner, tapering spokes. */
-function wheel(x0, r, a, y0, y1, { spokes = 13, rc = 0, weight = 0, paint = 'verm' }) {
+function wheel(x0, r, a, y0, y1, { spokes = 13, rc = 0, weight = 0, paint = 'verm', disc = false }) {
   const step = TAU / spokes;
   const mid = (y0 + y1) / 2, thin = 0.17, edge = (x, z) => { const d = Math.hypot(x - x0, z - r), k = d > r - 0.6 ? 1 : -1; return [(x - x0) * k, (z - r) * k]; };
   return [part(x0 - r, 0, x0 + r, 2 * r, y0, y1, (x, z) => {
@@ -78,7 +78,10 @@ function wheel(x0, r, a, y0, y1, { spokes = 13, rc = 0, weight = 0, paint = 'ver
     if (rc && Math.abs(d * Math.sin(th)) < 0.6 && Math.cos(th) > 0 && d < rc) return paint;
     if (weight) { const back = -d * Math.cos(th); if (back > r * (1 - weight)) return back < r * (1 - weight) + 0.22 ? 'coal' : paint; }
     return null;
-  }, edge), part(x0 - r + 0.9, 0.9, x0 + r - 0.9, 2 * r - 0.9, mid - thin, mid + thin, (x, z) => {
+  }, edge), disc ? part(x0 - r + 0.9, 0.9, x0 + r - 0.9, 2 * r - 0.9, mid - 0.3, mid + 0.3, (x, z) => {                // a wooden disc of eight pieces, bolted to its tyre
+    const dx = x - x0, dz = z - r, d = Math.sqrt(dx * dx + dz * dz); if (d > r - 0.9) return null;
+    const th = wrap(Math.atan2(dz, dx) + a), q = Math.abs(th - Math.round(th / step) * step) * d; return q < 0.14 ? 'coal' : 'mahog';
+  }, edge) : part(x0 - r + 0.9, 0.9, x0 + r - 0.9, 2 * r - 0.9, mid - thin, mid + thin, (x, z) => {
     const dx = x - x0, dz = z - r, d = Math.sqrt(dx * dx + dz * dz); if (d > r - 0.9) return null;
     const th = wrap(Math.atan2(dz, dx) + a); return Math.abs(th - Math.round(th / step) * step) * d < 0.3 - 0.1 * d / r ? paint : null;
   }, edge)];
@@ -93,7 +96,7 @@ export function liveGear(o, dist) {
   const out = [], half = 0.45, { paint = 'verm', flute = 'verm' } = o;
   for (const s of [1, -1]) {
     const yw = s * o.yw, y = (a, b) => [s * a, s * b];
-    for (const [x, r, n = 9] of o.small || []) out.push(...wheel(x, r, dist / r + x, yw - half, yw + half, { spokes: n, paint }));
+    for (const [x, r, n = 9] of o.small || []) out.push(...wheel(x, r, dist / r + x, yw - half, yw + half, { spokes: n, paint, disc: o.disc }));
     if (!o.drivers) continue;
     const a = wrap(dist / o.R + (s > 0 ? 0 : Math.PI / 2)), Y = o.yw + half, k = o.link ? linkage(o, a) : driven(o, a), { m } = k;
     o.drivers.forEach((x, i) => out.push(...wheel(x, o.R, a, yw - half, yw + half, { spokes: o.spokes || 15, rc: o.rc, weight: i ? 0.3 : 0.42, paint })));

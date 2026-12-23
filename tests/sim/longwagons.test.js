@@ -8,7 +8,8 @@ import { World } from '../../sim/world.js';
 import { layPath } from '../../sim/track/lay.js';
 import { CARGO, STOCK } from '../../sim/data.js';
 import { baysOf, bayFill, bayToFill, bayToEmpty, bundleAt } from '../../sim/rail/bays.js';
-import { HOPPER_BAY, TIMBER_BAY } from '../../models/wagons/bogie.js';
+import { HOPPER_BAY } from '../../models/wagons/hopper.js';
+import { TIMBER_BAY } from '../../models/wagons/timber.js';
 import { MODELS } from '../../models/index.js';
 import { halfOf, sizeOf, turnHtml } from '../../ui/turntable.js';
 

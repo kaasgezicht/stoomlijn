@@ -1,10 +1,10 @@
 // The wood stations' machinery (PLAN §3, §23): the travelling gantry crane, its trolley and log
-// grab, the runway rails, a bundle of logs, and the timber wagon. Frame: x along the runway (and
+// grab, the runway rails (the wagons and the bundle of logs: models/wagons/timber.js). Frame: x along the runway (and
 // the track), y across with the track's middle at y = 0, the camera side at +y and the yard at -y;
 // z up from the track's height. 16 units per tile. The gantry's bridge stands on two legs: the
 // front legs just outside the track (y = FRONT_Y), the back legs behind the yard rows.
 import { P, box, cylX, cylZ, sph } from '../../render/voxel.js';
-import { wheel, buffers } from '../kit.js';
+import { wheel } from '../kit.js';
 
 export const FRONT_Y = 9.6, GIRDER_Z = 36, GIRDER_H = 5, TROLLEY_Z = GIRDER_Z + GIRDER_H;
 export const BUNDLE_LEN = 18, BUNDLE_H = 4.4, DECK_Z = 4.7;
@@ -88,30 +88,6 @@ export function grab(ph = 0) {
   return out;
 }
 
-/** A bundle of logs (3 below, 2 above), BUNDLE_LEN along x, with two chains round it. */
-export function bundle() {
-  const out = [], r = 1.25, L = BUNDLE_LEN / 2;
-  const logs = [[-2.5, r, 0.4], [0, r, -0.6], [2.5, r, 0.2], [-1.25, r + 2.1, -0.3], [1.25, r + 2.1, 0.5]];
-  for (const [y, z, dx] of logs) out.push(cylX(y, z, r, -L + dx, L + dx, (X, Y, Z) => (Math.abs(X - (-L + dx)) < 0.55 || Math.abs(X - (L + dx)) < 0.55 ? 'wood' : 'trunk')));
-  for (const x of [-5, 5]) out.push(P([x - 0.3, -3.9, 0, x + 0.3, 3.9, 4.6], (X, Y, Z) => { const e = (Y / 3.9) ** 2 + ((Z - 2.2) / 2.45) ** 2; return e <= 1 && e >= 0.72; }, 'black'));
-  return out;
-}
-
 /** The runway: a rail on a timber baulk, one tile long; end: a buffer block at +x. */
 export const runway = (end = false) => [box(-8, 8, -1.1, 1.1, -0.6, 0.9, 'timber'), box(-8, 8, -0.35, 0.35, 0.9, 1.7, 'iron'),
   ...(end ? [box(6.6, 8, -1.3, 1.3, 0.9, 3.6, 'black'), box(6.2, 6.6, -0.9, 0.9, 1.6, 3, 'red')] : [])];
-
-/** A four-wheeled timber (bolster) wagon, 1.35 tiles over buffers; ph turns the wheels. */
-export function timberWagon(ph = 0) {
-  const out = [box(-10, 10, -3.2, 3.2, 1.6, 3.4, 'black'), box(-10.4, 10.4, -4.4, 4.4, 3.4, DECK_Z, (X) => (Math.abs(((X + 20) % 2.6) - 1.3) < 0.12 ? 'timber' : 'wood'))];
-  for (const x of [-5.5, 5.5]) {
-    out.push(box(x - 0.9, x + 0.9, -4.6, 4.6, DECK_Z - 0.3, DECK_Z + 0.3, 'timber'));          // bolsters
-    for (const y of [-4.3, 4.3]) out.push(box(x - 0.35, x + 0.35, y - 0.35, y + 0.35, DECK_Z, DECK_Z + 7.2, 'iron'));   // stanchions
-  }
-  out.push(box(10.4, 11, -4.4, 4.4, 2.4, 4.6, 'black'), box(-11, -10.4, -4.4, 4.4, 2.4, 4.6, 'black'));   // buffer beams
-  out.push(...buffers(11, 1, 0.5, 0.9, 0.45, 0.9), ...buffers(-11, -1, 0.5, 0.9, 0.45, 0.9));
-  out.push(box(-1.6, 1.6, 4.4, 4.6, 2, 3.3, 'white'), box(-7, 7, 3.6, 3.9, 1.4, 1.8, 'iron'));           // number plate, brake rod
-  const ro = ph * Math.PI / 4;
-  for (const y of [-3.6, 3.6]) out.push(wheel(-6, y, 2.6, ro), wheel(6, y, 2.6, ro));
-  return out;
-}

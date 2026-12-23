@@ -771,6 +771,11 @@ U3a, menus, Money and Market:
 - V8a: the tank engine and the 0-6-0 keep their cylinders and valve gear outside; the real ones had them between the frames. Reason: you asked to see the pistons and rods move. The 4-4-0 has outside cylinders and hidden valves, as the real one.
 - V8a: the tank engine's cylinders now drive its rear coupled axle. Reason: its crosshead ran into the cylinder before.
 - V8a: at 1x the paints are a step brighter than close by. Reason: the small pictures are shaded more heavily and turned almost black.
+- V8b: the coaches follow the Great Western's four-wheelers and bogie coaches: chocolate and cream, red window frames, THIRD, FIRST and GUARD in gold-lined panels. Reason: they keep the colours they had and go with the G W R tank engine.
+- V8b: the hopper is a boarded wooden one in red-brown, the big one of grey steel, both lettered G W R; the timber wagons are bolster wagons. Reason: old and new are told apart at a glance.
+- V8b: first class differs by fewer, wider windows with green curtains, and its name. Reason: a lined waist alone could not be seen.
+- V8b: the short wagons' wheels are drawn a little smaller. Reason: they were too large beside the coach bodies. Nothing changes in how they run.
+- V8b: the crew's trolley carries a red flag. Reason: it needed a mark that shows from far off, and gangs did carry one.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1165,3 +1170,12 @@ The tank engine, 4-4-0, 0-6-0 and 2-8-0, drawn anew in the style of §68, each o
 - **2x without a file.** `render/finesprites.js` keeps sprites for both zooms, at 64 headings (2x) and 128 (4x), in the same 48 MB; the store asks for them too. Before 4x is ready the 2x one is shown, if there is one.
 - **Measured.** Download: pictures 7.4 MB before, 4.5 MB now. One body at 2x: 3 to 10 ms a heading (20 to 110 ms the first), 33 to 75 KB; at 4x 20 to 70 ms, 120 to 285 KB. Gear at 4x (Node): tank 1.7 ms, 4-4-0 2.2, 0-6-0 1.7, 2-8-0 2.0 (the 01: 3.4). A frame at 4x in the full check, other checks running beside it: 5.2 ms with one 01, 10.7 with four, 13 at night, 2.1 at 2x. Not measured on a real phone.
 - **Benchmark** (draw p95 at 1x, ½, ¼): 2.5/2.3/4.5 ms, against a stored baseline of 3.2/3.1/6.4; 60 fps at each, the map 47.
+
+## 74. The wagons (23 Dec 2026, step V8b)
+All ten wagons, the wood, coal and ore on them and the crew's trolley in the style of §68, one recipe each for 1x, 2x, 4x and the store.
+- **After real ones,** looked at only, nothing copied: Didcot's Dean coaches (didcotrailwaycentre.org.uk: third No. 1941, four-wheel third No. 975); a bogie bolster wagon (commons.wikimedia.org, B928135); a British Railways steel hopper and the North Eastern's 20-ton hopper 4551 (collection.sciencemuseumgroup.org.uk). Of the last only the description was found, no photograph of the wooden wagon itself; worth a look later.
+- **Parts.** `models/wagons/under.js` wheels, frames, bogies, trusses, letters; `side.js` panelled coach sides, roofs, lamps, doors, ends. Coach wheels are discs of wood, wagon wheels have spokes. Loads and the trolley move in four steps: `detailOf(name, ph)` in `models/detailed.js` names the sprite of a step.
+- **Rounds of looking** (five): 1. too little cream, windows low, too much gold; 2. rails through letters, footboards hiding the wheels, roofs glaring; 3. red rivets on black, cream curtains lost on cream, mirrored letters inside the hoppers; 4. at 2x red panes for glass, baulks bright red, the crane's jib broken; 5. the trolley too thin at 4x.
+- **Learned.** Letters start on a quarter unit, or their strokes come out uneven. Sizes count in steps of the voxel (0.25 at 4x, 0.5 at 1x): between two steps nothing changes. A pane's rounded corner needs 4x; at 2x it eats the glass.
+- **Measured.** Pictures to download: 4.48 MB, 4.38 before. Sprites kept with four trains in view: 21 MB, 8.6 before, of at most 48. One body at 2x 3 to 13 ms, at 4x 15 to 33 ms a heading; the first of a kind up to 0.14 and 0.42 s, in the worker. A frame at 4x with two trains 6.8 to 7.2 ms, 6 before (one run read 11 for the coaches, its repeat 6.8); 2x and 1x the same as before. Not measured: a curve, a real phone.
+- **Benchmark** (draw p95 at 1x, ½, ¼): 2.5/2.6/3.9 ms, last time 2.5/2.3/4.5, stored baseline 3.2/3.1/6.4; 60 fps at each, the map 48.

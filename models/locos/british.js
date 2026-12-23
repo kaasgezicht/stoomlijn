@@ -8,7 +8,7 @@ import { both, side, every, rivets, letters, textWidth, pipe, panel, turned, peg
 export const lining = ({ paint, edge, line }) => (S, u, v, u0, u1, v0, v1, r = 0.7) => (S > 1 ? panel(u, v, u0, u1, v0, v1, paint, edge, line, S > 2 ? 0.25 : 0.3, r) : u < u0 || u > u1 || v < v0 || v > v1 ? edge : paint);
 
 /** The small sprites are shaded more heavily (render/voxel.js): their paint a step brighter. */
-const BRIGHT = { lake: 'red', lakeD: 'lake', brun: 'green', brunD: 'brun', cal: 'blue', calD: 'cal', claret: 'colR', grime: 'black' }, up = m => BRIGHT[m] || m;
+const BRIGHT = { lake: 'red', lakeD: 'lake', brun: 'green', brunD: 'brun', cal: 'blue', calD: 'cal', claret: 'colR', grime: 'black', chocV: 'choc', chocD: 'choc', wgreyD: 'wgrey', plankD: 'plank', oxideD: 'oxide', oxide: 'oxideL', steelgD: 'steelg', mahogD: 'mahog', castI: 'iron' }, up = m => BRIGHT[m] || m;
 export const brighter = prims => prims.map(p => ({ ...p, m: typeof p.m === 'function' ? (X, Y, Z) => up(p.m(X, Y, Z)) : up(p.m) }));
 
 /** Frames between the wheels, the running plate with its top at FP from x0 to x1, and the lined valance under its edge. */
@@ -24,11 +24,11 @@ export const lampOn = (S, x, y, z, dir, m = 'soot') => {
 };
 
 /** A buffer beam whose face is at x, looking along dir: lined, with buffers of length len, hook, hose, guard irons. */
-export const beam = (S, x, dir, FP, { paint = 'verm', house = paint, len = 2, zb = 5, bottom = 3.8, line = 'line' } = {}) => {
+export const beam = (S, x, dir, FP, { paint = 'verm', house = paint, len = 2, zb = 5, bottom = 3.8, line = 'line', r = 1.05 } = {}) => {
   const X = (a, b) => [Math.min(x + dir * a, x + dir * b), Math.max(x + dir * a, x + dir * b)];
   return [
-    box(...X(-0.7, 0), -5.1, 5.1, bottom, FP, (Xx, Y, Z) => (dir * (Xx - x) < -0.3 || S < 2 ? paint : S > 2 && (rivets(Y, Z - FP + 0.6, 1.25) || rivets(Y, Z - bottom - 0.6, 1.25)) ? 'red' : panel(Y, Z, -4.85, 4.85, bottom + 0.2, FP - 0.25, paint, line === paint ? paint : 'coal', S > 2 ? line : paint, 0.2, 0.3))),
-    ...pegs(x, dir, zb, 3.5, len, house), ...hook(x, dir, zb - 0.1, S),
+    box(...X(-0.7, 0), -5.1, 5.1, bottom, FP, (Xx, Y, Z) => (dir * (Xx - x) < -0.3 || S < 2 ? paint : S > 2 && (rivets(Y, Z - FP + 0.6, 1.25) || rivets(Y, Z - bottom - 0.6, 1.25)) ? (paint === 'verm' ? 'red' : 'rivet') : panel(Y, Z, -4.85, 4.85, bottom + 0.2, FP - 0.25, paint, line === paint ? paint : 'coal', S > 2 ? line : paint, 0.2, 0.3))),
+    ...pegs(x, dir, zb, 3.5, len, house, 'bright', r), ...hook(x, dir, zb - 0.1, S),
     ...both(s => [rod(x - dir * 0.6, bottom, x - dir * 1, 0.7, ...side(s, 3, 3.4), 0.28, 'soot')]),
   ];
 };

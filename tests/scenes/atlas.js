@@ -4,7 +4,7 @@ export const query = '?view=gallery&speed=0';
 
 const CASES = [
   ['loco.tank', [0, 4, 8, 12, 16, 20, 24, 28], 'build(loco())', k => k * 2 * Math.PI / 32],
-  ['wagon.coach', [0, 4, 8, 12, 16, 20, 24, 28], 'build(coach())', k => k * 2 * Math.PI / 32],
+  ['coach.demo', [0, 1, 2, 3, 4, 5, 6, 7], 'build(coach())', k => k * 2 * Math.PI / 8],
   ['station.ashby', [0], "build(station({len:48,br:'brick',br2:'brickB',band:'stone',clock:true,name:'ASHBY',colM:'col',flower:'flowerR'}))", () => 0],
   ['station.merevale', [3], "build(station({len:40,br:'buff',br2:'buffB',band:'brick',clock:false,name:'MERE VALE',colM:'colR',flower:'flowerY'}))", () => -Math.PI / 2],
 ];
