@@ -216,8 +216,8 @@ export const T = {
   rail: {
     trains: 'Trains', trainsTip: 'Your trains', none: 'No trains yet. Build a depot at the end of a line, tap it and open the Store.',
     depot: 'Depot', buy: 'Buy', loco: 'Engine', coaches: 'Coaches', price: 'Price', close: 'Close',
-    locos: { tank: 'Tank engine', mixed: '4-4-0 express', goods: '0-6-0 goods', heavy: '2-8-0 heavy', express: 'DR Class 01' },
-    locoInfo: { tank: 'Small and strong at the start; 60 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.', goods: 'Six driving wheels: pulls a loaded goods train uphill; 70 km/h.', heavy: 'Eight driving wheels: the strongest, for long heavy trains in the hills; 80 km/h.', express: 'Six wheels as tall as a man: a full express of long coaches at 130 km/h.' },
+    locos: { tank: 'Tank engine', terrier: 'Brighton Terrier', mixed: '4-4-0 express', stirling: 'Stirling Single', goods: '0-6-0 goods', heavy: '2-8-0 heavy', express: 'DR Class 01' },
+    locoInfo: { tank: 'Small and strong at the start; 60 km/h.', terrier: 'A little Brighton engine of 1872: cheap to buy and light on coal, for short trains on level branch lines; 50 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.', stirling: 'Great Northern No. 1 of 1870. One pair of driving wheels taller than a man: very fast with a light train on level track, but it slips on hills; 120 km/h.', goods: 'Six driving wheels: pulls a loaded goods train uphill; 70 km/h.', heavy: 'Eight driving wheels: the strongest, for long heavy trains in the hills; 80 km/h.', express: 'Six wheels as tall as a man: a full express of long coaches at 130 km/h.' },
     wagons: { coach: 'coach', coaches: 'coaches' },
     // the wagon editor (D2)
     wagonNames: { coach: 'Third', brake: 'Brake third', first: 'First', longCoach: 'Long third', longFirst: 'Long first', timber: 'Timber wagon', longTimber: 'Long timber', hopper: 'Hopper wagon', bigHopper: 'Big hopper', works: 'Works wagon' },

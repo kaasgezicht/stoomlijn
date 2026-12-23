@@ -21,6 +21,27 @@
       "water": 5.5,
       "life": 5000
     },
+    "terrier": {
+      "parts": [
+        {
+          "model": "loco.terrier",
+          "len": 1.8
+        }
+      ],
+      "wheel": 2.7,
+      "chimney": 9.1,
+      "mass": 28,
+      "te": 44,
+      "power": 150,
+      "vmax": 50,
+      "brake": 0.7,
+      "price": 2400,
+      "running": 45,
+      "iron": 25,
+      "bunker": 6,
+      "water": 4,
+      "life": 5000
+    },
     "mixed": {
       "parts": [
         {
@@ -46,6 +67,33 @@
       "bunker": 25,
       "water": 14,
       "life": 8000
+    },
+    "stirling": {
+      "parts": [
+        {
+          "model": "loco.stirling",
+          "len": 2
+        },
+        {
+          "model": "tender.stirling",
+          "len": 1.4
+        }
+      ],
+      "wheel": 5.4,
+      "chimney": 10.6,
+      "mass": 70,
+      "te": 70,
+      "power": 720,
+      "vmax": 120,
+      "brake": 0.7,
+      "price": 13000,
+      "plans": 8000,
+      "tenderFirst": 45,
+      "running": 120,
+      "iron": 90,
+      "bunker": 28,
+      "water": 16,
+      "life": 9000
     },
     "goods": {
       "parts": [
@@ -248,7 +296,7 @@
       "parts": [
         {
           "model": "wagon.bigHopper",
-          "len": 2.05,
+          "len": 2,
           "wheel": 2.1
         }
       ],

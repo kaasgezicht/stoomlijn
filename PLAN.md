@@ -756,6 +756,11 @@ U3a, menus, Money and Market:
 - V6b: the store shows the 2x picture with turning wheels, not the 4x one. Reason: turning needs a new heading every tenth of a second, which the worker can't make in time and which would fill its cache.
 - V6b: the 2x sprites are now baked from the new recipe. Reason: they look better, are the same engine, and the download shrinks by half a megabyte.
 - V6b: the cab carries a driver and a fireman, both in blue. Reason: at this size other colours were lost against the cab.
+- V7: split in two: V7a the Terrier and the Stirling Single, V7b the S 3/6 and Mallard. Reason: the step said it may, and each engine needs its own study and rounds of looking.
+- V7a: the Terrier costs £2,400, needs no plans and is weaker and slower (50 km/h) than the tank engine. Reason: a first engine for a thin purse; at 60 km/h it beat the tank engine on every short line.
+- V7a: the Single costs £13,000, its plans £8,000; 120 km/h but only 70 kN. Reason: between the 4-4-0 and the 01 in speed, and one driving axle slips on hills, as the real one did.
+- V7a: the Terrier is Boxhill, the Single carries only a large 1 on its cab, not "No 1". Reason: the small "No" could not be read from an angle.
+- V7a: Boxhill's roof is light grey. Reason: Stroudley's roofs were white when new, but white glared in the picture.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1082,7 +1087,7 @@ Nothing in the game itself looks different yet; V6 to V12 follow this. The guide
 - At 4x the ground and the track are still one pixel a unit and look coarse next to the models: track goes with V6, land with V12.
 
 ## 69. The closest zoom, and the 01 in it (22 Dec 2026, step V6a)
-A new zoom step of 4x, four pixels a world unit. The DR Class 01 is the first model for it; the other stock follows in V7 and V8, buildings in V9, land in V12. Until then they are shown enlarged.
+A new zoom step of 4x, four pixels a world unit. The DR Class 01 is the first model for it; new engines follow in V7, the other stock in V8, buildings in V9, land in V12. Until then they are shown enlarged.
 - **The step** is number −1 in `render/camera.js` (`CLOSE`), so all other steps kept their numbers. At 2x and 4x the view rests on whole pixels of the screen, no longer on whole world units: following a train is smooth.
 - **An engine is two things** (`models/detailed.js`): `body()`, a recipe for `render/detail.js`, and `gear(dist)`, everything that moves for the distance rolled.
   - The body is drawn by `workers/sprite.worker.js` (`render/finemake.js`), at 128 headings, when first needed; `render/finesprites.js` keeps at most 48 MB, makes the headings either side ahead, and shows the nearest one meanwhile, before that the baked double-density sprite. With it come its shadow on the ground and a table of where the body shades the gear.
@@ -1101,3 +1106,22 @@ A new zoom step of 4x, four pixels a world unit. The DR Class 01 is the first mo
 - **2x and the store** use bodies baked from the same recipe (`tools/bake-atlas.js`, `render/finemake.js` at S 2), 64 headings, with the gear drawn live, so eight wheel phases are no longer stored: `atlas/fine.*` went from 1.27 MB to 0.75 MB. The body's shade on the gear is in `fine.json` as bits. On the turntable the wheels turn (not for someone who asked for less motion).
 - **The gear faster:** nearest parts first, no arrays or roots in the shapes.
 - **Measured** as in §69: a frame at 4x 6 ms with one 01, 15 ms with four and their tenders, 17 ms at night; 2.4 ms at 2x (1.6 before, the gear is drawn now). So four at night at 4x is just over the 16.7 ms of 60 frames a second on the test machine at 1280 x 800; three fit. A heading made in 80 ms, 24 of them 4.5 MB.
+
+## 71. Engines after real ones (22 Dec 2026, step V7a)
+Two of the four: LB&SCR A1 "Terrier" Boxhill (1872) and Great Northern No. 1, Stirling's eight-foot Single (1870). Drawn from photographs and measures, nothing copied.
+- **Sources:** en.wikipedia.org "LB&SCR A1 class" and "GNR Stirling 4-2-2"; collection.sciencemuseumgroup.org.uk co205737 (Boxhill) and co205739 (No. 1); lbscr.org "Wheels"; photographs on commons.wikimedia.org of Boxhill, Waddon, Fenchurch and Stepney, "GNR Stirling 1 at Doncaster Works" and "4-2-2 GNR 1008".
+
+| | Terrier | Stirling Single |
+|---|---|---|
+| Wheels | 0-6-0T, 4 ft | 4-2-2, driving 8 ft 1 in, leading 3 ft 11 in, trailing 4 ft 1 in |
+| Length, weight | 26 ft, 28 t | 50 ft with tender, 70 t |
+| Cylinders | two inside: only the coupling rods show | two outside, 18 x 28 in, valve gear inside |
+| Pull | 34 to 48 kN | 50 kN |
+| In the game | 44 kN, 150 kW, 50 km/h, £2,400 | 70 kN, 720 kW, 120 km/h, £13,000 and plans £8,000 |
+
+- **Scale:** heights and widths 4.4 units a metre as for the 01; lengths pressed together to about 0.8 (Terrier) and 0.75 (Single).
+- **What makes them known at a glance.** Terrier: copper cap on a tall chimney, golden ochre with an olive edge, copper pipe from smokebox to tank, claret frames, round windows. Single: the great wheel under a slotted splasher, the running plate that swings over it, no dome, a brass trumpet, cylinders between the bogie wheels.
+- **Rounds of looking:** 1. roof and buffers glaring white, lines too bright, olive tank tops, door handles like a clock; 2. mint green, slots lost among the spokes (now dark behind), guard plates missing, arms through the cab side, lumpy dome, sandbox a blob, windows too small, buffer heads too large; 3. handrail lost in the splasher, dome like a bell, letters broken at an angle; at 1x red wheels and a cab side so thin that it fell between the voxels.
+- **One recipe for all sizes:** the body at S 1 with plain wheels is the small sprite too, so there is no second model to keep the same.
+- **Earnings a day,** flat line, two villages of 80 houses, 210 tiles, four coaches: tank £1,447, Terrier £1,024, 4-4-0 £1,353, Single £1,272, 01 £1,353; at 60 tiles with two coaches £101, £90, −£40, −£127, −£413. A fast engine needs distance and passengers, as before.
+- **Measured** (Node, one engine's gear at 4x): Terrier 1.3 ms, Single 2.6, the 01 4.3. The finer atlas is 1.5 MB (was 0.75), fetched only when 2x or the store is first shown; the main atlas 3.9 MB (was 3.4). V7b adds about as much again: look then whether 64 headings can be fewer.

@@ -2,15 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (22 Dec 2026):** 48 of 56 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the thirteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b done) (the player's wishes, not in that count), then L and M.
+**Progress (22 Dec 2026):** 49 of 57 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the fourteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V7 Four real steam engines** (phase V below). After phase V: L1b Seasons.
+**V7b Real engines: S 3/6 and Mallard** (phase V below). After phase V: L1b Seasons.
 
-Handover from V6b The DR Class 01: every detail (22 Dec 2026, PLAN §70, §28):
-- Done: the 01 and its tender redrawn at 4 pixels a unit with rivets, pipes, springs, readable numbers, crew, coal in lumps; the same recipe baked for 2x and the store, wheels turning on the turntable; gear drawn faster. Tests fine, closeup; scenes dr01, closeup, rollingstock. No save change.
-- A new engine needs: a small recipe in `models/index.js`, a body for S 2 and 4 and its gear in `models/detailed.js`, shared parts from `models/locos/plates.js`; look at it with `tools/live.js`; then bake and stamp.
-- Next: V7. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
+Handover from V7a Real engines: Terrier and Stirling Single (22 Dec 2026, PLAN §71, §28):
+- Done: V7 split in two; the first two engines are in the store, each with its own body, moving gear, smoke, sound, figures and text. Tests engines, roster; scene engines (all of them beside the 01). No save change: engines are only data.
+- Ready for V7b: one recipe a file now serves 1x, 2x, 4x and the store (`terrier.js`, `stirling.js`: `xxx(S)` and `xxxSmall(phase)`); `gear.js` does without outside cylinders or valve gear; `plates.js` has turned shapes, a flared smokebox, a door with straps, buffers, coupling, lined panels, some capitals (add the ones MALLARD needs). Add both to `K` in the scene; the four must be seen side on and at an angle.
+- Letters one pixel wide break up at an angle: make names at least two pixels to a stroke, or as large as BOXHILL.
+- Next: V7b. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -421,8 +422,11 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **V6b The DR Class 01: every detail.** ✅ 22 Dec 2026. Refs: PLAN §70
 - The body redrawn after a photo, readable numbers, crew, natural coal; one recipe for 2x, 4x and the store.
 
-**V7 Four real steam engines.** ⚠ may become two (two engines each). Refs: §62.3, docs/style.md
-- Four new engines after real ones, each with the care of the 01: LB&SCR "Terrier" tank engine (1872), Great Northern Stirling Single (1870), Bavarian S 3/6 (1908), LNER A4 "Mallard" (1938).
+**V7a Real engines: Terrier and Stirling Single.** ✅ 22 Dec 2026. Refs: §62.3, §71
+- LB&SCR "Terrier" (1872) and Great Northern No. 1 (1870), drawn after photographs, each with its own gear, sound, figures, price and text; tested buying, running and earning.
+
+**V7b Real engines: S 3/6 and Mallard.** Refs: §62.3, §71, docs/style.md
+- Bavarian S 3/6 (1908) and LNER A4 "Mallard" (1938), each with the care of the 01, as in V7a.
 - For each: study drawings, dimensions and photos first (sources noted); right wheel arrangement, proportions, colours, lining and lettering; its own moving gear, chimney smoke, sound pitch, figures, price, plans and store text. Compare every model with photos from three sides and improve it at least twice.
 - *Done when:* a sheet of the four beside the 01, side on and at an angle, recognisable without the name; each buys, runs and earns (test); the balance still holds.
 

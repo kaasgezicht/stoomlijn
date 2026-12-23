@@ -21,9 +21,9 @@ export function rod(x0, z0, x1, z1, y0, y1, r, m) {
 
 /**
  * A spoked wheel at (x, y) of radius r, turned by angle a (radians, forward rolling). spokes: count;
- * cw: the counterweight's centre angle (radians, before turning) or null; tyre and rim in iron, spokes in `paint`.
+ * cw: the counterweight's centre angle (radians, before turning) or null; tyre and rim in iron, spokes in `colour`.
  */
-export function spoked(x, y, r, a, { spokes = 12, cw = null, paint = 'red', half = 0.6 } = {}) {
+export function spoked(x, y, r, a, { spokes = 12, cw = null, paint = 'red', half = 0.6, colour = 'spoke' } = {}) {
   return P([x - r, y - half, 0, x + r, y + half, 2 * r], (X, Y, Z) => (X - x) ** 2 + (Z - r) ** 2 <= r * r, (X, Y, Z) => {
     const dx = X - x, dz = Z - r, d = Math.hypot(dx, dz), th = Math.atan2(dz, dx) + a;
     if (d > r - 0.6) return 'steel';                              // tyre
@@ -31,7 +31,7 @@ export function spoked(x, y, r, a, { spokes = 12, cw = null, paint = 'red', half
     if (d < 0.75) return 'brass';                                 // axle end
     if (d < 1.2) return 'spoke';                                  // boss
     if (cw !== null) { const g = Math.abs(((th - cw) % TAU + TAU + Math.PI) % TAU - Math.PI); if (g < 0.75 && d > r * 0.45) return 'black'; }
-    return Math.abs(((th * spokes / TAU) % 1 + 1) % 1 - 0.5) < 0.22 ? 'spoke' : null;
+    return Math.abs(((th * spokes / TAU) % 1 + 1) % 1 - 0.5) < 0.22 ? colour : null;
   });
 }
 

@@ -43,6 +43,9 @@ export function linkage(o, a) {
   return { m, pin, ecc, cross, tail, tilt, link0: at(-link.half), link1: at(link.half), die, top, valve: [valve, m.vz], foot, arm: foot0, lean };
 }
 
+/** The same without outside valve gear: only the crank pin and the crosshead. */
+function driven(o, a) { const x = o.drivers[0], pin = [x + o.rc * Math.cos(-a), o.R + o.rc * Math.sin(-a)]; return { m: o, pin, cross: o.cyl && [pin[0] + Math.sqrt(o.L * o.L - (pin[1] - o.cz) ** 2), o.cz] }; }
+
 // ---- parts ----
 // A live part: { b: bounds, f(x, z) -> material or null, n(x, z) -> the way its edge faces, across y0..y1 }; `out` its outer side.
 const part = (x0, z0, x1, z1, y0, y1, f, n) => ({ x0, z0, x1, z1, y0: Math.min(y0, y1), y1: Math.max(y0, y1), f, n });
@@ -83,22 +86,25 @@ function wheel(x0, r, a, y0, y1, { spokes = 13, rc = 0, weight = 0, paint = 'ver
 
 /**
  * What moves, for `dist` world units rolled. o: { drivers: [x...] (the driven one first), R, rc (crank), L (connecting rod),
- * cyl: [x0, x1], cz, rcyl, yc (cylinder), link: [x, z], yw, small: [[x, r, spokes]...], spokes, paint }; a tender: only small, yw, paint.
+ * cyl: [x0, x1], cz, rcyl, yc (cylinder), link: [x, z], yw, small: [[x, r, spokes]...], spokes, paint, flute (the groove in its rods) }.
+ * No link: its valve gear is out of sight between the frames; no cyl: its cylinders too. A tender: only small, yw, paint.
  */
 export function liveGear(o, dist) {
-  const out = [], half = 0.45, { paint = 'verm' } = o;
+  const out = [], half = 0.45, { paint = 'verm', flute = 'verm' } = o;
   for (const s of [1, -1]) {
     const yw = s * o.yw, y = (a, b) => [s * a, s * b];
     for (const [x, r, n = 9] of o.small || []) out.push(...wheel(x, r, dist / r + x, yw - half, yw + half, { spokes: n, paint }));
     if (!o.drivers) continue;
-    const a = wrap(dist / o.R + (s > 0 ? 0 : Math.PI / 2)), k = linkage(o, a), { m } = k, Y = o.yw + half;
+    const a = wrap(dist / o.R + (s > 0 ? 0 : Math.PI / 2)), Y = o.yw + half, k = o.link ? linkage(o, a) : driven(o, a), { m } = k;
     o.drivers.forEach((x, i) => out.push(...wheel(x, o.R, a, yw - half, yw + half, { spokes: o.spokes || 15, rc: o.rc, weight: i ? 0.3 : 0.42, paint })));
-    const pins = o.drivers.map(x => [x + k.pin[0] - m.x, k.pin[1]]).sort((p, q) => p[0] - q[0]);
+    const pins = o.drivers.map(x => [x + k.pin[0] - o.drivers[0], k.pin[1]]).sort((p, q) => p[0] - q[0]);
     for (const p of pins) out.push(pinOf(p, 0.34, ...y(Y - 0.2, Y + 0.75), 'steel'));
-    for (let i = 1; i < pins.length; i++) out.push(bar(pins[i - 1], pins[i], ...y(Y + 0.08, Y + 0.5), { h: 0.4, r: 0.75, m: 'rodC', flute: 'verm', bush: 'brass' }));      // coupling rods
-    out.push(bar(k.pin, k.cross, ...y(Y + 0.58, Y + 1), { h: 0.42, r: 0.85, r1: 0.55, m: 'rodS', flute: 'verm', bush: 'brass' }));       // connecting rod
+    for (let i = 1; i < pins.length; i++) out.push(bar(pins[i - 1], pins[i], ...y(Y + 0.08, Y + 0.5), { h: 0.4, r: 0.75, m: 'rodC', flute, bush: 'brass' }));      // coupling rods
+    if (!o.cyl) continue;
+    out.push(bar(k.pin, k.cross, ...y(Y + 0.58, Y + 1), { h: 0.42, r: 0.85, r1: 0.55, m: 'rodS', flute, bush: 'brass' }));       // connecting rod
     out.push(bar(k.cross, [o.cyl[0] + 0.4, m.cz], ...y(Y + 0.7, Y + 1), { h: 0.2, r: 0.2 }));                            // piston rod
     out.push(block(k.cross[0] - 1, k.cross[0] + 0.9, m.cz - 0.95, m.cz + 0.95, ...y(Y + 0.42, Y + 1.12), 'rodC'), pinOf(k.cross, 0.42, ...y(Y + 1, Y + 1.25), 'iron'));   // crosshead
+    if (!o.link) continue;
     out.push(bar([k.cross[0], m.cz - 0.6], k.arm, ...y(Y + 1.1, Y + 1.35), { h: 0.22, r: 0.3, m: 'rodV' }));                          // its arm
     out.push(bar(k.pin, k.ecc, ...y(Y + 1.02, Y + 1.32), { h: 0.34, r: 0.55, r1: 0.42, m: 'rodV' }));                                // return crank
     out.push(bar(k.ecc, k.tail, ...y(Y + 1.34, Y + 1.6), { h: 0.22, r: 0.42, r1: 0.36, bush: 'brass', m: 'rodV' }));                  // eccentric rod
