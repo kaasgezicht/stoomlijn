@@ -1,5 +1,5 @@
 // Where the coal and iron machinery stands on its site (PLAN §25), shared by the static buildings
-// (models/sites/industry.js) and the moving parts (render/bulk.js). Site frame: centred on the
+// (models/sites/works/) and the moving parts (render/bulk.js). Site frame: centred on the
 // footprint, x along the track row, y across (the track's middle at y = 24, the yard behind it).
 export const BUNKER_Z = 13, TUB_Z = 36, WHEEL_Z = 54;     // bunker floor, tub track, winding wheels' axle (world units)
 export const TRACK_Y = 24;

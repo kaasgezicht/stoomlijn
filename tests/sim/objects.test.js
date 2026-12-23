@@ -12,7 +12,7 @@ import { seamCheck } from './chunkcheck.js';
 const VARIANTS = { farmhouse: 3, barn: 2, ...Object.fromEntries(Object.entries(VILLAGES.kinds).map(([k, q]) => [k, q.looks])) };
 
 test('every building fits the chunk images: height under ABOVE, pixels near their own tile', () => {
-  for (const kind of Object.keys(KINDS)) for (let v = 0; v < (VARIANTS[kind] || 1); v++) for (const rot of [0, 1, 2, 3]) {
+  for (const kind of Object.keys(KINDS).filter(k => !KINDS[k].parts)) for (let v = 0; v < (VARIANTS[kind] || 1); v++) for (const rot of [0, 1, 2, 3]) {
     const L = objectLook(kind, v, rot), s = L.spr;
     assert.ok(kindHeight(kind, v) < ABOVE - 2, `${kind} is ${kindHeight(kind, v)} high`);
     for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {

@@ -4,7 +4,7 @@ import { solid, draw, shadowOf } from './detail.js';
 import { LG } from './voxel.js';
 import { PALETTE } from '../models/palette.js';
 import { DETAILED } from '../models/detailed.js';
-import { BUILDINGS } from '../models/sites/index.js';
+import { RECIPES } from '../models/sites/index.js';
 import { partOf } from '../models/stations/index.js';
 
 export const S = 4;                          // pixels a world unit
@@ -14,9 +14,9 @@ const CELL = 2;                              // cells a unit in the table of sha
 const grids = new Map();
 
 export const headingsAt = s => (s < 4 ? HEADINGS / 2 : HEADINGS);
-/** A building's name here: '@kind/look/dress'. It has four headings. */
+/** A building's name here (or that of a part of a works): '@kind/look/dress'. It has four headings. */
 export const siteName = (kind, v, d) => `@${kind}/${v}/${d}`;
-const partsOf = (name, s) => { if (name[0] !== '@') return (partOf(name) || DETAILED[name]).body(s); const [kind, v, d] = name.slice(1).split('/'); return BUILDINGS[kind](+v, s, +d); };
+const partsOf = (name, s) => { if (name[0] !== '@') return (partOf(name) || DETAILED[name]).body(s); const [kind, v, d] = name.slice(1).split('/'); return RECIPES[kind](+v, s, +d); };
 /** How many headings a model has at s pixels a unit: a building 4, a part of a station its own, what runs on rails many. */
 export const turnsOf = (name, s) => (name[0] === '@' ? 4 : partOf(name)?.turns || headingsAt(s));
 export const headingOf = (th, n = HEADINGS) => ((Math.round(th / (2 * Math.PI) * n) % n) + n) % n;

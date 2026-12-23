@@ -17,6 +17,11 @@ async function drag(cdp, from, to, steps = 8) {
   for (let i = 1; i <= steps; i++) await touch(cdp, 'touchMove', [[from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]]);
   await touch(cdp, 'touchEnd', []);
 }
+/** A flick: a finger that moves every 20 ms and is lifted, whether the game keeps up or not. */
+async function flick(cdp, from, to, steps = 4) {
+  const t = Date.now() / 1000, send = (type, i) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: t + i * 0.02, touchPoints: type === 'touchEnd' ? [] : [{ x: from[0] + (to[0] - from[0]) * i / steps, y: from[1] + (to[1] - from[1]) * i / steps, id: 0 }] });
+  await Promise.all([send('touchStart', 0), ...Array.from({ length: steps }, (_, i) => send('touchMove', i + 1)), send('touchEnd', steps + 1)]);
+}
 async function pinch(cdp, c, d0, d1, steps = 8) {
   const at = d => [[c[0] - d / 2, c[1]], [c[0] + d / 2, c[1]]];
   await touch(cdp, 'touchStart', at(d0));
@@ -41,12 +46,12 @@ export async function run(page, { shot, expect }) {
 
   // a quick flick keeps gliding after the finger lifts, then stops
   const g0 = await cam(page);
-  await drag(cdp, [300, 600], [150, 600], 4);
+  await flick(cdp, [300, 600], [150, 600]);
   const g1 = await cam(page);
   await page.waitForTimeout(250);
   const g2 = await cam(page);
   expect(Math.abs(g2.x - g1.x) > 5, `a flick glides on after release (${(g2.x - g1.x).toFixed(1)} px)`);
-  await page.waitForTimeout(1800);
+  await page.waitForFunction(() => { const c = window.game.view.cam; return !c.fx && !c.fy; }, null, { timeout: 8000 }).catch(() => {});
   const g3 = await cam(page); await page.waitForTimeout(200); const g4 = await cam(page);
   expect(g4.x === g3.x, 'the glide comes to a stop');
   void g0;

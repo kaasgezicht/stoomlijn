@@ -8,6 +8,10 @@ import { terrace, shop } from './street.js';
 import { block } from './block.js';
 import { church, townhall } from './civic.js';
 import { barn, fencePiece } from './farm.js';
+import { SITES, PARTS } from './works/index.js';
 
 export const BUILDINGS = { cottage, house, inn, terrace, shop, block, church, townhall, farmhouse, barn, fence: fencePiece };
+/** Everything render/finemake.js can make: those, and the parts the works are put together from ('factory.furnace', works/index.js). */
+export const RECIPES = { ...BUILDINGS, ...Object.fromEntries(Object.entries(PARTS).map(([k, p]) => [k, p.recipe])) };
+export { SITES, PARTS };
 export const DRESSES = 3;                    // how many ways each look is dressed: doors, gardens, curtains, some walls and roofs

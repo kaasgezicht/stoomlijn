@@ -36,8 +36,8 @@ export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, too
       const dx = old[0] - p[0], dy = old[1] - p[1];
       cam.pan(dx, dy); dragged += Math.abs(dx) + Math.abs(dy);
       if (dragged >= 4) onPan?.();
-      hist.push([performance.now(), dx, dy]);
-      while (hist.length > 1 && performance.now() - hist[0][0] > 100) hist.shift();
+      hist.push([e.timeStamp, dx, dy]);              // when the finger moved, not when a slow frame got round to it
+      while (hist.length > 1 && e.timeStamp - hist[0][0] > 100) hist.shift();
     } else if (ptrs.size === 2 && pinch0) {
       const t = two();
       pinchRaw = t.d / pinch0;
@@ -57,7 +57,7 @@ export function attachControls(canvas, getCam, { onMapClick, onTap, onHover, too
     if (dragged < 4 && cam.isMap && onMapClick) { onMapClick(p[0], p[1]); return; }
     if (dragged < 4 && !cam.isMap && onTap && e.type === 'pointerup') { onTap(p[0], p[1]); return; }
     // glide: average speed over the last 100 ms, if the finger was still moving
-    const now = performance.now();
+    const now = e.timeStamp;
     if (hist.length && now - hist[hist.length - 1][0] < 60) {
       const span = Math.max(16, now - hist[0][0]) / 1000;
       cam.fling(hist.reduce((s, h) => s + h[1], 0) / span, hist.reduce((s, h) => s + h[2], 0) / span);

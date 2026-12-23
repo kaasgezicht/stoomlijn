@@ -64,6 +64,7 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - After changing a recipe: `node tools/bake-atlas.js`, then `node tools/shot.js atlas` and look at `shots/atlas.png`.
 - Fine buildings (`BUILDINGS` in `models/sites/index.js`) are in the chunks at 1x only; at 2x and 4x they are sprites over a chunk drawn bare (`render/buildings.js`). What lies on the ground is at least half a unit thick, or the land shows through. At 1x a window is glass with one pale line, so that towns shine at night.
 - Static buildings (`models/sites/`) are drawn into the terrain chunks: every pixel belongs to the footprint tile of the voxel it shows, and only that tile's chunk draws it, so they may cross chunk edges. They must stay under `ABOVE` (72 px) above their tile (a test checks). Things that move (cranes, trains, animals) are separate sprites.
+- A large works is made of parts (`models/sites/works/index.js`), each with its own tiles and sprite: keep a part's grid under 25 million cells at 4x. Name boards hang in front of the gutter, not behind it.
 - Parts of stations and depots (`models/stations/index.js`) are never baked, at 1x neither. A part that goes on into the next tile is drawn past the edge and cut there (`clip`). Nothing that must show at 1x is thinner than half a unit.
 - The face of a clock is `dialV`: it shines at night, so use it for nothing else.
 

@@ -89,10 +89,10 @@ export async function run(page, { shot, expect }) {
       }
       const v = [];
       for (let i = 1; i < pts.length; i++) { const dt = pts[i][2] - pts[i - 1][2]; if (dt > 4) v.push(Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) / dt); }
-      const mean = v.reduce((s, x) => s + x, 0) / v.length, sd = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / v.length);
-      return { mean, cv: sd / mean };
+      const mean = v.reduce((s, x) => s + x, 0) / v.length, off = v.map((x, i) => { const near = v.slice(Math.max(0, i - 3), i + 4); return x / (near.reduce((s, y) => s + y, 0) / near.length) - 1; });      // against the frames around it: it may brake for a curve meanwhile
+      return { mean, cv: Math.sqrt(off.reduce((s, x) => s + x * x, 0) / off.length) };
     });
-    expect(m.mean > 0 && m.cv < 0.1, `${name}: the train moves evenly (pace varies ${Math.round(m.cv * 100)} %)`);
+    expect(m.mean > 0 && m.cv < 0.05, `${name}: the train moves evenly (pace varies ${Math.round(m.cv * 100)} %)`);
     await settle(page);
     cells.push(name);
     await page.evaluate(([name, i]) => {

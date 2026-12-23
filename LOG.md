@@ -88,3 +88,4 @@
 - 2026-12-23 V8b: all coaches, wagons, loads, the works wagon and the crew's trolley redrawn after real ones, with live wheels at every zoom (PLAN §74).
 - 2026-12-23 V9a: houses, shops, inns, churches, town hall and farms redrawn in three dresses, fine at 2x and 4x with sprites made on the device (PLAN §75).
 - 2026-12-23 V9b: halts, stations, the grand station, footbridges and depots redrawn, made on the device instead of downloaded; clocks shine at night; shadows and glass drawn faster (PLAN §76).
+- 2026-12-23 V9c: the sawmill, workshop, coal mine, iron mine and ironworks redrawn from parts with sprites of their own; shadows no longer fall twice beside large buildings; a flick is no longer lost on a slow device (PLAN §77).

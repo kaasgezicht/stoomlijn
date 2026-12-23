@@ -41,12 +41,12 @@ test('windows carry their hours, in the shadow of a hill too', () => {
   assert.ok(lit(21) > lit(3) && lit(21) > 20 && lit(12) === 0, `${lit(21)} ${lit(3)}`); assert.equal(lit(21, shaded), lit(21)); assert.equal(shaded(0xff336699), inShade(0xff336699));
 });
 
-test('a bare image is the land without house or shadow, with works still on it, and says who stands in the shade', () => {
-  const works = { id: 9, kind: 'sawmill', x: 2, y: 9, w: 8, h: 4, rot: 0, z: 3, v: 0 }, m = level([house(1, 5, 5), works]), none = level([works]);
+test('a bare image is the land without buildings, works or their shadows, and says who stands in the shade', () => {
+  const works = { id: 9, kind: 'sawmill', x: 2, y: 9, w: 8, h: 4, rot: 0, z: 3, v: 0 }, m = level([house(1, 5, 5), works]), none = level([]);
   const bare = renderChunk({ ...m.chunkData(0, 0), bare: true }), want = renderChunk(none.chunkData(0, 0));
   assert.deepEqual([bare.w, bare.h], [want.w, want.h]); assert.ok(bare.col.every((c, i) => c === want.col[i])); assert.deepEqual(bare.shade, []); assert.equal(renderChunk(m.chunkData(0, 0)).shade, undefined);
   const hill = level([house(1, 8, 8)]); for (let y = 0; y <= 64; y++) for (let x = 0; x <= 64; x++) if (x < 8 || y < 8) hill.heights[y * hill.vw + x] = 20;
-  assert.deepEqual(renderChunk({ ...hill.chunkData(0, 0), bare: true }).shade, [`${8.5 * 16},${8.5 * 16}`]);
+  assert.deepEqual(renderChunk({ ...hill.chunkData(0, 0), bare: true }).shade, [`house,${8.5 * 16},${8.5 * 16}`]);
   assert.ok(BARE > 2);
 });
 

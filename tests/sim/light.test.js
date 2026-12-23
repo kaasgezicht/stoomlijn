@@ -53,7 +53,7 @@ test('homes put their lights out one by one, works keep theirs', () => {
   const kinds = new Map(shining().map(s => [s[0], s[1]])), lit = (kind, h) => { let n = 0; for (let v = 0; v < 2; v++) for (const c of objectLook(kind, v, 0).spr.col) if (kinds.has(c) && kinds.get(c) >= 2 && kinds.get(c) <= 4 && shines(kinds.get(c), h)) n++; return n; };
   const eve = lit('terrace', 21), late = lit('terrace', 23), night = lit('terrace', 3);
   assert.ok(eve > late && late > night && lit('terrace', 12) === 0, `${eve} ${late} ${night}`);
-  assert.ok(lit('factory', 3) === lit('factory', 21) && lit('factory', 3) > 20); assert.ok(GLASS.size === 10);
+  assert.ok(lit('factory.mill', 3) === lit('factory.mill', 21) && lit('factory.mill', 3) > 20 && lit('factory.engine', 3) > 20); assert.ok(GLASS.size === 10);
 });
 
 test('a bridge throws its shadow on land and water, not on itself, and chunks agree', () => {

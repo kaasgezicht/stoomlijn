@@ -1,4 +1,4 @@
-// The wood workshop at work (H3, PLAN §43): the saw pit in the site's frame (models/sites/industry.js workshop: centred, x along
+// The wood workshop at work (H3, PLAN §43): the saw pit in the site's frame (models/sites/works/ workshop: centred, x along
 // the track, the back row at y -24..-8), and its parts drawn per frame by render/woodwork.js: a trunk on the trestles, the
 // long pit saw, the boards.
 import { box, cylX } from '../../render/voxel.js';

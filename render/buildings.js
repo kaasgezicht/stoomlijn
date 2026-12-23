@@ -1,4 +1,4 @@
-// The buildings at 2x and 4x (PLAN §75): sprites of their own, made by two workers from the same recipes the land's images use
+// The buildings at 2x and 4x (PLAN §75) and the parts of the works (§77): sprites of their own, made by two workers from the same recipes the land's images use
 // at 1x, and put over images of the land without them (terrain.js BARE). At 4x the sprites for 2x come first, as they are made
 // in a quarter of the time. A chunk goes over to its bare image when all its buildings have a sprite; until then it stays.
 import { CHUNK, LEVEL_Z } from '../sim/map.js';
@@ -9,25 +9,29 @@ import { inShade, shaded } from './light.js';
 
 const REACH = [-14, 7];                       // how far below and above a building's foot the land it throws its shadow on may lie
 
+const NEAR = 3;                               // tiles the shadow of the tallest chimney reaches
+/** What tells the things on the land apart: two parts of a works can have the same middle. */
+export const idOf = t => `${t.kind},${t.X},${t.Y}`;
+
 export class Buildings {
   constructor(map, sprites = new FineSprites({ budgetMB: 40, workers: 2 })) {
     this.map = map; this.sprites = sprites; this.chunks = new Map(); this.waiting = 0; this.scale = 2; this.mask = new Uint8Array(0);
     map.onChange((x0, y0, x1, y1) => { for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) this.chunks.delete(`${x},${y}`); });
   }
 
-  /** The buildings standing (partly) in a chunk. */
+  /** The buildings standing in a chunk or so near that their shadow falls on it: that shadow is not in its bare image either. */
   thingsIn(cx, cy) {
     const key = `${cx},${cy}`; let list = this.chunks.get(key); if (list) return list;
     const m = this.map, x0 = cx * CHUNK, y0 = cy * CHUNK, x1 = x0 + CHUNK, y1 = y0 + CHUNK;
     const edge = (ex, ey, r) => { const a = m.corner(Math.floor(ex), Math.floor(ey)), b = r ? m.corner(ex, Math.floor(ey) + 1) : m.corner(Math.floor(ex) + 1, ey); return (a + b) / 2 * LEVEL_Z; };
-    list = m.objectsIn(x0, y0, x1 - 1, y1 - 1).filter(o => KINDS[o.kind].fine).flatMap(o => thingsOf(o, edge)).filter(t => { const K = KINDS[t.kind], w = t.rot & 1 ? K.depth : K.len, h = t.rot & 1 ? K.len : K.depth; return t.fx < x1 && t.fy < y1 && t.fx + w > x0 && t.fy + h > y0; })
-      .map(t => ({ ...t, name: siteName(t.kind, t.v, t.dress), id: `${t.X},${t.Y}` }));
+    list = m.objectsIn(x0 - NEAR, y0 - NEAR, x1 - 1 + NEAR, y1 - 1 + NEAR).flatMap(o => thingsOf(o, edge)).filter(t => { const K = KINDS[t.kind], w = t.rot & 1 ? K.depth : K.len, h = t.rot & 1 ? K.len : K.depth; return t.fx < x1 + NEAR && t.fy < y1 + NEAR && t.fx + w > x0 - NEAR && t.fy + h > y0 - NEAR; })
+      .map(t => ({ ...t, name: siteName(t.kind, t.v, t.dress), id: idOf(t) }));
     if (this.chunks.size > 200) this.chunks.clear();
     this.chunks.set(key, list); return list;
   }
 
   best(t, S = this.scale) { const at = s => this.sprites.exact(t.name, t.rot, s); return (S === 4 && at(4)) || at(2); }
-  /** Has every building of this chunk a sprite? */
+  /** Has every building that shows or throws its shadow in this chunk a sprite? */
   ready(cx, cy) { const list = this.thingsIn(cx, cy); return list.length > 0 && list.every(t => this.best(t)); }
 
   /** Ask for the sprites of these chunks, those nearest (X, Y) first. */

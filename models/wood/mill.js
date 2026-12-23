@@ -1,4 +1,4 @@
-// The sawmill at work (H2, PLAN §42): the places of its saw in the site's frame (models/sites/industry.js: centred,
+// The sawmill at work (H2, PLAN §42): the places of its saw in the site's frame (models/sites/works/: centred,
 // x along the track, the back row at y -32..-16), and the parts drawn per frame by render/gantry.js: the log
 // carriage, a trunk, and the saw's blade.
 import { P, box, cylX } from '../../render/voxel.js';
