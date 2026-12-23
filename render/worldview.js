@@ -13,6 +13,7 @@ import { Light, STEPS, inShade } from './light.js';
 import { Sunlight } from './sunlight/index.js';
 import { AS_IS } from './sunlight/lamps.js';
 import { FineTrack } from './finetrack.js';
+import { RailLines } from './raillines.js';
 import { Greenery } from './greenery.js';
 import { Buildings } from './buildings.js';
 import { drawLive } from './live.js';
@@ -32,6 +33,7 @@ export class WorldView {
     this.chunks = new ChunkCache(map);
     this.mapView = new MapView(map);
     this.track = new FineTrack(map);
+    this.lines = new RailLines(map, this.track);      // rails behind trees and buildings, while building
     this.mask = new Uint8Array(0);    // the shadows' own, where there is no finer track
     this.built = new Buildings(map);  // houses at 2x and 4x
     this.green = new Greenery(this.chunks, this.built.sprites);      // trees
@@ -120,12 +122,15 @@ export class WorldView {
     const ghost = () => {                               // a build plan: full size, or shrunk like the trains
       if (L === 0) frame.comp(G.spr, -r.ox, -r.oy, 0, G.xray); else frame.compScaled(G.spr, 0, 0, 0, k, r.ox, r.oy, G.xray);
     };
+    const small = s => frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, k, r.ox, r.oy);
     if (L === 0 && this.extra.some(s => s.part)) drawParts(frame, this.extra, 1, r.ox, r.oy, this.blank(frame));
+    if (L) for (const s of this.extra) if (s.part && !s.glass) small(s);
+    if (this.lines.on) this.last.waiting = this.lines.find(frame, 1 / k, r.ox, r.oy, this.chunks.visible(r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k));
     if (G && lit < 0 && !this.sunny) ghost();
     if (L === 0) for (const s of this.sprites.concat(this.extra)) {
       if (!s.part) frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
     } else for (const s of this.extra) {                // zoomed out: shrunk into level pixels (trains down to 1/4)
-      if (!s.glass) frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, k, r.ox, r.oy);
+      if (!s.part && !s.glass) small(s);
     }
     const keep = lit >= 0 ? this.light.shiner(lit) : null;      // lamps shine through it
     for (const s of this.extra) if (s.glass) {          // glass last: it tints what is behind it
@@ -139,12 +144,14 @@ export class WorldView {
   /** The light of the hour over a finished frame, and the plan that is being drawn on top, as bright as by day. */
   finish(f, lit, ox, oy, level, ghost) {
     const { frame } = f, h = this.hour ?? 12; f.lit = false;
+    const lines = asIs => { if (this.lines.on) this.lines.paint(frame, asIs); };
     if (this.sunny) {
+      lines(true);
       if (ghost) { const was = frame.FB.slice(), FB = frame.FB; ghost(); for (let k = 0; k < FB.length; k++) if (FB[k] !== was[k]) FB[k] = (FB[k] & 0xffffff | AS_IS << 24) >>> 0; }
       f.lit = this.sun.draw(f, this.light, Math.floor(h * STEPS), h, ox, oy, 2 ** level, (this.when ?? this.tick) / 10, this.waterF);
       if (f.lit) return;
     }
-    this.light.grade(frame, lit, ox, oy, level);
+    this.light.grade(frame, lit, ox, oy, level); lines(false);
     if (ghost && lit >= 0 && !this.sunny) ghost();
   }
 
@@ -162,6 +169,7 @@ export class WorldView {
     if (fine) this.last.waiting += this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
     this.built.draw(frame, m, r.ox, r.oy, this.last.bare, fine ? this.track.mask : null); this.green.draw(frame, m, r.ox, r.oy, this.last.bare);
     drawParts(frame, this.extra, m, r.ox, r.oy, fine ? this.track.mask : this.blank(frame)); this.farms.lay(frame, r.ox * m, r.oy * m, 'still'); this.last.waiting += this.farms.waiting;
+    if (this.lines.on) this.last.waiting += this.lines.find(frame, m, r.ox * m, r.oy * m, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
     if (S?.key !== r.key) { this.still = { key: r.key }; return; }
     if (S.FB?.length === frame.FB.length) { S.FB.set(frame.FB); S.FD.set(frame.FD); } else { S.FB = frame.FB.slice(); S.FD = frame.FD.slice(); }
     S.mask = (fine ? this.track.mask : this.mask).slice();
@@ -195,6 +203,9 @@ export class WorldView {
 
   /** Show a ghost (or null); redraws only when it changes. */
   setGhost(g) { if (g !== this.ghost) { this.ghost = g; this.dirty = true; } }
+
+  /** Show the rails behind trees and buildings as lines, or not. */
+  setLines(on) { if (on !== this.lines.on) { this.lines.on = on; this.dirty = true; } }
 
   dispose() { this.chunks.dispose(); this.sun?.dispose(); this.built.dispose(); this.offResize?.(); this.frames.clear(); }
 

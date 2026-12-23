@@ -831,6 +831,8 @@ U3a, menus, Money and Market:
 - R3b: a loose end of a line close by a curve moves along when the straight is made longer. Reason: with so little track there is nothing to come back to.
 - R3b: tracks that slant still take no station; the sentence says why. Reason: platforms lie along the grid.
 - R3b: beside a yard the track keeps to the yard's height whatever slope is chosen, and says so. Reason: next to its buildings the land can't move.
+- R4: the lines also show rails behind a hill or a bridge's girder, not only behind trees and buildings. Reason: the wish is to see where the rails run; one rule for all that hides them.
+- R4: not with the Land tool, and not over a train or a crane in front. Reason: Land is no rail tool; what moves should stay whole.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1411,3 +1413,12 @@ The one slope-joint left: a line that turns sharply back over its own switch, wh
 **The survey after phase R** (`node tools/rails.js`, all cases): no known fault left in any group: turns, pairs, chains, rivers, hills, banks, stations, joints, layouts, strokes, routes, yards and random presses. In R1 56 % of the random presses went wrong. What is refused now is refused rightly: water without a far side, a line off the map, landmarks, a yard two levels up with three tiles to go.
 
 **Benchmark at the end of phase R**, the code from before it on the same machine just before (draw p50 at 1x, half, quarter): 2.1/2.3/3.2 ms now, 2.2/2.6/3.4 then; 60 fps in both; a chunk 20.7/17.5/13.9 ms now, 17.8/17.6/13.9 then. With 100 trains: 57 to 60 fps, no slowed steps.
+
+## 86. Rails seen through trees and buildings (23 Dec 2026, step R4)
+**How** (`render/raillines.js`). With a rail tool in hand, the world view asks for the hidden pixels of the rails once the land, trees, buildings and stations are drawn: it goes along the curve of each rail in sight and compares its depth with what the picture has there; anything 8 or more nearer hides it. The lines are painted when the light of the hour is on the picture, so they are as clear by night, and marked for the improved lighting to leave alone. A pixel that something moving has covered since is left out, so a train stays whole.
+
+**The look**: both rails as warm white lines (1, 2 and 3 pixels thick at 1x, 2x and 4x) with a dark edge above and below, without which they were weak on pale stone; at half and quarter size one line along the middle.
+
+**The switch** "While building: show rails behind trees and buildings" (`railLines` in the settings, on from the start; kept on the device, no change to saves).
+
+**Cost** (scene `raillines`, along a line through a wood on a phone's screen, here on the test machine). Finding and painting the lines takes 0.11 ms of a frame of 4.4 ms at 2x, 0.05 of 2.8 at 1x, 0.16 of 4.3 at 4x and 0.02 of 2.4 to 2.8 further out: 1 to 4 %. Whole frames with and without them, by turns, differ by 0 to 0.2 ms, about as much as two runs do. The points of a chunk's rails are worked out once, about 3 ms a frame at most. Without a tool nothing runs.

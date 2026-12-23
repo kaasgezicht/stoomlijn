@@ -98,3 +98,4 @@
 - 2026-12-23 R3a: straight on at water lays the bridge by itself, from low and high banks, slanting, on a slope and with piers in wide water; stone retaining walls beside water; Draw and Route by the same rules; no wrong refusal left at water, turns, hills, strokes, routes and random presses (18 % before); scene rivers (PLAN §84).
 - 2026-12-23 R3b: a station on any straight track along the grid: the line is laid level or its straight made longer for a price; tiles where one can stand light up; track along a yard comes to its height; no known fault left in the rail survey; scene journey plays it by touch; end of phase R, benchmark as before it (PLAN §85).
 - 2026-12-23 Planned after the player's wish: R4, rails seen through trees and buildings while building, with a switch in Settings (PLAN §82.3).
+- 2026-12-23 R4: with a rail tool in hand, rails behind trees and buildings show as lines, by day and night, at every zoom; a switch in Settings (PLAN §86).

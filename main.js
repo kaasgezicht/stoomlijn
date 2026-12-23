@@ -20,6 +20,7 @@ import { attachControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
 import { createGuide } from './ui/guide.js';
+import { linesWanted } from './render/raillines.js';
 import { loadSettings, storeSettings } from './ui/settings.js';
 import { installCrashHandler } from './ui/bug.js';
 import { T } from './ui/strings.js';
@@ -165,7 +166,7 @@ function frame(now) {
   else if (session.wv) {
     if (session.backdrop) { const c = session.wv.cam; c.fx = 14; c.fy = 6; }   // keep drifting
     const wv = session.wv, w = session.world;
-    controls.update(Math.min(realDt, 0.1)); cab.update(now); trains.update(now, loop.alpha); build.prepare(wv);
+    controls.update(Math.min(realDt, 0.1)); cab.update(now); trains.update(now, loop.alpha); build.prepare(wv); wv?.setLines(linesWanted(settings, build.state.tool));
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
     if (w && !session.backdrop) setUnlimited(w, settings.unlimited);
     wv.better = settings.sunlight; if (wv.sunny) wv.sun.pace(fps, Math.min(realDt, 0.25));

@@ -2,7 +2,7 @@
 import { T } from './strings.js';
 
 const KEY = 'stoomlijn.settings';
-export const DEFAULTS = { autosaveMin: 3, pauseHidden: true, edgePan: false, debug: false, sound: true, volume: 70, guide: true, night: true, sunlight: false, unlimited: false };
+export const DEFAULTS = { autosaveMin: 3, pauseHidden: true, edgePan: false, debug: false, sound: true, volume: 70, guide: true, night: true, sunlight: false, unlimited: false, railLines: true };
 
 export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; }
@@ -19,6 +19,7 @@ export function settingsHTML(s) {
     <label class="row">${T.volume} <input type="range" min="0" max="100" step="5" data-set="volume" value="${s.volume}"></label>
     ${chk('night', T.nightLight)}
     ${chk('sunlight', T.sunlight)}
+    ${chk('railLines', T.railLines)}
     ${chk('unlimited', T.unlimited)}
     ${chk('pauseHidden', T.pauseHidden)}${chk('edgePan', T.edgePan)}${chk('debug', T.debugInfo)}
     <p class="credits top">${T.soundCredits}</p><p class="credits">${T.fontCredits}</p>
