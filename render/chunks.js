@@ -20,6 +20,7 @@ export class ChunkCache {
     this.frameNo = 0;
     this.move = { x: 0, y: 0, vx: 0, vy: 0, level: -1 };       // the view's middle and its movement per frame (world px)
     this.onArrive = () => {};
+    this.sunless = false;            // draw the land without cast shadows (render/sunlight/ adds them)
     this.version = new Map();        // chunk "cx,cy" -> edit count, so old results are not shown as new
     this.pool = [];
     const init = stampedInit('./render/terrain.js'), url = new URL(init.map['./workers/chunk.worker.js'] || './workers/chunk.worker.js', init.base);
@@ -39,6 +40,11 @@ export class ChunkCache {
     });
   }
 
+  /** With or without cast shadows from now on: all is drawn anew, the old stays until then. */
+  setSunless(on) { if (on === this.sunless) return; this.sunless = on; for (const e of this.cache.values()) e.stale = true; this.queue.clear(); }
+  /** What a chunk's image is made from: a number that changes with every edit and with the light. */
+  idOf(cx, cy) { return (this.version.get(`${cx},${cy}`) || 0) * 2 + (this.sunless ? 1 : 0); }
+
   /** Stop the workers and free the cache (when the game is replaced). */
   dispose() {
     for (const s of this.pool) s.w.terminate();
@@ -51,7 +57,7 @@ export class ChunkCache {
     this.busy.delete(msg.key);
     this.stats.drawn++; this.stats.ms += msg.ms;
     const [cx, cy] = msg.key.split(',').map(Number);
-    if (msg.id !== (this.version.get(`${cx},${cy}`) || 0)) { this.pump(); return; }   // edited meanwhile
+    if (msg.id !== this.idOf(cx, cy)) { this.pump(); return; }   // edited meanwhile
     this.keep(msg.key, msg.img);
     if (msg.next) { const k = `${cx},${cy},${+msg.key.split(',')[2] + 1}`; this.keep(k, msg.next); this.queue.delete(k); }
     this.evict();
@@ -81,8 +87,8 @@ export class ChunkCache {
       this.queue.delete(key);
       this.busy.add(key);
       slot.jobs++;
-      const out = this.cache.get(`${q.cx},${q.cy},${q.level + 1}`);
-      slot.w.postMessage({ id: this.version.get(`${q.cx},${q.cy}`) || 0, key, next: !out || out.stale, level: q.level, data: this.map.chunkData(q.cx, q.cy) });
+      const out = this.cache.get(`${q.cx},${q.cy},${q.level + 1}`), data = this.map.chunkData(q.cx, q.cy); if (this.sunless) data.sunless = true;
+      slot.w.postMessage({ id: this.idOf(q.cx, q.cy), key, next: !out || out.stale, level: q.level, data });
     }
   }
 

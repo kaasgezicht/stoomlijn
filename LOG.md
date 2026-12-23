@@ -91,3 +91,4 @@
 - 2026-12-23 V9c: the sawmill, workshop, coal mine, iron mine and ironworks redrawn from parts with sprites of their own; shadows no longer fall twice beside large buildings; a flick is no longer lost on a slow device (PLAN §77).
 - 2026-12-23 V9d: the wood crane, saws, winding gear, chute, pit, conveyors, skip, water towers and coal stages redrawn for every zoom, moving in finer steps and with shadows (PLAN §78).
 - 2026-12-23 V10: farms work their fields through the year with traction engines, ploughs, drills, mowers, hay waggons and steam combines; corn stands up and is cut row by row; home at night (PLAN §79).
+- 2026-12-23 V11: "Improved lighting (experimental)" in Settings: with WebGL2 long shadows that move with the sun and moon, lamps and windows that light what is near, reflections in water, morning mist, cloud shadows; off is the old picture to the pixel (PLAN §80).

@@ -67,7 +67,7 @@ export function renderChunk(d, levels = [0]) {
   const b = bounds(d), { w, h } = b;
   const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity), wat = new Uint8Array(w * h);
   const { x0, y0, n, heights, ground } = d, vn = n + 1;
-  const SF = d.mh ? shadowField(d) : null;        // shadow height per corner
+  const SF = d.mh && !d.sunless ? shadowField(d) : null;        // shadow height per corner
   let water = false;
   const own = levels.includes(0) ? null : new Uint16Array(w * h), shaders = [null];      // pixel -> the triangle that is to shade it
   const patch = smoothAt(29, 15), clump = smoothAt(7, 4), ripple = smoothAt(40, 3);   // texture noise

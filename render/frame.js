@@ -28,6 +28,7 @@ export class Frame {
     this.img = new ImageData(W, H);
     this.FB = new Uint32Array(this.img.data.buffer);
     this.FD = new Float32Array(W * H);
+    this.sunless = false;            // cast no shadows: render/sunlight/ does it
   }
 
   clear(color = 0xff000000, depth = -Infinity) { this.FB.fill(color); this.FD.fill(depth); }
@@ -41,6 +42,8 @@ export class Frame {
     for (let y = 0; y < H; y += m) {
       const o = y * W; for (let x = 0, k = (y / m) * w; x < W; k++) { const c = f.FB[k], d = f.FD[k]; for (const e = x + m; x < e; x++) { FB[o + x] = c; FD[o + x] = d; } }
       for (let j = 1; j < m; j++) { FB.copyWithin(o + j * W, o, o + W); FD.copyWithin(o + j * W, o, o + W); }
+      // the improved lighting needs the true place of each row: level land lies nearer the lower it is in the picture
+      if (this.sunless) for (let j = 0; j < m; j++) { const e = (2 * j + 1) / m - 1; for (let q = o + j * W, n = q + W; q < n; q++) FD[q] += e; }
     }
   }
 
@@ -147,6 +150,7 @@ export class Frame {
    *  darkened, once; `done`: a byte a pixel shared by the shadows of a frame, whose 4 says it already is. Its alpha says so too, for the crops drawn there later (render/farms/patch.js). u: pixels here a
    *  pixel of the shadow (1 or 2); lo, hi: from how far below Z to how far above. */
   shadow(g, sx, sy, Z, S, oy, dark, done, u = 1, [lo, hi] = [-5, 4]) {
+    if (this.sunless) return;
     const { W, H, FB, FD } = this, bx = Math.round(sx) + g.ox * u, by = Math.round(sy) + g.oy * u, runs = g.runs ||= runsOf(g);
     if (dark !== seenFor) { seenFor = dark; seen.fill(0); }
     for (let i = 0; i < runs.length; i += 3) {

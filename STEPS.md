@@ -2,15 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10 done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11 done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V11 Improved lighting** (phase V below), then V12a Nicer trees (the player's wish of 23 Dec 2026), then V12. After phase V: L1b Seasons.
+**V12a Nicer trees, and more kinds** (phase V below, the player's wish of 23 Dec 2026), then V12. After phase V: L1b Seasons.
 
-Handover from V10 Farms at work (23 Dec 2026, PLAN §79, §28):
-- Done: every farm works its fields through the year with a traction engine, its tools and a steam combine (`render/farms/`, `models/farm/`). Nothing is saved; all follows from the map and the tick. Scene farms, test farms.
-- To V12: rabbits and sheep are coarse beside the fields at 2x and 4x, and rabbits sit in standing corn. To L1b: the fields' colours by month (`season` in `render/farms/cover.js`) should agree with the seasons of trees and grass. To M1: measure 50 farms on a real phone.
-- For V11: field pixels in a shadow carry alpha 0xfe (`IN_SHADE`, `render/terrain.js`), and fields are laid after the ground, before sprites.
+Handover from V11 Improved lighting (23 Dec 2026, PLAN §80, §28):
+- Done: a switch in Settings, off by default; `render/sunlight/` lights the finished frame with WebGL2. Off is the old picture to the pixel. Nothing saved. Scenes sunlight, sunswitch, test sunlight.
+- To V12a: new trees get their shadows by themselves with the switch on (from their depths), but look at them with it on and off. To L1b: snow and the light. To M1: how smooth it is on a real phone. To M2: four engines at 4x at night (17 ms, not the light).
+- The full check stands close to its limits when this machine is slow: scenes `machines` (37 s alone) and `guidephone` each stalled once at 120 s and passed the next time. `mobile` failed now and then, before V11 too: it now goes to open land before it builds. To M2: split `machines`.
+- Shaders are template strings: a `//` comment put into the middle of a line eats the code after it (the test looks for it).
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -463,7 +464,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Decoration only (no money, no goods), without changing the simulation's results; work follows the time of year.
 - *Done when:* a field worked from start to end (picture series); it is smooth with 50 farms in view.
 
-**V11 Improved lighting (experimental).** ⚠ may become two. Refs: §62.6, §58
+**V11 Improved lighting (experimental).** ✅ Done 23 Dec 2026 (PLAN §80). Refs: §62.6, §58
 - Research first, with sources noted: how lighting is improved in pixel and isometric games. To weigh: light from the depth and normals we already have, longer shadows that move with the sun, soft contact shadows, light from lamps, fireboxes and windows falling on walls and ground, reflections in water, haze and sunbeams, glow, colour grading. WebGL or not is part of it.
 - Build the best ones behind a switch in Settings, "Improved lighting (experimental)", off by default; without it the picture stays exactly as it is, and without WebGL it falls back.
 - Carried over from V6b: at 4x at night four engines with tenders take 17 ms a frame on the test machine, just over 60 a second; the light is part of that.
@@ -495,6 +496,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Light palettes through the day; lit windows, lamps, signal lamps (from E2) and furnace glow; bridge shadows on land and water (from C3b).
 
 **L1b Seasons.** Refs: §1 (seasons), §58
+- Carried over (V11): look at the seasons, snow above all, with "Improved lighting" on as well.
 - Season palettes, snow, autumn trees, lake ice.
 - Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter). The chunk images are cached: a season must not redraw them all at once.
 - Carried over (C2b): land moved by earthworks turns to bare earth (`GROUND.earth`, saved as ground edits); grass should grow back over it in a season or two (except on the track bed).
@@ -512,6 +514,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 ## Phase M: Finishing (2 steps)
 
 **M1 Usability.** Refs: §9.3, §9.5
+- Carried over (V11): on a real phone: is the game smooth with "Improved lighting" on (F3 shows fps), at 1x, 2x and 4x, and how warm does the phone get?
 - Carried over (V10): measure many farms in view on a real phone.
 - Carried over (L1a): on a real phone: are nights light enough to build in, and as smooth as days (lighting a frame costs 0.8 ms on the test machine)?
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
@@ -519,6 +522,8 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - *Done when:* you play a 30-minute session without needing to ask how something works.
 
 **M2 Big-map and quality pass.** Refs: §6, §9.3–9.5
+- Carried over (V11): split scene `machines` in two; it can stall at 120 s when the machine is slow.
+- Carried over (V6b, V11): at 4x at night four engines with tenders take 17 ms a frame on the test machine; the light is 1.2 ms of it, so look at the live gear and the bodies.
 - Carried over (C3b): a tunnel portal at the foot of a sheer cliff can show its dark mouth above thin land, and has no wing walls; add wing walls and a retaining face where the land beside the portal is far above or below the track.
 - The benchmark on 2048² with a large network; atlas and memory audit; save migration tests over every version; 50-seed run; a long auto-player run (several game years) with nothing stuck.
 - Carried over: 60 fps on your Mac at 2048² still to be confirmed by you (A3). A few dug lake basins stay dry inside a low ring (B1). A chunk worker builds each building model the first time it meets one (~70 ms for an industry): build them ahead if it shows as a hitch (B3).

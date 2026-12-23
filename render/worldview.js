@@ -6,10 +6,12 @@ import { Camera } from './camera.js';
 import { ChunkCache } from './chunks.js';
 import { MapView } from './mapview.js';
 import { pick } from './ghost.js';
-import { WATER_LUTS, waterFrame } from './water.js';
+import { WATER_LUTS, MARKED_LUTS, waterFrame } from './water.js';
 import { Animals } from './animals.js';
 import { Farms } from './farms/index.js';
-import { Light, inShade } from './light.js';
+import { Light, STEPS, inShade } from './light.js';
+import { Sunlight } from './sunlight/index.js';
+import { AS_IS } from './sunlight/lamps.js';
 import { FineTrack } from './finetrack.js';
 import { Buildings } from './buildings.js';
 import { drawLive } from './live.js';
@@ -36,6 +38,9 @@ export class WorldView {
     this.frames = new Map();          // "w x h" -> { frame, canvas }
     this.light = new Light([XRAY]);
     this.hour = null;                 // the hour of the day (0..24) the world is lit for; null: always day
+    this.better = false;              // the improved lighting is wanted (Settings, PLAN §80)
+    this.anyGL = false;               // even without a graphics card (tests)
+    this.sun = null;                  // and what does it, from the first time it is
     this.dirty = true;
     this.last = { visible: 0, missing: 0 };
     // things drawn over the land each frame: { spr, X, Y, Z (world units), xray: bool }.
@@ -55,15 +60,23 @@ export class WorldView {
     this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.frames.clear(); this.shown = null; this.dirty = true; });
   }
 
+  /** Is the improved lighting at work? Turning it on or off draws the land anew, without or with its shadows. */
+  get sunny() { return this.better && !!this.sun?.ok; }
+  prepare() {
+    if (this.better && !this.sun) this.sun = new Sunlight(this.map, this.anyGL);
+    if (this.chunks.sunless !== this.sunny) { this.chunks.setSunless(this.sunny); this.still = null; this.dirty = true; }
+    return this.sunny;
+  }
+
   frameFor(w, h) {
     const key = `${w}x${h}`;
     let f = this.frames.get(key);
-    if (!f) { f = { frame: new Frame(w, h), canvas: new OffscreenCanvas(w, h) }; this.frames.set(key, f); }
-    return f;
+    if (!f) { f = { lit: false, frame: new Frame(w, h), canvas: new OffscreenCanvas(w, h) }; this.frames.set(key, f); }
+    f.frame.sunless = this.sunny; return f;
   }
 
   draw() {
-    const { ctx, W, H } = this.screen, cam = this.cam;
+    const { ctx, W, H } = this.screen, cam = this.cam; this.prepare();
     const alpha = cam.frameAlpha;
     if (alpha <= 0 || (cam.isMap && !cam.zooming)) {   // only the map: no chunks needed, drop pending requests
       this.chunks.queue.clear(); this.last = { visible: 0, missing: 0 };
@@ -71,17 +84,17 @@ export class WorldView {
     }
     if (alpha < 1) this.mapView.draw(ctx, cam);         // fading: the map shows through and where chunks are missing
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
-    this.level = r.level;
-    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour), k = 1 << r.level, farmed = this.farms.update(this.when ?? this.tick, [r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k], r.scale > 1 ? r.scale : 1 / k);
-    if (this.dirty || farmed || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
-      this.waterF = wf; this.lit = lit;
+    this.level = r.level; const now = this.when ?? this.tick, sunny = this.sunny, moved = sunny && now !== this.sunAt;      // clouds drift and the sun goes round
+    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour), k = 1 << r.level, farmed = this.farms.update(now, [r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k], r.scale > 1 ? r.scale : 1 / k);
+    if (this.dirty || farmed || moved || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
+      this.waterF = wf; this.lit = lit; this.sunAt = now;
       const close = r.scale > 1, key = [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, close ? signature(this.extra) : 0, this.farms.sig].join();
       r.kept = close && !this.dirty && !this.last.missing && !this.last.waiting && this.still?.key === key;
       r.key = key;
       if (!r.kept) {
         f.frame.clear(alpha < 1 ? 0 : SKY);
         if (close) this.built.ask(this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh), r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2);
-        this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf], close ? (cx, cy) => this.built.ready(cx, cy) : null);
+        this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, (sunny ? MARKED_LUTS : WATER_LUTS)[wf], close ? (cx, cy) => this.built.ready(cx, cy) : null);
         if (!close) this.farms.lay(f.frame, r.ox, r.oy);
         this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
         r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, signature(this.extra), this.farms.sig].join();
@@ -90,7 +103,7 @@ export class WorldView {
       const { out, m } = r.scale > 1 ? this.close(f, r, lit) : this.far(f, r, lit);
       this.shown = { out, m };
       this.dirty = false; cam.moved = false;
-      out.canvas.getContext('2d').putImageData(out.frame.img, 0, 0);
+      if (!out.lit) out.canvas.getContext('2d').putImageData(out.frame.img, 0, 0);
     }
     ctx.imageSmoothingEnabled = false;
     const { out, m } = this.shown, [sx, sy, sw, sh] = r.src.map(v => v * m);      // exact at rest, scaled while zooming
@@ -106,7 +119,7 @@ export class WorldView {
       if (L === 0) frame.comp(G.spr, -r.ox, -r.oy, 0, G.xray); else frame.compScaled(G.spr, 0, 0, 0, k, r.ox, r.oy, G.xray);
     };
     if (L === 0 && this.extra.some(s => s.part)) drawParts(frame, this.extra, 1, r.ox, r.oy, this.blank(frame));
-    if (G && lit < 0) ghost();
+    if (G && lit < 0 && !this.sunny) ghost();
     if (L === 0) for (const s of this.sprites.concat(this.extra)) {
       if (!s.part) frame.comp(s.spr, s.X - s.Y - r.ox, (s.X + s.Y) / 2 - s.Z - r.oy, s.X + s.Y + s.Z, s.xray ? XRAY : null);
     } else for (const s of this.extra) {                // zoomed out: shrunk into level pixels (trains down to 1/4)
@@ -117,9 +130,20 @@ export class WorldView {
       const x = s.X - s.Y, y = (s.X + s.Y) / 2 - s.Z, d = s.X + s.Y + s.Z;
       if (L === 0) frame.tint(s.spr, x - r.ox, y - r.oy, d, s.glass, keep); else frame.tint(s.spr, x, y, d, s.glass, keep, k, r.ox, r.oy);
     }
-    this.light.grade(frame, lit, r.ox, r.oy, L);
-    if (G && lit >= 0) ghost();                         // after dark a plan is as bright as by day
+    this.finish(f, lit, r.ox, r.oy, L, G && ghost);
     return { out: f, m: 1 };
+  }
+
+  /** The light of the hour over a finished frame, and the plan that is being drawn on top, as bright as by day. */
+  finish(f, lit, ox, oy, level, ghost) {
+    const { frame } = f, h = this.hour ?? 12; f.lit = false;
+    if (this.sunny) {
+      if (ghost) { const was = frame.FB.slice(), FB = frame.FB; ghost(); for (let k = 0; k < FB.length; k++) if (FB[k] !== was[k]) FB[k] = (FB[k] & 0xffffff | AS_IS << 24) >>> 0; }
+      f.lit = this.sun.draw(f, this.light, Math.floor(h * STEPS), h, ox, oy, 2 ** level, (this.when ?? this.tick) / 10, this.waterF);
+      if (f.lit) return;
+    }
+    this.light.grade(frame, lit, ox, oy, level);
+    if (ghost && lit >= 0 && !this.sunny) ghost();
   }
 
   /** An empty mask as large as a frame. */
@@ -150,7 +174,7 @@ export class WorldView {
     if (m === 4) {
       for (const s of this.extra) if (s.made && s.cast === undefined) { const g = s.Z - 1.5; frame.shadow(s.made.ground, (s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - g) * m - oy, g, m, r.oy, inShade, done); }
     }
-    if (G && lit < 0) ghost();
+    if (G && lit < 0 && !this.sunny) ghost();
     for (const s of this.sprites.concat(this.extra)) {
       if (s.part) continue;
       const [x, y, d] = at(s);
@@ -160,15 +184,14 @@ export class WorldView {
     }
     const keep = lit >= 0 ? this.light.shiner(lit) : null;
     for (const s of this.extra) if (s.glass) { if (s.S === m) frame.tint(s.spr, ...at(s), s.glass, keep); else frame.tintUp(s.spr, ...at(s), s.glass, m / s.S, keep); }
-    this.light.grade(frame, lit, ox, oy, m === 4 ? -2 : -1);
-    if (G && lit >= 0) ghost();
+    this.finish(out, lit, ox, oy, m === 4 ? -2 : -1, G && ghost);
     return { out, m };
   }
 
   /** Show a ghost (or null); redraws only when it changes. */
   setGhost(g) { if (g !== this.ghost) { this.ghost = g; this.dirty = true; } }
 
-  dispose() { this.chunks.dispose(); this.built.dispose(); this.offResize?.(); this.frames.clear(); }
+  dispose() { this.chunks.dispose(); this.sun?.dispose(); this.built.dispose(); this.offResize?.(); this.frames.clear(); }
 
   /** Map view click: glide in to 1x, the clicked place ending in the middle. */
   mapClick(px, py) {

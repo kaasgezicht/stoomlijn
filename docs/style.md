@@ -22,6 +22,8 @@ Everything in the world is a **voxel model** rendered to pixel sprites by `rende
 - **Outline**: a 1 px rim around every sprite in the material's darkest colour × (0.6, 0.6, 0.66).
 - **After dark** (PLAN §58) `glass`, `lamp`, `fire`, `siglit` and `siggreen` shine by themselves: use them for what should be lit, and never put one of their colours in another ramp.
 
+With "Improved lighting" on (PLAN §80) shadows and lamps come from the depth of every pixel. So give a model its true depth, close it at the back, and let it stand on the ground: a part that floats throws a shadow that floats. Look at new art with the switch on and off.
+
 ## The detailed style (PLAN §68): for every new engine, wagon and building
 Pictures: `docs/style/` (`before-after`, `sizes`, `styles`, `zooms`; made by the scene `study`). Examples to start from: `models/study/villa.js`, `station.js`, their parts in `parts.js`. Drawn by `render/detail.js`, style `rich`. `node tools/study.js out.png villa 4 rich 16 0` shows one model large (name, pixels a unit, style, pixels of the picture a unit, quarter turns).
 - **Resolution: 4 pixels a world unit** at 4x zoom, 2 at 2x, 1 at 1x and further out. One recipe takes `S` and leaves out what would be thinner than a pixel. Never more than one art pixel to a pixel of the game's screen. 8 is not used: no longer pixel art, and six times the work.

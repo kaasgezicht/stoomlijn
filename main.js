@@ -56,7 +56,7 @@ const menu = createMenu({
   session, settings,
   onOpen: () => pauseFor('menu'),
   onClose: () => { resumeFrom('menu'); if (session.backdrop) menu.open('main'); },
-  onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); if (k === 'sound' || k === 'volume') audio.setVolume(); },
+  onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); if (k === 'sunlight' && settings.sunlight && session.wv) { session.wv.better = true; session.wv.prepare(); if (!session.wv.sunny) hud.notice(T.noSunlight, 8000); } if (k === 'sound' || k === 'volume') audio.setVolume(); },
   onNotice: t => hud.notice(t, 7000), onNewGame: o => { if (o.guide) session.world.guide.start(); },
 });
 
@@ -168,6 +168,7 @@ function frame(now) {
     controls.update(Math.min(realDt, 0.1)); cab.update(now); trains.update(now, loop.alpha); build.prepare(wv);
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
     if (w && !session.backdrop) setUnlimited(w, settings.unlimited);
+    wv.better = settings.sunlight; if (wv.sunny) wv.sun.pace(fps, Math.min(realDt, 0.25));
     wv.hour = !settings.night ? null : hourSet ?? (w && !session.backdrop ? lightHour(w.tick) : null);
     wv.tick = w ? Math.max(0, w.tick - 1 + loop.alpha) : 0; if (wv.cam.frameAlpha > 0) wv.extra = wv.extra.concat(wv.farms.sprites(atlas, wv.cam.vis)); wv.draw();
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null), wv.farms);

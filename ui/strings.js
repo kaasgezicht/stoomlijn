@@ -37,6 +37,7 @@ export const T = {
   // settings
   autosave: 'Autosave', everyMin: m => `every ${m} min`, off: 'off',
   nightLight: 'Day and night (off: always daylight)',
+  sunlight: 'Improved lighting (experimental)', noSunlight: 'This device can’t show the improved lighting: it needs a graphics card with WebGL 2. The usual light stays.',
   unlimited: 'Testing: unlimited money and resources, everything unlocked',
   pauseHidden: 'Pause when the game is in the background', edgePan: 'Move the view at the screen edge (mouse)',
   debugInfo: 'Show technical info (F3)',

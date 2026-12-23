@@ -18,10 +18,10 @@ export function props(d) {
       if (x >= 0 && y >= 0 && x < gw && y < gw) { tsh[y * gw + x] = 1; tshTile[(y >> 4) * n + (x >> 4)] = 1; }
     }
   };
-  for (const t of trees) cast(treeLook(t.kind, t.v, t.r).foot, t.X, t.Y);
-  for (const o of objs) if (o.shadow) cast(o.look.foot, o.X, o.Y);
+  if (!d.sunless) for (const t of trees) cast(treeLook(t.kind, t.v, t.r).foot, t.X, t.Y);
+  if (!d.sunless) for (const o of objs) if (o.shadow) cast(o.look.foot, o.X, o.Y);
   const landZ = landOf(d), far = 8 * TILE;
-  if (spans.length) spanShadows(spans, landZ, (X, Y) => {        // 2: a bridge's shadow, which lies on the ground, not on the bridge itself
+  if (spans.length && !d.sunless) spanShadows(spans, landZ, (X, Y) => {        // 2: a bridge's shadow, which lies on the ground, not on the bridge itself
     const x = Math.floor(X) - GX, y = Math.floor(Y) - GY;
     if (x >= 0 && y >= 0 && x < gw && y < gw && !tsh[y * gw + x]) { tsh[y * gw + x] = 2; tshTile[(y >> 4) * n + (x >> 4)] = 1; }
   }, (X, Y) => X > GX - far && Y > GY - far && X < GX + gw + far && Y < GY + gw + far);

@@ -8,7 +8,7 @@ import { PALETTE } from '../models/palette.js';
 // hour, then how much red, green and blue is left
 const KEYS = [[0, 0.33, 0.39, 0.66], [4.3, 0.33, 0.39, 0.66], [5.6, 0.62, 0.56, 0.74], [6.6, 0.95, 0.8, 0.74], [8, 1, 1, 1],
   [16.6, 1, 1, 1], [18.2, 1, 0.88, 0.7], [19.3, 0.93, 0.68, 0.6], [20.4, 0.56, 0.5, 0.74], [21.6, 0.33, 0.39, 0.66], [24, 0.33, 0.39, 0.66]];
-const STEPS = 30;                                         // steps an hour: a new table each time
+export const STEPS = 30;                                         // steps an hour: a new table each time
 
 /** The light at an hour of the day (0..24): [r, g, b] left of every colour. */
 export function lightAt(h) {

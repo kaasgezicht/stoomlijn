@@ -95,6 +95,15 @@ export async function run(page, { shot, expect }) {
   expect((await cam(page)).zoom === 1, 'tapping the map returns to 1x');
 
   // the build bar: taps on Pieces, on open ground and on the palette; nothing overlaps
+  // (where the flicks and pinches left the view depends on their timing, so first to open, fairly level land near the middle)
+  expect(await page.evaluate(() => {
+    const m = game.world.map, R = 7; let best = null;
+    for (let y = 40; y < m.h - 40; y += 4) for (let x = 40; x < m.w - 40; x += 4) {
+      let lo = 99, hi = 0, free = true; for (let j = -R; j <= R && free; j++) for (let i = -R; i <= R; i++) { const h = m.corner(x + i, y + j); lo = Math.min(lo, h); hi = Math.max(hi, h); if (m.flagsAt(x + i, y + j) & (1 | 0x8000 | 0x4000)) { free = false; break; } }
+      const far = Math.hypot(x - m.w / 2, y - m.h / 2) + (hi - lo) * 40; if (free && hi - lo <= 4 && (!best || far < best[0])) best = [far, x, y];
+    }
+    if (best) { const c = game.view.cam; c.fx = c.fy = 0; c.lookAtTile(best[1], best[2], 1); c.y -= m.corner(best[1], best[2]) * 8; c.moved = true; } return !!best;
+  }), 'open land to build on');
   await page.tap('#build [data-tool="pieces"]');
   await settle(page);
   const mid = await page.evaluate(() => {
