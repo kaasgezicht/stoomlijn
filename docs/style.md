@@ -86,3 +86,5 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - Paper (`.card`) is for things to pick or buy, with a picture of the thing itself (`ui/portrait.js`) and a price tag (`.tag`, `.tag.dear`). Something locked is a silhouette with what it needs.
 - Ask in the panel itself (`.sure`: the question, the red plate, the way back), never with the browser's dialogs. A long panel keeps its header with the × in view.
 - Graphs stand in a sunken window: level steps, square bars, dotted grid lines, figures in pixel letters.
+
+**Masonry** (`render/walls.js`): courses 4 units high, stones 9 long, joints one step darker and one pixel wide, a lighter coping on top. No grain on it: texture noise hides the joints. Green and dark in the lowest three units at water.

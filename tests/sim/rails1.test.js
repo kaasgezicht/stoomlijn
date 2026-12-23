@@ -47,13 +47,16 @@ mended('untrue', 'the sentence when a slope is chosen while walking over level t
   const p = standAt(field(), 0, 3), q = p.w.builder.undoList[0].pieces[1], r = p.branch(q.x, q.y, 1).press('straight', '+');
   assert.ok(r.state === 'ok' || !/turn/.test(r.says), r.says);
 });
-known('water-ahead', 'straight on at a river', () => { const { ahead } = bridgeAt(river(1, 0, 20, 3, 1, 1), 0, 3); assert.equal(ahead, null, ahead?.says); });
-known('bank-low', 'a bridge from a bank as low as the water', () => ok(bridgeAt(river(1, 0, 20, 3, 0, 0), 0, 3).r, 'bridge'));
-known('bank-high', 'a bridge to a bank one level lower', () => ok(bridgeAt(river(1, 0, 20, 3, 2, 1), 0, 3).r, 'bridge'));
-known('bank-high', 'a bridge to a bank two levels higher', () => ok(bridgeAt(river(1, 0, 20, 3, 1, 3), 0, 3).r, 'bridge'));
-known('bank-earth', 'a line that climbs beside water', () => { const p = new RailPlayer(field((x, y) => (y < 22 ? 9 : 8), (x, y) => y >= 22)).ground(20, 20, 0); for (let i = 0; i < 8; i++) ok(p.press('straight', '+'), `straight+ ${i + 1}`); });
+mended('water-ahead', 'straight on at a river: a bridge goes over it, and the line goes on', () => {
+  const { p, ahead } = bridgeAt(river(1, 0, 20, 3, 1, 1), 0, 3); ok(ahead, 'straight on'); assert.ok(ahead.notes.includes('over'), 'and it says so');
+  ok(p.press('straight'), 'the next piece'); assert.ok(p.plan.spans.length); assert.notEqual(p.build().status, 'red');
+});
+mended('bank-low', 'a bridge from a bank as low as the water', () => ok(bridgeAt(river(1, 0, 20, 3, 0, 0), 0, 3).r, 'bridge'));
+mended('bank-high', 'a bridge to a bank one level lower', () => ok(bridgeAt(river(1, 0, 20, 3, 2, 1), 0, 3).r, 'bridge'));
+mended('bank-high', 'a bridge to a bank two levels higher', () => ok(bridgeAt(river(1, 0, 20, 3, 1, 3), 0, 3).r, 'bridge'));
+mended('bank-earth', 'a line that climbs beside water', () => { const p = new RailPlayer(field((x, y) => (y < 22 ? 9 : 8), (x, y) => y >= 22)).ground(20, 20, 0); for (let i = 0; i < 8; i++) ok(p.press('straight', '+'), `straight+ ${i + 1}`); });
 mended('span-slope', 'a slanting bridge that climbs', () => ok(bridgeAt(river(1, 1, 40, 4, 1, 3), 1, 3, null, '+').r, 'bridge+'));
-known('water-wide', 'water 30 tiles wide', () => ok(bridgeAt(river(1, 0, 20, 30, 1, 1), 0, 3).r, 'bridge'));
+mended('water-wide', 'water 30 tiles wide', () => ok(bridgeAt(river(1, 0, 20, 30, 1, 1), 0, 3).r, 'bridge'));
 known('station-slope', 'a halt on a slope', () => { const p = standAt(field(), 0, 3), z = p.head; row(p, 4, '+'); p.build(); ok(p.station('halt', z.x + 1, z.y), 'halt'); });
 known('station-short', 'a station on one straight tile between curves', () => {
   const p = new RailPlayer(field()).ground(20, 20, 1); p.press('straight'); if (p.press('left').state !== 'ok') { p.press('straight'); p.press('left'); }
@@ -74,7 +77,7 @@ const overLand = (preset, codes) => () => {
   for (let i = 0, n = 0; n < 150 && i < 6000; i++) { const at = [12 + rng.int(232), 12 + rng.int(232)], pts = finger(at, rng, 256).slice(0, 60); if (pts.length < 20 || pts.some(bad)) continue; n++; const r = new RailPlayer(w).draw(pts, i % 2 ? 'level' : 'follow'); assert.ok(!r.codes.some(c => codes.includes(c)), `${at}: ${r.says}`); }
 };
 mended('line-land', 'strokes over land', overLand('continent', ['draw-height']));
-known('line-red', 'strokes over land near the sea', overLand('archipelago', ['earth-water', 'earth-track', 'earth-built']));
+mended('line-red', 'strokes over land near the sea', overLand('archipelago', ['earth-water', 'earth-track', 'earth-built']));
 mended('line-join', 'a slanting stroke that ends on a line one level lower', () => {
   const w = field(), p = new RailPlayer(w); row(p.ground(40, 20, 2), 24); p.build(); p.ground(26, 20, 1); p.head.z += 4; row(p, 4); assert.notEqual(p.build().status, 'red'); const h = p.head;
   ok(p.draw(Array.from({ length: 40 }, (_, i) => [h.x + 0.5 + i * (40 - h.x) / 39, h.y + 0.5 + i * (40 - h.x) / 39])), 'stroke');

@@ -89,14 +89,16 @@ test('earthworks: a cut and a fill reach the track bed, with eased slopes around
   }
 });
 
-test('earthworks are refused next to water, buildings and other track, and when too big', () => {
-  const near = (flag, code) => {
-    const s = flat(); s.map.flags[23 * 48 + 12] |= flag;          // 3 tiles from the line; a fill of 4 levels eases out 3 corners
-    assert.deepEqual(codes(checkPlan(s.track, lineX(10, 20, 5, 32))), [code]);
+test('beside water, buildings and other track the earth ends in a wall, up to a height; no cutting below water; and not too big', () => {
+  const near = (flag, code, wall, high) => {
+    const s = flat(); s.map.flags[21 * 48 + 12] |= flag;          // right beside the line
+    const r = checkPlan(s.track, lineX(10, 20, 5, wall)); assert.notEqual(r.status, 'red', 'a wall');
+    assert.ok(!r.earth.corners.some(([i]) => [21, 22].includes(Math.floor(i / s.map.vw)) && [12, 13].includes(i % s.map.vw) && Math.floor(i / s.map.vw) === 22), 'the land there stays');
+    assert.deepEqual(codes(checkPlan(s.track, lineX(10, 20, 5, high))), [code]);
     assert.notEqual(checkPlan(s.track, lineX(10, 20, 5, 20)).status, 'red', 'a fill of 1 level stays clear');
   };
-  near(FLAG.water, 'earth-water');
-  near(FLAG.built, 'earth-built');
+  near(FLAG.water, 'earth-water', 32, 12);
+  near(FLAG.built, 'earth-built', 32, 12);
   const s = flat(); s.track.lay(12, 23, X, 16, 16);
   assert.deepEqual(codes(checkPlan(s.track, lineX(10, 20, 5, 32))), ['earth-track']);
   const big = flat(128, 0);

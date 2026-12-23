@@ -13,6 +13,7 @@ import { smoothAt, shadowField, SHADOW_EPS, strata, waterKind } from './terrainf
 import { props, drawProps, shadowAt } from './props.js';
 import { thingsOf, edgeHeight } from './objects.js';
 import { drawTrack, trackTop } from './track.js';
+import { WALL, faced, masonry, stoneAt } from './walls.js';
 export { warmTrees } from './trees.js';
 
 const ramp = a => a.map(C);
@@ -93,7 +94,7 @@ export function renderChunk(d, levels = [0]) {
     let area = (bx2 - ax) * (cy - ay) - (by2 - ay) * (cx - ax);
     if (area === 0) return;
     if (area < 0) { [bx2, by2, bd, cx, cy, cd, qb, qc] = [cx, cy, cd, bx2, by2, bd, qc, qb]; area = -area; }
-    const r = RAMPS[g], tex = TEX[g];
+    const stone = tile && steepFace && faced(g, tile.steep, tile.bank), r = RAMPS[g], tex = TEX[g], alongX = Math.abs(nx) < Math.abs(ny);
     const minX = Math.max(b.x, Math.floor(Math.min(ax, bx2, cx))), maxX = Math.min(b.x + w - 1, Math.ceil(Math.max(ax, bx2, cx)));
     const minY = Math.max(b.y, Math.floor(Math.min(ay, by2, cy))), maxY = Math.min(b.y + h - 1, Math.ceil(Math.max(ay, by2, cy)));
     // top-left rule: an edge owns its pixels if it is a top or left edge
@@ -109,7 +110,7 @@ export function renderChunk(d, levels = [0]) {
     // shadow depth (levels below the shadow height) is linear across the triangle too
     const qA = (a0 * qa + a1 * qb + a2 * qc) / area, qB = (b0 * qa + b1 * qb + b2 * qc) / area, qC = (c0 * qa + c1 * qb + c2 * qc) / area;
     const shadeAll = tile && tile.sh === 1, shadePix = tile && tile.sh === 2, treeSh = tile && tile.ts;
-    const rock = (g === GROUND.rock || g === GROUND.earth) && steepFace, grass = g === GROUND.grass;
+    const rock = (g === GROUND.rock || g === GROUND.earth) && steepFace && !stone, grass = g === GROUND.grass;
     const field = (g === GROUND.wheat || g === GROUND.plough) && tile ? tile.f : -1;
     const base = flat !== undefined ? flat : li0, rl = r.length;
     // the colour of pixel k at (px, py), depth D
@@ -119,11 +120,13 @@ export function renderChunk(d, levels = [0]) {
       const Z = (D - 2 * Py) / 3, X = (D - Z + Px) / 2, Y = (D - Z - Px) / 2;
       let li = base, dark = false;
       if (shadeAll || (shadePix && qA * Px + qB * Py + qC > SHADOW_EPS) || (treeSh && underTree(X, Y))) { li = 0.3 + (li - 0.3) * SHADE; dark = true; }
+      if (stone) { col[k] = stoneAt(WALL, base * 0.75 + 0.3 + masonry(alongX ? X : Y, Z), dark); wat[k] = 0; return; }
       // texture: clumps of 2x1 px plus soft patches, all in global pixels
       li += (hash(px >> 1, py) - 0.5) * tex;
       if (grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
       else if (isWater) li += (ripple(px, py) - 0.5) * 0.16;
       else if (rock) li += strata(X, Y, Z);
+
       else if (g === GROUND.street) li += settsAt(X, Y);
       else if (field >= 0) li += rowsAt(g, field, X, Y);
       let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (bay(px, py) - 0.5) * 0.6);
@@ -180,7 +183,8 @@ export function renderChunk(d, levels = [0]) {
     }
     let shore = null;
     if (g === GROUND.water) { shore = [!wet(i, j - 1), !wet(i + 1, j), !wet(i, j + 1), !wet(i - 1, j)]; shore.any = shore.includes(true); }
-    const tile = { f: flagsAt(i, j), steep: hi - lo, tx: x0 + i, ty: y0 + j, sh, shore, ts: tshTile[j * n + i] };
+    const bank = g === GROUND.earth && hi - lo > 1 && (wet(i, j - 1) || wet(i + 1, j) || wet(i, j + 1) || wet(i - 1, j));
+    const tile = { f: flagsAt(i, j), steep: hi - lo, bank, tx: x0 + i, ty: y0 + j, sh, shore, ts: tshTile[j * n + i] };
     // split along N-S when that diagonal is level and E-W is not; otherwise along E-W
     if (hN === hS && hE !== hW) { tri(N, E, S, g, undefined, tile); tri(N, S, Wc, g, undefined, tile); }
     else { tri(N, E, Wc, g, undefined, tile); tri(E, S, Wc, g, undefined, tile); }

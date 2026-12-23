@@ -5,6 +5,7 @@
 
 import { FLAG } from '../map.js';
 import { industryTiles } from './plan.js';
+import { razable } from './bridges.js';
 
 /** Cut the box [x0, y0, x1, y1] (tiles, inclusive) out of track's world: a plain, transferable object. */
 export function cutRoute(track, x0, y0, x1, y1) {
@@ -14,7 +15,8 @@ export function cutRoute(track, x0, y0, x1, y1) {
   const heights = new Uint8Array(vw * (h + 1)), flags = new Uint16Array(w * h), bits = new Uint16Array(w * h), block = new Uint8Array(w * h), ind = industryTiles(map);
   for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) heights[y * vw + x] = map.corner(x0 + x, y0 + y);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { flags[y * w + x] = map.flagsAt(x0 + x, y0 + y); bits[y * w + x] = track.bitsAt(x0 + x, y0 + y);
-    block[y * w + x] = flags[y * w + x] & FLAG.built || ind.get((y0 + y) * map.w + x0 + x) === 'industry' || track.taken?.(x0 + x, y0 + y) ? 1 : 0; }
+    const no = ind.get((y0 + y) * map.w + x0 + x) === 'industry' || track.taken?.(x0 + x, y0 + y);
+    block[y * w + x] = no ? 1 : flags[y * w + x] & FLAG.built ? (razable(map, x0 + x, y0 + y) ? 2 : 1) : 0; }
   return { x0, y0, w, h, W: map.w, H: map.h, heights, flags, bits, block, steel: !!map.steel };
 }
 
@@ -31,6 +33,8 @@ export class RouteMap {
   flagsAt(x, y) { return this.flags[(y - this.y0) * this.w + x - this.x0]; }
   /** No track here at all (a house, an industry yard, a station, a depot). */
   blocked(x, y) { return this.block[(y - this.y0) * this.w + x - this.x0] === 1; }
+  /** A house that would have to come down. */
+  house(x, y) { return this.block[(y - this.y0) * this.w + x - this.x0] === 2; }
   bitsAt(x, y) { return x < this.x0 || y < this.y0 || x >= this.x0 + this.w || y >= this.y0 + this.h ? 0 : this.bits[(y - this.y0) * this.w + x - this.x0]; }
 }
 

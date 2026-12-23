@@ -9,6 +9,7 @@ import { TILE, LEVEL_Z } from '../sim/map.js';
 import { PIECES, MID, HEAD, piecesOf, endsAt, partnersAt } from '../sim/track/bits.js';
 import { NONE } from '../sim/track/track.js';
 import { spanPieces } from '../sim/track/spans.js';
+import { waterOf, wallStrip } from './walls.js';
 import { drawSpans } from './bridges.js';
 import { landOf } from './terrainfx.js';
 
@@ -201,6 +202,7 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
     return r[i < 0 ? 0 : i >= r.length ? r.length - 1 : i];
   };
 
+  const wetAt = waterOf(d), mason = { put, lit, landZ };
   const pad = 2, top = d.track.bits.some(b => jointIn(b)) ? new Float32Array(w * h).fill(-Infinity) : null;
   // first what lies on top at each pixel where tracks share a tile, past the chunk's edge too: all chunks must agree on it
   if (top) eachPiece((x, y, p) => { if (nearJoint(v, x, y)) drawPiece(x, y, p, true); });
@@ -246,10 +248,14 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
         const cx = c[j] + ox, cy = c[j + 1] + oy, nx = c[j + 2], ny = c[j + 3], bed = c[j + 4] + za;
         const extra = Math.min(BANK_MAX, bed - DROP - landZ(cx, cy));
         if (extra <= 0) continue;
+        const edge = HALF + SHOULDER, wetFrom = (sg, r) => wetAt(cx + sg * nx * r, cy + sg * ny * r);
+        const walls = [-1, 1].map(sg => extra > 1.5 && (extra === BANK_MAX || wetFrom(sg, edge + 3) || wetFrom(sg, edge + extra) || wetFrom(sg, edge + 12)));
+        for (const [i, sg] of [[0, -1], [1, 1]]) if (walls[i]) wallStrip(mason, cx + sg * nx * edge, cy + sg * ny * edge, sg * nx, sg * ny, bed - DROP, STEP, wetFrom(sg, edge + 2));
         const reach = HALF + SHOULDER + extra, li = [bankLit[0](nx, ny), bankLit[1](nx, ny)];
         for (let dd = -reach; dd <= reach; dd += STEP) {
           const ad = Math.abs(dd);
           if (ad <= HALF + SHOULDER) { dd = HALF + SHOULDER - STEP / 2; continue; }
+          if (walls[dd < 0 ? 0 : 1]) continue;
           const X = cx + nx * dd, Y = cy + ny * dd, Z = bed - DROP - (ad - HALF - SHOULDER), lb = li[dd < 0 ? 0 : 1];
           if (Z > landZ(X, Y) - 1) put(X, Y, Z, (px, py, shd) => pick(BANK, lb, px, py, shd, 0.2), both ? BANK_UP : 0);
         }

@@ -52,7 +52,7 @@ export function createBuild({ getWorld, getCam }) {
   const planning = () => st.tool === 'pieces' || st.tool === 'draw' || st.tool === 'route';
   // Draw and Route start on a ring or a line's point; both end in steps for the pipeline
   const startAt = (px, py) => { const r = ringAt(px, py); if (r) return r; const w = world(), hit = pick(w.map, getCam(), px, py); return hit && w.track.bitsAt(hit.x, hit.y) ? lineHead(w, getCam(), hit, px, py) : null; };
-  const onPlan = r => { st.msg = ''; st.head = r && !r.error ? r.head : null; st.steps = r && !r.error ? r.steps : []; st.drawErr = r?.error || null; recompute(); };
+  const onPlan = r => { st.msg = ''; st.head = r && !r.error ? r.head : null; st.steps = r && !r.error ? r.steps : []; st.drawErr = r?.error || null; st.eased = !!r?.eased; recompute(); };
   const draw = new DrawTool({ world, cam: getCam, startAt, onPlan });
   const route = new RouteTool({ world, cam: getCam, startAt, plan: () => st.plan, onPlan, onChange: () => refresh() });
   const tpl = new TemplateTool({ world, cam: getCam, ringAt: (x, y) => ringAt(x, y) }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() }), sig = new SignalTool({ world, cam: getCam }), line = new LinesideTool({ world, cam: getCam });

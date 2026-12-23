@@ -12,13 +12,15 @@ import { pieceFor } from '../track/lay.js';
 import { SIDE_FOR, headOnGround } from './pieces.js';
 import { settleHeights } from './settle.js';
 import { crossesWell } from './heights.js';
+import { razable } from './bridges.js';
 
 const STEP = 0.25;            // stroke resample spacing (tiles)
 const CORRIDOR = 2.5;         // the track stays within this many tiles of the stroke
 const MAX_NODES = 60000;      // search budget
 const TURN = 2.5, TIGHT = 4, WIGGLE = 1.5;   // costs of a turn, a second turn the same way at once, a turn back at once
 const RIM = 2;                 // tiles from the edge of the map where a stroke ends
-const AROUND = 40;             // a tile where no track can lie so: the line goes round it if it can
+const HOUSE = 15;              // a village house: round it if that is near, else it comes down
+const AROUND = 2000;             // a tile where no track can lie so: the line goes round it if it can
 
 /** Resample a stroke [[x, y] tiles] to points STEP apart: { pts: [[x, y, s]], len }. */
 export function resample(stroke) {
@@ -121,7 +123,7 @@ export function strokePath(track, stroke, start = null) {
       const len = PIECES[p].len;
       let g = n.g + len * (1 + 2 * near.d * near.d);
       const f = map.flagsAt(n.x, n.y), wet = f & FLAG.water ? 1 : 0;
-      if ((tok && (wet || n.wet)) || f & FLAG.built) g += AROUND;           // only a straight bridge goes over water and lands beyond it; houses stay
+      if ((tok && (wet || n.wet)) || f & FLAG.built) g += razable(map, n.x, n.y) ? HOUSE : AROUND;   // only a straight bridge goes over water and lands beyond it
       if (tok) g += TURN + (tok === n.last ? TIGHT : tok === -n.last ? WIGGLE : 0);
       const move = { tok, x: n.x, y: n.y, p, sIn: n.side, sOut: out, h: h2 };
       const child = { g, f: g + st.len - near.s, x: nx, y: ny, side: opposite(out), h: h2, last: tok, wet, s: near.s, pt: pt(n.x, n.y, out), prev: n, move, head: n.head };
@@ -148,8 +150,9 @@ export function drawSteps(track, stroke, start = null, mode = 'follow') {
   const r = strokePath(track, stroke, start);
   if (r.error) return { head: r.head, steps: [], joined: false, error: r.error, profile: null };
   if (!start) r.head.ground = true;
+  if (!r.joined) while (r.moves.length > 1 && track.map.flagsAt(r.moves.at(-1).x, r.moves.at(-1).y) & FLAG.water) r.moves.pop();      // it ends in water: as far as the bank
   const hz = settleHeights(track, r.moves, r.head, mode, r.joined);
   if (hz.error) return { head: r.head, steps: [], joined: r.joined, error: hz.error, profile: null };
-  return { head: r.head, steps: hz.steps, joined: r.joined, error: null, profile: hz.profile };
+  return { head: r.head, steps: hz.steps, joined: r.joined, error: null, profile: hz.profile, eased: !!hz.eased };
 }
 

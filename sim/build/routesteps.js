@@ -75,7 +75,7 @@ export function finishRoute(track, legs, pref) {
   const head = { x: legs.start.x, y: legs.start.y, side: legs.start.side, h: legs.start.h, z: legs.start.z };
   if (legs.start.ground) head.ground = true;
   const hz = settleHeights(track, legs.moves, head, pref, legs.joined);
-  if (hz.error) return { head, steps: [], joined: legs.joined, error: hz.error, profile: null };
+  if (hz.error) return { head, steps: [], joined: legs.joined, error: hz.error, profile: null, bad: hz.at ? { x: hz.at.x, y: hz.at.y } : null };      // no heights work there: round it
   return { head, steps: hz.steps, joined: legs.joined, error: null, profile: hz.profile, bad: hz.bad || null };
 }
 

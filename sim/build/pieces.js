@@ -3,10 +3,11 @@
 // laid on an overlay, so the plan never touches the track until it is built. Track already there
 // is walked over, and a turn off an existing line becomes a switch.
 import { layPath } from '../track/lay.js';
-import { layPress } from './press.js';
+import { layPress, layCrossing } from './press.js';
 import { overlay } from './plan.js';
 import { PIECES, HEAD, otherSide, headingOut, piecesOf } from '../track/bits.js';
 import { planSpan } from './bridges.js';
+import { crossing, waterNear } from './crossing.js';
 
 /** Palette entries -> turns; bridge and tunnel are spans (bridges.js). */
 export const PALETTE = { straight: ['S'], left: ['L'], right: ['R'], tightLeft: ['L', 'L'], tightRight: ['R', 'R'], bridge: 'bridge', tunnel: 'tunnel' };
@@ -23,17 +24,22 @@ export const SIDE_FOR = [2, 2, 3, 3, 0, 0, 1, 1];      // a head on open ground 
 export function planPieces(track, head, steps) {
   const o = overlay(track), pieces = [], stepEnds = [], spans = [], notes = [];
   o.lay = (x, y, p, za, zb) => { pieces.push({ x, y, p, za, zb }); o.add(x, y, p, za, zb); };
+  o.span = r => {
+    const i = spans.length;
+    spans.push({ span: r.span, why: r.why, height: r.height, over: r.over });
+    o.laying = r.span;
+    for (const q of r.pieces) { pieces.push({ x: q.x, y: q.y, p: q.p, za: q.za, zb: q.zb, span: i }); o.add(q.x, q.y, q.p, q.za, q.zb); }
+    o.laying = null;
+  };
   let h = { ...head }, error = null;
   for (const step of steps) {
     if (step.span) {
       const r = planSpan(o, h, step.span, step.type || null, step.grade || '', step.n || 0);
-      if (!r.span) { error = r.why; break; }
-      const i = spans.length;
-      spans.push({ span: r.span, why: r.why, height: r.height, over: r.over });
-      o.laying = r.span;
-      for (const q of r.pieces) { pieces.push({ x: q.x, y: q.y, p: q.p, za: q.za, zb: q.zb, span: i }); o.add(q.x, q.y, q.p, q.za, q.zb); }
-      o.laying = null;
-      h = { ...r.head };
+      if (r.why && !r.why.startsWith('type') && step.span === 'bridge' && !step.n && waterNear(o, h)) {      // no such bridge as it lies: over the water all the same
+        const c = crossing(o, h, step.type || null, step.grade || '');
+        if (c.why) { error = c.why; break; }
+        try { h = layCrossing(o, c, step.grade || '', notes); } catch (e) { error = e.code || e.message; break; }
+      } else { if (!r.span) { error = r.why; break; } o.span(r); h = { ...r.head }; }
     } else {
       try { h = step.press ? layPress(o, h, step, notes) : layPath(o, h, step); } catch (e) { error = e.code || e.message; break; }
     }
@@ -50,7 +56,7 @@ export function canPlace(track, head, steps, entry, grade = '', type = null) {
 
 /** The step of a palette entry with a slope (GRADES): a press (press.js) for track, or a span; type: a bridge type or null. */
 export function tokensFor(entry, grade, type = null) {
-  if (typeof PALETTE[entry] === 'string') return { span: PALETTE[entry], type: entry === 'bridge' ? type : null, grade: grade === 'auto' ? '' : grade };
+  if (typeof PALETTE[entry] === 'string') return { span: PALETTE[entry], type: entry === 'bridge' ? type : null, grade: grade === 'auto' && entry !== 'bridge' ? '' : grade };
   return { press: PALETTE[entry], grade };
 }
 

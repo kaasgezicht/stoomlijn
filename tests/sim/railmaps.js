@@ -9,7 +9,7 @@ import { FLAG } from '../../sim/map.js';
 import { setUnlimited } from '../../sim/testing.js';
 import { PRICES, VILLAGES } from '../../sim/data.js';
 import { RailPlayer, TRACK, SLOPES, WAY } from './railplayer.js';
-import { judgeTrack, longestBridge, waterAhead, built, right, wrong } from './railjudge.js';
+import { sunken, judgeTrack, longestBridge, waterAhead, built, right, wrong } from './railjudge.js';
 
 const row = (what, r, j) => ({ what, ...j, codes: r.codes.join('+'), says: r.says });
 const made = new Map();
@@ -69,7 +69,7 @@ export function* walks({ few = false } = {}) {
 }
 function bridged(w, h, r) {
   if (r.state === 'ok') return built;
-  if (r.codes.some(c => ['edge', 'span-built', 'industry', 'built'].includes(c))) return right;
+  if (r.codes.some(c => ['edge', 'span', 'span-built', 'industry', 'built'].includes(c))) return right;
   const a = waterAhead(w.map, h, { reach: 2 }), wide = a.n * (h.h % 2 ? 2 : 1);
   if (!a.land) return right;
   if (wide + 1 > longestBridge(w.map)) return wrong('water-wide');
@@ -99,12 +99,39 @@ function under(w, pts) {
   }
   return { wet, stop, house, ends };
 }
+/** Can one straight bridge, in one of the 8 ways track runs, stay within 2.2 tiles of the line over each stretch of water on it, and reach land there? */
+function straightOver(w, pts, ring = null) {
+  const m = w.map, wet = (x, y) => m.inside(x, y) && (m.flagsAt(x, y) & FLAG.water) !== 0, at = q => q.map(Math.floor), near = (x, y) => pts.some(q => Math.hypot(q[0] - x - 0.5, q[1] - y - 0.5) <= 2.2);
+  if (ring && wet(ring.x, ring.y)) { const q = pts[Math.min(9, pts.length - 1)], a = Math.atan2(q[1] - pts[0][1], q[0] - pts[0][0]) - Math.atan2(WAY[ring.h][1], WAY[ring.h][0]); if (Math.cos(a) < 0.8) return false; }      // the end of a line at the water, and the stroke bends away at once
+  for (let i = 0; i < pts.length; i++) {
+    if (!wet(...at(pts[i]))) continue;
+    let j = i; while (j < pts.length - 1 && (wet(...at(pts[j + 1])))) j++;
+    const [a, b] = [ring && i < 6 ? [ring.x - WAY[ring.h][0], ring.y - WAY[ring.h][1]] : at(pts[Math.max(0, i - 1)]), pts[Math.min(pts.length - 1, j + 1)]]; let ok = false;
+    for (let dy = -2; dy <= 2 && !ok; dy++) for (let dx = -2; dx <= 2 && !ok; dx++) for (const [k, [vx, vy]] of WAY.entries()) {
+      if (ring && i < 6 && (k !== ring.h || dx || dy)) continue;                                                       // from a line that ends at the water it only goes on straight
+      let x = a[0] + dx, y = a[1] + dy, n = 0; if (wet(x, y) || !near(x, y)) continue;
+      do { x += vx; y += vy; n++; } while (n < 30 && near(x, y) && wet(x, y));
+      if (n > 1 && near(x, y) && !wet(x, y) && !(m.flagsAt(x, y) & FLAG.built) && Math.hypot(x + 0.5 - b[0], y + 0.5 - b[1]) <= 3.5) { ok = true; break; }
+    }
+    if (!ok) return false;
+    i = j;
+  }
+  return true;
+}
+/** Does the line end on track that lies right at the water? No switch lies on a bridge. */
+function joinsAtBank(w, pts) {
+  const m = w.map, x = Math.floor(pts.at(-1)[0]), y = Math.floor(pts.at(-1)[1]), any = (i, j, r, f) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (m.inside(i + a, j + b) && f(i + a, j + b)) return true; return false; };
+  return any(x, y, 3, (i, j) => w.track.bitsAt(i, j) & 63 && any(i, j, 1, (a, b) => m.flagsAt(a, b) & FLAG.water));
+}
 /** A drawn line or a route that failed: was it wrong to fail, and over what? */
-function lineFault(w, pts, r) {
+function lineFault(w, pts, r, ring = null) {
   const u = under(w, pts), c = r.codes;
   if (r.state === 'ok') return built;
   if (c.some(k => ['draw-self', 'draw-short', 'draw-far', 'route-far', 'route-long', 'edge'].includes(k))) return right;
   if (u.stop || u.ends || u.wet > PRICES.bridges.viaduct.maxLen) return right;                   // through a church, a farm or a yard, ending in water, or wider than any bridge
+  if (c.some(k => /^draw-/.test(k)) && !straightOver(w, pts, ring)) return right;                       // it bends over the water: no bridge does, and the sentence says so
+  if (c.includes('earth-water') && sunken(w, { ...r, before: { x: -9, y: -9, z: Math.max(...r.plan.pieces.filter(q => r.check.reasons.some(e => Math.abs(e.x - q.x) < 2 && Math.abs(e.y - q.y) < 2)).map(q => q.za), 0) } })) return right;
+  if (c.includes('draw-join') && joinsAtBank(w, pts)) return right;
   if (u.house) return wrong('line-house');                                                       // the Pieces tool takes houses down for a price
   if (!c.some(k => /^(draw|route)-/.test(k))) return wrong('line-red');
   // water beside the stroke counts: the line may swing two tiles either way
@@ -116,6 +143,7 @@ function target(w, pts, rng) {
   const [X, Y] = pts.at(-1), h = rng.int(8), q = new RailPlayer(w), x = Math.floor(X) - WAY[h][0] * (h % 2 ? 1 : 3), y = Math.floor(Y) - WAY[h][1] * (h % 2 ? 1 : 3);
   if (Math.hypot(X - pts[0][0], Y - pts[0][1]) < 9 || x < 8 || y < 8 || x > w.map.w - 9 || y > w.map.h - 9) return false;
   q.ground(x, y, h); for (let i = 0; i < 7; i++) if (q.press('straight').state !== 'ok') return false;
+  if (q.plan.spans.length) return false;                                                            // no switch on a bridge
   return q.build().status !== 'red';
 }
 /** Draw tool: crooked strokes, half of them from the end of a line that was built first; both modes. */
@@ -124,10 +152,11 @@ export function* strokes({ few = false } = {}) {
   for (const { w, rng, at, name } of starts('stroke', few ? 2 : 40)) {
     const p = new RailPlayer(w), pts = finger(at, rng, w.map.w), mode = k++ % 2 ? 'level' : 'follow';
     const line = rng.next() < 0.5 && p.ground(...at, rng.int(8)) && ['straight', 'straight', 'straight'].every(e => p.press(e).state === 'ok') && p.build().status !== 'red';
+    const ring = { ...p.head };
     if (line) { const { x, y } = p.head; for (const q of pts) { q[0] += x - at[0]; q[1] += y - at[1]; } }
     if (pts.length < 5) { if (line) w.builder.undo(); continue; }
     const goal = rng.next() < 0.4 && target(w, pts, rng);                                          // it ends on another line
-    const r = p.draw(pts, mode), j = lineFault(w, pts, r); yield row(`${name}: ${mode} stroke of ${pts.length} points from ${pts[0].map(v => v.toFixed(1))}${line ? ' (a ring)' : ''}${goal ? ' on to track' : ''}`, r, j.verdict !== 'right' && goal && (r.joined === false || r.codes.includes('draw-none')) ? wrong('line-join') : j);
+    const r = p.draw(pts, mode), j = lineFault(w, pts, r, line ? ring : null); yield row(`${name}: ${mode} stroke of ${pts.length} points from ${pts[0].map(v => v.toFixed(1))}${line ? ' (a ring)' : ''}${goal ? ' on to track' : ''}`, r, j.verdict !== 'right' && goal && (r.joined === false || r.codes.includes('draw-none')) ? wrong('line-join') : j);
     for (const _ of [line, goal]) if (_) w.builder.undo();
   }
 }

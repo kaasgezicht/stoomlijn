@@ -8,7 +8,7 @@ import { earthworks } from './earth.js';
 import { COSTS, HEAVY } from './costs.js';
 import { FLAG } from '../map.js';
 import { VILLAGES } from '../data.js';
-import { spanCost, spanLong } from './bridges.js';
+import { spanCost, spanLong, razeCost } from './bridges.js';
 
 /**
  * A view of `track` with extra pieces (and spans) added: the Track interface (bitsAt, sideZ,
@@ -60,7 +60,7 @@ export function checkPlan(track, pieces, spans = [], raze = false) {
     if (span !== undefined || !map.inside(x, y) || !(map.flagsAt(x, y) & FLAG.built) || o.razed.has(y * map.w + x)) continue;
     const h = map.houseAt(x, y); if (!h) continue;
     if (VILLAGES.kinds[h.kind].keep) { red('landmark', x, y); continue; }
-    houses.push(h); cost.houses += VILLAGES.raze * Math.max(1, VILLAGES.kinds[h.kind].homes);
+    houses.push(h); cost.houses += razeCost(h);
     for (let j = 0; j < h.h; j++) for (let i = 0; i < h.w; i++) o.razed.add((h.y + j) * map.w + h.x + i);
   }
   for (const { x, y, p, za, zb, span } of pieces) {

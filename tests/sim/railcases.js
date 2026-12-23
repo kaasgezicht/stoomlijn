@@ -3,7 +3,7 @@
 // { what, verdict, fault, codes } for tools/rails.js (all of them, with counts) and the tests
 // (`few`: some sizes in between, sides and lands are left out). Real maps and random lines: railmaps.js.
 import { field, RailPlayer, TRACK, SLOPES, STANDS, WAY, TURN } from './railplayer.js';
-import { judgeTrack, judgeBridge, built, right, wrong } from './railjudge.js';
+import { judgeTrack, judgeBridge, longestBridge, built, right, wrong } from './railjudge.js';
 import { FLAG } from '../../sim/map.js';
 import { STATION_CLASSES } from '../../sim/data.js';
 import { BRIDGE_TYPES } from '../../sim/build/bridges.js';
@@ -26,6 +26,7 @@ export function standAt(w, h, n, f = LANDS.level) {
   return p;
 }
 const undo = (p, r) => { if (r.state !== 'grey' && !r.raw) p.back(); };
+const WET = ['water', 'water-wide', 'water-high', 'earth-water'];
 
 /** Every piece at every slope from every stand on every land. */
 export function* turns() {
@@ -72,7 +73,7 @@ export function bridgeAt(w, h, n, type = null, slope = '') {
   const [dx, dy] = WAY[h], p = new RailPlayer(w); p.ground(20 * (dx > 0) + 40 * (dx === 0) + 59 * (dx < 0) - dx * 6, 20 * (dy > 0) + 40 * (dy === 0) + 59 * (dy < 0) - dy * 6, h);
   for (let i = 0; i < n; i++) p.press('straight');
   let ahead = null;
-  for (let i = 0; i < 30 && !ahead; i++) { const r = p.press('straight'); if (r.state !== 'ok') { ahead = r; p.back(); } }
+  for (let i = 0; i < 30 && !ahead; i++) { const r = p.press('straight'); if (r.state !== 'ok' || r.notes.includes('over')) { ahead = r; if (!r.raw) p.back(); } }
   const z = p.plan.head.z; let best = null, wet = 0;
   { const q = new RailPlayer(w); q.head = p.plan.head; for (let i = 0; i < 70; i++) q.steps.push(['S']); for (const s of q.plan.pieces) if (w.map.inside(s.x, s.y) && w.map.flagsAt(s.x, s.y) & FLAG.water) wet++; }
   for (let i = 0; i < 3; i++) { const r = p.press('bridge', slope, type); if (!best || r.state === 'ok') best = r; undo(p, r); if (best.state === 'ok') break; p.back(); }
@@ -89,7 +90,7 @@ export function* rivers({ few = false } = {}) {
     for (const [type, slope] of tries) {
       w.map.steel = type === 'steel';                                                             // bought or not (the store)
       const { r, ahead, wet, z } = bridgeAt(w, h, n, type, slope); if (!wet) continue;
-      if (!type && !slope && ahead) yield row(`straight on into a ${name}`, ahead, ahead.codes.includes('water') || ahead.codes.includes('earth-water') ? wrong('water-ahead') : judgeTrack(w, ahead, 'straight', ''));
+      if (!type && !slope && ahead) yield row(`straight on into a ${name}`, ahead, ahead.codes.some(c => WET.includes(c)) ? (ahead.codes.includes('water-wide') && wet + 1 > 3 * longestBridge(w.map) ? right : wrong('water-ahead')) : judgeTrack(w, ahead, 'straight', ''));
       yield row(`${type || 'bridge'}${slope} over a ${name}`, r, judgeBridge(w, r, { n: wet, deck: z / 4 - 8, bank: far - near, type, slope }));
     }
   }

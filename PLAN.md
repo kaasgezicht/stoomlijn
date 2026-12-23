@@ -817,6 +817,13 @@ U3a, menus, Money and Market:
 - R2: the guided start no longer pulls the view to its line once you have moved the view yourself; "Show" on its card does. Reason: it looks for the line in the background and came in the way.
 - R2: the junction with a fly-over and the turning loop still need level track, and say so. Reason: their own ramps need the full slope.
 - R2: the test of a first line's income looks at four worlds instead of two, and the growth and goals tests at another world. Reason: "Land" and the new slopes move the lines a little, and one world says little: over eight worlds and three years the average is the same as before (0.69 against 0.68 hours of play before a first line has earned itself back).
+- R3a: step R3 is split: a is water, bridges and banks (with Draw and Route), b is stations and yards. Reason: together too much for one round, and water was by far the most frequent fault.
+- R3a: straight on at water lays a bridge by itself; its price and type show before anything is built. Reason: the step asks for it, and Back takes it away in one tap.
+- R3a: water wider than the longest bridge gets up to three spans with piers between them; wider than that is refused with the reason. Reason: most lakes can be crossed so, and a bridge without end would cost more than a line round.
+- R3a: a slope you chose is kept over water unless it ends deep in the land or costs far more; then the bridge takes another and says so. Reason: your choice counts, but not into a hillside.
+- R3a: where earth can't lie (water, buildings, other track) a stone retaining wall stands, up to 8, 4 and 2 levels high. Beside water only a line above the water. Reason: a cutting below a lake would flood.
+- R3a: Draw and Route take a village house down for its price, as Pieces does, but go round where they can; churches and the like stay. Reason: one set of rules for all tools.
+- R3a: a stroke that ends in water stops at the bank; a level stroke that can't stay level follows the land and says so. Reason: something that can be built is better than a red line.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1365,3 +1372,14 @@ A train suddenly grows when its detailed model comes in. Up to 1x baked sprites 
 span-slope is gone, with the slopes on slanting pieces. Some faults of R3 come up more often than in R1 (bank-low, water-wide, bank-high, bank-earth, line-red): slanting spans and lines that used to fail earlier now get as far as the water or the earthworks. **Route beside water.** Track in a cut next to a river can only be reached straight on, over a bridge or through a tunnel: the search now knows that, and after a failed try it keeps away most from the tiles right beside the spot. Of 43 pairs of villages on twelve worlds all can be joined.
 
 The one slope-joint left: a line that turns sharply back over its own switch, where the heights leave no room.
+
+## 84. Over water and beside it (23 Dec 2026, step R3a)
+**The bridge by itself** (`sim/build/crossing.js`). A straight at the water's edge lays the bridge a sensible builder would. It looks at the way ahead, up to three times the longest bridge, and weighs every landing place and slope by length, by how far the land there lies from the deck, and by the house that would have to go. The deck keeps half a level above the water and a level above land. From a low bank the first pieces climb (up to six); where the far bank lies lower or higher, the next piece of track gets a bank or a cutting. Wide water gets two or three spans with piers. The bridge button does the same near water. Just before water a line following the land rises to the height a bridge needs.
+
+**Beside water** (`earth.js`). Earthworks used to be refused as soon as a corner of water, a building or other track would have to move. Now the slope may end there in a retaining wall: 8 levels beside water, 4 beside buildings, 2 beside track. Never a cutting below the water beside it: the line stays above it and says so.
+
+**Draw and Route** use the same rules: deck heights, piers in wide water, houses taken down for a price (dear enough that a line goes round first), no heights below water. A stroke ending in water stops at the bank.
+
+**What it looks like** (`render/walls.js`). A wall is drawn at the shoulder of the bed: coping, courses of blocks with sharp joints, dark and green at the water, a line of foam. Made land that is too steep for earth gets the same stone, two levels a tile beside water and three elsewhere. Without the grain of earth and grass the joints can be read at 2x and 4x. A chunk with a climbing line beside water takes 13 ms where the wide bank of earth took 18 to 21; planning a long stroke takes 49 ms (48 before).
+
+**The survey after R3a** (all cases): water, banks, turns, hills, strokes, routes and random presses have no wrong refusal left: 0 of 54,912 cases at rivers, 1,440 beside banks, 1,500 turns, 2,688 on hills, 1,440 strokes, 391 routes and 16,020 random presses (18 % after R2, 56 % in R1). What is left is for R3b: station-slope (2,232), yard-height (83), station-short (8).

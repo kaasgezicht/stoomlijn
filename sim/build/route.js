@@ -17,6 +17,7 @@ const MAX_NODES = 1200000, WEIGHT = 2.5, PROGRESS_EVERY = 20000;
 // piece entering through side s at heading h (layer 0), -1 if none
 const PF = [0, 1, 2, 3].map(s => Array.from({ length: 8 }, (_, h) => { for (let p = 0; p < 6; p++) if (PIECES[p].sides.includes(s) && headingOut(p, otherSide(p, s)) === h) return p; return -1; }));
 const PERP = [2, 1], STUB = 6;
+const HOUSE = 6000;                   // a village house that would have to come down: only where the way round is long
 const SHUN = 3000;                    // per piece on a tile to keep away from                  // the bit of the other axis piece (X crosses Y)
 
 class Heap {
@@ -101,7 +102,7 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
     if (++nodes > maxNodes) break;
     if (opts.onProgress && nodes % PROGRESS_EVERY === 0) opts.onProgress(Math.min(0.99, 1 - bestD / d0));
     if (!rm.inside(x, y) || rm.blocked(x, y) || avoid?.has(y * W + x)) continue;
-    const shun = SHUN * (opts.shun?.get(y * W + x) || 0);
+    const shun = SHUN * (opts.shun?.get(y * W + x) || 0) + (rm.house(x, y) ? HOUSE : 0);
     const f = rm.flagsAt(x, y), bits = rm.bitsAt(x, y), b0 = bits & 63;
     if (bits >> 6) continue;                                            // a bridge or tunnel is here already
     const wet = (f & FLAG.water) !== 0;

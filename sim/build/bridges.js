@@ -4,10 +4,10 @@
 // out. The bridge type is chosen from what it crosses, its length and its height, unless the
 // player picked one. Land heights are read at the points (side midpoints: the higher corner).
 import { FLAG } from '../map.js';
-import { PIECES } from '../track/bits.js';
+import { PIECES, DX, DY } from '../track/bits.js';
 import { CLEARANCE } from '../track/track.js';
 import { spanPieces } from '../track/spans.js';
-import { PRICES } from '../data.js';
+import { PRICES, VILLAGES } from '../data.js';
 
 export const BRIDGE_TYPES = ['trestle', 'girder', 'viaduct', 'steel'];
 /** The types this company can build: steel once it is bought (`map.steel`, upgrades.js). */
@@ -24,6 +24,13 @@ export function landAtPoint(map, x, y, s) {
 /** Least land over a drawn tunnel's inner points (quarters, 1 level): it stays under in a dip of the
  *  hill. Its ends, and a tunnel the Pieces tool sizes itself, keep the full CLEARANCE. */
 export const COVER = 4;
+/** Room under a deck (quarters): over land, and over water, where half a level will do. */
+export const AIR = 4, LOW = 2;
+/** The least a deck must lie above the land at the point where piece q ({ x, y, sOut }) ends; edge: the first or last point under it. */
+export function roomUnder(map, { x, y, sOut }, edge = false) {
+  const wet = (i, j) => map.inside(i, j) && (map.flagsAt(i, j) & FLAG.water) !== 0;
+  return wet(x, y) || wet(x + DX[sOut], y + DY[sOut]) ? (edge ? 1 : LOW) : AIR;
+}
 
 /** The longest span of a kind (pieces). */
 export const longest = (kind, map) => (kind === 'tunnel' ? PRICES.tunnel.maxLen : Math.max(...typesFor(map).map(t => PRICES.bridges[t].maxLen)));
@@ -47,7 +54,7 @@ export function planSpan(o, head, kind, type = null, grade = '', fixedN = 0) {
     if (!map.inside(q.x, q.y) || q.x < 1 || q.y < 1 || q.x >= map.w - 1 || q.y >= map.h - 1) return { ...out, why: 'edge' };
     const land = landAtPoint(map, q.x, q.y, q.sOut) * 4;
     if (fixedN) {                                   // a given length (the Draw tool): the inner points must be clear
-      const clear = kind === 'bridge' ? land <= z - 4 : land >= z + COVER;
+      const clear = kind === 'bridge' ? land <= z - roomUnder(map, q, k === 1 || k === fixedN - 1) : land >= z + COVER;
       if (k < fixedN && !clear) return { ...out, why: kind === 'bridge' ? 'span-hill' : 'tunnel-air' };
       if (k < fixedN) lowest = Math.min(lowest, kind === 'bridge' ? z - land : land - z);
       else n = fixedN;
@@ -56,6 +63,7 @@ export function planSpan(o, head, kind, type = null, grade = '', fixedN = 0) {
     if (kind === 'bridge' ? land <= z - 4 : land >= z + CLEARANCE) { lowest = Math.min(lowest, kind === 'bridge' ? z - land : land - z); continue; }
     n = k;
     if (k < 2) return { ...out, why: kind === 'bridge' ? 'span-nothing' : 'tunnel-nothing' };
+    if (kind === 'bridge' && [[q.x, q.y], [q.x + DX[q.sOut], q.y + DY[q.sOut]]].some(([i, j]) => map.flagsAt(i, j) & FLAG.water)) return { ...out, why: 'span-low' };      // it would come down in the water
     if (kind === 'bridge' && land > z + 4) return { ...out, why: 'span-hill' };
     if (kind === 'tunnel' && land < z - 4) return { ...out, why: 'tunnel-air' };
     break;
@@ -70,7 +78,7 @@ export function planSpan(o, head, kind, type = null, grade = '', fixedN = 0) {
     if (kind === 'bridge' && f & FLAG.built) why = why || 'span-built';
     if (map.sites && industryAt(map, q.x, q.y)) why = why || 'industry';
   }
-  const height = Math.floor(lowest / 4);
+  const height = lowest === Infinity ? 0 : Math.floor(lowest / 4);
   if (kind === 'tunnel') type = 'tunnel';
   else if (!type) type = autoType(n, height, over, map.steel);
   else if (!['tunnel', ...typesFor(map)].includes(type)) why = why || 'type-locked';
@@ -88,6 +96,14 @@ export function autoType(n, height, over, steel = false) {
   if (fits('trestle')) return 'trestle';
   return steel && !fits('viaduct') ? 'steel' : 'viaduct';
 }
+
+/** A village house on tile (x, y) that comes down for a line, at a price (a church or a town hall doesn't): it, or null. */
+export function razable(map, x, y) {
+  const h = map.flagsAt(x, y) & FLAG.built ? map.houseAt?.(x, y) : null;
+  return h && !VILLAGES.kinds[h.kind].keep ? h : null;
+}
+/** The price of taking it down. */
+export const razeCost = h => VILLAGES.raze * Math.max(1, VILLAGES.kinds[h.kind].homes);
 
 /** Price of a span: per tile of length by type, plus the portals of a tunnel. */
 export function spanCost(span) {

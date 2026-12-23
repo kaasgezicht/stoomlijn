@@ -4,6 +4,8 @@
 // refusal is also asked whether its sentence is the true reason and says what to do (SAYS).
 import { FLAG } from '../../sim/map.js';
 import { PRICES } from '../../sim/data.js';
+import { PIECES } from '../../sim/track/bits.js';
+import { maxRise } from '../../sim/track/track.js';
 import { piecesOn } from '../../sim/build/plan.js';
 import { TURN, RISE, WAY } from './railplayer.js';
 
@@ -34,8 +36,8 @@ export const FAULTS = {
 
 /** Refusals: is the sentence true, and does it say what to do? */
 export const SAYS = {
-  turn: [true, true], 'layout-slope': [true, true], lay: [false, false], water: [false, false], grade: [true, true], 'earth-water': [true, false], 'earth-built': [true, false], 'earth-track': [true, false], earth: [true, false],
-  'span-nothing': [false, false], 'span-hill': [true, true], 'span-long': [true, false], 'tunnel-nothing': [true, false], 'tunnel-air': [true, true], 'tunnel-long': [true, false],
+  turn: [true, true], 'layout-slope': [true, true], lay: [false, false], water: [true, true], 'water-wide': [true, true], 'water-high': [true, true], 'span-low': [true, true], grade: [true, true], 'earth-water': [true, true], 'earth-built': [true, false], 'earth-track': [true, false], earth: [true, false],
+  'span-nothing': [true, true], 'span-hill': [true, true], 'span-long': [true, true], 'tunnel-nothing': [true, false], 'tunnel-air': [true, true], 'tunnel-long': [true, false],
   'type-long': [true, true], 'type-high': [true, true], built: [true, false], landmark: [true, true], industry: [true, true], edge: [true, true], exists: [true, true], angle: [true, true], height: [true, true], clearance: [true, true],
   'draw-none': [true, true], 'draw-height': [true, true], 'draw-join': [true, true], 'draw-self': [true, true], 'draw-far': [true, true], 'draw-short': [true, true], 'route-none': [false, false], 'route-long': [true, true], 'route-far': [true, true],
   notStraight: [false, false], notLevel: [true, false], tooShort: [true, true], noTrack: [true, true], taken: [true, true], noAnchor: [true, false], yardRowTrack: [true, true],
@@ -64,25 +66,37 @@ export const longestBridge = map => PRICES.bridges[map.steel ? 'steel' : 'viaduc
 function farOff(world, r) {
   return r.check.reasons.filter(q => q.code === 'grade').every(({ x, y }) => {
     const mine = r.plan.pieces.filter(q => q.x === x && q.y === y), t = mine.at(-1), all = [...mine.slice(0, -1), ...piecesOn(world.track, x, y)], mid = q => (q.za + q.zb) / 2;
+    if (Math.max(Math.abs(t.za - r.before.z), Math.abs(t.zb - r.before.z)) >= 3 && all.some(q => PIECES[q.p].sides.some((s, k) => PIECES[t.p].sides.some((v, i) => v === s && [q.za, q.zb][k] === [t.za, t.zb][i])))) return true;   // it meets that track, three quarters away within one press
+    if (r.after.h === r.before.h && all.length && all.every(q => Math.abs(mid(q) - r.before.z) - maxRise(t.p) / 2 >= 1)) return true;             // straight on over it, further than one piece can climb
     return all.length > 0 && all.every(q => Math.abs(mid(q) - mid(t)) >= 2);
   });
+}
+
+/** Does the refused line already lie lower than the water within two tiles of where it fails? No wall keeps a river out of a cutting: it had to climb sooner. */
+export function sunken(world, r) {
+  const m = world.map, z = Math.min(r.before.z, r.after?.z ?? r.before.z) / 4, spots = r.check?.reasons.filter(q => q.code === 'earth-water') || [];
+  for (const { x, y } of [r.before, ...spots]) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (m.inside(x + i, y + j) && m.flagsAt(x + i, y + j) & FLAG.water && Math.max(...m.tileCorners(x + i, y + j)) > z) return true;
+  return false;
 }
 
 /** A piece of track pressed at the end of a line (r: RailPlayer.press). */
 export function judgeTrack(world, r, entry, slope) {
   if (r.state === 'ok') {
     if (!turned(r, entry)) return wrong('untrue');
-    if (r.notes?.some(n => ['joint', 'even', 'along'].includes(n)) && !climbed(r, slope)) return built;       // at other track the height keeps to that, and the status line says so
+    if (r.notes?.some(n => ['joint', 'even', 'along', 'high', 'shape'].includes(n)) && !climbed(r, slope)) return built;       // at other track the height keeps to that, and the status line says so
     return climbed(r, slope) ? built : wrong(TURN[entry] ? 'slope-turn' : 'slope-diagonal');
   }
   const c = r.codes, m = world.map;
   if (c.includes('angle')) { const n = r.next?.(); return n ? wrong('half-way') : right; }
   if (c.includes('edge') || c.includes('landmark') || c.includes('industry') || c.includes('built') || c.includes('exists') || c.includes('span') || c.includes('station')) return right;
   if (c.includes('lay')) return /^no piece/.test(r.raw) ? wrong('turn-side') : wrong('untrue');
+  if (c.includes('clearance')) return right;                 // under or over other track
+  if (c.includes('water-high')) return sunken(world, r) ? right : wrong('water-ahead');
+  if (c.includes('water-wide')) return !waterAhead(m, r.before, { reach: 3, far: 200 }).land || waterAhead(m, r.before, { reach: 3, far: 200 }).n * (r.before.h % 2 ? 2 : 1) + 1 > 3 * longestBridge(m) ? right : wrong('water-wide');
   if (c.includes('water')) { const w = waterAhead(m, r.before, { reach: 3 }); return w.n && !w.land ? right : wrong('water-ahead'); }
   if (c.includes('grade') && farOff(world, r)) return right;
   if (c.includes('grade')) return r.before.h % 2 && !TURN[entry] && slope ? wrong('slope-diagonal') : wrong('slope-joint');
-  if (c.includes('earth-water')) return wrong('bank-earth');
+  if (c.includes('earth-water')) return sunken(world, r) ? right : wrong('bank-earth');
   return right;                                              // other track, buildings, too much earth, a height that doesn't meet
 }
 

@@ -2,14 +2,14 @@
   "turns": {"cases":1500,"built":1500,"wrong":0,"untrue":0,"no advice":0,"faults":{}},
   "pairs": {"cases":7500,"built":7500,"wrong":0,"untrue":0,"no advice":0,"faults":{}},
   "chains": {"cases":13104,"built":13104,"wrong":0,"untrue":0,"no advice":0,"faults":{}},
-  "rivers": {"cases":3840,"built":984,"wrong":2432,"untrue":2112,"no advice":2728,"faults":{"water-ahead":864,"bank-low":776,"bank-high":336,"water-wide":456}},
+  "rivers": {"cases":3840,"built":3616,"wrong":0,"untrue":0,"no advice":0,"faults":{}},
   "hills": {"cases":576,"built":432,"wrong":0,"untrue":0,"no advice":144,"faults":{}},
-  "banks": {"cases":1440,"built":1058,"wrong":242,"untrue":0,"no advice":382,"faults":{"bank-earth":242}},
+  "banks": {"cases":1440,"built":1356,"wrong":0,"untrue":0,"no advice":0,"faults":{}},
   "stations": {"cases":2720,"built":440,"wrong":2216,"untrue":64,"no advice":1792,"faults":{"station-short":8,"station-slope":2208}},
-  "joints": {"cases":2340,"built":2140,"wrong":0,"untrue":0,"no advice":110,"faults":{}},
+  "joints": {"cases":2340,"built":2148,"wrong":0,"untrue":0,"no advice":26,"faults":{}},
   "layouts": {"cases":240,"built":232,"wrong":0,"untrue":0,"no advice":0,"faults":{}},
-  "walks": {"cases":1191,"built":919,"wrong":216,"untrue":220,"no advice":264,"faults":{"bank-earth":21,"water-ahead":98,"water-wide":23,"bank-high":3,"bank-low":70,"slope-joint":1}},
-  "strokes": {"cases":72,"built":51,"wrong":8,"untrue":0,"no advice":8,"faults":{"line-water":2,"line-red":6}},
+  "walks": {"cases":1081,"built":1006,"wrong":0,"untrue":0,"no advice":31,"faults":{}},
+  "strokes": {"cases":72,"built":68,"wrong":0,"untrue":0,"no advice":1,"faults":{}},
   "routes": {"cases":26,"built":26,"wrong":0,"untrue":0,"no advice":0,"faults":{}},
-  "yards": {"cases":90,"built":57,"wrong":33,"untrue":0,"no advice":25,"faults":{"yard-height":22,"station-slope":8,"bank-earth":3}}
+  "yards": {"cases":90,"built":59,"wrong":30,"untrue":0,"no advice":22,"faults":{"yard-height":22,"station-slope":8}}
 }

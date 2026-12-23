@@ -18,6 +18,14 @@ function badSpot(c) {
 /** heights() with repair: the same arguments, the same result, and bad: the spot { x, y } the
  *  earthworks still can't build, if any (the route can then search round it). */
 export function settleHeights(track, moves, head, mode, joined) {
+  let r = settle(track, moves, head, mode, joined);
+  if (head.ground && (r.at?.i === 0 || (r.bad && Math.hypot(r.bad.x - head.x, r.bad.y - head.y) < 4))) {
+    head.z += 4; const up = settle(track, moves, head, mode, joined); if (up.error || up.bad) head.z -= 4; else r = up;
+  }      // it begins too low beside water: a level up
+  if (mode !== 'level' || !(r.error || r.bad)) return r;
+  const f = settle(track, moves, head, 'follow', joined); return f.error || f.bad ? r : { ...f, eased: true };      // level can't be built here: up and down with the land it can
+}
+function settle(track, moves, head, mode, joined) {
   const fix = new Set(), w = track.map.w;
   let hz = null;
   for (let k = 0; k < TRIES; k++) {
@@ -25,14 +33,14 @@ export function settleHeights(track, moves, head, mode, joined) {
     if (hz.error) return hz;
     const p = planPieces(track, head, hz.steps);
     if (p.error) return hz;
-    const bad = badSpot(checkPlan(track, p.pieces, p.spans));
+    const bad = badSpot(checkPlan(track, p.pieces, p.spans, true));
     if (!bad) return hz;
     hz.bad = bad;
     const before = fix.size;
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) fix.add((bad.y + dy) * w + bad.x + dx);
     if (fix.size === before) return hz;
   }
-  const p = planPieces(track, head, hz.steps), bad = !p.error && badSpot(checkPlan(track, p.pieces, p.spans));
+  const p = planPieces(track, head, hz.steps), bad = !p.error && badSpot(checkPlan(track, p.pieces, p.spans, true));
   if (!bad) delete hz.bad;
   return hz;
 }

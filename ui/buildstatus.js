@@ -33,7 +33,7 @@ export function statusHtml(st, w, route, planning) {
 
 /** A track plan's check: green, amber or red with the reasons, its last bridge or tunnel, the price. */
 export function checkHtml(st, c, plan) {
-  const cost = costList(c), notes = (plan.notes || []).filter(n => n.step === st.steps.length - 1).map(n => B.notes[n.code]).join(' ');   // of the last press
+  const cost = costList(c), notes = (st.tool === 'draw' && st.eased ? `${B.notes.eased} ` : '') + (plan.notes || []).filter(n => n.step === st.steps.length - 1).map(n => B.notes[n.code]).join(' ');   // of the last press
   const last = plan.spans[plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
   const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
   const hint = st.tool === 'route' ? ` <span class="cost">${B.hintRouteDrag}</span>` : '';

@@ -9,6 +9,8 @@ import { PIECES, piecesOf } from '../track/bits.js';
 import { NONE } from '../track/track.js';
 import { MAX_EARTH_CORNERS } from './costs.js';
 
+/** Where the land can't move it may end in a retaining wall this many levels high (render/terrain.js draws it); beside water only above it. */
+const WALL = { water: 8, built: 4, track: 2 };
 const SINK = 2;                         // levels the land beside plain track may lie below its bed (the bank drawn there reaches 2.5)
 
 // a tile's corners [dx, dy] and the two sides that meet at each (N, E, S, W)
@@ -78,7 +80,9 @@ export function earthworks(o, pieces, tunnelTiles = []) {
       const want = cur > L + d ? L + d : cur < L - d ? L - d : cur;
       if (want === cur) continue;
       if (!lockOf.has(n) && now.size < MAX_EARTH_CORNERS) lockAround(Math.min(nx, m.w - 1), Math.min(ny, m.h - 1), 1);
-      if (locked(n, want)) { why = lockOf.get(n); at = n; from = origin.get(i) ?? i; break; }
+      const lk = locked(n, want);
+      if (lk && Math.abs(cur - L) <= WALL[lk] && (lk === 'water' ? cur < L : lk !== 'track' || sink.get(n) !== 99)) continue;
+      if (lk) { why = lockOf.get(n); at = n; from = origin.get(i) ?? i; break; }
       if (now.size >= MAX_EARTH_CORNERS) { why = 'earth'; at = n; from = origin.get(i) ?? i; break; }
       now.set(n, want); queue.push(n); origin.set(n, origin.get(i) ?? i);
     }
