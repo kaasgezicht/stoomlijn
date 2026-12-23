@@ -10,7 +10,6 @@ import { bar } from '../wood/gantry.js';
 import { MILL, TRUNK_R, TRUNK_LEN } from '../wood/mill.js';
 import { PIT } from '../wood/pit.js';
 import { MINE, WORKS, BUNKER_Z, TUB_Z, WHEEL_Z } from '../bulk/layout.js';
-import { roofY } from './houses.js';
 
 const T = 16;
 const bk = (u, z) => brick(u, z, 'brick', 'brickB');

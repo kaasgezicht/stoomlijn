@@ -1,7 +1,7 @@
 // Terrain chunk images: requested from a pool of workers, kept in an LRU cache
 // within a memory budget, and composited into the frame with depth.
 import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
-import { SKIRT, ABOVE, SIDE } from './terrain.js';
+import { SKIRT, ABOVE, SIDE, BARE } from './terrain.js';
 import { stampedInit } from '../workers/load.js';
 
 const LEAD = 60;                     // frames the ring outside the view looks ahead: chunks the view moves towards come first
@@ -34,7 +34,7 @@ export class ChunkCache {
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
         const ck = `${cx},${cy}`;
         this.version.set(ck, (this.version.get(ck) || 0) + 1);
-        for (let L = 0; L < 3; L++) { const e = this.cache.get(`${ck},${L}`); if (e) e.stale = true; }
+        for (let L = 0; L <= BARE; L++) { const e = this.cache.get(`${ck},${L}`); if (e) e.stale = true; }
       }
     });
   }
@@ -111,9 +111,10 @@ export class ChunkCache {
 
   /**
    * Composite the terrain for a view into frame (in level pixels). ox, oy: frame origin in level px.
-   * lut: colours for water codes (render/water.js). Returns { visible, missing, water }.
+   * lut: colours for water codes (render/water.js). bare(cx, cy): is this chunk wanted without its buildings (render/buildings.js)?
+   * Until that image is there the usual one shows. Returns { visible, missing, water, bare: the chunks shown so, "cx,cy" -> img }.
    */
-  compose(frame, ox, oy, level, lut) {
+  compose(frame, ox, oy, level, lut, bare = null) {
     this.frameNo++;
     const f = 1 << level, { W, H, FB, FD } = frame;
     const vis = this.visible(ox * f, oy * f, (ox + W) * f, (oy + H) * f);
@@ -122,7 +123,7 @@ export class ChunkCache {
     mv.vx = jump ? 0 : mv.vx * 0.8 + dx * 0.2; mv.vy = jump ? 0 : mv.vy * 0.8 + dy * 0.2; mv.x = ccx; mv.y = ccy; mv.level = level;
     const lead = Math.min(LEAD, W * f / (1e-6 + Math.hypot(mv.vx, mv.vy))), acx = ccx + mv.vx * lead, acy = ccy + mv.vy * lead;   // where it will be soon
     const want = new Set();
-    const ask = (cx, cy, far) => {
+    const usual = level, ask = (cx, cy, far, level = bare && bare(cx, cy) ? BARE : usual) => {
       const key = `${cx},${cy},${level}`;
       want.add(key);
       const e = this.cache.get(key);
@@ -135,11 +136,11 @@ export class ChunkCache {
     // fetch a ring just outside the view too, so scrolling finds chunks ready
     const mx = W * f * 0.35, my = H * f * 0.35;
     for (const [cx, cy] of this.visible(ox * f - mx, oy * f - my, (ox + W) * f + mx, (oy + H) * f + my)) ask(cx, cy, true);
-    let missing = 0, water = false;
+    let missing = 0, water = false; const shown = new Map();
     for (const [cx, cy] of vis) {
-      const e = ask(cx, cy, false);
+      const naked = bare && bare(cx, cy), a = ask(cx, cy, false), e = a || (bare && this.cache.get(`${cx},${cy},${naked ? usual : BARE}`)) || (naked ? ask(cx, cy, false, usual) : null);
       if (!e) { missing++; continue; }
-      e.used = this.frameNo;
+      e.used = this.frameNo; if (e.img.shade) shown.set(`${cx},${cy}`, e.img);
       const im = e.img, bx = im.x - ox, by = im.y - oy;
       const x0 = Math.max(0, -bx), x1 = Math.min(im.w, W - bx), y0 = Math.max(0, -by), y1 = Math.min(im.h, H - by);
       const wat = im.water && lut ? im.wat : null;
@@ -155,7 +156,7 @@ export class ChunkCache {
     // forget queued chunks that scrolled out of reach
     for (const k of this.queue.keys()) if (!want.has(k)) this.queue.delete(k);
     this.pump();
-    return { visible: vis.length, missing, water };
+    return { visible: vis.length, missing, water, bare: shown };
   }
 
   info() {

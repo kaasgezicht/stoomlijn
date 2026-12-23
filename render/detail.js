@@ -59,13 +59,13 @@ function faces(m, i, j, k) {
   const l = Math.hypot(a, b, c); return [a / l, b / l, c / l];
 }
 
-/** Draw a filled grid turned th radians. */
+/** Draw a filled grid turned th radians. at: the voxel (its place in the grid) each pixel shows, -1 for none. */
 export function draw(m, th, pal, style = STYLES.rich) {
   const { g, nx, ny, nz, o, st, S } = m, MAT = pal.MAT, c = Math.cos(th), s = Math.sin(th);
   let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, zt = o[2] + nz * st;
   for (const x of [o[0], o[0] + nx * st]) for (const y of [o[1], o[1] + ny * st]) for (const z of [o[2], zt]) { const X = x * c - y * s, Y = x * s + y * c; a0 = Math.min(a0, X - Y); a1 = Math.max(a1, X - Y); b0 = Math.min(b0, (X + Y) / 2 - z); b1 = Math.max(b1, (X + Y) / 2 - z); }
   const ox = Math.floor(a0 * S), oy = Math.floor(b0 * S), w = Math.ceil(a1 * S) - ox, h = Math.ceil(b1 * S) - oy, N = w * h;
-  const dep = new Float32Array(N).fill(-Infinity), M = new Uint8Array(N), V = new Float32Array(N), NZ = new Float32Array(N);
+  const dep = new Float32Array(N).fill(-Infinity), at = new Int32Array(N).fill(-1), M = new Uint8Array(N), V = new Float32Array(N), NZ = new Float32Array(N);
   const lx = LG[0] * c + LG[1] * s, ly = -LG[0] * s + LG[1] * c, lz = LG[2];            // the light, turned back into the model
   // a step along the ray, in voxels: towards the viewer is (1, 1, 1) in the world
   const e = 0.5, di = -(c + s) * e, dj = -(c - s) * e, dk = -e;
@@ -81,7 +81,7 @@ export function draw(m, th, pal, style = STYLES.rich) {
       const I = i | 0, J = j | 0, K = k | 0, mt = g[(K * ny + J) * nx + I];
       if (!mt) continue;
       const q = y * w + x, mat = MAT[mt], [ax, ay, az] = faces(m, I, J, K), Z = o[2] + k * st, NX = ax * c - ay * s, NY = ax * s + ay * c;
-      dep[q] = 2 * sy + 3 * Z; M[q] = mt; NZ[q] = az;
+      dep[q] = 2 * sy + 3 * Z; M[q] = mt; at[q] = (K * ny + J) * nx + I; NZ[q] = az;
       let li = 0.45 + 0.6 * Math.max(0, NX * LG[0] + NY * LG[1] + az * LG[2]) + FILL * Math.max(0, NY) + 0.05 * Math.max(0, NX);
       const px = o[0] + (I + 0.5 + ax * 1.6) * st, py = o[1] + (J + 0.5 + ay * 1.6) * st, pz = o[2] + (K + 0.5 + az * 1.6) * st;
       if (style.shadow && ax * lx + ay * ly + az * lz > 0.02 && blocked(m, px, py, pz, lx, ly, lz, 60)) li -= style.shadow * (0.35 + 0.65 * az * az);
@@ -117,9 +117,9 @@ export function draw(m, th, pal, style = STYLES.rich) {
     const q = y * w + x; if (M[q]) continue; let best = -1, bd = -Infinity, soft = false;
     for (const [p, lit] of [[x > 0 ? q - 1 : -1, 0], [x < w - 1 ? q + 1 : -1, 1], [y > 0 ? q - w : -1, 0], [y < h - 1 ? q + w : -1, 1]]) if (p >= 0 && M[p] && dep[p] > bd) { bd = dep[p]; best = p; soft = lit; }
     if (best < 0) continue;
-    const mt = MAT[M[best]]; col[q] = style.outline === 'soft' && soft ? mul(mt.r[Math.max(0, E[best] - 2)], 0.72, 0.72, 0.8) : mt.out; D[q] = bd - 0.05;
+    const mt = MAT[M[best]]; col[q] = style.outline === 'soft' && soft ? mul(mt.r[Math.max(0, E[best] - 2)], 0.72, 0.72, 0.8) : mt.out; D[q] = bd - 0.05; at[q] = at[best];
   }
-  return { w, h, ox, oy, col, dep: D };
+  return { w, h, ox, oy, col, dep: D, at };
 }
 
 /**

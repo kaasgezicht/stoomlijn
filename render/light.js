@@ -32,6 +32,8 @@ const WEIGHT = { [NIGHT]: 1, [EVENING]: 1, [LATE]: 1, [LAMP]: 3, [FIRE]: 3 };   
 export const DARK_WINDOW = 0x10000, EVENING_WINDOW = 0x1, LATE_WINDOW = 0x100;
 export const inShade = c => mul(c, 0.6, 0.64, 0.78);      // a building or tree in the shadow of the land
 const ramp = n => PALETTE.MAT[PALETTE.MI[n]].r;
+/** The same for a colour that may carry the mark of a window's hours, which it keeps. */
+export const shaded = c => { for (const t of [EVENING_WINDOW, LATE_WINDOW, DARK_WINDOW]) if (GLASS.has((c ^ t) >>> 0)) return (inShade((c ^ t) >>> 0) ^ t) >>> 0; return inShade(c); };
 export const GLASS = new Set([...ramp('glass'), ...ramp('glass').map(inShade)]);
 const LIT = ['#d98b35', '#eaa045', '#f6b958', '#ffd27a', '#fff0b8'].map(C), LAMPLIT = ['#ffc868', '#ffd888', '#ffe6a6', '#fff2c8', '#ffffff'].map(C);
 

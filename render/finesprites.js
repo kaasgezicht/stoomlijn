@@ -8,16 +8,17 @@ import { stampedInit } from '../workers/load.js';
 const NEAR = 3, LATE = 30;                    // headings a sprite may be off while the right one is being made; pictures of the screen a wish lasts
 
 export class FineSprites {
-  constructor({ budgetMB = 48, worker = null } = {}) {
-    this.budget = budgetMB * 1048576; this.bytes = 0; this.made = new Map(); this.want = new Map(); this.now = 0; this.busy = null; this.ready = false; this.worker = worker; this.start = !worker; this.stats = { made: 0, ms: 0 };
+  constructor({ budgetMB = 48, worker = null, workers = 1 } = {}) {
+    this.budget = budgetMB * 1048576; this.bytes = 0; this.made = new Map(); this.want = new Map(); this.now = 0; this.busy = new Set(); this.pool = []; this.workers = workers; this.start = !worker; this.stats = { made: 0, ms: 0 };
     this.onArrive = () => {};
-    if (worker) this.listen();
+    if (worker) this.listen(worker);
   }
-  listen() {
-    this.worker.onmessage = ({ data: d }) => {
-      if (d.ready) this.ready = true;
+  listen(worker) {
+    const slot = { worker, ready: false, busy: false }; this.pool.push(slot);
+    worker.onmessage = ({ data: d }) => {
+      if (d.ready) slot.ready = true;
       else {
-        this.busy = null; const bytes = bytesOf(d.made), key = `${d.name} ${d.S} ${d.k}`; Object.assign(d.made.spr, { th: d.made.th, shade: d.made.shade }); this.made.set(key, { ...d.made, bytes, used: this.now }); this.bytes += bytes; this.stats.made++; this.stats.ms += d.ms; this.evict(); this.onArrive();
+        slot.busy = false; const bytes = bytesOf(d.made), key = `${d.name} ${d.S} ${d.k}`; this.busy.delete(key); Object.assign(d.made.spr, { th: d.made.th, shade: d.made.shade }); this.made.set(key, { ...d.made, bytes, used: this.now }); this.bytes += bytes; this.stats.made++; this.stats.ms += d.ms; this.evict(); this.onArrive();
       }
       this.pump();
     };
@@ -25,11 +26,11 @@ export class FineSprites {
   /** A new picture of the screen begins: what was asked for before and not again is dropped. */
   frame() { this.now++; for (const [k, q] of this.want) if (q.at < this.now - (q.S < 4 ? LATE : 2)) this.want.delete(k); this.pump(); }
   has(name) { return !!DETAILED[name]; }
-  ask(name, k, prio, S = 4) { const key = `${name} ${S} ${k}`; if (!this.made.has(key) && key !== this.busy) this.want.set(key, { name, k, S, prio, at: this.now }); }
+  ask(name, k, prio, S = 4) { const key = `${name} ${S} ${k}`; if (!this.made.has(key) && !this.busy.has(key)) this.want.set(key, { name, k, S, prio, at: this.now }); }
   /** The sprite of a model at heading th (radians), { spr, ground, shade, th }, or null. */
   get(name, th, S = 4) {
     if (!DETAILED[name]) return null;
-    if (this.start) { this.start = false; this.open(); }
+    this.open();
     const n = headingsAt(S), k = headingOf(th, n), at = d => (k + d + n) % n;
     this.ask(name, k, 0, S); for (const d of S < 4 ? [1, -1] : [1, -1, 2, -2]) this.ask(name, at(d), Math.abs(d), S);
     this.pump(); return this.peek(name, th, S);                                // (in the store nothing else starts it)
@@ -40,19 +41,24 @@ export class FineSprites {
     for (let d = 0; d <= NEAR; d++) for (const q of d ? [at(d), at(-d)] : [k]) { const m = this.made.get(`${name} ${S} ${q}`); if (m) { m.used = this.now; return m; } }
     return null;
   }
+  /** The sprite of a building at quarter turn k, S pixels a unit, if it is there. */
+  exact(name, k, S) { const m = this.made.get(`${name} ${S} ${k}`); if (m) { m.used = this.now; m.S = S; } return m || null; }
   open() {
-    if (typeof Worker === 'undefined') return;
-    const init = stampedInit('./render/finemake.js'); this.worker = new Worker(new URL(init.map['./workers/sprite.worker.js'] || './workers/sprite.worker.js', init.base), { type: 'module' });
-    this.listen(); this.worker.postMessage({ init });
+    if (!this.start || typeof Worker === 'undefined') return;
+    this.start = false; const init = stampedInit('./render/finemake.js');
+    for (let i = 0; i < this.workers; i++) { const w = new Worker(new URL(init.map['./workers/sprite.worker.js'] || './workers/sprite.worker.js', init.base), { type: 'module' }); this.listen(w); w.postMessage({ init }); }
   }
+  dispose() { for (const s of this.pool) s.worker.terminate?.(); this.pool = []; this.made.clear(); this.want.clear(); this.bytes = 0; }
   pump() {
-    if (!this.ready || this.busy || !this.want.size) return;
-    let best = null; for (const [key, q] of this.want) if (!best || q.prio < best[1].prio) best = [key, q];
-    this.want.delete(best[0]); this.busy = best[0]; this.worker.postMessage({ name: best[1].name, k: best[1].k, S: best[1].S });
+    for (const s of this.pool) {
+      if (!s.ready || s.busy || !this.want.size) continue;
+      let best = null; for (const [key, q] of this.want) if (!best || q.prio < best[1].prio) best = [key, q];
+      this.want.delete(best[0]); this.busy.add(best[0]); s.busy = true; s.worker.postMessage({ name: best[1].name, k: best[1].k, S: best[1].S });
+    }
   }
   evict() {
     if (this.bytes <= this.budget) return;
     for (const [key, m] of [...this.made].sort((a, b) => a[1].used - b[1].used)) { if (this.bytes <= this.budget * 0.9 || m.used >= this.now) break; this.made.delete(key); this.bytes -= m.bytes; }
   }
-  info() { return { fine: this.made.size, fineMB: +(this.bytes / 1048576).toFixed(1), fineWanted: this.want.size + (this.busy ? 1 : 0), fineMs: this.stats.made ? Math.round(this.stats.ms / this.stats.made) : 0 }; }
+  info() { return { fine: this.made.size, fineMB: +(this.bytes / 1048576).toFixed(1), fineWanted: this.want.size + this.busy.size, fineMs: this.stats.made ? Math.round(this.stats.ms / this.stats.made) : 0 }; }
 }

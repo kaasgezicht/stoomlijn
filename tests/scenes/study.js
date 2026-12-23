@@ -10,7 +10,7 @@ const settle = async page => { await frames(page); await page.waitForFunction(()
 
 export async function run(page, { shot, expect }) {
   await page.evaluate(async () => {
-    await game.atlasReady; const [{ layPath }, D, { STUDY }, { Frame }, { PALETTE }, V, { Light, inShade }, { cottage }, SB] = await Promise.all(['./sim/track/lay.js', './render/detail.js', './models/study/index.js', './render/frame.js', './models/palette.js', './render/voxel.js', './render/light.js', './models/sites/houses.js', './models/stations/building.js'].map(p => import(new URL(p, location.href))));
+    await game.atlasReady; const [{ layPath }, D, { STUDY }, { Frame }, { PALETTE }, V, { Light, inShade }, { cottage }, SB] = await Promise.all(['./sim/track/lay.js', './render/detail.js', './models/study/index.js', './render/frame.js', './models/palette.js', './render/voxel.js', './render/light.js', './models/sites/cottages.js', './models/stations/building.js'].map(p => import(new URL(p, location.href))));
     const w = game.world, m = w.map; m.sites.villages.length = 0; m.sites.industries.length = 0; m.objects.length = 0; game.view.waterClock = () => 0;
     for (let y = 40; y <= 90; y++) for (let x = 40; x <= 90; x++) { m.setCorner(x, y, 5); m.setFlags(x, y, 0); m.setGround(x, y, 0); }
     layPath(w.track, { x: 48, y: 64, side: 2, h: 0, z: 20 }, '30S');

@@ -4,7 +4,7 @@
 import { build, render, hash, hash3, LG } from './voxel.js';
 import { PALETTE } from '../models/palette.js';
 import { tree, pine, bush } from '../models/scenery/trees.js';
-import { rock } from '../models/sites/houses.js';
+import { rock } from '../models/sites/plain.js';
 import { inShade } from './light.js';
 import { TILE, LEVEL_Z, FLAG } from '../sim/map.js';
 

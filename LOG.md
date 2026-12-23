@@ -86,3 +86,4 @@
 - 2026-12-23 V7b: the Bavarian S 3/6 and Mallard, with their own gear, sound and figures; engines can be sparing with coal (PLAN §72).
 - 2026-12-23 V8a: the tank engine, 4-4-0, 0-6-0 and 2-8-0 redrawn after real ones, with live gear at every zoom; finer pictures made on the device, 2.9 MB less to download (PLAN §73).
 - 2026-12-23 V8b: all coaches, wagons, loads, the works wagon and the crew's trolley redrawn after real ones, with live wheels at every zoom (PLAN §74).
+- 2026-12-23 V9a: houses, shops, inns, churches, town hall and farms redrawn in three dresses, fine at 2x and 4x with sprites made on the device (PLAN §75).

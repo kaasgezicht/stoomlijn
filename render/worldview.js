@@ -10,6 +10,7 @@ import { WATER_LUTS, waterFrame } from './water.js';
 import { Animals } from './animals.js';
 import { Light, inShade } from './light.js';
 import { FineTrack } from './finetrack.js';
+import { Buildings } from './buildings.js';
 import { drawLive } from './live.js';
 import { darkOf } from './finemake.js';
 import { PALETTE } from '../models/palette.js';
@@ -26,6 +27,9 @@ export class WorldView {
     this.chunks = new ChunkCache(map);
     this.mapView = new MapView(map);
     this.track = new FineTrack(map);
+    this.built = new Buildings(map);  // houses at 2x and 4x
+    this.built.sprites.onArrive = () => { this.dirty = true; };
+    this.still = null;                // at 2x and 4x: the picture without what moves, kept while the view stands still
     this.frames = new Map();          // "w x h" -> { frame, canvas }
     this.light = new Light([XRAY]);
     this.hour = null;                 // the hour of the day (0..24) the world is lit for; null: always day
@@ -65,11 +69,18 @@ export class WorldView {
     this.level = r.level;
     const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour);
     if (this.dirty || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
-      f.frame.clear(alpha < 1 ? 0 : SKY);
       this.waterF = wf; this.lit = lit;
-      this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf]);
+      const close = r.scale > 1, key = [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0].join();
+      r.kept = close && !this.dirty && !this.last.missing && !this.last.waiting && this.still?.key === key;
+      r.key = key;
+      if (!r.kept) {
+        f.frame.clear(alpha < 1 ? 0 : SKY);
+        if (close) this.built.ask(this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh), r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2);
+        this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, WATER_LUTS[wf], close ? (cx, cy) => this.built.ready(cx, cy) : null);
+        this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
+        r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0].join();
+      }
       this.animalF = af;
-      this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
       const { out, m } = r.scale > 1 ? this.close(f, r, lit) : this.far(f, r, lit);
       this.shown = { out, m };
       this.dirty = false; cam.moved = false;
@@ -103,15 +114,26 @@ export class WorldView {
     return { out: f, m: 1 };
   }
 
+  /** What stands still at 2x and 4x: land, track, buildings with their shadows; kept from the second picture of the same view on. */
+  ground(f, frame, r) {
+    const m = r.scale, S = this.still, fine = m === 4;
+    if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); if (fine) this.track.mask.set(S.mask); return; }
+    frame.enlarge(f.frame, m); this.last.waiting = this.built.waiting;
+    if (fine) this.last.waiting += this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
+    this.built.draw(frame, m, r.ox, r.oy, this.last.bare, fine ? this.track.mask : null);
+    if (S?.key !== r.key) { this.still = { key: r.key }; return; }
+    if (S.FB?.length === frame.FB.length) { S.FB.set(frame.FB); S.FD.set(frame.FD); } else { S.FB = frame.FB.slice(); S.FD = frame.FD.slice(); }
+    S.mask = fine ? this.track.mask.slice() : null;
+  }
+
   /** 2x and 4x: the land enlarged to the pixels of the screen, then every sprite as fine as there is one, to the pixel
    *  (PLAN §59, §69): engines with their running gear drawn for this very moment; at 4x
    *  with bodies made by a worker, and finer track. */
   close(f, r, lit) {
     const m = r.scale, out = this.frameFor(r.fw * m, r.fh * m), { frame } = out, ox = r.ox * m, oy = r.oy * m, G = this.ghost;
     const at = s => [(s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - s.Z) * m - oy, s.X + s.Y + s.Z], ghost = () => frame.compUp(G.spr, -ox, -oy, 0, m, G.xray);
-    frame.enlarge(f.frame, m);
+    this.ground(f, frame, r);
     if (m === 4) {
-      this.last.waiting = this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
       const done = this.track.mask; for (const s of this.extra) if (s.made) { const g = s.Z - 1.5; frame.shadow(s.made.ground, (s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - g) * m - oy, g, m, r.oy, inShade, done); }
     }
     if (G && lit < 0) ghost();
@@ -131,7 +153,7 @@ export class WorldView {
   /** Show a ghost (or null); redraws only when it changes. */
   setGhost(g) { if (g !== this.ghost) { this.ghost = g; this.dirty = true; } }
 
-  dispose() { this.chunks.dispose(); this.offResize?.(); this.frames.clear(); }
+  dispose() { this.chunks.dispose(); this.built.dispose(); this.offResize?.(); this.frames.clear(); }
 
   /** Map view click: glide in to 1x, the clicked place ending in the middle. */
   mapClick(px, py) {

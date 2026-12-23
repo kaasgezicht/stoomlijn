@@ -54,6 +54,15 @@ export class Frame {
     return [bx, by];
   }
 
+  /** comp() without outlines, for many large sprites; rows: where each of its rows begins and ends. */
+  lay(spr, rows, sx, sy, dOff) {
+    const { W, H, FB, FD } = this, bx = sx + spr.ox, by = sy + spr.oy, { w, dep, col } = spr;
+    for (let y = Math.max(0, -by), n = Math.min(spr.h, H - by); y < n; y++) {
+      const a = Math.max(rows[2 * y], -bx), b = Math.min(rows[2 * y + 1], W - bx);
+      for (let k = y * w + a, e = y * w + b, q = (by + y) * W + bx + a; k < e; k++, q++) { const D = dep[k] + dOff; if (D > FD[q]) { FD[q] = D; FB[q] = col[k]; } }
+    }
+  }
+
   /** Draw sprite with its origin at screen (sx, sy); dOff is added to its depth
    *  (the world depth x+y+z of its origin). xray: a colour for the outline of the parts
    *  hidden behind something (a train behind a mountain); null draws hidden parts not at all.
@@ -114,11 +123,12 @@ export class Frame {
   }
 
   /** The shadow of something (render/detail.js shadowOf) on level ground at height Z: only what lies about there is
-   *  darkened, once; `done`: a byte a pixel shared by the shadows of a frame, whose 4 says it already is. */
-  shadow(g, sx, sy, Z, S, oy, dark, done) {
-    const { W, H, FB, FD } = this, bx = Math.round(sx) + g.ox, by = Math.round(sy) + g.oy;
-    for (let y = Math.max(0, -by); y < g.h && by + y < H; y++) for (let x = Math.max(0, -bx); x < g.w && bx + x < W; x++) if (g.on[y * g.w + x]) {
-      const q = (by + y) * W + bx + x, z = (FD[q] - 2 * ((by + y + 0.5) / S + oy)) / 3; if (z < Z + 4 && z > Z - 5 && !(done[q] & 4)) { done[q] |= 4; FB[q] = dark(FB[q]); }
+   *  darkened, once; `done`: a byte a pixel shared by the shadows of a frame, whose 4 says it already is. u: pixels here a
+   *  pixel of the shadow (1 or 2); lo, hi: from how far below Z to how far above. */
+  shadow(g, sx, sy, Z, S, oy, dark, done, u = 1, [lo, hi] = [-5, 4]) {
+    const { W, H, FB, FD } = this, bx = Math.round(sx) + g.ox * u, by = Math.round(sy) + g.oy * u, w = g.w * u, h = g.h * u, k = u >> 1;
+    for (let y = Math.max(0, -by); y < h && by + y < H; y++) for (let x = Math.max(0, -bx), r = (y >> k) * g.w; x < w && bx + x < W; x++) if (g.on[r + (x >> k)]) {
+      const q = (by + y) * W + bx + x, z = (FD[q] - 2 * ((by + y + 0.5) / S + oy)) / 3; if (z < Z + hi && z > Z + lo && !(done[q] & 4)) { done[q] |= 4; FB[q] = dark(FB[q]); }
     }
   }
 

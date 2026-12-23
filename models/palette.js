@@ -3,6 +3,8 @@
 // Add materials here, never inline in a recipe, so all models stay in one style (docs/style.md).
 import { makePalette } from '../render/voxel.js';
 
+/** The same glass for windows that go dark at other hours (render/light.js): a colour's last bits, which nobody can see. */
+const TAGS = { glassD: 0x10000, glassE: 0x1, glassL: 0x100 };
 export const PALETTE = makePalette([
   ['green', ['#0f2a1c', '#1b4530', '#265f40', '#367a52', '#53996d']],
   ['brass', ['#4d3510', '#80601f', '#b38a33', '#ddb954', '#fbeaa2'], {spec: .9}],
@@ -113,5 +115,16 @@ export const PALETTE = makePalette([
   ['blind', ['#5c4c54', '#857069', '#ad9780', '#cbb898', '#e0d2b2', '#f0e7cd', '#fcf7e6']],          // curtains and blinds
   ['flagV', ['#3d3a48', '#59555f', '#787373', '#979186', '#b3ac9c', '#ccc6b3', '#e3decb']],          // paving, and its darker flags
   ['flagVd', ['#363442', '#504c58', '#6d686a', '#8a857c', '#a69f90', '#c0b9a7', '#d9d3c0']],
+  // houses and town (PLAN §75): rubble stone, whitewash, tarred boards, clay tiles, thatch, oak, copper gone green, stucco, dressed stone's joints
+  ['rubble', ['#3f3a44', '#5c545a', '#7c7269', '#9a8e7c', '#b6a98f', '#cfc3a6', '#e5dbc0']], ['rubbleD', ['#363240', '#4f4850', '#6b625f', '#877b70', '#a19480', '#bbad94', '#d2c6aa']], ['rubbleL', ['#494450', '#696068', '#8b8176', '#ab9f8b', '#c6b99e', '#ddd1b5', '#f0e7ce']],
+  ['lime', ['#5e5f78', '#878798', '#afaeb4', '#cfccc6', '#e6e1d3', '#f3eee0', '#fdfaee']], ['limeD', ['#54535f', '#79757a', '#9e988f', '#bdb5a2', '#d4cbb4', '#e4dcc5', '#f0ead6']],
+  ['tar', ['#16151f', '#222029', '#302d34', '#413d41', '#55504f', '#6d6762', '#89827a']], ['tarD', ['#0f0f18', '#181720', '#232128', '#302d32', '#403c3e', '#524d4b', '#69635e']],
+  ['tileV', ['#3a1a20', '#5a2724', '#7b372a', '#994a33', '#b36041', '#ca7b55', '#dd9b74']], ['tileVd', ['#2f151d', '#491f21', '#652c26', '#803c2c', '#994f38', '#b0674a', '#c58666']], ['tileVl', ['#452225', '#69312a', '#8d4531', '#ac5b3d', '#c4744e', '#d99267', '#e8b189']],
+  ['thatchV', ['#4a3830', '#6b5238', '#8f7244', '#b09052', '#c9ab66', '#dcc382', '#ecdaa4']], ['thatchVd', ['#3e2f2c', '#594432', '#785e3b', '#977a47', '#b09258', '#c7ad70', '#dac58e']], ['thatchVl', ['#553f32', '#79603d', '#a0824c', '#c2a25e', '#d9bd76', '#e8d294', '#f4e6b6']],
+  ['oak', ['#1c161c', '#2b2124', '#3d2f2c', '#523f37', '#6a5345', '#866b58', '#a48a73']], ['copperV', ['#15333a', '#1f4a4c', '#2f6560', '#478377', '#66a08d', '#8dbca5', '#b8d6be']], ['copperL', ['#1c3e43', '#295757', '#3d756d', '#579485', '#79b09c', '#a1cab3', '#c8e1cb']], ['leadL', ['#343748', '#4a4f60', '#646a79', '#808694', '#9ea4ad', '#bcc1c6', '#dadddf']],
+  ['stucco', ['#5f5563', '#85797a', '#ab9f92', '#cabfa9', '#dfd6be', '#ece5cf', '#f8f4e2']], ['ashlarD', ['#494151', '#6b6065', '#90847a', '#b1a590', '#cabfa7', '#ddd5bf', '#eee9d8']], ['ochreV', ['#4b3440', '#6f4d4a', '#956c50', '#b68c5c', '#cfa970', '#e2c48c', '#f1dcae']],
+  ['paintGo', ['#20282c', '#2d3b3a', '#3c5049', '#4e6759', '#647e6a', '#7f977f', '#9fb299']], ['paintGd', ['#192025', '#242f30', '#303f3b', '#3f5248', '#526757', '#6a7f69', '#889a83']], ['timberL', ['#3a3338', '#554b4a', '#72655d', '#8d7d70', '#a79684', '#c0b09a', '#d8cab3']],      // old green paint on boards, weathered oak
+  ['soil', ['#251a20', '#362627', '#4a352f', '#5f463a', '#755a49', '#8d705c', '#a68a75']], ['cabbage', ['#1a3a34', '#265046', '#386a56', '#528667', '#74a37b', '#9abf95', '#c0d8b4']], ['straw', ['#4e3c2c', '#735a36', '#987b43', '#b99b53', '#d2b768', '#e4ce85', '#f2e3ab'], { tex: .3 }], ['gilt', ['#4a3320', '#77542a', '#a67b35', '#cda044', '#e6c15f', '#f5dc88', '#fdf0b8']],
   ['hedge', ['#12261f', '#1b3a28', '#285230', '#3a6d38', '#548a42', '#76a751', '#9fc46a'], {tex: .3}],
 ]);
+for (const [name, tag] of Object.entries(TAGS)) { const g = PALETTE.MAT[PALETTE.MI.glass]; PALETTE.MI[name] = PALETTE.MAT.length; PALETTE.MAT.push({ ...g, name, r: g.r.map(c => (c ^ tag) >>> 0) }); }

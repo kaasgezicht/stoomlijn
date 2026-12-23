@@ -4,6 +4,7 @@ import { solid, draw, shadowOf } from './detail.js';
 import { LG } from './voxel.js';
 import { PALETTE } from '../models/palette.js';
 import { DETAILED } from '../models/detailed.js';
+import { BUILDINGS } from '../models/sites/index.js';
 
 export const S = 4;                          // pixels a world unit
 export const HEADINGS = 128;                 // so the ends of an engine move 2 pixels at most from one to the next
@@ -12,11 +13,14 @@ const CELL = 2;                              // cells a unit in the table of sha
 const grids = new Map();
 
 export const headingsAt = s => (s < 4 ? HEADINGS / 2 : HEADINGS);
+/** A building's name here: '@kind/look/dress'. It has four headings. */
+export const siteName = (kind, v, d) => `@${kind}/${v}/${d}`;
+const partsOf = (name, s) => { if (name[0] !== '@') return DETAILED[name].body(s); const [kind, v, d] = name.slice(1).split('/'); return BUILDINGS[kind](+v, s, +d); };
 export const headingOf = (th, n = HEADINGS) => ((Math.round(th / (2 * Math.PI) * n) % n) + n) % n;
 
 function gridOf(name, S) {
   const key = `${name} ${S}`; let g = grids.get(key); grids.delete(key);
-  if (!g) g = solid(DETAILED[name].body(S), PALETTE, S);
+  if (!g) g = solid(partsOf(name, S), PALETTE, S);
   grids.set(key, g); let n = 0; for (const q of grids.values()) n += q.g.length;
   for (const [k, q] of grids) { if (n <= KEEP || k === key) break; grids.delete(k); n -= q.g.length; }
   return g;
@@ -41,6 +45,7 @@ function shadeOf(m, th) {
   }
   return { x0: o[0], nx: gx, nz: gz, on };
 }
+const NONE = { x0: 0, nx: 0, nz: 0, on: new Uint8Array(0) };
 /** Read that table softly: 0..1. */
 export const darkOf = t => (side, x, z) => {
   const u = (x - t.x0) * CELL - 0.5, v = z * CELL - 0.5, i = Math.floor(u), j = Math.floor(v), at = (a, b) => (a < 0 || a >= t.nx || b >= t.nz ? 0 : t.on[(side * t.nz + Math.max(0, b)) * t.nx + a]), f = u - i, g = v - j;
@@ -48,9 +53,9 @@ export const darkOf = t => (side, x, z) => {
 };
 
 /** The body of a model at heading k of n, s pixels a unit. */
-export function makeSprite(name, k, s = S, n = headingsAt(s)) {
+export function makeSprite(name, k, s = S, n = name[0] === '@' ? 4 : headingsAt(s)) {
   const g = gridOf(name, s), th = k * 2 * Math.PI / n;
-  return { spr: crop(draw(g, th, PALETTE)), ground: shadowOf(g, th), shade: shadeOf(g, th), th };
+  return { spr: crop(draw(g, th, PALETTE)), ground: shadowOf(g, th), shade: name[0] === '@' ? NONE : shadeOf(g, th), th };
 }
 export const bytesOf = m => m.spr.w * m.spr.h * 8 + m.ground.on.length + m.shade.on.length;
-export const buffersOf = m => [m.spr.col.buffer, m.spr.dep.buffer, m.ground.on.buffer, m.shade.on.buffer];
+export const buffersOf = m => [m.spr.col.buffer, m.spr.dep.buffer, m.ground.on.buffer, ...(m.shade.on.length ? [m.shade.on.buffer] : [])];

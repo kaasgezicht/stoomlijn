@@ -2,7 +2,7 @@
 // pale bands, round-headed windows under striped arches, a gable with a clock, and over the platform a glazed canopy of
 // ridges and furrows with a toothed edge, on iron columns with brackets. The platform and the track are on the +y side.
 import { P, box, cylZ, cylX, prismX } from '../../render/voxel.js';
-import { bricks, quoin, slateRoofX, slateRoofY, stack } from './parts.js';
+import { bricks, quoin, slateRoofX, slateRoofY, stack } from '../sites/parts.js';
 
 const L = 15.5, Y0 = -7, Y1 = 0.6, H = 12.6, RIDGE = 18, FLOOR = 1.7, EDGE = 7.6;      // building Y0..Y1, platform to EDGE
 const OPEN = [-12.6, -9, 9, 12.6].map(c => ({ c, z0: FLOOR + 2.4, w: 2.3, h: 4.4 })), DOORS = [-4.6, 0, 4.6];

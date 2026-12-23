@@ -2,7 +2,7 @@
 // window under a gable with carved boards, a porch, sash windows with curtains, a slate roof, a garden behind railings.
 // The front faces +x. S: pixels a world unit.
 import { P, box, cylZ, hash3 } from '../../render/voxel.js';
-import { bricks, sash, gauged, quoin, slateRoofX, slateRoofY, stack, railings } from './parts.js';
+import { bricks, sash, gauged, quoin, slateRoofX, slateRoofY, stack, railings } from '../sites/parts.js';
 
 const X0 = -5.6, X1 = 3.6, Y0 = -5.4, Y1 = 5.4, EAVES = 13.4, RIDGE = 18.6;
 const UP = [{ c: -2.7, z0: 8.6, w: 2.1, h: 3.5, look: 1 }, { c: 2.9, z0: 8.6, w: 2.1, h: 3.5, arch: 0.3 }];

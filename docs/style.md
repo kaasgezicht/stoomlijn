@@ -47,7 +47,7 @@ Don't:
 
 Victorian vocabulary: red brick with bands and arches of yellow, blue or stone; corner stones; slate with red ridge tiles and a crest; carved barge-boards and finials; tall stacks with bands, caps and pots; sashes and bays; iron columns with brackets, glazed canopies with a toothed board; railings; enamel signs; gas lamps. Paint: maroon, bottle green, dark blue, off-white.
 
-**How it is stored and drawn** (built in V6a for trains, PLAN §69; V9 for buildings): sprites at 2 and 4 pixels a unit are **made on the device from the recipes, in a worker**, when first needed; the coarser one shows until then. Nothing is added to the download but code. The filled grid is kept while its model is in view, so another heading only has to be drawn. At most 48 MB of finished sprites, the longest unseen go first. What moves is not in the sprite: it is drawn live (`render/live.js`), so a recipe leaves wheels and rods out.
+**How it is stored and drawn** (built in V6a for trains, PLAN §69; V9a for houses, PLAN §75; V9b and V9c for stations and industries): sprites at 2 and 4 pixels a unit are **made on the device from the recipes, in a worker**, when first needed; the coarser one shows until then. Nothing is added to the download but code. The filled grid is kept while its model is in view, so another heading only has to be drawn. At most 48 MB of finished sprites, the longest unseen go first. What moves is not in the sprite: it is drawn live (`render/live.js`), so a recipe leaves wheels and rods out.
 
 ## Double density (PLAN §59)
 All engines and wagons are in the detailed style: 2x and the store show the same recipe at `S` 2, made on the device (PLAN §73, §74). What still holds:
@@ -62,6 +62,7 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 ## Models and the atlas
 - Rolling stock is baked at **32 headings**, buildings at **4 quarter turns** (`models/index.js`).
 - After changing a recipe: `node tools/bake-atlas.js`, then `node tools/shot.js atlas` and look at `shots/atlas.png`.
+- Fine buildings (`BUILDINGS` in `models/sites/index.js`) are in the chunks at 1x only; at 2x and 4x they are sprites over a chunk drawn bare (`render/buildings.js`). What lies on the ground is at least half a unit thick, or the land shows through. At 1x a window is glass with one pale line, so that towns shine at night.
 - Static buildings (`models/sites/`) are drawn into the terrain chunks: every pixel belongs to the footprint tile of the voxel it shows, and only that tile's chunk draws it, so they may cross chunk edges. They must stay under `ABOVE` (72 px) above their tile (a test checks). Things that move (cranes, trains, animals) are separate sprites.
 
 ## The interface (PLAN §49, §50)

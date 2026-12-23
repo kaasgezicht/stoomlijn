@@ -11,6 +11,7 @@ import { C, hash, bay, LG } from './voxel.js';
 import { TILE, LEVEL_Z, GROUND, FLAG } from '../sim/map.js';
 import { smoothAt, shadowField, SHADOW_EPS, strata, waterKind } from './terrainfx.js';
 import { props, drawProps, shadowAt } from './props.js';
+import { thingsOf, KINDS, edgeHeight } from './objects.js';
 import { drawTrack, trackTop } from './track.js';
 export { warmTrees } from './trees.js';
 
@@ -37,6 +38,7 @@ const rowsAt = (g, f, X, Y) => { const u = f & FLAG.rowsY ? X : Y, r = ((u % 4) 
 const SHIFT = 1.2;                          // flat ground sits mid-ramp, so slopes have room both ways
 export const SKIRT = 2;                     // map edge: earth sides go this many levels below 0
 
+export const BARE = 3;                      // the 'level' of a full-size image without the buildings that have finer sprites (render/buildings.js)
 export const ABOVE = 72, SIDE = 12;         // px a chunk image reaches above its land (buildings) and to the sides
 const ABOVE_TREES = 40;                     // above its land when no building stands on it
 const SHADE = 0.4;                          // how much direct light is left in shadow
@@ -49,7 +51,7 @@ function bounds(d) {
   hi = Math.max(hi, trackTop(d.track));
   const X0 = x0 * TILE, Y0 = y0 * TILE, S = n * TILE;
   const sx0 = X0 - (Y0 + S), sx1 = X0 + S - Y0;
-  const sy0 = (X0 + Y0) / 2 - hi * LEVEL_Z - (d.objs && d.objs.length ? ABOVE : ABOVE_TREES), sy1 = (X0 + Y0 + 2 * S) / 2 + SKIRT * LEVEL_Z;
+  const sy0 = (X0 + Y0) / 2 - hi * LEVEL_Z - (d.objs && d.objs.some(o => !d.bare || !KINDS[o.kind].fine) ? ABOVE : ABOVE_TREES), sy1 = (X0 + Y0 + 2 * S) / 2 + SKIRT * LEVEL_Z;
   const bx = Math.floor((sx0 - SIDE) / 4) * 4, by = Math.floor(sy0 / 4) * 4;
   return { x: bx, y: by, w: Math.ceil((sx1 + SIDE - bx) / 4) * 4, h: Math.ceil((sy1 - by) / 4) * 4 };
 }
@@ -204,7 +206,10 @@ export function renderChunk(d, levels = [0]) {
       if (k >= 0 && own[k]) { shaders[own[k]](k, b.x + k % w, b.y + Math.floor(k / w)); own[k] = 0; }
     }
   }
-  return crop({ x: b.x, y: b.y, w, h, col, dep, wat, water });
+  const out = crop({ x: b.x, y: b.y, w, h, col, dep, wat, water });
+  // which of the buildings left out of a bare image lie in the land's shadow
+  if (d.bare) out.shade = (d.objs || []).filter(o => KINDS[o.kind].fine).flatMap(o => thingsOf(o, (ex, ey, r) => edgeHeight(d, ex, ey, r))).filter(({ X, Y, Z }) => { const u = X / TILE - x0, v = Y / TILE - y0; return SF && u >= 0 && v >= 0 && u < n && v < n && shadowAt(SF, n, u, v) - Z / LEVEL_Z > SHADOW_EPS; }).map(t => `${t.X},${t.Y}`);
+  return out;
 }
 
 /** Where each row's pixels are: rows[2y] = first x, rows[2y + 1] = last x + 1 (0, 0 if none). */
