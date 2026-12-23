@@ -6,6 +6,8 @@ import { PALETTE } from '../models/palette.js';
 import { DETAILED } from '../models/detailed.js';
 import { RECIPES } from '../models/sites/index.js';
 import { partOf } from '../models/parts.js';
+import { LOOKS, plantOf } from '../models/scenery/looks.js';
+import { drawPlant } from './foliage.js';
 
 export const S = 4;                          // pixels a world unit
 export const HEADINGS = 128;                 // so the ends of an engine move 2 pixels at most from one to the next
@@ -18,7 +20,7 @@ export const headingsAt = s => (s < 4 ? HEADINGS / 2 : HEADINGS);
 export const siteName = (kind, v, d) => `@${kind}/${v}/${d}`;
 const partsOf = (name, s) => { if (name[0] !== '@') return (partOf(name) || DETAILED[name]).body(s); const [kind, v, d] = name.slice(1).split('/'); return RECIPES[kind](+v, s, +d); };
 /** How many headings a model has at s pixels a unit: a building 4, a part of a station its own, what runs on rails many. */
-export const turnsOf = (name, s) => (name[0] === '@' ? 4 : partOf(name)?.turns || headingsAt(s));
+export const turnsOf = (name, s) => (name[0] === '~' ? 1 : name[0] === '@' ? 4 : partOf(name)?.turns || headingsAt(s));
 export const headingOf = (th, n = HEADINGS) => ((Math.round(th / (2 * Math.PI) * n) % n) + n) % n;
 
 function gridOf(name, S) {
@@ -48,6 +50,7 @@ function shadeOf(m, th) {
   }
   return { x0: o[0], nx: gx, nz: gz, on };
 }
+const NOTHING = { w: 0, h: 0, ox: 0, oy: 0, on: new Uint8Array(0) };
 const NONE = { x0: 0, nx: 0, nz: 0, on: new Uint8Array(0) };
 /** Read that table softly: 0..1. */
 export const darkOf = t => (side, x, z) => {
@@ -57,8 +60,9 @@ export const darkOf = t => (side, x, z) => {
 
 /** The body of a model at heading k of n, s pixels a unit. */
 export function makeSprite(name, k, s = S, n = turnsOf(name, s)) {
+  if (name[0] === '~') { const id = +name.slice(1), th = LOOKS[id].th, p = drawPlant(plantOf(id), s, th, id); return { spr: crop(p), ground: NOTHING, shade: NONE, th }; }      // a tree: its shadow is in the land's image
   const g = gridOf(name, s), th = k * 2 * Math.PI / n, part = partOf(name);
-  return { spr: crop(draw(g, th, PALETTE, part?.style)), ground: part?.glass ? { w: 0, h: 0, ox: 0, oy: 0, on: new Uint8Array(0) } : shadowOf(g, th, part?.floor), shade: part || name[0] === '@' ? NONE : shadeOf(g, th), th };
+  return { spr: crop(draw(g, th, PALETTE, part?.style)), ground: part?.glass ? NOTHING : shadowOf(g, th, part?.floor), shade: part || name[0] === '@' ? NONE : shadeOf(g, th), th };
 }
 export const bytesOf = m => m.spr.w * m.spr.h * 8 + m.ground.on.length + m.shade.on.length;
 export const buffersOf = m => [m.spr.col.buffer, m.spr.dep.buffer, ...(m.ground.on.length ? [m.ground.on.buffer] : []), ...(m.shade.on.length ? [m.shade.on.buffer] : [])];

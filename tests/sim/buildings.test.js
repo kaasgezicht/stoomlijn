@@ -43,7 +43,7 @@ test('windows carry their hours, in the shadow of a hill too', () => {
 
 test('a bare image is the land without buildings, works or their shadows, and says who stands in the shade', () => {
   const works = { id: 9, kind: 'sawmill', x: 2, y: 9, w: 8, h: 4, rot: 0, z: 3, v: 0 }, m = level([house(1, 5, 5), works]), none = level([]);
-  const bare = renderChunk({ ...m.chunkData(0, 0), bare: true }), want = renderChunk(none.chunkData(0, 0));
+  const bare = renderChunk({ ...m.chunkData(0, 0), bare: true }), want = renderChunk({ ...none.chunkData(0, 0), bare: true });      // (trees and bushes are left out too: trees.test.js)
   assert.deepEqual([bare.w, bare.h], [want.w, want.h]); assert.ok(bare.col.every((c, i) => c === want.col[i])); assert.deepEqual(bare.shade, []); assert.equal(renderChunk(m.chunkData(0, 0)).shade, undefined);
   const hill = level([house(1, 8, 8)]); for (let y = 0; y <= 64; y++) for (let x = 0; x <= 64; x++) if (x < 8 || y < 8) hill.heights[y * hill.vw + x] = 20;
   assert.deepEqual(renderChunk({ ...hill.chunkData(0, 0), bare: true }).shade, [`house,${8.5 * 16},${8.5 * 16}`]);

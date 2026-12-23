@@ -57,7 +57,8 @@ test('homes put their lights out one by one, works keep theirs', () => {
 });
 
 test('a bridge throws its shadow on land and water, not on itself, and chunks agree', () => {
-  const dale = () => { const m = new TileMap(96, 96); for (let y = 0; y <= 96; y++) for (let x = 0; x <= 96; x++) m.setCorner(x, y, y < 20 || y > 40 ? 10 : 4); for (let y = 24; y < 36; y++) for (let x = 0; x < 96; x++) { m.setGround(x, y, GROUND.water); m.setFlags(x, y, 5); } return m; };
+  const dale = () => { const m = new TileMap(96, 96); for (let y = 0; y <= 96; y++) for (let x = 0; x <= 96; x++) { m.setCorner(x, y, y < 20 || y > 40 ? 10 : 4); if (x < 96 && y < 96) m.setGround(x, y, GROUND.earth); }      // nothing grows there: a bush that gives way to the bridge takes its own shadow along
+    for (let y = 24; y < 36; y++) for (let x = 0; x < 96; x++) { m.setGround(x, y, GROUND.water); m.setFlags(x, y, 5); } return m; };
   const draw = (type, cx) => { const m = dale(), t = m.track = new Track(m); if (type) t.addSpan({ kind: 'bridge', type, x: 28, y: 19, side: 3, h: 2, n: 23, z: 40, g: 0 }); return renderChunk(m.chunkData(1, cx)); };
   const at = (im, x, y) => { const X = x - im.x, Y = y - im.y; return X >= 0 && Y >= 0 && X < im.w && Y < im.h ? Y * im.w + X : -1; };
   const sum = c => rgb(c).reduce((a, b) => a + b);

@@ -66,7 +66,7 @@ export class ChunkCache {
   }
 
   keep(key, img) {
-    const old = this.cache.get(key), bytes = img.col.byteLength + img.dep.byteLength + img.wat.byteLength + img.rows.byteLength;
+    const old = this.cache.get(key), bytes = img.col.byteLength + img.dep.byteLength + img.wat.byteLength + img.rows.byteLength + (img.plants?.byteLength || 0);
     if (old) this.bytes -= old.bytes;
     this.cache.set(key, { img, bytes, used: this.frameNo, stale: false });
     this.bytes += bytes;

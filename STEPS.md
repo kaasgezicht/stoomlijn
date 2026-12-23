@@ -2,16 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11 done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then phase R (building rails, the player's report of 23 Dec 2026) and the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V12a Nicer trees, and more kinds** (phase V below, the player's wish of 23 Dec 2026), then V12. After phase V: L1b Seasons.
+**R1 Building rails: thorough tests, and every fault found** (phase R below, the player's report of 23 Dec 2026), then R2, R3, V12b (no jump in size when zooming), V12. After phase V: L1b Seasons.
 
-Handover from V11 Improved lighting (23 Dec 2026, PLAN §80, §28):
-- Done: a switch in Settings, off by default; `render/sunlight/` lights the finished frame with WebGL2. Off is the old picture to the pixel. Nothing saved. Scenes sunlight, sunswitch, test sunlight.
-- To V12a: new trees get their shadows by themselves with the switch on (from their depths), but look at them with it on and off. To L1b: snow and the light. To M1: how smooth it is on a real phone. To M2: four engines at 4x at night (17 ms, not the light).
-- The full check stands close to its limits when this machine is slow: scenes `machines` (37 s alone) and `guidephone` each stalled once at 120 s and passed the next time. `mobile` failed now and then, before V11 too: it now goes to open land before it builds. To M2: split `machines`.
-- Shaders are template strings: a `//` comment put into the middle of a line eats the code after it (the test looks for it).
+Handover from V12a Nicer trees (23 Dec 2026, PLAN §81, §28):
+- Done: twelve kinds of tree in three ages, undergrowth, reeds, hedges, orchards; kinds follow from the land, nothing saved, the number of trees is the map's. `render/foliage.js` draws them, `render/woods.js` says what grows where, `render/greenery.js` is the layer for 2x and 4x. Scene trees, test trees.
+- Not done: crowns do not stir in the wind (every frame at 2x and 4x would have to be drawn anew): to L2. Rocks are still the old ones: to V12.
+- To L1b: leaf colours by season go into `LEAVES` in `models/scenery/leaves.js`; blossom and fruit (`bloom`, `DOTS`) should follow the month.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -470,7 +469,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Carried over from V6b: at 4x at night four engines with tenders take 17 ms a frame on the test machine, just over 60 a second; the light is part of that.
 - *Done when:* the same six views with and without, morning, noon, evening and night; frame time on and off measured; pixels stay crisp.
 
-**V12a Nicer trees, and more kinds** (added 23 Dec 2026, the player's wish). Refs: §68, §75 (sprites over bare chunks), docs/style.md
+**V12a Nicer trees, and more kinds.** ✅ Done 23 Dec 2026 (PLAN §81; the player's wish). Refs: §68, §75 (sprites over bare chunks), docs/style.md
 - Now there are four: one round broadleaf in green or yellow, one pine, one bush (`models/scenery/trees.js`), one pixel a unit, so they look coarse beside houses, trains and farms at 2x and 4x.
 - Research first, with sources noted: how the kinds differ in outline, bark and leaf (photos), and how good pixel art draws foliage (clumps of leaf with light tops and dark gaps, not balls).
 - Kinds, each known by its outline alone: oak, beech, birch, poplar, willow at the water, horse chestnut in blossom, apple trees at farms, Scots pine, spruce, larch; dead and fallen trunks, stumps where trees were felled, saplings; hedges, gorse, bramble, ferns, reeds. Each in several shapes and three ages, so that no two neighbours are the same.
@@ -479,7 +478,15 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - At least three rounds of looking for each kind, at every zoom, by day and night, alone and as a wood.
 - *Done when:* a sheet of all kinds and before and after pictures of a wood, a village, a river bank and a farm; test that maps and old saves keep their number of trees; the benchmark doesn't drop by more than 10 %; memory and download measured.
 
+**V12b No jump in size when zooming.** ⚠ may become two. (added 23 Dec 2026, the player's report) Refs: §82.2, §59, §69, §75
+- The fault: zooming, a train does not go over smoothly from the coarse model to the detailed one; it suddenly grows a lot. The same for tractors, stations and houses.
+- First measure it: every engine, wagon, farm machine, station part, building and tree at ¼, ½, 1x, 2x and 4x and at steps in between; its outline in world units (length, height, place of its foot) at each. List every one that differs by more than 1 unit, and what is shown while the finer sprite is still being made.
+- Then one source for every size (the player's idea): the detailed model is the only recipe, and the smaller sizes are made from it as levels of detail (4, 2, 1, ½ and ¼ pixels a unit), with small parts left out where they would be noise. The separate 1x models (such as `express.js` beside `dr01.js`) go. For trains, tractors, stations and houses alike.
+- The change itself must not show: the next size is made ready before it is needed (the sizes either side of the one on the screen), and during a pinch the picture grows evenly.
+- *Done when:* a test that every model has the same outline at all sizes to within 1 unit; a picture series of a slow zoom over an engine, a tractor, a station and a house without a jump, with mouse wheel and with a pinch; download, memory and the benchmark measured (at most 10 % slower).
+
 **V12 The world looks better.** ⚠ may become two. Refs: §61.6
+- Carried over from V12a: rocks are enlarged 1x pixels at 2x and 4x beside the new trees; the land's shadows show as squares of one tile on slopes.
 - Carried over from V10: sheep and rabbits are enlarged 1x pixels beside the fields at 2x and 4x, and rabbits sit in standing corn (keep them off farms' fields, `render/animals.js`).
 - Carried over from V9d: the rising "+£" texts are far too large at 4x (`render/people.js`).
 - Carried over from V9c: the ground of yards is enlarged 1x pixels beside the works at 4x.
@@ -490,12 +497,36 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Carried over from V2: take the pictures of the install dialog again (`node tools/appshots.js`).
 - *Done when:* before and after pictures of the same six views; the direction chosen as in PLAN §62.7; the benchmark doesn't drop by more than 10 %.
 
+## Phase R: Building rails without a fight (3 steps, added 23 Dec 2026, the player's report; before V12b)
+What the player ran into (PLAN §82.1, with the causes found so far): "That turn isn't possible from here: lay a straight first" comes up very often; turns go to one side only; a straight part is forced before anything else can be built; rails won't go up or down, above all in turns; many problems near water, and no bridges there; stations can't be put on the rails.
+
+**R1 Tests that build like a player, and every fault found.** Refs: §82, §4.2, §4.3, §15
+- A test player (`tests/sim/`) that builds with every tool (Pieces, Draw, Route, Junctions, Station, Depot), only through what the buttons do, on flat land, hills, slopes, river banks, lakes, coast, woods, beside villages and industries, and joined to track already there.
+- Every case, not samples, where that is possible: all 8 headings × both kinds of point × every piece × every slope, on level land and on a slope up, down and across; every piece after every other piece; every bridge type over water of every width, straight on and slanting, from banks of equal and of unequal height; stations of every class on every stretch of straight track that was built this way, level and not. Beyond that, thousands of random lines from seeds, and strokes drawn as a finger does (crooked, with corners).
+- Each result counts as: built; refused, and rightly; or refused wrongly (a sensible railway builder would expect it to work). For each refusal: is the message the true reason, and does it say what to do?
+- The output is a table of faults with how often each comes up, in PLAN §82.1, and one failing case for each as a small test. They are marked as known faults that must fail (so the check stays green and shows when one is solved), and R2 and R3 turn them into ordinary tests. No fault may be left out or its case made easier.
+- *Done when:* the table is there, the cases are in the tests, and R2 and R3 are filled in from it.
+
+**R2 Turns and slopes.** Refs: §82.1, §4.2
+- From every open end both turns can be made, always: where the grid needs a straight of one tile first, the tool lays it by itself (shown in the plan, one tap to undo). No button is grey for that reason, and "lay a straight first" goes.
+- Rails go up and down in turns and on diagonals too, not only on straights along the grid; switches and crossings stay level, and the tool levels off before one by itself. Trains, wear, prices, drawing at every zoom and old saves must agree with it.
+- Up, down and level are easy to find and to see while building (mouse and touch), and "automatic" follows the land.
+- A message gives the true reason: now every fault in laying a piece is shown as "That turn isn't possible".
+- *Done when:* R1's cases for turns and slopes pass; trains run over sloping curves without a jump; pictures of a line that winds up a hill, at 1x, 2x and 4x; tried with touch.
+
+**R3 Water, bridges and stations.** Refs: §82.1, §15, §4.2, §38
+- Building on towards water makes a bridge by itself, with price and type shown, instead of "Track can't go on water"; the bank is raised or an approach is laid where the deck needs height; bridges over low banks, wide water (piers) and slanting, also on a slope where that is sound.
+- A station can be put wherever a player would expect it: on track with a small slope or a height that differs a little the land and track are levelled for it, for a price; too short a straight is lengthened if there is room; and tiles where it can go light up, as the depot's circles do.
+- Beside water, where earthworks would reach into it, a retaining wall instead of a refusal.
+- *Done when:* R1's cases for water, bridges and stations pass, all known faults are gone from the list, the random lines are refused only rightly; a player's run in a scene with touch: a line from a village over a river and up a hill to a station; pictures.
+
 ## Phase L: Living world (3 steps)
 
 **L1a Day and night. DONE 22 Dec 2026** (PLAN §58). Refs: §1 (seasons)
 - Light palettes through the day; lit windows, lamps, signal lamps (from E2) and furnace glow; bridge shadows on land and water (from C3b).
 
 **L1b Seasons.** Refs: §1 (seasons), §58
+- Carried over (V12a): leaf colours by season go into `LEAVES` (`models/scenery/leaves.js`; a season without colours keeps the summer ones); bare trees need their twigs; blossom, apples and the yellow birches should follow the month.
 - Carried over (V11): look at the seasons, snow above all, with "Improved lighting" on as well.
 - Season palettes, snow, autumn trees, lake ice.
 - Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter). The chunk images are cached: a season must not redraw them all at once.
@@ -507,6 +538,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 **L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5
 - Carried over (locos and sound): train sounds are in (`core/audio.js`, at most 6 trains heard, silent in a hidden tab); the rest of the sound engine is open: ambience (birds, water, villages), music, a volume per kind. The chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
 - Rain, snow, fog, cloud shadows; more animals and village life; sound beyond trains (cranes, the saw, mines, signals, villages, birds, water) on the same engine; music and ambience.
+- Carried over (V12a): crowns that stir in the wind, if the frame time allows (at 2x and 4x the layer of trees in `render/greenery.js` is kept while the view moves).
 - Carried over (B3): animals are drawn at 1x only; show them at 1/2 (and maybe 1/4).
 - Carried over (D2): a puff of steam at the whistle (`render/steam.js` has smoke, drain cocks, safety valve and brake sparks; the whistle is a sound event in `core/soundmix.js`).
 - *Done when:* a picture of each weather; at most N sounds at once, silence in a hidden tab.

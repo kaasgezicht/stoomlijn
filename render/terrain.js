@@ -208,6 +208,7 @@ export function renderChunk(d, levels = [0]) {
     }
   }
   const out = crop({ x: b.x, y: b.y, w, h, col, dep, wat, water });
+  out.plants = Float32Array.from(P.plants);        // what grows there, for its finer sprites (render/greenery.js)
   // which of the buildings left out of a bare image lie in the land's shadow
   if (d.bare) out.shade = (d.objs || []).flatMap(o => thingsOf(o, (ex, ey, r) => edgeHeight(d, ex, ey, r))).filter(({ X, Y, Z }) => { const u = X / TILE - x0, v = Y / TILE - y0; return SF && u >= 0 && v >= 0 && u < n && v < n && shadowAt(SF, n, u, v) - Z / LEVEL_Z > SHADOW_EPS; }).map(t => `${t.kind},${t.X},${t.Y}`);
   return out;

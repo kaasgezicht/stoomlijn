@@ -48,6 +48,7 @@ Don't:
 - Letters start on a quarter unit; nothing (strap, chain, rib) crosses them. A size only changes the picture in steps of the voxel: 0.25 at 4x, 0.5 at 1x (PLAN §74).
 
 - **Machines on wheels off the rails** (V10, `models/farm/`): wheels are live parts; the body holds a thin hoop hidden in each rim (`hoop`), or the machine floats without a shadow. A straw hat needs a wide brim and a band, or it reads as fair hair.
+- **Trees and bushes** (V12a, `models/scenery/`): clumps of leaves (`clump`) on limbs (`limb`), never one ball: many small clumps of like size, gaps between them, the light on the crown as a whole. Known by the outline alone: first the big shape, then where the trunk shows. Look at each one at 1x too, where twigs vanish, and in a wood of its own kind.
 - **Worked ground** (V10, `render/farms/`): colour from a ramp of six per crop, light from height, in clumps; between two crops' colours a third one, never two hard ones side by side.
 
 Victorian vocabulary: red brick with bands and arches of yellow, blue or stone; corner stones; slate with red ridge tiles and a crest; carved barge-boards and finials; tall stacks with bands, caps and pots; sashes and bays; iron columns with brackets, glazed canopies with a toothed board; railings; enamel signs; gas lamps. Paint: maroon, bottle green, dark blue, off-white.

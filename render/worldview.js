@@ -13,6 +13,7 @@ import { Light, STEPS, inShade } from './light.js';
 import { Sunlight } from './sunlight/index.js';
 import { AS_IS } from './sunlight/lamps.js';
 import { FineTrack } from './finetrack.js';
+import { Greenery } from './greenery.js';
 import { Buildings } from './buildings.js';
 import { drawLive } from './live.js';
 import { darkOf } from './finemake.js';
@@ -33,6 +34,7 @@ export class WorldView {
     this.track = new FineTrack(map);
     this.mask = new Uint8Array(0);    // the shadows' own, where there is no finer track
     this.built = new Buildings(map);  // houses at 2x and 4x
+    this.green = new Greenery(this.chunks, this.built.sprites);      // trees
     this.built.sprites.onArrive = () => { this.dirty = true; };
     this.still = null;                // at 2x and 4x: the picture without what moves, kept while the view stands still
     this.frames = new Map();          // "w x h" -> { frame, canvas }
@@ -93,8 +95,8 @@ export class WorldView {
       r.key = key;
       if (!r.kept) {
         f.frame.clear(alpha < 1 ? 0 : SKY);
-        if (close) this.built.ask(this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh), r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2);
-        this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, (sunny ? MARKED_LUTS : WATER_LUTS)[wf], close ? (cx, cy) => this.built.ready(cx, cy) : null);
+        if (close) { const near = this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh); this.built.ask(near, r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2); this.green.ask(near, r.scale); }
+        this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, (sunny ? MARKED_LUTS : WATER_LUTS)[wf], close ? (cx, cy) => this.bareReady(cx, cy) : null);
         if (!close) this.farms.lay(f.frame, r.ox, r.oy);
         this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
         r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, signature(this.extra), this.farms.sig].join();
@@ -146,6 +148,9 @@ export class WorldView {
     if (ghost && lit >= 0 && !this.sunny) ghost();
   }
 
+  /** Can a chunk be shown without its buildings and trees, for their finer sprites? */
+  bareReady(cx, cy) { return this.green.ready(cx, cy) && (!this.built.thingsIn(cx, cy).length || this.built.ready(cx, cy)) && (this.green.any(cx, cy) || this.built.ready(cx, cy)); }
+
   /** An empty mask as large as a frame. */
   blank({ W, H }) { if (this.mask.length !== W * H) this.mask = new Uint8Array(W * H); else this.mask.fill(0); return this.mask; }
 
@@ -153,9 +158,9 @@ export class WorldView {
   ground(f, frame, r) {
     const m = r.scale, S = this.still, fine = m === 4;
     if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); (fine ? this.track.mask : this.blank(frame)).set(S.mask); return; }
-    frame.enlarge(f.frame, m); this.last.waiting = this.built.waiting;
+    frame.enlarge(f.frame, m); this.last.waiting = this.built.waiting + this.green.waiting;
     if (fine) this.last.waiting += this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
-    this.built.draw(frame, m, r.ox, r.oy, this.last.bare, fine ? this.track.mask : null);
+    this.built.draw(frame, m, r.ox, r.oy, this.last.bare, fine ? this.track.mask : null); this.green.draw(frame, m, r.ox, r.oy, this.last.bare);
     drawParts(frame, this.extra, m, r.ox, r.oy, fine ? this.track.mask : this.blank(frame)); this.farms.lay(frame, r.ox * m, r.oy * m, 'still'); this.last.waiting += this.farms.waiting;
     if (S?.key !== r.key) { this.still = { key: r.key }; return; }
     if (S.FB?.length === frame.FB.length) { S.FB.set(frame.FB); S.FD.set(frame.FD); } else { S.FB = frame.FB.slice(); S.FD = frame.FD.slice(); }

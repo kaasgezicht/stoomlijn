@@ -2,14 +2,14 @@
 // on the ground (a 1-unit grid over the chunk, cast in from up to a few tiles outside) and
 // their sprites, drawn before the ground so the ground they hide is never shaded.
 import { TILE, LEVEL_Z } from '../sim/map.js';
-import { treesIn, treeLook } from './trees.js';
+import { plantsIn, treeLook, ROCK } from './trees.js';
 import { objectsIn } from './objects.js';
 import { spanShadows } from './bridges.js';
 import { SHADOW_EPS, landOf } from './terrainfx.js';
 
 /** Everything on chunk data d, and its shadow grid. under(X, Y, Z): is that point shaded (no Z: on the ground)? */
 export function props(d) {
-  const { n, x0, y0 } = d, trees = treesIn(d, 2), objs = objectsIn(d), gw = n * TILE, GX = x0 * TILE, GY = y0 * TILE;
+  const { n, x0, y0 } = d, trees = plantsIn(d, 2), objs = objectsIn(d), gw = n * TILE, GX = x0 * TILE, GY = y0 * TILE;
   const spans = (d.track?.spans || []).filter(sp => sp.kind !== 'tunnel'), any = trees.length || objs.length || spans.length, tsh = any ? new Uint8Array(gw * gw) : null, tshTile = new Uint8Array(n * n);
   const cast = (foot, X, Y) => {
     const bx = Math.floor(X) - GX, by = Math.floor(Y) - GY;
@@ -18,7 +18,7 @@ export function props(d) {
       if (x >= 0 && y >= 0 && x < gw && y < gw) { tsh[y * gw + x] = 1; tshTile[(y >> 4) * n + (x >> 4)] = 1; }
     }
   };
-  if (!d.sunless) for (const t of trees) cast(treeLook(t.kind, t.v, t.r).foot, t.X, t.Y);
+  if (!d.sunless) for (const t of trees) cast(treeLook(t.id).foot, t.X, t.Y);
   if (!d.sunless) for (const o of objs) if (o.shadow) cast(o.look.foot, o.X, o.Y);
   const landZ = landOf(d), far = 8 * TILE;
   if (spans.length && !d.sunless) spanShadows(spans, landZ, (X, Y) => {        // 2: a bridge's shadow, which lies on the ground, not on the bridge itself
@@ -31,7 +31,7 @@ export function props(d) {
     const s = tsh[y * gw + x];
     return s === 1 || (s === 2 && (Z === null || Z < landZ(X, Y) + 4));
   };
-  return { trees, objs, tshTile, under };
+  return { trees, objs, tshTile, under, plants: [] };
 }
 
 /** Shadow height (levels) at a point (u, v in tiles from the chunk corner) from the corner field. */
@@ -48,19 +48,14 @@ export function shadowAt(SF, n, u, v) {
 export function drawProps(d, P, b, col, dep, wat, SF) {
   const { n, x0, y0 } = d, w = b.w, h = b.h;
   const inShade = (X, Y, Z) => SF && shadowAt(SF, n, X / TILE - x0, Y / TILE - y0) - Z / LEVEL_Z > SHADOW_EPS;
-  for (const t of P.trees) {
-    if (t.i < 0 || t.j < 0 || t.i >= n || t.j >= n) continue;
-    const look = treeLook(t.kind, t.v, t.r), s = inShade(t.X, t.Y, t.Z) ? look.dark : look.spr;
+  for (let q = P.trees.length - 1; q >= 0; q--) {              // the nearest first
+    const t = P.trees[q]; if (t.i < 0 || t.j < 0 || t.i >= n || t.j >= n) continue;
+    const night = inShade(t.X, t.Y, t.Z); if (P.plants && t.id < ROCK) { P.plants.push(t.X, t.Y, t.Z, t.id, night ? 1 : 0); if (d.bare) continue; }
+    const look = treeLook(t.id), s = night ? look.dark : look.spr;
     const sx = Math.round(t.X - t.Y) + s.ox - b.x, sy = Math.round((t.X + t.Y) / 2 - t.Z) + s.oy - b.y, D0 = t.X + t.Y + t.Z;
-    for (let y = 0; y < s.h; y++) {
-      const py = sy + y;
-      if (py < 0 || py >= h) continue;
-      for (let x = s.rows[2 * y], xe = s.rows[2 * y + 1]; x < xe; x++) {
-        const px = sx + x, sd = s.dep[y * s.w + x];
-        if (px < 0 || px >= w || sd === -Infinity) continue;
-        const k = py * w + px, D = D0 + sd;
-        if (D > dep[k]) { dep[k] = D; col[k] = s.col[y * s.w + x]; wat[k] = 0; }
-      }
+    for (let y = Math.max(0, -sy), ye = Math.min(s.h, h - sy); y < ye; y++) {
+      const x0 = Math.max(s.rows[2 * y], -sx), xe = Math.min(s.rows[2 * y + 1], w - sx);
+      for (let q = y * s.w + x0, e = y * s.w + xe, k = (sy + y) * w + sx + x0; q < e; q++, k++) { const D = D0 + s.dep[q]; if (D > dep[k]) { dep[k] = D; col[k] = s.col[q]; } }      // (land and water come later)
     }
   }
   for (const o of P.objs) {
