@@ -6,7 +6,7 @@ const { linkage, liveGear, measures } = await import('../../models/locos/gear.js
 const { GEAR, TENDER_GEAR } = await import('../../models/locos/express.js');
 const { Frame } = await import('../../render/frame.js');
 const { drawLive } = await import('../../render/live.js');
-const { FineSprites4 } = await import('../../render/finesprites.js');
+const { FineSprites } = await import('../../render/finesprites.js');
 const { HEADINGS, headingOf, makeSprite, bytesOf } = await import('../../render/finemake.js');
 const { FineTrack } = await import('../../render/finetrack.js');
 const { TRACK_LIT } = await import('../../render/track.js');
@@ -39,12 +39,18 @@ test('live parts: hidden behind what is nearer, moved a little by a little turn,
 });
 
 test('sprites are made for the headings needed, the nearest shows meanwhile, the cache keeps to its budget', () => {
-  const sent = [], w = { postMessage: m => sent.push(m) }, f = new FineSprites4({ worker: w, budgetMB: 1 }), tell = data => w.onmessage({ data });
+  const sent = [], w = { postMessage: m => sent.push(m) }, f = new FineSprites({ worker: w, budgetMB: 1 }), tell = data => w.onmessage({ data });
   assert.equal(f.get('loco.tank', 0), null, 'no recipe'); assert.equal(f.get('loco.express', 0), null); tell({ ready: true }); assert.deepEqual([sent[0].name, sent[0].k], ['loco.express', 0], 'the one in view first');
-  const made = k => ({ spr: { w: 200, h: 200 }, ground: { on: { length: 10 } }, shade: { on: { length: 10 } }, k }), done = () => { const m = sent.at(-1); tell({ name: m.name, k: m.k, made: made(m.k), ms: 5 }); };
+  const made = k => ({ spr: { w: 200, h: 200 }, ground: { on: { length: 10 } }, shade: { on: { length: 10 } }, k }), done = () => { const m = sent.at(-1); tell({ name: m.name, k: m.k, S: m.S, made: made(m.k), ms: 5 }); };
   done(); assert.equal(f.get('loco.express', 0).k, 0); assert.equal(f.get('loco.express', 2 * 2 * Math.PI / HEADINGS).k, 0, 'the nearest one'); assert.equal(f.get('loco.express', 1), null, 'too far off');
   for (let i = 0; i < 40; i++) { f.frame(); f.get('loco.express', i * 0.3); if (f.busy) done(); } assert.ok(f.bytes <= 1048576 * 1.4 && f.made.size >= 1, `${f.bytes}`);
   f.frame(); f.frame(); f.frame(); f.frame(); assert.equal(f.want.size, 0, 'what is no longer in view is not made'); assert.equal(headingOf(-Math.PI / 2), HEADINGS * 3 / 4);
+});
+
+test('at 2x the same cache keeps sprites of half the size at half as many headings', () => {
+  const sent = [], w = { postMessage: m => sent.push(m) }, f = new FineSprites({ worker: w }), tell = data => w.onmessage({ data }); assert.equal(f.get('loco.express', 0.3, 2), null); tell({ ready: true });
+  const q = sent[0], m = makeSprite(q.name, q.k, q.S); assert.deepEqual([q.S, q.k], [2, headingOf(0.3, HEADINGS / 2)]); tell({ ...q, made: m, ms: 5 });
+  const s = f.get('loco.express', 0.3, 2).spr; assert.ok(s === m.spr && Math.abs(s.th - 0.3) < 0.05 && s.shade.on.length && s.w < 110 && bytesOf(m) < 120000); assert.equal(f.peek('loco.express', 0.3), null, 'not at 4x'); assert.ok(![...f.want.values()].some(o => o.S === 4), 'a look asks for nothing');
 });
 
 test('a made sprite: body, shadow and shade on the gear', () => {

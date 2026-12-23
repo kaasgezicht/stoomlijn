@@ -23,7 +23,7 @@ export function stockParts(kind, th = LEFT) {
 }
 
 /** Are all these parts here at double density? */
-export const fineParts = parts => !!atlas && parts.every(p => atlas.fine(p.name, p.th));
+export const fineParts = parts => !!atlas && parts.map(p => atlas.fine(p.name, p.th)).every(Boolean);
 /** Draw parts into a frame with their middle at (cx, cy); m: 2 for a frame of double density, where the wheels have rolled `dist`. */
 export function putParts(f, parts, cx, cy, m = 1) {
   for (const { name, th = 0, X = 0, Y = 0, Z = 0, ph = 0, dist = 0 } of parts) {

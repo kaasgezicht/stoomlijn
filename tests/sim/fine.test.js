@@ -1,7 +1,6 @@
 // Double-density sprites (PLAN §59): the same outline at two pixels a world unit, and frames of that density.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 globalThis.ImageData ??= class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const { build, render } = await import('../../render/voxel.js');
 const { PALETTE } = await import('../../models/palette.js');
@@ -9,7 +8,6 @@ const { MODELS } = await import('../../models/index.js');
 const { DETAILED } = await import('../../models/detailed.js');
 const { makeSprite, darkOf } = await import('../../render/finemake.js');
 const { drawLive } = await import('../../render/live.js');
-const { unpack } = await import('../../render/atlas.js');
 const { letters, textWidth } = await import('../../models/locos/plates.js');
 const { Frame, doubled } = await import('../../render/frame.js');
 
@@ -29,10 +27,8 @@ test('a detailed model stands where the plain one does, at 2x and 4x, with far m
   }
 });
 
-test('the baked 2x sprites carry how the body darkens the gear', () => {
-  const meta = JSON.parse(readFileSync(new URL('../../atlas/fine.json', import.meta.url)));
-  assert.deepEqual(meta.fine.sort(), Object.keys(DETAILED).sort());
-  for (const name of meta.fine) { const md = meta.models[name], m = makeSprite(name, 5, 2, 64); assert.equal(md.frames.length, 64); assert.deepEqual([...unpack(md.on[5], md.shade.nx * md.shade.nz * 2)], [...m.shade.on]); assert.equal(md.shade.x0, m.shade.x0); }
+test('every detailed model says how its body darkens its gear, at 2x as at 4x', () => {
+  for (const name of Object.keys(DETAILED)) { const m = makeSprite(name, 5, 2), n = m.shade.on.reduce((a, v) => a + v, 0); assert.equal(m.shade.on.length, m.shade.nx * m.shade.nz * 2); assert.ok(n > 20 && n < m.shade.on.length, `${name}: ${n}`); }
 });
 
 test('the 01: its number can be read, its lamps, windows and fire shine at night, two men in the cab', () => {

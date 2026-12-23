@@ -20,9 +20,9 @@ export function measures(o) {
   const x = o.drivers[0], { R, rc, L, cz } = o, e = o.ecc || 0.9;                      // e: the return crank's end, from the axle
   const link = { x: o.link[0], z: o.link[1], half: 1.15, tail: 1.9 };                   // the expansion link: its pivot, half its slot, its tail below
   const rodE = Math.hypot(link.x - x, link.z - link.tail - R);                         // eccentric rod: the link stands upright in the middle
-  const vz = cz + o.rcyl + 0.65, vx = o.cyl[0] - 1.9, up = 0.55, drop = 4.5;             // valve spindle; the lever's arms above and below it
+  const vz = cz + o.rcyl + 0.65, vx = o.cyl[0] - 1.9, up = 0.55, drop = o.drop || 4.5;             // valve spindle; the lever's arms above and below it
   const die = -0.62, dz = link.z + die, bar = Math.hypot(vx - link.x, vz + up - dz);     // the die block below the pivot: full gear forward
-  const arm = 2.1, mid = x + Math.sqrt(L * L - (R - cz) ** 2), union = vx - mid;          // the crosshead's arm down, the union link
+  const arm = o.arm || 2.1, mid = x + Math.sqrt(L * L - (R - cz) ** 2), union = vx - mid;          // the crosshead's arm down, the union link
   return { x, R, rc, L, cz, e, link, rodE, vz, vx, up, drop, die, bar, arm, union };
 }
 
@@ -120,15 +120,15 @@ export function liveGear(o, dist) {
 
 /** What stands still of it, both sides, as voxel parts. */
 export function fixedGear(o) {
-  const out = [], m = measures(o), Y = o.yw + 0.45, [c0, c1] = o.cyl, { cz, rcyl: r } = o, cp = o.cylinder || 'soot', mid = m.x + o.L;
+  const out = [], m = measures(o), Y = o.yw + 0.45, [c0, c1] = o.cyl, { cz, rcyl: r } = o, cp = o.cylinder || 'soot', mid = m.x + o.L, top = o.top || 8.6;               // top: the underside of the running plate
   for (const s of [1, -1]) {
     const y = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)], yc = s * o.yc, vz = m.vz + 0.1;
     for (const dz of [-1.2, 0.95]) out.push(box(mid - o.rc - 1.4, c0, ...y(Y + 0.5, Y + 1.05), cz + dz, cz + dz + 0.25, 'iron'));          // slide bars, and what holds them behind
-    out.push(box(mid - o.rc - 1.7, mid - o.rc - 1.3, ...y(2.4, Y + 1.1), cz - 1.4, 8.6, 'soot'));
+    out.push(box(mid - o.rc - 1.7, mid - o.rc - 1.3, ...y(2.4, Y + 1.1), cz - 1.4, top, 'soot'));
     out.push(cylX(yc, cz, r, c0, c1, cp), cylX(yc, cz, r + 0.2, c0, c0 + 0.45, 'ash'), cylX(yc, cz, r + 0.2, c1 - 0.45, c1, 'ash'), cylX(yc, cz, r * 0.62, c1, c1 + 0.35, 'soot'), cylX(yc, cz, 0.4, c1 + 0.3, c1 + 0.7, 'steel'), cylX(yc, cz, 0.5, c0 - 0.4, c0, 'brass'));
     out.push(cylX(yc, vz, 1, c0 - 0.2, c1 + 0.2, cp), cylX(yc, vz, 1.12, c0 - 0.2, c0 + 0.15, 'ash'), cylX(yc, vz, 1.12, c1 - 0.15, c1 + 0.2, 'ash'), box(c0 + 0.2, c1 - 0.2, ...y(o.yc - 1.2, o.yc + 0.95), cz + r * 0.4, vz + 0.2, cp));       // the piston valve above it
     for (const x of [c0 + 0.6, c1 - 0.6]) out.push(cylX(yc, cz - r - 0.15, 0.22, x - 0.2, x + 0.2, 'brass'), box(x - 0.1, x + 0.1, ...y(o.yc - 0.1, o.yc + 0.1), cz - r - 0.7, cz - r, 'brass'));       // drain cocks
-    out.push(P([m.link.x - 0.9, y(3, Y + 1.05)[0], m.link.z - 0.5, m.link.x + 0.9, y(3, Y + 1.05)[1], 8.6], (X, Yy, Z) => Math.abs(X - m.link.x) < 0.45 + (Z - m.link.z) * 0.25, 'soot'));                 // the link's bracket
+    out.push(P([m.link.x - 0.9, y(3, Y + 1.05)[0], m.link.z - 0.5, m.link.x + 0.9, y(3, Y + 1.05)[1], top], (X, Yy, Z) => Math.abs(X - m.link.x) < 0.45 + (Z - m.link.z) * 0.25, 'soot'));                 // the link's bracket
   }
   return out;
 }

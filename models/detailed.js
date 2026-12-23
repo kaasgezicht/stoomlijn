@@ -8,9 +8,20 @@ import { terrier, TERRIER } from './locos/terrier.js';
 import { stirling, stirlingTender, STIRLING, STIRLING_TENDER } from './locos/stirling.js';
 import { s36, s36Tender, S36, S36_TENDER } from './locos/s36.js';
 import { mallard, mallardTender, MALLARD, MALLARD_TENDER } from './locos/mallard.js';
+import { tank242, TANK } from './locos/tankengine.js';
+import { mixed, mixedTender, MIXED, MIXED_TENDER } from './locos/mixed.js';
+import { goods, goodsTender, GOODS, GOODS_TENDER } from './locos/goods.js';
+import { heavy, heavyTender, HEAVY, HEAVY_TENDER } from './locos/heavy.js';
 import { liveGear } from './locos/gear.js';
 
 export const DETAILED = {
+  'loco.tankengine': { body: S => tank242(S), gear: d => liveGear(TANK, d) },
+  'loco.mixed': { body: S => mixed(S), gear: d => liveGear(MIXED, d) },
+  'tender.mixed': { body: S => mixedTender(S), gear: d => liveGear(MIXED_TENDER, d) },
+  'loco.goods': { body: S => goods(S), gear: d => liveGear(GOODS, d) },
+  'tender.goods': { body: S => goodsTender(S), gear: d => liveGear(GOODS_TENDER, d) },
+  'loco.heavy': { body: S => heavy(S), gear: d => liveGear(HEAVY, d) },
+  'tender.heavy': { body: S => heavyTender(S), gear: d => liveGear(HEAVY_TENDER, d) },
   'loco.s36': { body: S => s36(S), gear: d => liveGear(S36, d) },
   'tender.s36': { body: S => s36Tender(S), gear: d => liveGear(S36_TENDER, d) },
   'loco.mallard': { body: S => mallard(S), gear: d => liveGear(MALLARD, d) },

@@ -73,6 +73,11 @@ export const PALETTE = makePalette([
   ['gnr', ['#0d2412', '#17391c', '#235026', '#336a32', '#4a8542', '#6fa45c']], ['gnrD', ['#08160c', '#0e2513', '#16361c', '#214a26', '#325f35']], ['line', ['#6e6238', '#978754', '#bba96e', '#d6c68d', '#eadfb0']],
   ['lead2', ['#5c6067', '#74787d', '#8c8f91', '#a2a4a2', '#b7b7b0', '#cbc9c0']], ['bright', ['#3c414b', '#5b616d', '#7c838f', '#9ca3ae', '#bdc3cb']],
   // Bavarian green, bluer and deeper, its darker edge; garter blue
+  // liveries of V8a (PLAN §73): Midland crimson lake, Great Western green, Caledonian blue, each with its darker edge
+  ['lake', ['#23060a', '#3d0b11', '#5a1218', '#761b1f', '#8f2a28', '#ab4438']], ['lakeD', ['#160407', '#28080c', '#3b0c11', '#511417', '#6b2320']],
+  ['brun', ['#0a1c12', '#112c1c', '#193f28', '#245538', '#356a4c', '#4e8566']], ['brunD', ['#060f0a', '#0a1a11', '#10271a', '#183725', '#275039']],
+  ['grime', ['#0a0a0e', '#121318', '#1a1c22', '#24272e', '#31353d', '#434852', '#5a606b']],              // the 2-8-0's black, duller than `soot`
+  ['cal', ['#0a1830', '#11284c', '#19396a', '#254f89', '#37659e', '#5583b4']], ['calD', ['#060e1e', '#0b1a33', '#102748', '#19365f', '#284c7c']],
   ['bav', ['#081612', '#0e241e', '#15352c', '#1f4a3d', '#316554', '#548a76']], ['bavD', ['#050f0c', '#091914', '#0f261f', '#18382e', '#264e41']], ['garter', ['#0a1730', '#0f264a', '#153969', '#1d4f87', '#2f6ba5', '#5790c2']], ['garterD', ['#060f20', '#0a1b36', '#0f2a4d', '#153a66', '#1f4d80']],
   // small things on painted black steel (models/locos/dr01.js): rivets, seams and pipes; the crew's faces and overalls
   ['rivet', ['#1b1c23', '#2b2d36', '#3b3e49', '#4e525e', '#646976', '#7f8592', '#9da3af']], ['skin', ['#6b3f2c', '#94593d', '#bb7852', '#d99a70', '#efbd95']], ['overall', ['#151b2e', '#222c47', '#324062', '#46577e', '#62749b']],

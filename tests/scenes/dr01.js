@@ -1,9 +1,9 @@
 // The DR Class 01 at double density (PLAN §59): in the store on a phone (-store), in the world at 2x by day (main) and in the
-// evening in a station (-night). Checks that the finer sprites are fetched, used at 2x only, and that a coarser train beside it still shows.
+// evening in a station (-night). Checks that the finer sprites are made on the device (nothing fetched but code), used at 2x only, and that a coarser train beside it still shows.
 export const query = '?seed=7&map=256&speed=0&hour=12';
 export const device = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-const settle = async page => { await frames(page); await page.waitForFunction(() => { const i = game.view.info(); return i.missing === 0 && i.queued === 0 && i.busy === 0; }, null, { timeout: 20000 }); await frames(page); };
+const settle = async page => { await frames(page); await page.waitForFunction(() => { const i = game.view.info(); return i.missing === 0 && i.queued === 0 && i.busy === 0 && !game.atlas.close.info().fineWanted; }, null, { timeout: 20000 }); await frames(page); };
 
 export async function run(page, { shot, expect }) {
   page.setDefaultTimeout(8000);
@@ -16,11 +16,11 @@ export async function run(page, { shot, expect }) {
     window.look = (x, y, z) => { const c = game.view.cam; c.lookAtTile(x, y, z); c.clamp(); c.moved = true; }; look(60, 62, 1);
   });
   await page.addStyleTag({ content: '#note, #toasts { display: none !important; }' }); await settle(page);
-  expect(asked.length === 0, 'not fetched before it is needed');
+  const made = () => page.evaluate(() => game.atlas.close.info().fine); expect(await made() === 0, 'none made before they are needed');
   await page.setViewportSize({ width: 390, height: 780 }); await page.evaluate(() => game.trains.open('store', D[0])); await frames(page);
   await page.tap('#trains [data-loco="express"]'); if (await page.$('#trains [data-act="buyPlans"]')) await page.tap('#trains [data-act="buyPlans"]');
   await page.waitForFunction(() => { const c = document.querySelector('#trains canvas[data-turn="express"]'); return c && c.width === 256; });
-  expect(asked.length === 3, `fetched once (${asked.length})`); await page.evaluate(() => { document.querySelector('#trains .panel').scrollTop = 0; }); await page.waitForTimeout(400); await shot('-store');
+  expect(asked.length === 0 && await made() > 0, `made here, no file fetched (${asked.length})`); await page.evaluate(() => { document.querySelector('#trains .panel').scrollTop = 0; }); await page.waitForTimeout(400); await shot('-store');
   // its wheels turn on the turntable, also between two headings
   const turning = await page.evaluate(async () => { const c = document.querySelector('#trains canvas[data-turn="express"]'), g = c.getContext('2d'), wait = () => new Promise(r => requestAnimationFrame(r)); let n = 0, k = c.dataset.k, last = g.getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < 60; i++) { await wait(); const d = g.getImageData(0, 0, c.width, c.height).data; if (c.dataset.k === k && d.some((v, q) => v !== last[q])) n++; k = c.dataset.k; last = d; } return n; });
   expect(turning > 3, `the wheels turn on the turntable (${turning})`);

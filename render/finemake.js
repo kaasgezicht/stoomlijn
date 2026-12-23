@@ -1,4 +1,4 @@
-// Makes one sprite of a detailed model (models/detailed.js) for the closest zoom: the body at one of HEADINGS headings, the
+// Makes one sprite of a detailed model (models/detailed.js) for 2x, the store (S 2) or the closest zoom (S 4): the body at one of HEADINGS headings, the
 // shadow it throws on level ground, and how its body shades its running gear. Runs in workers/sprite.worker.js and in tests.
 import { solid, draw, shadowOf } from './detail.js';
 import { LG } from './voxel.js';
@@ -7,17 +7,19 @@ import { DETAILED } from '../models/detailed.js';
 
 export const S = 4;                          // pixels a world unit
 export const HEADINGS = 128;                 // so the ends of an engine move 2 pixels at most from one to the next
-const KEEP = 3;                              // filled grids kept (about 20 MB each)
+const KEEP = 60e6;                           // cells of filled grids kept: 3 engines at S 4 (three bytes each), any number at S 2
 const CELL = 2;                              // cells a unit in the table of shade on the gear
 const grids = new Map();
 
-export const thOf = k => k * 2 * Math.PI / HEADINGS;
-export const headingOf = th => ((Math.round(th / (2 * Math.PI) * HEADINGS) % HEADINGS) + HEADINGS) % HEADINGS;
+export const headingsAt = s => (s < 4 ? HEADINGS / 2 : HEADINGS);
+export const headingOf = (th, n = HEADINGS) => ((Math.round(th / (2 * Math.PI) * n) % n) + n) % n;
 
 function gridOf(name, S) {
   const key = `${name} ${S}`; let g = grids.get(key); grids.delete(key);
-  if (!g) { g = solid(DETAILED[name].body(S), PALETTE, S); if (grids.size >= KEEP) grids.delete(grids.keys().next().value); }
-  grids.set(key, g); return g;
+  if (!g) g = solid(DETAILED[name].body(S), PALETTE, S);
+  grids.set(key, g); let n = 0; for (const q of grids.values()) n += q.g.length;
+  for (const [k, q] of grids) { if (n <= KEEP || k === key) break; grids.delete(k); n -= q.g.length; }
+  return g;
 }
 
 /** Cut away what is empty all round. */
@@ -45,8 +47,8 @@ export const darkOf = t => (side, x, z) => {
   return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
 };
 
-/** The body of a model at heading k of n, s pixels a unit (the bake makes those for 2x with it: tools/bake-atlas.js). */
-export function makeSprite(name, k, s = S, n = HEADINGS) {
+/** The body of a model at heading k of n, s pixels a unit. */
+export function makeSprite(name, k, s = S, n = headingsAt(s)) {
   const g = gridOf(name, s), th = k * 2 * Math.PI / n;
   return { spr: crop(draw(g, th, PALETTE)), ground: shadowOf(g, th), shade: shadeOf(g, th), th };
 }

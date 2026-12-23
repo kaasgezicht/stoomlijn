@@ -48,7 +48,8 @@ Victorian vocabulary: red brick with bands and arches of yellow, blue or stone; 
 
 **How it is stored and drawn** (built in V6a for trains, PLAN §69; V9 for buildings): sprites at 2 and 4 pixels a unit are **made on the device from the recipes, in a worker**, when first needed; the coarser one shows until then. Nothing is added to the download but code. The filled grid is kept while its model is in view, so another heading only has to be drawn. At most 48 MB of finished sprites, the longest unseen go first. What moves is not in the sprite: it is drawn live (`render/live.js`), so a recipe leaves wheels and rods out.
 
-## Double density (PLAN §59), until V6 and V8 replace it
+## Double density (PLAN §59)
+For engines replaced by the detailed style: 2x and the store show the same recipe at `S` 2, made on the device (PLAN §73). For what is left (wagons until V8b):
 - A model may have a second recipe (`fine`) drawn at 2 pixels a world unit with voxels of 0.25: shown at 2x zoom and in the store. Details may be 0.25 to 0.5 thick there. Hardly any dither; upper edges a step lighter, so that plates and corners look crisp.
 - Both versions keep the same outline. Leave rivets, clamps and lettering out of the plain one. Spokes get a dark ground, or the far wheels show through.
 

@@ -5,11 +5,10 @@
 import { tankLoco } from './locos/tank.js';
 import { coach } from './wagons/coach.js';
 import { demoStation } from './stations/demo.js';
-import { mixedLoco } from './locos/mixed.js';
-import { tankEngine } from './locos/tankengine.js';
-import { goodsLoco, goodsTender } from './locos/goods.js';
-import { heavyLoco, heavyTender } from './locos/heavy.js';
-import { mixedTender } from './locos/tender.js';
+import { mixedSmall, mixedTenderSmall } from './locos/mixed.js';
+import { tank242Small } from './locos/tankengine.js';
+import { goodsSmall, goodsTenderSmall } from './locos/goods.js';
+import { heavySmall, heavyTenderSmall } from './locos/heavy.js';
 import { platform, canopy, stationHouse, depotShed, engineShed } from './stations/platform.js';
 import { bayPart, endPart, doorPart, shelter, island, islandBare, islandCanopy, JUNCTION, VILLAGE, TOWN } from './stations/building.js';
 import { deck, sideStairs, islandStairs, groundStairs } from './stations/footbridge.js';
@@ -37,11 +36,11 @@ export const MODELS = {
   'wagon.coach': { recipe: ph => coach('third', ph), angles: 32, phases: 4 },
   'wagon.brake': { recipe: ph => coach('brake', ph), angles: 32, phases: 4 },
   'wagon.first': { recipe: ph => coach('first', ph), angles: 32, phases: 4 },
-  'loco.tankengine': { recipe: tankEngine, angles: 32, phases: 8 },
-  'loco.mixed': { recipe: mixedLoco, angles: 32, phases: 8 },
-  'tender.mixed': { recipe: mixedTender, angles: 32, phases: 8 },
-  'loco.goods': { recipe: goodsLoco, angles: 32, phases: 8 }, 'tender.goods': { recipe: goodsTender, angles: 32, phases: 8 },      // the goods engines (§54)
-  'loco.heavy': { recipe: heavyLoco, angles: 32, phases: 8 }, 'tender.heavy': { recipe: heavyTender, angles: 32, phases: 8 },
+  'loco.tankengine': { recipe: tank242Small, angles: 32, phases: 8 },
+  'loco.mixed': { recipe: mixedSmall, angles: 32, phases: 8 },
+  'tender.mixed': { recipe: mixedTenderSmall, angles: 32, phases: 8 },
+  'loco.goods': { recipe: goodsSmall, angles: 32, phases: 8 }, 'tender.goods': { recipe: goodsTenderSmall, angles: 32, phases: 8 },      // the goods engines (§54)
+  'loco.heavy': { recipe: heavySmall, angles: 32, phases: 8 }, 'tender.heavy': { recipe: heavyTenderSmall, angles: 32, phases: 8 },
   'loco.express': { recipe: expressLoco, angles: 32, phases: 8 }, 'tender.express': { recipe: expressTender, angles: 32, phases: 8 },      // §55, and the long wagons
   'loco.terrier': { recipe: terrierSmall, angles: 32, phases: 8 }, 'loco.stirling': { recipe: stirlingSmall, angles: 32, phases: 8 }, 'tender.stirling': { recipe: stirlingTenderSmall, angles: 32, phases: 8 },      // engines after real ones (§71, §72)
   'loco.s36': { recipe: s36Small, angles: 32, phases: 8 }, 'tender.s36': { recipe: s36TenderSmall, angles: 32, phases: 8 }, 'loco.mallard': { recipe: mallardSmall, angles: 32, phases: 8 }, 'tender.mallard': { recipe: mallardTenderSmall, angles: 32, phases: 8 },

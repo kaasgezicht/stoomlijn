@@ -10,7 +10,7 @@
 <link rel="icon" href="icons/tab-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/maskable-192.png">
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="74047b2837">
+<meta name="version" content="6b4d7f511a">
 <script type="importmap">
 {
  "imports": {
@@ -39,28 +39,28 @@
   "./models/bulk/hopper.js": "./models/bulk/hopper.js?v=5c9e4f2d",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=ff88b48f",
   "./models/bulk/machines.js": "./models/bulk/machines.js?v=4efb143e",
-  "./models/detailed.js": "./models/detailed.js?v=0e77cd99",
-  "./models/index.js": "./models/index.js?v=d2c83b69",
+  "./models/detailed.js": "./models/detailed.js?v=b3f40f71",
+  "./models/index.js": "./models/index.js?v=0ca7e890",
   "./models/kit.js": "./models/kit.js?v=c4a1aeaf",
   "./models/lineside/places.js": "./models/lineside/places.js?v=cc8d928f",
   "./models/lineside/trolley.js": "./models/lineside/trolley.js?v=931e1619",
+  "./models/locos/british.js": "./models/locos/british.js?v=a4510a46",
   "./models/locos/dr01.js": "./models/locos/dr01.js?v=6ee9e51f",
   "./models/locos/dr01tender.js": "./models/locos/dr01tender.js?v=85c58ea6",
   "./models/locos/express.js": "./models/locos/express.js?v=8474a888",
-  "./models/locos/gear.js": "./models/locos/gear.js?v=a7fdc7b1",
-  "./models/locos/goods.js": "./models/locos/goods.js?v=7de5a919",
-  "./models/locos/heavy.js": "./models/locos/heavy.js?v=f6f42dca",
+  "./models/locos/gear.js": "./models/locos/gear.js?v=baa053cc",
+  "./models/locos/goods.js": "./models/locos/goods.js?v=31f3a9bc",
+  "./models/locos/heavy.js": "./models/locos/heavy.js?v=709e3ef6",
   "./models/locos/mallard.js": "./models/locos/mallard.js?v=15a125c2",
-  "./models/locos/mixed.js": "./models/locos/mixed.js?v=b0b44104",
-  "./models/locos/motion.js": "./models/locos/motion.js?v=3b6fb991",
-  "./models/locos/plates.js": "./models/locos/plates.js?v=ef78c4ef",
+  "./models/locos/mixed.js": "./models/locos/mixed.js?v=67c6ec61",
+  "./models/locos/motion.js": "./models/locos/motion.js?v=7212c693",
+  "./models/locos/plates.js": "./models/locos/plates.js?v=36b7f388",
   "./models/locos/s36.js": "./models/locos/s36.js?v=8df1a26c",
   "./models/locos/stirling.js": "./models/locos/stirling.js?v=b1024952",
   "./models/locos/tank.js": "./models/locos/tank.js?v=aee1a8b4",
-  "./models/locos/tankengine.js": "./models/locos/tankengine.js?v=dbc11b0f",
-  "./models/locos/tender.js": "./models/locos/tender.js?v=9e379fde",
+  "./models/locos/tankengine.js": "./models/locos/tankengine.js?v=280505f2",
   "./models/locos/terrier.js": "./models/locos/terrier.js?v=17cfc83f",
-  "./models/palette.js": "./models/palette.js?v=f1b44805",
+  "./models/palette.js": "./models/palette.js?v=0f32d1c5",
   "./models/scenery/animals.js": "./models/scenery/animals.js?v=6277284f",
   "./models/scenery/people.js": "./models/scenery/people.js?v=35b643d1",
   "./models/scenery/trees.js": "./models/scenery/trees.js?v=5b807952",
@@ -85,14 +85,14 @@
   "./models/wood/pit.js": "./models/wood/pit.js?v=0becad87",
   "./render/alerts.js": "./render/alerts.js?v=a5e83b59",
   "./render/animals.js": "./render/animals.js?v=212f3e3c",
-  "./render/atlas.js": "./render/atlas.js?v=f30d97a3",
+  "./render/atlas.js": "./render/atlas.js?v=e1f1e0eb",
   "./render/bridges.js": "./render/bridges.js?v=021af9ba",
   "./render/bulk.js": "./render/bulk.js?v=2114298a",
   "./render/camera.js": "./render/camera.js?v=ee01d158",
   "./render/chunks.js": "./render/chunks.js?v=f5441c18",
   "./render/detail.js": "./render/detail.js?v=ebece7bc",
-  "./render/finemake.js": "./render/finemake.js?v=734ed7d0",
-  "./render/finesprites.js": "./render/finesprites.js?v=bc7aea23",
+  "./render/finemake.js": "./render/finemake.js?v=1b0e0e53",
+  "./render/finesprites.js": "./render/finesprites.js?v=52975f4d",
   "./render/finetrack.js": "./render/finetrack.js?v=21a6e11c",
   "./render/font.js": "./render/font.js?v=eede50b2",
   "./render/frame.js": "./render/frame.js?v=0fe8a69f",
@@ -118,7 +118,7 @@
   "./render/terrain.js": "./render/terrain.js?v=bec0b0ea",
   "./render/terrainfx.js": "./render/terrainfx.js?v=9ba73ca3",
   "./render/track.js": "./render/track.js?v=23e7cb3d",
-  "./render/trains.js": "./render/trains.js?v=f12fd355",
+  "./render/trains.js": "./render/trains.js?v=87dbd211",
   "./render/trees.js": "./render/trees.js?v=fc78fa0d",
   "./render/voxel.js": "./render/voxel.js?v=40c1fc06",
   "./render/walkers.js": "./render/walkers.js?v=3233278e",
@@ -236,7 +236,7 @@
   "./ui/orders.js": "./ui/orders.js?v=b4f2e8a3",
   "./ui/parts.js": "./ui/parts.js?v=ac1f8f4e",
   "./ui/pixelart.js": "./ui/pixelart.js?v=aeef100f",
-  "./ui/portrait.js": "./ui/portrait.js?v=fd213a11",
+  "./ui/portrait.js": "./ui/portrait.js?v=12b25e9e",
   "./ui/preview.js": "./ui/preview.js?v=6cd5f81c",
   "./ui/profile.js": "./ui/profile.js?v=7f6089e2",
   "./ui/rating.js": "./ui/rating.js?v=68cc52ad",
@@ -263,7 +263,7 @@
   "./workers/gen.worker.js": "./workers/gen.worker.js?v=452ee247",
   "./workers/load.js": "./workers/load.js?v=725238d2",
   "./workers/route.worker.js": "./workers/route.worker.js?v=52c6a7b0",
-  "./workers/sprite.worker.js": "./workers/sprite.worker.js?v=194e4b65"
+  "./workers/sprite.worker.js": "./workers/sprite.worker.js?v=13c223ca"
  }
 }
 </script>

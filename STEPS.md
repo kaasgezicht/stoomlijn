@@ -2,16 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 50 of 57 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the fourteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 51 of 58 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then the fourteen steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V8 All engines and wagons in the new detail** (phase V below). After phase V: L1b Seasons.
+**V8b All wagons in the new detail** (phase V below). After phase V: L1b Seasons.
 
-Handover from V7b Real engines: S 3/6 and Mallard (23 Dec 2026, PLAN §72, §28):
-- Done: the last two of the four real engines are in the store, with their own body, moving gear, smoke, sound, figures and text; a new figure `thrift` (coal for the same work). Tests engines, roster; scenes engines (all four beside the 01, side on and at an angle), rollingstock, roster. No save change.
-- Ready for V8: `plates.js` has most capitals; `motion.js` takes `spoke` (the wheels' colour); `s36.js` is the fullest example of an engine with outside gear, `mallardTender` of a tender on fixed axles. One recipe a file serves 1x, 2x, 4x and the store.
-- Carried into V8: the size of the finer atlas (2.8 MB now). Into V12, as before: buffer stops coarse at 4x.
-- Next: V8. The benchmark may not drop by more than 10 %; the last one is at the end of PLAN §58.
+Handover from V8a The other four engines (23 Dec 2026, PLAN §73, §28):
+- Done: the tank engine, 4-4-0, 0-6-0 and 2-8-0 with their tenders redrawn, one recipe each for every zoom and the store, their gear drawn live. The finer atlas is gone: bodies at 2x and in the store are made on the device by the worker, as at 4x. Tests gears, closeup, fine; scenes classics, engines, dr01, install. No save change.
+- Ready for V8b: `models/locos/british.js` has linings, frames, beams, lamps, steps, brakes, number plates, roofs; an entry in `models/detailed.js` with a `gear` of only `small` wheels (as `MIXED_TENDER`) is all a wagon needs. `brighter()` lifts dark paints for the 1x sprites.
+- Into V12, as before: buffer stops coarse at 4x.
+- Next: V8b. The benchmark may not drop by more than 10 %; the last ones are at the end of PLAN §58 and in §73.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -430,9 +430,13 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - For each: study drawings, dimensions and photos first (sources noted); right wheel arrangement, proportions, colours, lining and lettering; its own moving gear, chimney smoke, sound pitch, figures, price, plans and store text. Compare every model with photos from three sides and improve it at least twice.
 - *Done when:* a sheet of the four beside the 01, side on and at an angle, recognisable without the name; each buys, runs and earns (test); the balance still holds.
 
-**V8 All engines and wagons in the new detail.** Refs: §59, §61.5, §61.6
-- The tank engine, 4-4-0, 0-6-0, 2-8-0 and every wagon in the style of V6: crisp and less round, moving parts included, so that a train looks like one piece.
-- Carried over from V7b: the finer atlas (`atlas/fine.*`) is 2.8 MB for five engines; before adding the rest make it smaller: fewer headings (48 or 32), or a file per vehicle fetched when it is first seen (PLAN §72).
+**V8a The other four engines in the new detail.** ✅ 23 Dec 2026. Refs: §59, §61.5, §61.6, §72
+- The tank engine, 4-4-0, 0-6-0 and 2-8-0 with their tenders in the style of V6: crisp and less round, moving parts included.
+- The finer atlas (2.8 MB for five engines) made smaller before the rest is added.
+- *Done when:* a picture sheet of the four, side on and at an angle; the download is smaller than before.
+
+**V8b All wagons in the new detail.** Refs: §59, §61.5, §61.6, §73
+- Every coach, wagon, load, the repair train and the crew's trolley in the style of V6 to V8a, wheels turning, so that a train looks like one piece.
 - *Done when:* a picture sheet of all stock, side on and at an angle; the benchmark doesn't drop by more than 10 %.
 
 **V9 All buildings anew.** ⚠ may become three (stations; houses and town; industries and depots). Refs: §62.4, docs/style.md

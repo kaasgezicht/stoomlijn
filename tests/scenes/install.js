@@ -36,7 +36,9 @@ export async function run(page0, { expect }) {
     await page.tap('#menu [data-act="new"]'); await page.selectOption('#menu [data-f="size"]', '256'); await page.fill('#menu [data-f="seed"]', 'offline'); await page.tap('#menu [data-act="start"]');
     await page.waitForFunction(() => game.world?.seed === 'offline' && !game.menu.isOpen && !game.session.backdrop, null, { timeout: 60000 });
     await page.waitForFunction(() => { const i = game.view.info(); return !i.missing && !i.queued && !i.busy; }, null, { timeout: 30000 }); await page.evaluate(() => game.session.save());
-    expect(await page.evaluate(async () => (await fetch('sounds/whistle.mp3?v=' + game.version)).ok && (await fetch('atlas/fine.png?v=' + game.version)).ok), 'sounds and the fine engines are there too'); await page.screenshot({ path: join(ROOT, 'shots/install-offline.png') });
+    expect(await page.evaluate(async () => (await fetch('sounds/whistle.mp3?v=' + game.version)).ok), 'the sounds are there too');
+    await page.waitForFunction(() => game.atlas.close.get('loco.mallard', 0, 2), null, { timeout: 20000 });          // and what makes the fine engines
+    await page.screenshot({ path: join(ROOT, 'shots/install-offline.png') });
 
     // half of a new version is online: not taken; then all of it
     server = await serve(PORT); const file = join(dir, 'ui/strings.js'), before = readFileSync(file), next = release('\n// a newer version\n'), after = readFileSync(file); writeFileSync(file, before);

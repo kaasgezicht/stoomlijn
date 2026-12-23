@@ -49,7 +49,7 @@ export function smallTurn(R, r, spokes) {
  * Both sides' motion. o: { drivers: [x...] (coupled axles, the first driven by the connecting rod, the others in any order),
  * R (driver radius), rc (crank throw), cyl: [x0, x1] (cylinder, front of the engine), cz (cylinder
  * centre height), L (connecting rod length), yw (wheel centre plane), yr (rod plane), paint, small:
- * [[x, r], ...] other wheels (turned to match), yc, rcyl (cylinder centre across, radius), cylinder (its colour, else paint), spoke (the wheels' colour), phase }.
+ * [[x, r], ...] other wheels (turned to match), yc, rcyl (cylinder centre across, radius), cylinder (its colour, else paint), spoke (the wheels' colour), valve: false (none to be seen), phase }.
  */
 export function motion(o) {
   const out = [], a0 = o.phase * TAU, { R, rc, L, cz } = o;
@@ -75,6 +75,7 @@ export function motion(o) {
     const yc = side * o.yc, rcy = o.rcyl, cp = o.cylinder || o.paint;
     out.push(cylX(yc, cz, rcy, c0, c1, cp), cylX(yc, cz, rcy + 0.2, c0, c0 + 0.5, 'iron'), cylX(yc, cz, rcy + 0.2, c1 - 0.5, c1, 'iron'), cylX(yc, cz, 0.6, c1, c1 + 0.4, 'brass'));
     out.push(box(c0 + 0.3, c1 - 0.3, yc - 1.1, yc + 1.1, cz + rcy - 0.3, cz + rcy + 1.3, cp), box(c0 + 0.1, c1 - 0.1, yc - 1.2, yc + 1.2, cz + rcy + 1.3, cz + rcy + 1.6, 'black'));   // valve chest
+    if (o.valve === false) continue;                                                       // its valve gear is between the frames
     // Walschaerts: return crank 90 degrees ahead of the pin, eccentric rod to the foot of the
     // expansion link; the link rocks, the radius rod carries its swing to the combination lever,
     // which the crosshead swings at its foot through the union link; the lever's top drives the valve.
