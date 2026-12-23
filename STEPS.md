@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then phase R (building rails, the player's report of 23 Dec 2026; R1 done) and the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then phase R (building rails, the player's report of 23 Dec 2026; R1, R2 done) and the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**R2 Turns and slopes** (phase R below, PLAN §82.1), then R3, V12b (no jump in size when zooming), V12. After phase V: L1b Seasons.
+**R3 Water, bridges and stations** (phase R below, PLAN §82.1, §83), then V12b (no jump in size when zooming), V12. After phase V: L1b Seasons.
 
-Handover from R1 Tests that build like a player (23 Dec 2026, PLAN §82.1, §28):
-- Done: a test player and a judge (`tests/sim/railplayer.js`, `railjudge.js`), 110,000 cases and random lines (`railcases.js`, `railmaps.js`), counted by `node tools/rails.js`; 21 kinds of fault, each with a small test that must fail until it is mended (`rails1.test.js`); `rails2`, `rails3` with `railrecord.json` keep the counts from rising; the scene `rails` presses the real buttons by touch and compares.
-- Mended on the way: a sentence that stayed four seconds and hid the next reason (`ui/build.js`).
-- Every open fault is in the lists of R2 and R3.
+Handover from R2 Turns and slopes (23 Dec 2026, PLAN §83, §28):
+- Done: both turns from every open end (a short straight comes by itself), slopes in turns, on slanting pieces, bridges, switches and crossings; "Land" follows the ground; the slopes always in view; the true reason in the status line, also for a button that is off; Draw, Route and Junctions the same. Rails and sleepers stay whole where tracks of different height share a tile.
+- Tests: `rails4.test.js`, a seam test on slopes, scene `slopes` (built by touch); the faults of R2 in `rails1.test.js` are ordinary tests now, with span-slope, line-water and line-house's small cases. New counts in `railrecord.json` and PLAN §83.
+- Left, written into R3: one slope-joint in 17,476 random presses; phase R's benchmark.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -507,9 +507,9 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - The output is a table of faults with how often each comes up, in PLAN §82.1, and one failing case for each as a small test. They are marked as known faults that must fail (so the check stays green and shows when one is solved), and R2 and R3 turn them into ordinary tests. No fault may be left out or its case made easier.
 - *Done when:* the table is there, the cases are in the tests, and R2 and R3 are filled in from it.
 
-**R2 Turns and slopes.** Refs: §82.1, §4.2
+**R2 Turns and slopes. ✅ DONE 23 Dec 2026** (PLAN §83) Refs: §82.1, §4.2
 - From every open end both turns can be made, always: where the grid needs a straight of one tile first, the tool lays it by itself (shown in the plan, one tap to undo). No button is grey for that reason, and "lay a straight first" goes.
-- Rails go up and down in turns and on diagonals too, not only on straights along the grid; switches and crossings stay level, and the tool levels off before one by itself. Trains, wear, prices, drawing at every zoom and old saves must agree with it.
+- Rails go up and down in turns and on diagonals too, not only on straights along the grid; switches and crossings may lie on a slope too (decided in the loop, PLAN §28), and the tool evens out the height before one by itself. Trains, wear, prices, drawing at every zoom and old saves must agree with it.
 - Up, down and level are easy to find and to see while building (mouse and touch), and "automatic" follows the land.
 - A message gives the true reason: now every fault in laying a piece is shown as "That turn isn't possible".
 - From R1 (the table in PLAN §82.1; the faults of this step: turn-side, slope-turn, slope-diagonal, slope-joint, height-near, half-way, line-land, line-join, untrue):
@@ -524,11 +524,12 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - Building on towards water makes a bridge by itself, with price and type shown, instead of "Track can't go on water"; the bank is raised or an approach is laid where the deck needs height; bridges over low banks, wide water (piers) and slanting, also on a slope where that is sound.
 - A station can be put wherever a player would expect it: on track with a small slope or a height that differs a little the land and track are levelled for it, for a price; too short a straight is lengthened if there is room; and tiles where it can go light up, as the depot's circles do.
 - Beside water, where earthworks would reach into it, a retaining wall instead of a refusal.
-- From R1 (the table in PLAN §82.1; the faults of this step: water-ahead, bank-low, bank-high, bank-earth, water-wide, span-slope, station-slope, station-short, yard-height, line-water, line-house, line-red):
+- From R1 (the table in PLAN §82.1; the faults of this step: water-ahead, bank-low, bank-high, bank-earth, water-wide, station-slope, station-short, yard-height, line-water, line-house, line-red; the counts after R2 are in §83):
   - Low banks are the main thing: most rivers have them. A bridge may end on a bank that is lower than its deck, with an approach laid for it, and begin on one that is raised.
   - Draw and Route keep straight over water, and take a village house down for a price as Pieces does; what they give can always be built.
   - Track along a yard comes to the yard's height by itself.
   - The sentences for water, "No gap to bridge", "No heights work along that line" and slanting straights ("no curves") are untrue: give the reason and what to do.
+- Carried over from R2: the small cases of line-water and line-house work, but strokes still run into both (54 and 8 of 1,440), and 76 end in earthworks that can't be done (line-red); one slope-joint is left (`node tools/rails.js walks --say slope-joint`). R3 ends phase R: run the benchmark.
 - *Done when:* the known faults of R3 in `tests/sim/rails1.test.js` are ordinary tests; R1's cases for water, bridges and stations pass, all known faults are gone from the list, the random lines are refused only rightly; a player's run in a scene with touch: a line from a village over a river and up a hill to a station; pictures.
 
 ## Phase L: Living world (3 steps)

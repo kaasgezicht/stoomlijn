@@ -1,7 +1,7 @@
 // Building rails by touch on a phone (R1, PLAN §82): the real buttons against the test player of the rail
 // survey (tests/sim/railplayer.js). At line ends in several directions, at a river and on a slope every piece
 // is pressed, level and with a slope: off, red or green, and the sentence, must be what the player in the
-// tests gets, so the survey's counts hold for the game itself. Pictures: a turn that is off (-turn), a
+// tests gets, so the survey's counts hold for the game itself. Pictures: a turn with its short straight (-turn), a
 // river (-water), a station on a slope (-station).
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
@@ -42,25 +42,27 @@ export async function run(page, { shot, expect }) {
     await page.evaluate(e => look(e.x, e.y), e); await frames(page); await frames(page);
     await tap(await page.evaluate(e => headSpot(e), e));
     const head = await page.evaluate(() => game.build.state.head); expect(head && head.x === e.x && head.y === e.y && head.h === e.h && head.z === e.z, `the ring of line ${k} (${JSON.stringify([head, e])})`);
-    for (const slope of ['', '+']) {
-      await press('[data-menu="grade"]'); await press(`[data-grade="${slope}"]`);
+    for (const slope of ['auto', '', '+', '++']) {
+      await press(`[data-grade="${slope === '++' ? '+' : slope}"]`);
       for (const piece of PIECES) {
         const want = await page.evaluate(([piece, slope]) => { player.head = { ...game.build.state.head }; player.steps = []; const r = player.press(piece, slope); return { state: r.state, says: r.says, laid: !r.raw }; }, [piece, slope]);
-        const off = await page.evaluate(p => document.querySelector(`[data-piece="${p}"]`).disabled, piece); let got = 'grey', text = '';
-        if (!off) { await press(`[data-piece="${piece}"]`); const s = await seen(); got = !s.n ? 'red' : s.state === 'red' ? 'red' : 'ok'; text = s.text; if (s.n) await press('[data-act="back"]'); }
+        const off = await page.evaluate(p => document.querySelector(`[data-piece="${p}"]`).classList.contains('off'), piece); let got = 'grey', text = '';
+        { await press(`[data-piece="${piece}"]`); const s = await seen(); got = !s.n ? (off ? 'grey' : 'red') : s.state === 'red' ? 'red' : 'ok'; text = s.text; if (s.n) await press('[data-act="back"]'); }
         count[got]++;
-        if (got !== want.state || (got === 'red' && !text.includes(want.says))) wrong.push([k, piece + slope, got, text, want]);
+        if (got !== want.state || (got !== 'ok' && !text.includes(want.says))) wrong.push([k, piece + slope, got, text, want]);
       }
     }
-    if (k === 1) {                                                  // the key says why a button is off
-      const off = await page.evaluate(() => (document.querySelector('[data-piece="left"]').disabled ? 'a' : 'd')); await page.keyboard.press(off); await frames(page);
-      const says = (await seen()).text; expect(says.length > 10, `a sentence for the turn that is off (${says})`); await settle(page); await shot('-turn');
+    if (k === 1) {                                                  // a turn that needs a short straight first: one tap lays both, one takes them back
+      const lead = await page.evaluate(() => { player.head = { ...game.build.state.head }; return ['left', 'right'].find(e => { player.steps = []; return player.press(e, 'auto').notes.includes('lead'); }); });
+      await press('[data-grade="auto"]'); await press(`[data-piece="${lead}"]`); const s = await seen(), n = await page.evaluate(() => game.build.state.plan.pieces.length);
+      expect(s.n === 1 && n === 2 && /short straight/.test(s.text), `a short straight goes first (${JSON.stringify([s, n])})`); await settle(page); await shot('-turn');
+      await press('[data-act="back"]'); expect((await seen()).n === 0, 'one tap takes both back');
     }
-    if (k === 4) { await press('[data-menu="grade"]'); await press('[data-grade=""]'); for (let i = 0; i < 2 && (await seen()).state !== 'red'; i++) await press('[data-piece="straight"]'); await settle(page); await shot('-water'); while ((await seen()).n) await press('[data-act="back"]'); }
+    if (k === 4) { await press('[data-grade=""]'); for (let i = 0; i < 2 && (await seen()).state !== 'red'; i++) await press('[data-piece="straight"]'); await settle(page); await shot('-water'); while ((await seen()).n) await press('[data-act="back"]'); }
     await press('[data-act="cancel"]');
   }
   expect(!wrong.length, `the buttons answer as the player in the tests is told (${wrong.length} differ, first ${JSON.stringify(wrong.slice(0, 3))})`);
-  expect(count.ok > 20 && count.red > 5 && count.grey > 5, `all three answers came up (${JSON.stringify(count)})`);
+  expect(count.ok > 100 && count.red > 5 && !count.grey, `turns and slopes work at every end (${JSON.stringify(count)})`);
 
   // a halt on the sloping line, by touch
   const e = at.ends[5], [i, j] = [e.x - 3, e.y]; await press('[data-tool="station"]');

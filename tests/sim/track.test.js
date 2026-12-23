@@ -100,7 +100,7 @@ test('incremental updates equal a full rebuild through random laying and lifting
       s.t.remove(x, y, p);
     } else {
       const x = 2 + Math.floor(rng.next() * 20), y = 2 + Math.floor(rng.next() * 20), p = Math.floor(rng.next() * 6);
-      const za = 8 + Math.floor(rng.next() * 3) - 1, zb = p < 2 ? za + Math.floor(rng.next() * 3) - 1 : za;
+      const za = 8 + Math.floor(rng.next() * 3) - 1, zb = za + Math.floor(rng.next() * 3) - 1;
       if (!s.t.whyNot(x, y, p, za, zb)) { s.t.lay(x, y, p, za, zb); laid.push([x, y, p]); }
     }
     if (k % 20 === 19) assert.equal(s.g.canonical(), new TrackGraph(s.t).canonical(), `after ${k + 1} changes`);
@@ -108,7 +108,7 @@ test('incremental updates equal a full rebuild through random laying and lifting
   assert.ok(s.g.edges.size > 5);
 });
 
-test('laying rules: edge, water, buildings, grades, flat switches', () => {
+test('laying rules: edge, water, buildings, grades, switches and crossings on a slope', () => {
   const s = setup();
   assert.equal(s.t.whyNot(0, 5, 0, 8, 8), 'edge');
   s.m.flags[5 * 32 + 5] |= FLAG.water;
@@ -116,9 +116,15 @@ test('laying rules: edge, water, buildings, grades, flat switches', () => {
   s.m.flags[5 * 32 + 6] |= FLAG.built;
   assert.equal(s.t.whyNot(6, 5, 0, 8, 8), 'built');
   assert.equal(s.t.whyNot(8, 8, 0, 8, 11), 'grade', 'steeper than 2 quarters a tile');
-  assert.equal(s.t.whyNot(8, 8, 2, 8, 9), 'grade', 'half pieces lie level');
+  assert.equal(s.t.whyNot(8, 8, 2, 8, 9), null, 'a slanting piece rises a quarter');
+  assert.equal(s.t.whyNot(8, 8, 2, 8, 10), 'grade', 'but not two: it is short');
   s.t.lay(8, 8, 0, 8, 9);
-  assert.equal(s.t.whyNot(8, 8, 5, 8, 8), 'grade', 'no switch on a sloping tile');
+  assert.equal(s.t.whyNot(8, 8, 5, 8, 8), null, 'a switch on a sloping tile, level');
+  assert.equal(s.t.whyNot(8, 8, 5, 9, 8), null, 'or climbing along');
+  assert.equal(s.t.whyNot(8, 8, 5, 9, 9), 'height', 'at one height where they part');
+  assert.equal(s.t.whyNot(8, 8, 1, 8, 9), null, 'a crossing where both are as high in the middle');
+  assert.equal(s.t.whyNot(8, 8, 1, 8, 8), null, 'or half a quarter apart');
+  assert.equal(s.t.whyNot(8, 8, 1, 9, 10), 'grade', 'no more');
   assert.equal(s.t.whyNot(9, 8, 0, 8, 8), 'height', 'must meet the height already at the shared point');
   assert.equal(s.t.whyNot(9, 8, 0, 9, 9), null);
   assert.equal(s.t.whyNot(8, 8, 0, 8, 9), 'exists');

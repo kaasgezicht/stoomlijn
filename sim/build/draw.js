@@ -6,6 +6,7 @@
 // ring or a line extends or branches from it; ending on track joins it. Then the heights
 // (heights.js: level, or following the land, with bridges and tunnels where needed). The result is
 // steps for planPieces (pieces.js), so the ghost, the price and the reasons come as for Pieces.
+import { FLAG } from '../map.js';
 import { PIECES, DX, DY, MID, opposite, otherSide, pointId } from '../track/bits.js';
 import { pieceFor } from '../track/lay.js';
 import { SIDE_FOR, headOnGround } from './pieces.js';
@@ -16,6 +17,8 @@ const STEP = 0.25;            // stroke resample spacing (tiles)
 const CORRIDOR = 2.5;         // the track stays within this many tiles of the stroke
 const MAX_NODES = 60000;      // search budget
 const TURN = 2.5, TIGHT = 4, WIGGLE = 1.5;   // costs of a turn, a second turn the same way at once, a turn back at once
+const RIM = 2;                 // tiles from the edge of the map where a stroke ends
+const AROUND = 40;             // a tile where no track can lie so: the line goes round it if it can
 
 /** Resample a stroke [[x, y] tiles] to points STEP apart: { pts: [[x, y, s]], len }. */
 export function resample(stroke) {
@@ -82,7 +85,10 @@ function joinsAt(track, x, y, s, h) {
  * 0 S, 1 R), x, y, p, sIn, sOut, h }], head (where it starts), joined (ends on track), error }.
  */
 export function strokePath(track, stroke, start = null) {
-  const map = track.map, st = resample(stroke);
+  const map = track.map, off = stroke.findIndex(([x, y]) => x < RIM || y < RIM || x > map.w - RIM || y > map.h - RIM);
+  if (off >= 0) stroke = stroke.slice(0, off);                             // over the edge of the map: as far as track can go
+  if (off >= 0 && stroke.length < 2) return { moves: [], head: start, joined: false, error: 'edge' };
+  const st = resample(stroke);
   if (st.len < 0.75) return { moves: [], head: start, joined: false, error: 'draw-short' };
   const open = new Heap(), seen = new Set(), loops = returns(st), pt = (x, y, s) => pointId(map.w, x, y, s);
   let own = false;                                                        // was a way left out for its own track?
@@ -114,9 +120,11 @@ export function strokePath(track, stroke, start = null) {
       if (near.d > CORRIDOR || near.s < n.s - 0.75) continue;
       const len = PIECES[p].len;
       let g = n.g + len * (1 + 2 * near.d * near.d);
+      const f = map.flagsAt(n.x, n.y), wet = f & FLAG.water ? 1 : 0;
+      if ((tok && (wet || n.wet)) || f & FLAG.built) g += AROUND;           // only a straight bridge goes over water and lands beyond it; houses stay
       if (tok) g += TURN + (tok === n.last ? TIGHT : tok === -n.last ? WIGGLE : 0);
       const move = { tok, x: n.x, y: n.y, p, sIn: n.side, sOut: out, h: h2 };
-      const child = { g, f: g + st.len - near.s, x: nx, y: ny, side: opposite(out), h: h2, last: tok, s: near.s, pt: pt(n.x, n.y, out), prev: n, move, head: n.head };
+      const child = { g, f: g + st.len - near.s, x: nx, y: ny, side: opposite(out), h: h2, last: tok, wet, s: near.s, pt: pt(n.x, n.y, out), prev: n, move, head: n.head };
       const end = !wantJoin && near.s >= st.len - 0.75 && near.d <= 1;
       const joined = near.s >= st.len - 3 && n.prev && joinsAt(track, n.x, n.y, out, h2) && !(track.bitsAt(n.x, n.y) & PIECES[p].bit);
       if ((end || joined) && !(loops && !clearOfItself(child, -1))) { child.done = true; child.joined = !!joined; child.f = g - (joined ? 1 : 0); }

@@ -37,8 +37,7 @@ export const longest = (kind, map) => (kind === 'tunnel' ? PRICES.tunnel.maxLen 
  * The span is returned also when why is set, if its length was found (so it can be shown red).
  */
 export function planSpan(o, head, kind, type = null, grade = '', fixedN = 0) {
-  const map = o.map, g = GRADE[grade] || 0, out = { span: null, pieces: [], head, why: null, height: 0, over: { water: false, track: false } };
-  if (head.h % 2 && g) return { ...out, why: 'span-grade' };
+  const map = o.map, g = Math.max(-1 - (1 - head.h % 2), Math.min(2 - head.h % 2, GRADE[grade] || 0)), out = { span: null, pieces: [], head, why: null, height: 0, over: { water: false, track: false } };
   if (fixedN > longest(kind, map)) return { ...out, why: kind === 'bridge' ? 'span-long' : 'tunnel-long' };
   const probe = spanPieces({ ...head, n: fixedN || longest(kind, map), g });
   if (!probe) return { ...out, why: 'turn' };

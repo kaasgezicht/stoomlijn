@@ -9,7 +9,8 @@
 import { overlay } from './plan.js';
 import { planPieces, SIDE_FOR } from './pieces.js';
 import { pieceFor } from '../track/lay.js';
-import { piecesOf, headingOut, isAxis, otherSide, PIECES, MID, DX, DY } from '../track/bits.js';
+import { piecesOf, headingOut, isAxis, otherSide, PIECES, MID, HEAD, DX, DY } from '../track/bits.js';
+import { NONE } from '../track/track.js';
 
 /**
  * Strokes: { a, l, h: 0 (forward) | 4 (backward), dz?: quarters above the anchor, steps }.
@@ -71,18 +72,33 @@ const swapLR = t => t.replace(/[LR]/g, c => (c === 'L' ? 'R' : 'L'));
 const mirrorStep = s => (Array.isArray(s) ? s.map(swapLR) : { ...s });
 
 /**
- * Where a template can snap on: tile (x, y) with plain, level, straight track on the ground.
+ * Where a template can snap on: tile (x, y) with plain, straight track on the ground.
  * dir 0 / 1: along the line one way or the other; near: a point in the tile, [0..1, 0..1], to tell two
- * diagonal tracks through one tile apart. Returns the anchor { x, y, h, z } (diagonal: and side) or null.
+ * diagonal tracks through one tile apart.  Returns the anchor
+ * { x, y, h, z (where the line enters the tile), g (its rise on this piece) } (diagonal: and side) or null.
  */
 export function anchorAt(track, x, y, dir = 0, near = [0.5, 0.5]) {
   const ps = piecesOf(track.bitsAt(x, y) & 63), mid = p => PIECES[p].sides.reduce((a, s) => [a[0] + MID[s][0] / 2, a[1] + MID[s][1] / 2], [0, 0]), far = p => Math.hypot(mid(p)[0] - near[0], mid(p)[1] - near[1]);
   if (!ps.length || (ps.length > 1 && (ps.length > 2 || PIECES[ps[0]].sides.some(s => PIECES[ps[1]].sides.includes(s)) || isAxis(ps[0])))) return null;
   const p = ps.length > 1 && far(ps[1]) < far(ps[0]) ? ps[1] : ps[0], [za, zb] = track.pieceZ(x, y, p);
-  if (za !== zb) return null;
-  if (isAxis(p)) return { x, y, h: (p === 0 ? 0 : 2) + (dir ? 4 : 0), z: za };
+  if (isAxis(p)) return { x, y, h: (p === 0 ? 0 : 2) + (dir ? 4 : 0), z: dir ? zb : za, g: dir ? za - zb : zb - za };
   const s = PIECES[p].sides.find(q => (MID[q][0] > MID[otherSide(p, q)][0]) !== !!dir);       // dir 0: towards +x, on every tile of the line
-  return { x, y, h: headingOut(p, s), side: otherSide(p, s), z: za };
+  const [z, z2] = PIECES[p].sides[1] === s ? [za, zb] : [zb, za];
+  return { x, y, h: headingOut(p, s), side: otherSide(p, s), z, g: z2 - z };
+}
+
+/**
+ * The line's slope laid as a plane under a layout: quarters above the anchor's height at side s of tile (x, y).
+ * A layout is planned as if the land under it were level, on a view of the track without the plane.
+ */
+const planeOf = a => {
+  const pos = (x, y, s) => { const u = HEAD[a.h].map(Math.sign); return (x + MID[s][0]) * u[0] + (y + MID[s][1]) * u[1]; }, from = pos(a.x, a.y, a.side ?? SIDE_FOR[a.h]);
+  return (x, y, s) => (a.g ? Math.floor(a.g * (pos(x, y, s) - from)) : 0);
+};
+function without(track, plane) {
+  const v = Object.create(track);
+  v.sideZ = (x, y, s, l = 0) => { const z = track.sideZ(x, y, s, l); return z === NONE ? z : z - plane(x, y, s); };
+  return v;
 }
 
 /** The nearest place to snap on within a tile of the point (X, Y) (tiles), or null. */
@@ -132,11 +148,13 @@ export function planTemplate(track, anchor, name, mirror = false) {
   const t = TEMPLATES[name], o = overlay(track), pieces = [], spans = [];
   if (!t || !anchor) return { pieces, spans, head: null, error: 'template-none' };
   let head = null;
-  const heads = [];
+  const heads = [], plane = planeOf(anchor), view = anchor.g ? without(o, plane) : o, up = h => ({ ...h, z: h.z + plane(h.x, h.y, h.side) });
+  if (anchor.g && strokesOf(t, anchor).some(st => st.steps.some(s => s.span))) return { pieces, spans, head, heads, error: 'layout-slope' };
   for (const st of strokesOf(t, anchor)) {
     const steps = mirror ? st.steps.map(mirrorStep) : st.steps;
-    const r = planPieces(o, strokeHead(anchor, st, mirror), steps);
-    if (r.error) return { pieces, spans, head, heads, error: r.error };
+    const r = planPieces(view, strokeHead(anchor, st, mirror), steps);
+    if (r.error) return { pieces, spans, head, heads, error: anchor.g && r.error === 'height' ? 'layout-slope' : r.error };
+    if (anchor.g) for (const q of r.pieces) { const [a, b] = PIECES[q.p].sides; q.za += plane(q.x, q.y, a); q.zb += plane(q.x, q.y, b); }
     const off = spans.length;
     spans.push(...r.spans);
     for (const q of r.pieces) {
@@ -146,7 +164,7 @@ export function planTemplate(track, anchor, name, mirror = false) {
       o.add(q.x, q.y, q.p, q.za, q.zb);
       o.laying = null;
     }
-    head = r.head; heads.push(r.head);
+    head = up(r.head); heads.push(head);
   }
   return { pieces, spans, head, heads, error: null };
 }

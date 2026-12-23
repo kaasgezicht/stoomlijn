@@ -47,14 +47,14 @@ export class RailPlayer {
 
   /**
    * Press a piece with a slope chosen. Returns what the player sees: { state: 'ok' | 'grey' | 'red',
-   * codes, says (the sentence), at (the plan's head before) }. grey: the button is off (a key says the
+   * codes, says (the sentence), notes (what was done besides), before (the plan's head) }. grey: the button is off (a tap says the
    * sentence). The step stays in the plan when it is laid, also when that turns the ghost red.
    */
   press(entry, slope = '', type = null) {
     const before = this.plan.head, step = tokensFor(entry, slope, type), p = planPieces(this.w.track, this.head, [...this.steps, step]);
     if (p.error) return { state: entry in TURN ? 'grey' : 'red', codes: [B.reasons[p.error] ? p.error : 'lay'], raw: p.error, says: B.reasons[p.error] || B.reasons.turn, before, after: before };
     this.steps.push(step);
-    return { ...this.look(p), before, after: p.head };
+    return { ...this.look(p), notes: p.notes.filter(n => n.step === this.steps.length - 1).map(n => n.code), before, after: p.head };
   }
   /** What the status line says of a plan. */
   look(p) {

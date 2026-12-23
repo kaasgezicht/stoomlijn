@@ -76,7 +76,7 @@ test('an older save: what was reached counts without its reward; who could build
 });
 
 test('the automatic player reaches the first milestones, and the store shows the rest locked', () => {
-  const w = new World('d1', { size: 256 }), a = new AutoPlayer(w); assert.ok(a.expand()); a.play(3000 * 12); assert.ok(w.goals.done.size >= 3, [...w.goals.done].join());
+  const w = new World('s1', { size: 256 }), a = new AutoPlayer(w); assert.ok(a.expand()); a.play(3000 * 12); assert.ok(w.goals.done.size >= 3, [...w.goals.done].join());
   assert.equal(w.money.total.rewards, GOAL_LIST.filter(g => w.goals.has(g.id)).reduce((s, g) => s + (g.money || 0), 0));
   const h = storeHtml(w, { id: [...w.stations.depots.keys()][0], tab: 'upgrades', loco: 'tank', ed: { loco: 'tank', wagons: [], sel: -1 } }); assert.match(h, /data-act="upgrade:junction"/); assert.match(h, /Grand stations.*grows into a city/s); assert.ok(!/data-act="upgrade:grand"/.test(h));
 });

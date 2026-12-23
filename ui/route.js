@@ -64,7 +64,7 @@ export class RouteTool {
     const w = this.world(), points = [...this.via, this.goal], far = routeTooFar(this.start, points);
     this.stop();
     if (far) { this.onPlan({ error: far }); return; }
-    const job = { id: ++this.id, track: w.track, starts: routeStarts(w.track, this.start), points, pref: this.pref, cross: this.cross, box: routeArea(this.start, points), shun: new Set(), tries: 0, t0: performance.now() };
+    const job = { id: ++this.id, track: w.track, starts: routeStarts(w.track, this.start), points, pref: this.pref, cross: this.cross, box: routeArea(this.start, points), shun: new Map(), tries: 0, t0: performance.now() };
     this.busy = job; this.progress = 0;
     this.onChange();
     this.run(job);

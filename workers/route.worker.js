@@ -16,7 +16,7 @@ onmessage = async e => {
     const legs = route.routeLegs(new route.RouteMap(m.cut), m.starts, m.points, m.pref, f => {
       const p = Math.floor(f * 100);
       if (p !== last) { last = p; postMessage({ id: m.id, progress: f }); }
-    }, new Set(m.shun), m.cross);
+    }, new Map(m.shun), m.cross);
     postMessage({ id: m.id, legs });
   } catch (err) {
     postMessage({ id: m.id, error: String(err?.message || err) });

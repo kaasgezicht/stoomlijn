@@ -16,6 +16,9 @@ import { landOf } from './terrainfx.js';
 export const MEASURE = { Q: 2, BED: 1.5, HALF: 6.6, SHOULDER: 3, DROP: 2.5, SLEEPER: 4.2, SL_W: 1.9, SL_HALF: 4.9, SL_UP: 0.4, GAUGE: 3, RAIL_W: 1.1, RAIL_UP: 1.4 };
 /** Track pixels carry this in their alpha byte, which nobody can see: the finer track finds them by it. */
 export const TRACK_LIT = 0xfe, TRACK_DARK = 0xfd;
+/** Where two tracks share a tile and one lies a little lower there, its sleepers and rails still go over the other's stones: by this much depth. */
+export const OVER = [0, 0, 3, 6, 6];        // ballast, shoulder, sleeper, rail top, rail side
+const BANK_UP = -5;                        // and a bank lies under all of it
 const STEP = 0.35;                          // world units between samples (< 0.5 px: no holes)
 // Q: world units per quarter level; BED: ballast top above the track height, HALF its half-width, SHOULDER its slope
 const { Q, BED, HALF, SHOULDER, DROP, SLEEPER, SL_W, SL_HALF, SL_UP, GAUGE, RAIL_W, RAIL_UP } = MEASURE;
@@ -41,6 +44,11 @@ const LOOKS = [0, 1, 2, 3].map(wr => ({
 export const WEEDS = WEED;
 /** Colours for a wear stage 0..3. */
 export const trackLook = wear => LOOKS[Math.max(0, Math.min(3, wear | 0))];
+
+/** Do two pieces of one layer share a tile with these bits? */
+export const jointIn = bits => { const a = bits & 63, b = bits >> 6; return (a & (a - 1)) !== 0 || (b & (b - 1)) !== 0; };
+/** Is there such a tile here or right beside? */
+export const nearJoint = (v, x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => jointIn(v.bitsAt(x + i, y + j)));
 
 /** Track heights the chunk image must make room for: highest level any track point reaches. */
 export function trackTop(t) {
@@ -176,13 +184,13 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
   const landZ = landOf(d);
   const bankLit = [-1, 1].map(sg => (nx, ny) => lit(sg * nx * Math.SQRT1_2, sg * ny * Math.SQRT1_2, Math.SQRT1_2));
   // splat one world point with a colour chooser (called only when it is nearer)
-  const put = (X, Y, Z, colour) => {
+  const put = (X, Y, Z, colour, up = 0) => {
     if (X < X0 || Y < Y0 || X >= X1 || Y >= Y1) return;
     const sx = X - Y, sy = (X + Y) / 2 - Z, px = Math.floor(sx), py = Math.floor(sy);
     const ix = px - b.x, iy = py - b.y;
     if (ix < 0 || iy < 0 || ix >= w || iy >= h) return;
     const k = iy * w + ix, D = X + Y + Z;
-    if (D <= dep[k]) return;
+    if (D <= dep[k] || (up && D + up < top[k])) return;
     dep[k] = D; wat[k] = 0;
     col[k] = colour(px, py, inShade(X, Y, Z));
   };
@@ -193,48 +201,57 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
     return r[i < 0 ? 0 : i >= r.length ? r.length - 1 : i];
   };
 
-  const pad = 2;
-  for (let y = y0 - pad; y < y0 + n + pad; y++) for (let x = x0 - pad; x < x0 + n + pad; x++) {
-    const bits = v.bitsAt(x, y);
-    if (!bits) continue;
-    for (const p of piecesOf(bits)) if (!only || only(x, y, p)) drawPiece(x, y, p);
-  }
+  const pad = 2, top = d.track.bits.some(b => jointIn(b)) ? new Float32Array(w * h).fill(-Infinity) : null;
+  // first what lies on top at each pixel where tracks share a tile, past the chunk's edge too: all chunks must agree on it
+  if (top) eachPiece((x, y, p) => { if (nearJoint(v, x, y)) drawPiece(x, y, p, true); });
+  eachPiece((x, y, p) => drawPiece(x, y, p, false));
   // bridges and tunnels under and around their pieces (only those being drawn, for the ghost)
   const spans = only ? v.spans.filter(sp => spanPieces(sp)?.pieces.some(q => only(q.x, q.y, q.p))) : v.spans;
   drawSpans({ spans }, put, lit, pick, landZ);
 
-  function drawPiece(x, y, p) {
+  function eachPiece(fn) {
+    for (let y = y0 - pad; y < y0 + n + pad; y++) for (let x = x0 - pad; x < x0 + n + pad; x++) {
+      const bits = v.bitsAt(x, y);
+      if (bits) for (const p of piecesOf(bits)) if (!only || only(x, y, p)) fn(x, y, p);
+    }
+  }
+
+  function drawPiece(x, y, p, first) {
     const q0 = courseOf(v, x, y, p); if (!q0) return;
     const { sa, sb, A, B, za, zb, sp, ta, tb, wear } = q0, L = trackLook(wear), sh = shapeOf(p, zb - za, ta, tb, wear, L, lit, TOP);
     // the stamp, moved to this tile: whole pixels and whole world units, so nothing shifts
     const ox = x * TILE, oy = y * TILE, dpx = (ox - oy) | 0, dpy = ((ox + oy) / 2 - za) | 0, dD = ox + oy + za, I = sh.iv, F = sh.fv;
     // a stamp's samples stay within a tile of its own: pieces further out only bring banks
+    const both = top !== null && nearJoint(v, x, y);
     const reach = x >= x0 - 1 && x <= x0 + n && y >= y0 - 1 && y <= y0 + n;
     if (reach) for (let i = 0, m = sh.n; i < m; i++) {
       const o = i * 5, X = F[o] + ox, Y = F[o + 1] + oy;
-      if (X < X0 || Y < Y0 || X >= X1 || Y >= Y1) continue;
+      if (!first && (X < X0 || Y < Y0 || X >= X1 || Y >= Y1)) continue;
       const q = i * 4, px = (I[q] + dpx) | 0, py = (I[q + 1] + dpy) | 0, ix = px - b.x, iy = py - b.y;
       if (ix < 0 || iy < 0 || ix >= w || iy >= h) continue;
       const k = iy * w + ix, D = F[o + 3] + dD;
-      if (D <= dep[k]) continue;
+      const r = I[q + 2], up = both ? OVER[r] : 0;
+      if (first) { if (D + up > top[k]) top[k] = D + up; continue; }
+      if (D <= dep[k] || (both && Math.fround(D + up) < top[k])) continue;
       dep[k] = D; wat[k] = 0;
-      const shade = inShade(X, Y, F[o + 2] + za), r = I[q + 2];
+      const shade = inShade(X, Y, F[o + 2] + za);
       const c = I[q + 3] && L.weeds && hash(px * 7, py * 3) < L.weeds ? WEED[(hash(px, py) * 3) | 0] : pick(sh.ramps[r], F[o + 4], px, py, shade, ROUGH[r]);
       col[k] = ((c & 0xffffff) | ((shade ? TRACK_DARK : TRACK_LIT) << 24)) >>> 0;
     }
+    if (first) return;
     // a bank down to the land where the track stands above it (1:1 beyond the shoulder)
     if (!sp) {
       const c = sh.c;
       for (let j = 0; j < c.length; j += 5) {
-        const cx = c[j] + ox, cy = c[j + 1] + oy, nx = c[j + 2], ny = c[j + 3], top = c[j + 4] + za;
-        const extra = Math.min(BANK_MAX, top - DROP - landZ(cx, cy));
+        const cx = c[j] + ox, cy = c[j + 1] + oy, nx = c[j + 2], ny = c[j + 3], bed = c[j + 4] + za;
+        const extra = Math.min(BANK_MAX, bed - DROP - landZ(cx, cy));
         if (extra <= 0) continue;
         const reach = HALF + SHOULDER + extra, li = [bankLit[0](nx, ny), bankLit[1](nx, ny)];
         for (let dd = -reach; dd <= reach; dd += STEP) {
           const ad = Math.abs(dd);
           if (ad <= HALF + SHOULDER) { dd = HALF + SHOULDER - STEP / 2; continue; }
-          const X = cx + nx * dd, Y = cy + ny * dd, Z = top - DROP - (ad - HALF - SHOULDER), lb = li[dd < 0 ? 0 : 1];
-          if (Z > landZ(X, Y) - 1) put(X, Y, Z, (px, py, shd) => pick(BANK, lb, px, py, shd, 0.2));
+          const X = cx + nx * dd, Y = cy + ny * dd, Z = bed - DROP - (ad - HALF - SHOULDER), lb = li[dd < 0 ? 0 : 1];
+          if (Z > landZ(X, Y) - 1) put(X, Y, Z, (px, py, shd) => pick(BANK, lb, px, py, shd, 0.2), both ? BANK_UP : 0);
         }
       }
     }

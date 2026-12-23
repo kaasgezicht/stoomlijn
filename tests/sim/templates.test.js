@@ -70,19 +70,20 @@ test('a second line beside the first: flat, slopes, cuttings, banks, a bridge, a
   }
 });
 
-test('anchors: plain, level, straight track, along the grid or diagonal', () => {
+test('anchors: plain, straight track, along the grid or diagonal, also on a slope', () => {
   const w = world();
   line(w, ROW);
-  assert.deepEqual(anchorAt(w.track, 10, ROW, 0), { x: 10, y: ROW, h: 0, z: 16 });
+  assert.deepEqual(anchorAt(w.track, 10, ROW, 0), { x: 10, y: ROW, h: 0, z: 16, g: 0 });
   assert.equal(anchorAt(w.track, 10, ROW, 1).h, 4);
   assert.equal(anchorAt(w.track, 10, ROW + 2, 0), null, 'no track');
   w.track.lay(20, 10, 1, 16, 17);                      // a Y piece on a grade
-  assert.equal(anchorAt(w.track, 20, 10), null, 'not level');
+  assert.deepEqual(anchorAt(w.track, 20, 10), { x: 20, y: 10, h: 2, z: 16, g: 1 }, 'on a slope: its height where it is entered, and its rise');
+  assert.deepEqual(anchorAt(w.track, 20, 10, 1), { x: 20, y: 10, h: 6, z: 17, g: -1 });
   w.track.lay(30, 10, 0, 16, 16); w.track.lay(30, 10, 1, 16, 16);
   assert.equal(anchorAt(w.track, 30, 10), null, 'a crossing');
   w.track.lay(40, 10, 2, 16, 16);
-  assert.deepEqual(anchorAt(w.track, 40, 10), { x: 40, y: 10, h: 7, side: 2, z: 16 }, 'a diagonal half: its heading and the side it is entered by');
-  assert.deepEqual(anchorAt(w.track, 40, 10, 1), { x: 40, y: 10, h: 3, side: 3, z: 16 });
+  assert.deepEqual(anchorAt(w.track, 40, 10), { x: 40, y: 10, h: 7, side: 2, z: 16, g: 0 }, 'a diagonal half: its heading and the side it is entered by');
+  assert.deepEqual(anchorAt(w.track, 40, 10, 1), { x: 40, y: 10, h: 3, side: 3, z: 16, g: 0 });
   w.track.lay(40, 10, 4, 16, 16);                      // the other half: two tracks through one tile, told apart by where the tap is
   assert.equal(anchorAt(w.track, 40, 10, 0, [0.2, 0.2]).side, 2); assert.equal(anchorAt(w.track, 40, 10, 0, [0.8, 0.8]).h, 7);
   w.track.lay(44, 10, 2, 16, 16); w.track.lay(44, 10, 3, 16, 16);

@@ -26,6 +26,18 @@ test('track across chunk corners draws without seams', () => {
   assert.equal(r.diff, 0, `${r.diff} pixels differ between chunks and one big area`);
 });
 
+test('a switch and a crossing on a slope draw without seams', () => {
+  for (const [x, y] of [[13, 15], [14, 16], [12, 13], [15, 18]]) {
+    const { m, t } = world();
+    layPath(t, { x: x - 6, y, side: 2, h: 0, z: 8 }, '3S 6S+ 3S'); const z = t.sideZ(x, y, 2);
+    layPath(t, { x, y, side: 2, h: 0, z }, 'R S L 2S');
+    const c = t.pieceZ(x - 1, y, 0), at = Math.round((c[0] + c[1]) / 2);
+    layPath(t, { x: x - 1, y: y - 4, side: 3, h: 2, z: at }, '8S');
+    const r = seamCheck(m, 0, 0);
+    assert.equal(r.diff, 0, `${r.diff} pixels differ at ${x},${y}`);
+  }
+});
+
 test('track shows: rails, sleepers, ballast and a buffer stop; nothing without track', () => {
   const { m, t } = world();
   const before = renderChunk(m.chunkData(0, 0));

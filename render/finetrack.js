@@ -5,7 +5,7 @@
 import { TILE, CHUNK } from '../sim/map.js';
 import { piecesOf } from '../sim/track/bits.js';
 import { LG, hash } from './voxel.js';
-import { view, courseOf, curveOf, trackLook, WEEDS, MEASURE, TRACK_LIT, TRACK_DARK } from './track.js';
+import { view, courseOf, curveOf, trackLook, nearJoint, OVER, WEEDS, MEASURE, TRACK_LIT, TRACK_DARK } from './track.js';
 import { inShade } from './light.js';
 import { PALETTE } from '../models/palette.js';
 
@@ -13,6 +13,7 @@ const S = 4, STEP = 0.14, PAD = 2, MAX = 160;                  // pixels a unit;
 const NEW = 6;                                                // shapes drawn in one frame at most: the others wait a frame, the coarser track shows
 const NEARER = 8;                                             // depth by which something else is another thing, not the coarser track itself
 const { BED, HALF, SHOULDER, DROP, SLEEPER, SL_W, SL_HALF, SL_UP, GAUGE, RAIL_UP } = MEASURE;
+const SL = OVER[2], RL = OVER[3];
 const IRON = PALETTE.MAT[PALETTE.MI.iron].r;
 const lit = (nx, ny, nz) => 0.52 + 0.56 * Math.max(0, nx * LG[0] + ny * LG[1] + nz * LG[2]);
 
@@ -20,8 +21,8 @@ const lit = (nx, ny, nz) => 0.52 + 0.56 * Math.max(0, nx * LG[0] + ny * LG[1] + 
 export function shapeSprite(q, p) {
   const L = trackLook(q.wear), { pts, acc } = curveOf(q), N = pts.length - 1, len = acc[N], dz = q.zb - q.za, n = Math.max(1, Math.round(len / SLEEPER)), gap = len / n, seed = p * 31 + 7;
   const reach = HALF + SHOULDER + 0.6, ox = -TILE * S - 12 * S, oy = Math.floor((-Math.max(0, dz) - BED - RAIL_UP - 8) * S), w = 2 * (TILE + 12) * S, h = Math.ceil((TILE + 8 + Math.abs(dz)) * S) - oy;
-  const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity);
-  const put = (X, Y, Z, c) => { const x = Math.floor((X - Y) * S) - ox, y = Math.floor(((X + Y) / 2 - Z) * S) - oy; if (x < 0 || y < 0 || x >= w || y >= h) return; const k = y * w + x, D = X + Y + Z; if (D > dep[k]) { dep[k] = D; col[k] = c; } };
+  const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity), part = new Uint8Array(w * h);
+  const put = (X, Y, Z, c, over = 0) => { const x = Math.floor((X - Y) * S) - ox, y = Math.floor(((X + Y) / 2 - Z) * S) - oy; if (x < 0 || y < 0 || x >= w || y >= h) return; const k = y * w + x, D = X + Y + Z; if (D > dep[k]) { dep[k] = D; col[k] = c; part[k] = over; } };
   const of = (r, li) => r[Math.max(0, Math.min(r.length - 1, Math.floor(li * r.length)))];
   // stones: cells of 0.8 units, each with a middle of its own; the gap between two is dark
   const stone = (X, Y, li) => {
@@ -44,22 +45,22 @@ export function shapeSprite(q, p) {
       if (a > HALF) { const l = Math.hypot(DROP / SHOULDER, 1); put(X, Y, top - (a - HALF) * DROP / SHOULDER, stone(X, Y, lit(sg * nx * DROP / SHOULDER / l, sg * ny * DROP / SHOULDER / l, 1 / l) - 0.3)); continue; }
       if (on && a < SL_HALF) {                                                          // a sleeper: grain along it, a dark edge, paler ends
         const grain = (hash(Math.floor(at / 0.3) + no * 5, Math.floor(d / 1.7) + seed) - 0.5) * 0.2, edge = at < 0.2 || at > SL_W - 0.25 ? -0.2 : a > SL_HALF - 0.3 ? 0.1 : 0;
-        put(X, Y, top + SL_UP, of(L.sleeper, 0.62 + tone + grain + edge));
-        for (let z = top; z < top + SL_UP; z += STEP) put(X, Y, z, L.sleeper[0]);
+        put(X, Y, top + SL_UP, of(L.sleeper, 0.62 + tone + grain + edge), SL);
+        for (let z = top; z < top + SL_UP; z += STEP) put(X, Y, z, L.sleeper[0], SL);
         const r = a - GAUGE;
-        if (Math.abs(r) < 1.05 && at > 0.35 && at < SL_W - 0.4) put(X, Y, top + SL_UP + 0.15, Math.abs(Math.abs(r) - 0.8) < 0.16 && Math.abs(at - SL_W / 2) < 0.22 ? IRON[4] : IRON[Math.abs(r) < 0.6 ? 1 : 2]);      // the chair and its bolts
+        if (Math.abs(r) < 1.05 && at > 0.35 && at < SL_W - 0.4) put(X, Y, top + SL_UP + 0.15, Math.abs(Math.abs(r) - 0.8) < 0.16 && Math.abs(at - SL_W / 2) < 0.22 ? IRON[4] : IRON[Math.abs(r) < 0.6 ? 1 : 2], SL);      // the chair and its bolts
       } else put(X, Y, top, stone(X, Y, lit(0, 0, 1) - 0.3 - (on ? 0 : at < SL_W + 0.35 && a < SL_HALF ? 0.2 : 0)));
     }
     for (const g of [-GAUGE, GAUGE]) {                                                 // a rail: foot, web, head
       for (let r = -0.5; r <= 0.5; r += STEP) {
         const X = cx + nx * (g + r), Y = cy + ny * (g + r), a = Math.abs(r);
-        put(X, Y, top + 0.55, L.rail[1]);
-        if (a < 0.4) for (let z = top + RAIL_UP - 0.4; z <= top + RAIL_UP; z += STEP) put(X, Y, z, L.rail[z > top + RAIL_UP - STEP ? (a < 0.26 ? 4 : 3) : 2]);
-        if (a < 0.2) for (let z = top + 0.5; z < top + RAIL_UP - 0.4; z += STEP) put(X, Y, z, L.rail[0]);
+        put(X, Y, top + 0.55, L.rail[1], RL);
+        if (a < 0.4) for (let z = top + RAIL_UP - 0.4; z <= top + RAIL_UP; z += STEP) put(X, Y, z, L.rail[z > top + RAIL_UP - STEP ? (a < 0.26 ? 4 : 3) : 2], RL);
+        if (a < 0.2) for (let z = top + 0.5; z < top + RAIL_UP - 0.4; z += STEP) put(X, Y, z, L.rail[0], RL);
       }
     }
   }
-  return { w, h, ox, oy, col, dep };
+  return { w, h, ox, oy, col, dep, part };
 }
 
 export class FineTrack {
@@ -73,7 +74,7 @@ export class FineTrack {
       const v = view({ track, x0, y0 });
       for (let y = y0; y < y0 + CHUNK; y++) for (let x = x0; x < x0 + CHUNK; x++) { const bits = v.bitsAt(x, y); if (bits) for (const p of piecesOf(bits)) {
         const q = courseOf(v, x, y, p); if (!q) continue;
-        list.push({ X: x * TILE, Y: y * TILE, Z: q.za, q, p, key: [p % 6, q.sa, q.sb, q.zb - q.za, ...q.ta.map(t => t.toFixed(3)), ...q.tb.map(t => t.toFixed(3)), q.wear].join() });
+        list.push({ both: nearJoint(v, x, y), X: x * TILE, Y: y * TILE, Z: q.za, q, p, key: [p % 6, q.sa, q.sb, q.zb - q.za, ...q.ta.map(t => t.toFixed(3)), ...q.tb.map(t => t.toFixed(3)), q.wear].join() });
       } }
     }
     if (this.chunks.size > 60) this.chunks.clear();
@@ -91,15 +92,15 @@ export class FineTrack {
       const bx = sx + s.ox, by = sy + s.oy, dOff = e.X + e.Y + e.Z, x0 = Math.max(0, -bx), x1 = Math.min(s.w, W - bx);
       for (let y = Math.max(0, -by); y < s.h && by + y < H; y++) for (let x = x0, k = y * s.w + x0, o = (by + y) * W + bx + x0; x < x1; x++, k++, o++) {
         const d = s.dep[k]; if (d === -Infinity) continue;
-        const D = d + dOff, was = FB[o] >>> 24, mine = mask[o];
-        if (mine ? D <= FD[o] : was === TRACK_LIT || was === TRACK_DARK ? Math.abs(D - FD[o]) > NEARER : D <= FD[o]) continue;
+        const D = d + dOff, was = FB[o] >>> 24, mine = mask[o], up = e.both ? s.part[k] : 0;            // mask: 1 lit, 2 dark; above that how far it lies over another track's stones (OVER)
+        if (mine ? D + up <= FD[o] + (mine >> 2) : was === TRACK_LIT || was === TRACK_DARK ? Math.abs(D - FD[o]) > NEARER : D <= FD[o]) continue;
         const c = s.col[k];
         if (c < 256) {                                                            // outside: the land beyond it
           if (mine || (was !== TRACK_LIT && was !== TRACK_DARK)) continue;
           for (let i = 1; i < 5; i++) { const u = bx + x + ((c & 15) - 8) * i, v = by + y + ((c >> 4) - 8) * i; if (u < 0 || v < 0 || u >= W || v >= H) break; const o2 = v * W + u, w2 = FB[o2] >>> 24; if (w2 !== TRACK_LIT && w2 !== TRACK_DARK && !mask[o2]) { land.push(o, FB[o2]); break; } }
           continue;
         }
-        const dark = mine ? mine === 2 : was === TRACK_DARK; mask[o] = dark ? 2 : 1;
+        const dark = mine ? (mine & 3) === 2 : was === TRACK_DARK; mask[o] = (dark ? 2 : 1) | up << 2;
         FD[o] = D; FB[o] = dark ? inShade(c) : c;
       }
     }

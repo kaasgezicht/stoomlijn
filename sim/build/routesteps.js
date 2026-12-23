@@ -12,9 +12,9 @@ import { settleHeights } from './settle.js';
 /** Searches again round a spot its earthworks can't build, this many times in all. */
 export const RETRIES = 3;
 
-/** Keep the next search away from the tiles round spot { x, y }. */
+/** Keep the next search away from the tiles round spot { x, y }: most of all from those right beside it, and more each time one fails. */
 export function shunAround(shun, { x, y }, w, r = 4) {
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) shun.add((y + dy) * w + x + dx);
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const t = (y + dy) * w + x + dx; shun.set(t, (shun.get(t) || 0) + (Math.max(Math.abs(dx), Math.abs(dy)) <= 1 ? 4 : 1)); }
 }
 
 /** The heads a route may start from: the given one (a ring, a branch) or eight on open ground. */
@@ -86,7 +86,7 @@ export function finishRoute(track, legs, pref) {
 export function routeSteps(track, start, goal, pref = 'cheapest', waypoints = []) {
   const points = [...waypoints, goal], far = routeTooFar(start, points);
   if (far) return { head: null, steps: [], joined: false, error: far, profile: null };
-  const rm = new RouteMap(cutRoute(track, ...routeArea(start, points))), shun = new Set(), starts = routeStarts(track, start);
+  const rm = new RouteMap(cutRoute(track, ...routeArea(start, points))), shun = new Map(), starts = routeStarts(track, start);
   let r = null;
   for (let k = 0; k < RETRIES && (!r || r.bad); k++) {
     r = finishRoute(track, routeLegs(rm, starts, points, pref, null, shun), pref);

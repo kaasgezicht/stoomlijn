@@ -37,12 +37,12 @@ button { font: inherit; color: inherit;
   padding: 4px; }
 #build .palette { position: relative; display: flex; flex-flow: row wrap; gap: 6px; align-items: flex-end; }
 #build .pop { position: absolute; left: 0; bottom: calc(100% + 6px); }
-#build .gap { width: 6px; }
+#build .gap { width: 6px; } #build .slopes button { min-width: 44px; padding: 0; }
 #build button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   min-width: 46px; min-height: 44px; padding: 3px 5px; line-height: 1; }
 #build button svg { display: block; width: 24px; height: 24px; flex: none; }
 #build button small { font-size: 10.5px; white-space: nowrap; opacity: .9; }
-#build button:disabled { opacity: .35; cursor: default; }
+#build button:disabled, #build button.off { opacity: .35; cursor: default; }
 #build button.go small { font-variant-numeric: tabular-nums; }
 #build button.go.again small::before { content: "\21bb  "; }
 #build .status:empty { display: none; }

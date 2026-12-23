@@ -106,9 +106,10 @@ function lineFault(w, pts, r) {
   if (c.some(k => ['draw-self', 'draw-short', 'draw-far', 'route-far', 'route-long', 'edge'].includes(k))) return right;
   if (u.stop || u.ends || u.wet > PRICES.bridges.viaduct.maxLen) return right;                   // through a church, a farm or a yard, ending in water, or wider than any bridge
   if (u.house) return wrong('line-house');                                                       // the Pieces tool takes houses down for a price
-  if (c.includes('draw-join')) return wrong('line-join');
   if (!c.some(k => /^(draw|route)-/.test(k))) return wrong('line-red');
-  return wrong(u.wet > 0.5 ? 'line-water' : 'line-land');
+  // water beside the stroke counts: the line may swing two tiles either way
+  const near = pts.some(([x, y]) => [-2, -1, 0, 1, 2].some(i => [-2, -1, 0, 1, 2].some(j => w.map.inside(Math.floor(x) + i, Math.floor(y) + j) && w.map.flagsAt(Math.floor(x) + i, Math.floor(y) + j) & FLAG.water)));
+  return wrong(near ? 'line-water' : c.includes('draw-join') ? 'line-join' : 'line-land');
 }
 /** Seven straights where a stroke ends, across it or along: true if they could be built there. */
 function target(w, pts, rng) {

@@ -18,7 +18,7 @@ export const LOOP_SIZES = Object.keys(SHAPES);
 const CLEAR = 1.4;                                          // tiles a waiting train keeps: to the signal, and off the switch behind it
 
 /** The start of a loop on an anchor of templates.js (straight track; the anchor's tile is the loop's first). */
-export const headAt = a => ({ x: a.x, y: a.y, side: a.side ?? SIDE_FOR[a.h], h: a.h, z: a.z });
+export const headAt = a => ({ g: a.g || 0, x: a.x, y: a.y, side: a.side ?? SIDE_FOR[a.h], h: a.h, z: a.z });
 
 /**
  * The plan of a loop from head ({ x, y, side, h, z }: a ring of pieces.js openEnds, or headAt), to the right (mirror: the left).
@@ -28,6 +28,7 @@ export const headAt = a => ({ x: a.x, y: a.y, side: a.side ?? SIDE_FOR[a.h], h: 
 export function planLoop(track, head, size = 'medium', mirror = false) {
   const n = SHAPES[size][head.h % 2], t = mirror ? 'L' : 'R', diag = head.h % 2 === 1;
   const lead = diag && pieceFor(head.side, (head.h + (mirror ? 6 : 2)) % 8) >= 0 ? 0 : diag ? 1 : 0;      // a diagonal line is only left to this side at every other point
+  if (head.g) return { pieces: [], spans: [], signals: [], set: null, ring: 0, room: 0, head, error: 'layout-slope' };
   const before = planPieces(track, head, lead ? [['S']] : []), q = before.head; if (before.error) return { ...before, signals: [], set: null, ring: 0, room: 0 };
   const round = n.map((k, i) => [`${k}S`, ...(i < 5 ? [t] : [])]), o = overlay(track); for (const a of before.pieces) o.add(a.x, a.y, a.p, a.za, a.zb);
   const r = planPieces(o, q, round), out = { pieces: [...before.pieces, ...r.pieces], spans: [], signals: [], set: null, ring: 0, room: 0, head: r.head, error: r.error };

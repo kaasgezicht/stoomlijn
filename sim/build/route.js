@@ -9,7 +9,7 @@
 import { PIECES, DX, DY, MID, opposite, otherSide, isAxis, headingOut } from '../track/bits.js';
 import { FLAG } from '../map.js';
 import { landAtPoint } from './bridges.js';
-import { PROFILES, bridgeMax } from './prefs.js';
+import { PROFILES, SLANT, bridgeMax } from './prefs.js';
 
 export const MAX_REACH = 400;         // tiles from start to goal for one search (a waypoint helps)
 const MAX_NODES = 1200000, WEIGHT = 2.5, PROGRESS_EVERY = 20000;
@@ -58,7 +58,7 @@ function runOn(rm, x, y, s, h) {
 /**
  * rm: a RouteMap; starts: heads { x, y, side, h } (one for a ring or a branch, eight on open ground);
  * goal: { x, y, track } (track: join the track at or next to that tile); pref: a profile name.
- * opts: { avoid: Set of tile ids (y * W + x) it may not use, shun: Set of tile ids it should keep
+ * opts: { avoid: Set of tile ids (y * W + x) it may not use, shun: Map of tile id -> how strongly it should keep
  * away from (where an earlier plan could not be built), onProgress(fraction), maxNodes, cross (false: never
  * over or across other track) }.
  * Returns { moves: [{ tok, x, y, p, sIn, sOut, h }], start (the head used), end (the head after the
@@ -70,7 +70,7 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
   const dist = (x, y) => { const dx = Math.abs(x - gx), dy = Math.abs(y - gy); return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy); };
   const hOf = (x, y) => WEIGHT * P.len * Math.max(0, dist(x, y) - 1);
   // nodes in flat arrays: tile x, y, side, heading, last turn, lock, cost, parent, piece, tok
-  const X = [], Y = [], SD = [], HD = [], LT = [], LK = [], Gc = [], PR = [], PC = [], TK = [], RN = [], AX = [];   // pieces in the air so far, straight axis pieces in a row (they can climb)
+  const X = [], Y = [], SD = [], HD = [], LT = [], LK = [], Gc = [], PR = [], PC = [], TK = [], RN = [], AX = [];   // pieces in the air so far, tiles behind it (up to 3) in which it can have climbed
   const maxRun = bridgeMax(P, rm);
   const closed = new Uint8Array(Math.ceil(rm.w * rm.h * 192 / 8));
   const open = new Heap();
@@ -84,8 +84,9 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
     }
     return near[t] === 2;
   };
+  const corners = (x, y) => [rm.corner(x, y), rm.corner(x + 1, y), rm.corner(x, y + 1), rm.corner(x + 1, y + 1)];
   const add = (x, y, s, h, l, k, g, parent, p, tok, run = 0) => {
-    const i = X.length; RN.push(run); AX.push(parent >= 0 && isAxis(p) && !tok ? Math.min(3, AX[parent] + 1) : 0); X.push(x); Y.push(y); SD.push(s); HD.push(h); LT.push(l); LK.push(k); Gc.push(g); PR.push(parent); PC.push(p); TK.push(tok);
+    const i = X.length; RN.push(run); AX.push(parent >= 0 ? Math.min(3, AX[parent] + PIECES[p].len) : 0); X.push(x); Y.push(y); SD.push(s); HD.push(h); LT.push(l); LK.push(k); Gc.push(g); PR.push(parent); PC.push(p); TK.push(tok);
     const m = MID[s]; open.push(g + hOf(x + m[0], y + m[1]), i);
   };
   for (const hd of starts) add(hd.x, hd.y, hd.side, hd.h, 0, 0, 0, -1, -1, 0);
@@ -100,7 +101,7 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
     if (++nodes > maxNodes) break;
     if (opts.onProgress && nodes % PROGRESS_EVERY === 0) opts.onProgress(Math.min(0.99, 1 - bestD / d0));
     if (!rm.inside(x, y) || rm.blocked(x, y) || avoid?.has(y * W + x)) continue;
-    const shun = opts.shun?.has(y * W + x) ? SHUN : 0;
+    const shun = SHUN * (opts.shun?.get(y * W + x) || 0);
     const f = rm.flagsAt(x, y), bits = rm.bitsAt(x, y), b0 = bits & 63;
     if (bits >> 6) continue;                                            // a bridge or tunnel is here already
     const wet = (f & FLAG.water) !== 0;
@@ -117,15 +118,15 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
       }
       if (wet) {
         // onto a bridge: the deck must clear the water by a level, so the land here is that high or
-        // the line came in on straight axis pieces (only those can climb)
+        // the line had two tiles to climb in
         if (!RN[i] && AX[i] < 2 && landAtPoint(rm, x, y, s) < Math.min(rm.corner(x, y), rm.corner(x + 1, y), rm.corner(x, y + 1), rm.corner(x + 1, y + 1)) + 1) continue;
         g += P.water * len; k = 1; run = RN[i] + 1;
       }
       if (run >= maxRun) continue;                                      // longer than the longest bridge
       else if (!b0) {                                                   // the climb the land asks for
-        if (nearLock(x, y)) { const c = [rm.corner(x, y), rm.corner(x + 1, y), rm.corner(x, y + 1), rm.corner(x + 1, y + 1)]; g += (Math.max(...c) - Math.min(...c)) * 4 * P.excess; }
-        const dz = Math.abs(landAtPoint(rm, x, y, out) - landAtPoint(rm, x, y, s)) * 4 / len, can = isAxis(p) && !tok ? 1 : 0;
-        const easy = Math.min(dz, can), steep = Math.min(Math.max(dz - 1, 0), can);
+        if (nearLock(x, y)) { const c = corners(x, y); g += (Math.max(...c) - Math.min(...c)) * 4 * P.excess; }
+        const dz = Math.abs(landAtPoint(rm, x, y, out) - landAtPoint(rm, x, y, s)) * 4 / len, can = isAxis(p) ? 1 : SLANT;      // quarters a tile past easy
+        const easy = Math.min(dz, 1), steep = Math.min(Math.max(dz - 1, 0), can);
         g += easy * P.slope[0] + steep * P.slope[1] + (dz - easy - steep) * P.excess;
       }
       const ex = x + MID[out][0], ey = y + MID[out][1], d = dist(ex, ey);
@@ -133,7 +134,11 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
       const atGoal = goal.track ? Math.max(Math.abs(nx - goal.x), Math.abs(ny - goal.y)) <= 2 && !wet && joinsAt(rm, x, y, out, h2) && !(b0 & PIECES[p].bit)
         : x === goal.x && y === goal.y && !wet && !b0;
       add(nx, ny, opposite(out), h2, tok, k, g, i, p, tok, run);
-      if (atGoal) { const c = X.length - 1; X.push(0); Y.push(0); SD.push(0); HD.push(0); LT.push(0); LK.push(0); RN.push(0); AX.push(0); Gc.push(g); PR.push(c); PC.push(-2); TK.push(goal.track ? 1 : 0); open.push(g, X.length - 1); }
+      if (atGoal) {
+        // turning onto track in a cut or on a bank, beside water or buildings: the land there can't follow (straight on, a bridge or a tunnel can end there)
+        if (goal.track && (tok || !isAxis(p)) && nearLock(x, y)) { const bed = Math.min(...corners(nx, ny)); g += SHUN * corners(x, y).reduce((a, c) => a + Math.abs(c - bed), 0); }
+        const c = X.length - 1; X.push(0); Y.push(0); SD.push(0); HD.push(0); LT.push(0); LK.push(0); RN.push(0); AX.push(0); Gc.push(g); PR.push(c); PC.push(-2); TK.push(goal.track ? 1 : 0); open.push(g, X.length - 1);
+      }
     }
   }
   if (goalNode < 0) return { moves: [], start: null, end: null, joined: false, error: nodes > maxNodes ? 'route-long' : 'route-none', nodes };

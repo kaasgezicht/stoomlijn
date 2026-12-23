@@ -103,7 +103,7 @@ export function* hills({ few = false } = {}) {
     for (let i = 0; i < 9; i++) { const r = p.press('tunnel', s); if (!best || r.state === 'ok') best = r; undo(p, r); if (r.state === 'ok' || p.press('straight').state !== 'ok') break; }
     const q = standAt(field(w.map.corner.bind(w.map)), h, n); let cut = true;
     for (let i = 0; i < 6 + 2 * wide && cut; i++) { const a = q.plan.head; if (Math.min(a.x, a.y) < 3 || Math.max(a.x, a.y) > 60) break; cut = q.press('straight').state === 'ok'; }
-    yield row(`tunnel${s} through a ridge ${wide} wide, ${high} high, heading ${h}, point ${n}`, best, best.state === 'ok' ? built : best.codes.includes('span-grade') ? wrong('span-slope') : cut || s ? right : wrong('untrue'));
+    yield row(`tunnel${s} through a ridge ${wide} wide, ${high} high, heading ${h}, point ${n}`, best, best.state === 'ok' ? built : cut || s ? right : wrong('untrue'));
   }
 }
 
@@ -156,7 +156,7 @@ export function* joints() {
       const c = new RailPlayer(w), q = mids[1]; c.ground(q.x - WAY[g][0] * 5, q.y - WAY[g][1] * 5, g); c.head.z = w.track.pieceZ(q.x, q.y, q.p)[0] + dz; let r = null;
       for (let i = 0; i < 20; i++) { r = c.press('straight'); if (r.state !== 'ok') break; }
       const half = r.codes.includes('angle') && c.press('straight').state === 'ok';
-      yield row(`crossing ${name} at heading ${g}, ${dz} quarters off`, r, r.state === 'ok' ? built : half ? wrong('half-way') : r.codes.includes('grade') ? wrong('slope-joint') : Math.abs(dz) > 1 ? right : wrong(dz || ls ? 'height-near' : 'untrue'));
+      yield row(`crossing ${name} at heading ${g}, ${dz} quarters off`, r, r.state === 'ok' ? built : half ? wrong('half-way') : Math.abs(dz) > 4 ? right : r.codes.includes('grade') ? wrong('slope-joint') : Math.abs(dz) > 1 ? right : wrong(dz || ls ? 'height-near' : 'untrue'));
     }
     if (!ls) for (let g = 0; g < 8; g++) if (g % 4 !== h % 4) {                                    // over the line: up beside it, then a bridge
       const c = new RailPlayer(w), q = mids[1]; c.ground(q.x - WAY[g][0] * 12, q.y - WAY[g][1] * 12, g); let r = null, best = null;
@@ -182,7 +182,7 @@ export function* layouts({ few = false } = {}) {
     const p = new RailPlayer(field()); p.ground(C - WAY[h][0] * 14, C - WAY[h][1] * 14, h); for (let i = 0; i < (h % 2 ? 56 : 28); i++) p.press('straight', ls);
     const q = p.plan.pieces[h % 2 ? 28 : 14]; if (p.build().status === 'red') throw new Error('line');
     const a = anchorAt(p.w.track, q.x, q.y, dir), t = a ? planTemplate(p.w.track, a, name, mirror) : { error: 'noAnchor' };
-    const r = t.error ? { codes: [t.error], says: '' } : p.look(t); yield row(`${name}${mirror ? ' mirrored' : ''} on a line${ls} heading ${h}, turned ${dir}`, r, r.state === 'ok' ? built : ls ? wrong('slope-joint') : wrong('untrue'));
+    const r = t.error ? { codes: [t.error], says: '' } : p.look(t); yield row(`${name}${mirror ? ' mirrored' : ''} on a line${ls} heading ${h}, turned ${dir}`, r, r.state === 'ok' ? built : t.error === 'layout-slope' ? right : ls ? wrong('slope-joint') : wrong('untrue'));
   }
   for (const { h, n } of STANDS) for (const size of Object.keys(LOOP_SIZES)) for (const side of [false, true]) {
     const p = standAt(field(), h, n), t = planLoop(p.w.track, p.head, Array.isArray(LOOP_SIZES) ? LOOP_SIZES[size] : size, side), r = t.error ? { codes: [t.error], says: '' } : p.look(t);

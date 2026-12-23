@@ -17,14 +17,14 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
 
   /** Look for the first line in a worker, then show where it starts. */
   async function look(w) {
-    const mine = job = { world: w, worker: null }, g = w.guide, over = () => job !== mine || getWorld() !== w || !g.on;
+    const mine = job = { world: w, worker: null }, g = w.guide, over = () => job !== mine || getWorld() !== w || !g.on, c = getCam(), from = c && [c.x, c.y], still = () => from && c === getCam() && c.x === from[0] && c.y === from[1];
     try {
       const init = stampedInit('./sim/build/routesteps.js'), wk = mine.worker = new Worker(new URL(init.map['./workers/route.worker.js'] || './workers/route.worker.js', init.base), { type: 'module' });
       const ask = (m, is) => new Promise((res, rej) => { wk.onerror = rej; wk.onmessage = e => { if (e.data.error) rej(new Error(e.data.error)); else if (e.data[is]) res(e.data[is]); }; wk.postMessage(m); });
       await ask({ init }, 'ready');
       const it = g.search(); let r = it.next();
       while (!r.done && !over()) r = it.next(await ask({ id: 1, pref: 'cheapest', cross: true, ...r.value, shun: [...r.value.shun] }, 'legs'));
-      if (!over() && g.plan && !build.state.tool && g.state().step === 'line') show(g.plan.start);
+      if (!over() && g.plan && !build.state.tool && g.state().step === 'line' && still()) show(g.plan.start);      // not once the player has moved the view: the card points the way
     } catch (e) { console.warn('guided start:', e); }                      // without a proposal it still tells what to do
     g.looking = false; mine.worker?.terminate(); if (job === mine) job = null;
   }

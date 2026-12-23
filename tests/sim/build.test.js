@@ -51,13 +51,13 @@ test('validation: every reason a plan is red', () => {
   red([], 'empty', 'nothing planned');
   red(lineX(0, 10, 1, 16), 'edge', 'on the map edge');
   red([{ x: 10, y: 10, p: X, za: 16, zb: 19 }], 'grade', 'too steep (3 quarters in a tile)');
-  red([{ x: 10, y: 10, p: N, za: 16, zb: 17 }], 'grade', 'a curve on a slope');
+  red([{ x: 10, y: 10, p: N, za: 16, zb: 18 }], 'grade', 'too steep for a slanting piece');
   s.map.flags[10 * 48 + 20] |= FLAG.water;
   red(lineX(19, 10, 3, 16), 'water', 'over water');
   s.map.flags[14 * 48 + 20] |= FLAG.built;
   red(lineX(19, 14, 3, 16), 'built', 'through a building');
   s.track.lay(10, 20, X, 16, 16);
-  red([{ x: 10, y: 20, p: Y, za: 16, zb: 18 }], 'grade', 'a crossing on a slope');
+  red([{ x: 10, y: 20, p: Y, za: 16, zb: 18 }], 'grade', 'a crossing whose middle lies higher than the line there');
   red(lineX(11, 20, 1, 20), 'height', 'meets the track there at another height');
   red([{ x: 10, y: 20, p: N, za: 16, zb: 16 }], 'angle', 'a half on a straight with nothing beyond: a bad angle');
   red(lineX(10, 20, 1, 16), 'exists', 'already there');

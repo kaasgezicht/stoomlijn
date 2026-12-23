@@ -64,7 +64,7 @@ export class Guide {
   *tryPair(a, b) {
     const w = this.world, xy = ([x, y]) => ({ x, y }), m = w.money, spare = w.trains.bill(...FIRST).iron + 2 * placeBill('station', m.costs).iron + placeBill('depot', m.costs).iron;
     for (const A of this.rows(a, b)) for (const B of this.rows(b, a)) {
-      const start = { ...xy(A.far), ground: true }, points = [xy(A.near), xy(B.near), { ...xy(B.far), track: false }], shun = new Set(); let r = null;
+      const start = { ...xy(A.far), ground: true }, points = [xy(A.near), xy(B.near), { ...xy(B.far), track: false }], shun = new Map(); let r = null;
       if (routeTooFar(start, points)) continue;
       for (let k = 0; k < RETRIES && (!r || r.bad); k++) {
         const legs = yield { cut: cutRoute(w.track, ...routeArea(start, points)), starts: routeStarts(w.track, start), points, shun }; if (!this.on) return null;

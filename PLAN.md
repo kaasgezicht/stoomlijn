@@ -808,6 +808,15 @@ U3a, menus, Money and Market:
 - 23 Dec 2026, the player's report: faults in building rails (phase R) come before the jump in size (V12b) and the rest of V12. Reason: they stop you from playing.
 - R1: a station on a slanting straight counts as rightly refused; R3 lights up the tiles where one can go and gives the true reason. Reason: slanting platforms would need new models for every class.
 - R1: known faults are tests that must fail, and the counts may only go down. Reason: the check stays green, and it tells when a fault is gone or a new one comes.
+- R2: switches and crossings may lie on a slope; the step said they stay level. Reason: real railways do it, and on a hill every branch would otherwise need a level shelf in a line that is there. The heights still have to agree: at a switch the far ends lie at most half a level apart.
+- R2: a slanting piece or a turn climbs a quarter level at most, a straight along the grid two. Reason: a slanting piece is 0.7 tile long, so this is already steeper than an easy slope on a straight.
+- R2: "Land" (follow the land) is the slope a new line starts with. Reason: it is what one expects of a railway laid by hand; Level is one tap away.
+- R2: the four slopes are always in view; a second tap on Up or Down makes it steep. Reason: six slope buttons don't fit a phone, and the menu they were in was hard to find.
+- R2: a line that comes slanting onto another at right angles goes on over it by itself. Reason: half-way the crossing isn't whole and would be red.
+- R2: beside other track the land may sink up to two levels below its bed, which gets a bank; not beside a station. Reason: otherwise no sloping line can run beside another.
+- R2: the guided start no longer pulls the view to its line once you have moved the view yourself; "Show" on its card does. Reason: it looks for the line in the background and came in the way.
+- R2: the junction with a fly-over and the turning loop still need level track, and say so. Reason: their own ramps need the full slope.
+- R2: the test of a first line's income looks at four worlds instead of two, and the growth and goals tests at another world. Reason: "Land" and the new slopes move the lines a little, and one world says little: over eight worlds and three years the average is the same as before (0.69 against 0.68 hours of play before a first line has earned itself back).
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1326,3 +1335,33 @@ A test player (`tests/sim/railplayer.js`) builds with every tool, with the calls
 Judged as rightly refused, so not in the table: stations on slanting straights (there are no slanting platforms), track through churches, farms and yards, earthworks that would undermine houses or other track, water without a far bank, strokes that end in water.
 ### 82.2 Zooming
 A train suddenly grows when its detailed model comes in. Up to 1x baked sprites are shown, from 2x sprites made on the device (`render/trains.js`), for some engines from another recipe (`express.js` and `dr01.js`), and until the fine one is ready the coarse one stays, enlarged. The player's idea, which V12b follows: only the detailed models, with the smaller sizes made from them; also for tractors, stations and houses.
+
+## 83. Turns and slopes (23 Dec 2026, step R2)
+**One press** (`sim/build/press.js`). A button says where the line turns and how it should climb; the tool lays what a sensible builder would, and the status line says so: a short straight first where the grid needs one (both turns from every open end; Back takes both away), on over a crossing until it is whole, rising or falling in the last pieces to meet other track, keeping to the slope of track that is there. The plan keeps the press, not the pieces, so it can be laid again elsewhere.
+
+**Slopes.** Every piece can climb, turns and slanting ones a quarter level, straights along the grid two. Slanting bridges and tunnels too. The slopes are in view all the time: Land (follows the ground, the new default; no fall just before water), Down, Level, Up; a second tap on Down or Up is steep; G goes round. Draw, Route and the Junctions tool use the same slopes. Saves need nothing new: the heights at tile sides were always stored.
+
+**Switches and crossings on a slope** (`apart` in `sim/track/track.js`): pieces that share a side have one height there and far ends at most half a level apart; crossing lines may differ an eighth of a level in the middle. Junction layouts lie in the slope of their line, except the fly-over and the turning loop, which ask for level track.
+
+**Drawing.** Where tracks share a tile one lies a little lower. Its rails and sleepers now still go over the other's stones and bank (`OVER` in `render/track.js`, also at 4x). Chunks are combined by depth, so all of them must agree on what is on top: a first pass over those tiles, past the chunk's edge, settles it. A chunk full of crossings takes 5.8 ms instead of 5.5.
+
+**The survey after R2** (`node tools/rails.js`; there are more cases than in R1, as lines that stopped before now go on): 137,919 cases: 88,743 built, 10,584 rightly refused, 38,592 wrong. Of 17,476 random presses 18 % went wrong (56 % in R1), of the strokes 10 % (21 %). What is left:
+
+| Fault | Step | Times | In random presses |
+|---|---|---|---|
+| water-ahead | R3 | 13,998 | 1,513 |
+| bank-low | R3 | 8,324 | 1,060 |
+| water-wide | R3 | 7,412 | 356 |
+| bank-high | R3 | 5,900 | 52 |
+| station-slope | R3 | 2,232 | |
+| bank-earth | R3 | 484 | 231 |
+| yard-height | R3 | 91 | |
+| line-red | R3 | 80 | |
+| line-water | R3 | 54 | |
+| line-house | R3 | 8 | |
+| station-short | R3 | 8 | |
+| slope-joint | R3 (was R2) | 1 | 1 |
+
+span-slope is gone, with the slopes on slanting pieces. Some faults of R3 come up more often than in R1 (bank-low, water-wide, bank-high, bank-earth, line-red): slanting spans and lines that used to fail earlier now get as far as the water or the earthworks. **Route beside water.** Track in a cut next to a river can only be reached straight on, over a bridge or through a tunnel: the search now knows that, and after a failed try it keeps away most from the tiles right beside the spot. Of 43 pairs of villages on twelve worlds all can be joined.
+
+The one slope-joint left: a line that turns sharply back over its own switch, where the heights leave no room.

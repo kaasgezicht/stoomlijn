@@ -139,13 +139,11 @@ export async function run(page, { shot, expect }) {
   const bars = await page.evaluate(() => [...document.querySelectorAll('#hud button, #zoom button, #trains .toggle')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return { n: b.title, w: Math.round(r.width), h: Math.round(r.height) }; }));
   const thin = bars.filter(b => b.w < 44 || b.h < 44);
   expect(bars.length > 8 && !thin.length, `the top bar and zoom buttons are at least 44 px (${JSON.stringify(thin)})`);
-  // the grade button opens a small menu of grades; a pick closes it
-  await page.tap('#build [data-menu="grade"]');
-  const open = await page.evaluate(() => !document.querySelector('#build [data-pop="grade"]').hidden);
-  await page.tap('#build [data-grade="+"]');
-  const g = await page.evaluate(() => ({ grade: game.build.state.grade, open: !document.querySelector('#build [data-pop="grade"]').hidden }));
-  expect(open && g.grade === '+' && !g.open, `the grade menu opens, picks Up and closes (${JSON.stringify(g)})`);
-  await page.tap('#build [data-menu="grade"]'); await page.tap('#build [data-grade=""]');
+  // the four slopes are always in view: a second tap on Up makes it steep, and the button shows it
+  await page.tap('#build [data-grade="+"]'); const up1 = await page.evaluate(() => game.build.state.grade); await page.tap('#build [data-grade="+"]');
+  const g = await page.evaluate(() => ({ grade: game.build.state.grade, on: [...document.querySelectorAll('#build .slopes .on')].map(b => b.textContent), n: document.querySelectorAll('#build .slopes button').length }));
+  expect(up1 === '+' && g.grade === '++' && g.on.join() === 'Steep' && g.n === 6, `Up, then steep (${JSON.stringify([up1, g])})`);
+  await page.tap('#build [data-grade="auto"]');
   await settle(page);
   await shot('-build');
   await page.tap('#build [data-act="cancel"]'); await page.tap('#build [data-act="cancel"]'); await page.tap('#build [data-tool="pieces"]');

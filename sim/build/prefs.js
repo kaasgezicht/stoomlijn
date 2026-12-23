@@ -37,8 +37,10 @@ export const ROUTE_PREFS = ['cheapest', 'direct', 'tunnels', 'ground'];
 /** The longest bridge (pieces) for profile P on this map. */
 export const bridgeMax = (P, map) => (P.maxBridge < SPAN ? P.maxBridge : longest('bridge', map));
 
-/** The cost of grade g (quarters per tile, -2..2) after grade gp under profile P. */
-export function gradeCost(P, g, gp) {
-  const a = Math.abs(g);
-  return (a ? P.grade[a - 1] : 0) + (g !== gp ? P.change : 0);
+/** A quarter on a slanting piece is 1.4 a tile: this far from easy to steep. */
+export const SLANT = 0.41;
+/** The cost of grade g (quarters on the piece, -2..2) after grade gp under profile P; most: the most this piece may rise (1: a slanting one). */
+export function gradeCost(P, g, gp, most = 2) {
+  const a = Math.abs(g), [easy, steep] = P.grade;
+  return (a ? (most === 1 ? easy + (steep - easy) * SLANT : P.grade[a - 1]) : 0) + (g !== gp ? P.change : 0);
 }

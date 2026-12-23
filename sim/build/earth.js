@@ -1,12 +1,15 @@
 // Automatic earthworks (PLAN §4.3): the land under new track is cut or filled to the track's bed,
 // then the slopes around it are eased so no step between neighbouring corners grows beyond one
 // level (or beyond what the land already had). Corners of water tiles, buildings and tiles with
-// other track can't move: a change that needs them is refused with the reason. The land over a
+// other track can't move: a change that needs them is refused with the reason. Only beside plain track the land may
+// sink a little: that track stands on a bank there then (two lines beside each other on a slope need it). The land over a
 // tunnel stays as it is (the portal is a wall), and land under a bridge may move.
 import { FLAG, GROUND } from '../map.js';
 import { PIECES, piecesOf } from '../track/bits.js';
 import { NONE } from '../track/track.js';
 import { MAX_EARTH_CORNERS } from './costs.js';
+
+const SINK = 2;                         // levels the land beside plain track may lie below its bed (the bank drawn there reaches 2.5)
 
 // a tile's corners [dx, dy] and the two sides that meet at each (N, E, S, W)
 const CORNERS = [[0, 0, 3, 2], [1, 0, 3, 0], [1, 1, 0, 1], [0, 1, 1, 2]];
@@ -23,14 +26,18 @@ export function earthworks(o, pieces, tunnelTiles = []) {
   const fixTile = t => { const x = t % m.w, y = (t - x) / m.w; for (const [dx, dy] of CORNERS) fixed.add((y + dy) * vw + x + dx); };
   for (const t of tunnelTiles) fixTile(t);
   // locks: corners of water, built and other-track tiles
-  const lockOf = new Map();
+  const lockOf = new Map(), sink = new Map();              // sink: corner -> the lowest level it may go to, for corners locked by track
   const lockTile = (x, y, why) => { for (const [dx, dy] of CORNERS) { const i = (y + dy) * vw + x + dx; if (!lockOf.has(i)) lockOf.set(i, why); } };
   const lockAround = (x0, y0, r) => {
     for (let y = Math.max(0, y0 - r); y < Math.min(m.h, y0 + r + 1); y++) for (let x = Math.max(0, x0 - r); x < Math.min(m.w, x0 + r + 1); x++) {
       const t = y * m.w + x, f = m.flags[t];
       if (f & FLAG.water) lockTile(x, y, 'water');
       else if (f & FLAG.built && !o.razed?.has(t)) lockTile(x, y, 'built');
-      else if (!planTiles.has(t) && o.base.bitsAt(x, y) & 63) lockTile(x, y, 'track');
+      else if (!planTiles.has(t) && o.base.bitsAt(x, y) & 63) {
+        lockTile(x, y, 'track');
+        const low = o.base.taken?.(x, y) ? 99 : Math.max(0, Math.floor(o.base.zRange(x, y, 0)[0] / 4) - SINK);
+        for (const [dx, dy] of CORNERS) { const i = (y + dy) * vw + x + dx; sink.set(i, Math.max(sink.get(i) ?? 0, low)); }
+      }
       else if (o.base.spanAt(x, y)?.kind === 'tunnel') fixTile(t);
     }
   };
@@ -50,10 +57,11 @@ export function earthworks(o, pieces, tunnelTiles = []) {
   const now = new Map();            // corner -> new level
   const orig = i => m.heights[i];
   const level = i => (now.has(i) ? now.get(i) : orig(i));
+  const locked = (i, to) => (lockOf.get(i) === 'track' && to < orig(i) && to >= sink.get(i) ? undefined : lockOf.get(i));
   let why = null, at = -1, from = -1;
   const origin = new Map();          // a moved corner -> the bed corner whose change pushed it
   for (const [i, target] of bed) {
-    const lk = lockOf.get(i);
+    const lk = locked(i, target);
     if (lk) { if (orig(i) > target && !why) { why = lk; at = from = i; } continue; }   // locked land above the bed would bury the track
     if (orig(i) !== target) now.set(i, target);
   }
@@ -70,7 +78,7 @@ export function earthworks(o, pieces, tunnelTiles = []) {
       const want = cur > L + d ? L + d : cur < L - d ? L - d : cur;
       if (want === cur) continue;
       if (!lockOf.has(n) && now.size < MAX_EARTH_CORNERS) lockAround(Math.min(nx, m.w - 1), Math.min(ny, m.h - 1), 1);
-      if (lockOf.has(n)) { why = lockOf.get(n); at = n; from = origin.get(i) ?? i; break; }
+      if (locked(n, want)) { why = lockOf.get(n); at = n; from = origin.get(i) ?? i; break; }
       if (now.size >= MAX_EARTH_CORNERS) { why = 'earth'; at = n; from = origin.get(i) ?? i; break; }
       now.set(n, want); queue.push(n); origin.set(n, origin.get(i) ?? i);
     }

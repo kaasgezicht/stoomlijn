@@ -88,7 +88,7 @@ test('every reason a span is red', () => {
   const flat = land(() => 2);
   assert.equal(plan(flat, head(10, 20, 8), [bridge()]).p.error, 'span-nothing');
   assert.equal(plan(flat, head(10, 20, 8), [tunnel]).p.error, 'tunnel-nothing');
-  assert.equal(plan(flat, head(10, 20, 8, 1), [bridge(null, '+')]).p.error, 'span-grade');
+  assert.equal(plan(flat, head(10, 20, 8, 1), [bridge(null, '+')]).p.error, 'span-nothing', 'slanting, on a slope: the same');
   const wide = land(canyon(2, 12, 40));
   assert.equal(plan(wide, head(5, 20, 40), [S, S, S, S, S, S, bridge()]).p.error, 'span-long');
   const cliff = land((x) => (x >= 15 && x <= 20 ? 2 : x > 20 ? 20 : 10));

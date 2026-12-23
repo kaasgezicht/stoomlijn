@@ -37,18 +37,16 @@ export function createBuild({ getWorld, getCam }) {
     <div class="drawbar" hidden>${['follow', 'level'].map(m => btn(`data-mode="${m}"`, m, B.modes[m], B.modeTips[m])).join('')}${ROUTE_PREFS.map(q => btn(`data-pref="${q}"`, q, B.prefs[q], B.prefTips[q])).join('')}${btn('data-act="cross"', 'crossing', B.cross, B.crossTip)}</div>
     <div class="toolbar" hidden></div>
     <div class="palette" hidden>
-      <div class="row">${pieceKeys.map(k => btn(`data-piece="${k}"`, k, B.pieces[k], B.pieceTips[k], 'icon')).join('')}</div>
-      <div class="row">${['bridge', 'tunnel'].map(k => btn(`data-piece="${k}"`, k, S[k], B.pieceTips[k])).join('')}
-        ${btn('data-menu="grade"', '', B.grades[''], B.gradeTip)}${btn('data-menu="type"', 'auto', B.types[''], B.typeTip)}
-        ${btn('data-act="rotL"', 'rotL', S.turn, B.rotate)}${btn('data-act="rotR"', 'rotR', S.turn, B.rotate)}${btn('data-act="back"', 'back', S.back, B.back)}</div>
-      <div class="pop" data-pop="grade" hidden>${GRADES.map(g => btn(`data-grade="${g}"`, g, B.grades[g], B.gradeTip)).join('')}</div>
+      <div class="row">${pieceKeys.map(k => btn(`data-piece="${k}"`, k, B.pieces[k], B.pieceTips[k], 'icon')).join('')}${btn('data-act="back"', 'back', B.back, B.back, 'icon')}</div>
+      <div class="row slopes" role="group" aria-label="${B.slope}">${['auto', '-', '', '+'].map(g => btn(`data-grade="${g}"`, g === 'auto' ? 'follow' : g, B.grades[g], B.gradeTips[g])).join('')}${['bridge', 'tunnel'].map(k => btn(`data-piece="${k}"`, k, S[k], B.pieceTips[k])).join('')}</div>
+      <div class="row now">${btn('data-menu="type"', 'auto', B.types[''], B.typeTip)}${btn('data-act="rotL"', 'rotL', S.turn, B.rotate)}${btn('data-act="rotR"', 'rotR', S.turn, B.rotate)}</div>
       <div class="pop" data-pop="type" hidden>${['', ...BRIDGE_TYPES].map(t => btn(`data-type="${t}"`, t || 'auto', B.types[t], B.typeTip)).join('')}</div>
     </div>
     <div class="dock">${Object.keys(B.tools).map(k => btn(`data-tool="${k}"`, k, B.tools[k], B.toolTips[k])).join('')}
       ${btn('data-act="undo"', 'undo', B.undo, B.undoTip)}${btn('data-act="profile"', 'profile', B.profile, B.profileTip)}<span class="gap"></span>
       ${btn('data-act="cancel"', 'cancel', B.cancel, B.cancelTip)}${btn('data-act="build"', 'build', B.buildIt, B.buildTip, 'go')}</div>`;
   const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
-  const st = { tool: null, head: null, steps: [], last: null, repeat: false, grade: '', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0, type: '', menu: null, mode: 'follow', pref: 'cheapest', showProfile: false, drawErr: null };
+  const st = { tool: null, head: null, steps: [], last: null, repeat: false, grade: 'auto', plan: null, check: null, hover: null, rings: [], msg: '', dragSeen: new Set(), drag: 0, type: '', menu: null, mode: 'follow', pref: 'cheapest', showProfile: false, drawErr: null };
 
   const world = () => getWorld(), track = () => world().track;
   const planning = () => st.tool === 'pieces' || st.tool === 'draw' || st.tool === 'route';
@@ -92,18 +90,19 @@ export function createBuild({ getWorld, getCam }) {
     if (!on) st.menu = null;
     $$('[data-pop]').forEach(p => { p.hidden = p.dataset.pop !== st.menu; });
     $$('[data-menu]').forEach(b => b.classList.toggle('open', b.dataset.menu === st.menu));
-    $$('[data-grade]').forEach(b => b.classList.toggle('on', b.dataset.grade === st.grade));
+    for (const b of $$('[data-grade]')) {                                    // Up and Down show the steep one once it is chosen (a second tap)
+      const g = b.dataset.grade, on = g && st.grade.startsWith(g), as = on ? st.grade : g, h = `${ICONS[as === 'auto' ? 'follow' : as]}<small>${B.grades[as]}</small>`;
+      b.classList.toggle('on', on || g === st.grade); if (b.innerHTML !== h) b.innerHTML = h;
+    }
     $$('[data-type]').forEach(b => b.classList.toggle('on', b.dataset.type === st.type));
-    $('[data-menu="grade"]').innerHTML = ICONS[st.grade] + `<small>${B.grades[st.grade]}</small>`;
     show('[data-type="steel"]', !!w?.map.steel);
     $('[data-menu="type"]').innerHTML = ICONS[st.type || 'auto'] + `<small>${B.types[st.type]}</small>`;
-    // bridge and tunnel stay clickable: a click that can't be placed says why
-    if (w && st.head) for (const b of $$('[data-piece]')) b.disabled = typeof PALETTE[b.dataset.piece] !== 'string' && !canPlace(w.track, st.head, st.steps, b.dataset.piece, st.grade);
+    // a piece that can't be placed looks off, but a tap on it says why
+    if (w && st.head) for (const b of $$('[data-piece]')) { const off = typeof PALETTE[b.dataset.piece] !== 'string' && !canPlace(w.track, st.head, st.steps, b.dataset.piece, st.grade); b.classList.toggle('off', off); b.setAttribute('aria-disabled', off); }
     const turn = !!st.head?.ground && (!st.steps.length || st.repeat);
     show('[data-act="rotL"],[data-act="rotR"]', turn);
-    show('[data-act="back"]', !turn);
     $('[data-act="back"]').disabled = !st.steps.length;
-    show('[data-menu="type"]', st.type !== '' || st.steps.some(s => s.span === 'bridge'));
+    const typed = st.type !== '' || st.steps.some(s => s.span === 'bridge'); show('[data-menu="type"]', typed); show('.now', turn || typed);
     $('.drawbar').hidden = st.tool !== 'draw' && st.tool !== 'route';
     show('[data-mode]', st.tool === 'draw'); show('[data-pref]', st.tool === 'route');
     $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === st.mode));
@@ -127,7 +126,8 @@ export function createBuild({ getWorld, getCam }) {
     $('.status').innerHTML = st.msg || (st.tool === 'template' ? tpl.status(c, (k, p) => checkHtml(st, k, p)) : x && !(x === line && !line.kind) ? x.status() : statusHtml(st, w, route, planning()));
   }
 
-  function say(m) { st.msg = m; refresh(); setTimeout(() => { if (st.msg === m) { st.msg = ''; refresh(); } }, 4000); }
+  let saying = 0;
+  function say(m) { st.msg = m; refresh(); clearTimeout(saying); saying = setTimeout(() => { if (st.msg === m) { st.msg = ''; refresh(); } }, 4000); }
 
   function setTool(t) {
     st.tool = st.tool === t ? null : t;
@@ -150,8 +150,8 @@ export function createBuild({ getWorld, getCam }) {
   function follow() {
     const cam = getCam(), h = st.plan?.head; if (!cam || !h) return;
     const [x, y] = toScreen(cam, ...pointWorld(h.x, h.y, h.side, h.z));
-    const mx = cam.W * 0.2, my = cam.H * 0.2;
-    const dx = x < mx ? x - mx : x > cam.W - mx ? x - (cam.W - mx) : 0, dy = y < my ? y - my : y > cam.H - my ? y - (cam.H - my) : 0;
+    const mx = cam.W * 0.2, my = cam.H * 0.2, low = Math.min(cam.H - my, el.getBoundingClientRect().top / innerHeight * cam.H - cam.H * 0.05);      // above the bar
+    const dx = x < mx ? x - mx : x > cam.W - mx ? x - (cam.W - mx) : 0, dy = y < my ? y - my : y > low ? y - low : 0;
     if (dx || dy) cam.pan(dx, dy);
   }
 
@@ -203,7 +203,7 @@ export function createBuild({ getWorld, getCam }) {
     if (b.dataset.tool) setTool(b.dataset.tool);
     else if (b.dataset.piece) addStep(b.dataset.piece);
     else if (b.dataset.menu) { st.menu = st.menu === b.dataset.menu ? null : b.dataset.menu; refresh(); }
-    else if (b.dataset.grade !== undefined) { st.grade = b.dataset.grade; st.menu = null; recompute(); }
+    else if (b.dataset.grade !== undefined) { const g = b.dataset.grade; st.grade = st.grade === g && (g === '+' || g === '-') ? g + g : g; recompute(); }
     else if (b.dataset.type !== undefined) setType(b.dataset.type);
     else ({ build: doBuild, cancel, undo, back: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); }, cross: () => { route.cross = !route.cross; if (route.goal) route.search(st.pref); else refresh(); }, profile: () => { st.showProfile = !st.showProfile; refresh(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
   });

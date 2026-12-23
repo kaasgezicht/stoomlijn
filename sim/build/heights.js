@@ -4,12 +4,11 @@
 // of land above it inside). Costs follow the build prices, weighted by a profile (prefs.js): Draw's
 // Level and Follow land, Route's four preferences. Earthworks grow with the depth, a bridge or a
 // tunnel costs per tile, so a deep valley or water gets a bridge and a high hill a tunnel.
-// Grades only go on straight axis pieces; a span is straight, at one grade (level on a diagonal),
-// no longer than the profile allows. Existing track on a tile: meet it at its height (a switch or
+// Any piece may climb, a slanting one a quarter at most; a span is straight, at one grade, no longer than the profile allows. Existing track on a tile: meet it at its height (a switch or
 // a diamond), or pass over it on a bridge or under it in a tunnel with the clearance.
 import { FLAG } from '../map.js';
-import { PIECES, DX, DY, opposite, isAxis, piecesOf, pointId } from '../track/bits.js';
-import { NONE, CLEARANCE } from '../track/track.js';
+import { PIECES, DX, DY, opposite, piecesOf, pointId } from '../track/bits.js';
+import { NONE, CLEARANCE, apart, maxRise } from '../track/track.js';
 import { landAtPoint, longest, COVER } from './bridges.js';
 import { PROFILES, bridgeMax, gradeCost } from './prefs.js';
 import { industryTiles } from './plan.js';
@@ -79,19 +78,25 @@ export function heights(track, moves, head, mode = 'follow', joined = false, fix
   const ind = map.sites ? industryTiles(map) : new Map();
   const info = moves.map((m, i) => {
     const t = m.y * map.w + m.x, f = map.flags[t], bits = track.bitsAt(m.x, m.y);
-    let fixed = null, under = null;
+    let fixed = null, under = null, others = null; const pin = [NONE, NONE];
     if (bits & 63 & PIECES[m.p].bit) fixed = [track.sideZ(m.x, m.y, m.sIn, 0), track.sideZ(m.x, m.y, m.sOut, 0)];
-    else if (bits & 63) { const z = track.pieceZ(m.x, m.y, piecesOf(bits & 63)[0])[0]; fixed = [z, z]; under = track.zRange(m.x, m.y, 0); }
-    else if (level?.has(i) && level.get(i) !== null) fixed = [level.get(i), level.get(i)];
+    else {
+      if (bits & 63) { others = piecesOf(bits & 63).map(p => [p, ...track.pieceZ(m.x, m.y, p)]); under = track.zRange(m.x, m.y, 0); }
+      [m.sIn, m.sOut].forEach((s, k) => { if (track.sideUsed(m.x, m.y, s)) pin[k] = track.sideZ(m.x, m.y, s, 0); });
+    }
+    if (!fixed && level?.has(i) && level.get(i) !== null) fixed = [level.get(i), level.get(i)];
     let near = false;                                                 // land by water, buildings or other track can't move
     for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) {
       if (!dx && !dy || !map.inside(m.x + dx, m.y + dy)) continue;
       if (map.flags[(m.y + dy) * map.w + m.x + dx] & (FLAG.water | FLAG.built) || (track.bitsAt(m.x + dx, m.y + dy) & 63 && !used.has((m.y + dy) * map.w + m.x + dx))) { near = true; break; }
     }
     const keep = fix?.has(t) ? FIX : near ? NEAR : 0;
-    return { keep, corners: keep ? map.tileCorners(m.x, m.y) : null, land: landAtPoint(map, m.x, m.y, m.sOut) * 4, water: !!(f & FLAG.water), built: !!(f & FLAG.built), axis: isAxis(m.p), straight: m.tok === 0,
+    return { keep, corners: keep ? map.tileCorners(m.x, m.y) : null, land: landAtPoint(map, m.x, m.y, m.sOut) * 4, water: !!(f & FLAG.water), built: !!(f & FLAG.built), most: maxRise(m.p), first: PIECES[m.p].sides[0] === m.sIn, p: m.p, others, pin, straight: m.tok === 0,
       len: PIECES[m.p].len, fixed, under, flat: !!level?.has(i), span1: !!(bits >> 6) || ind.has(t) };   // no span over an industry either
   });
+  // may ground track with these end heights lie here, by what is there already?
+  const meets = (q, a, b) => (q.fixed ? a === q.fixed[0] && b === q.fixed[1] : (q.pin[0] === NONE || q.pin[0] === a) && (q.pin[1] === NONE || q.pin[1] === b)) &&
+    (!q.others || q.others.every(([p, u, v]) => apart(q.p, q.first ? a : b, q.first ? b : a, p, u, v) === null));
   let endZ = NONE;
   if (joined) { const m = moves[n - 1]; endZ = track.sideZ(m.x + DX[m.sOut], m.y + DY[m.sOut], opposite(m.sOut), 0); }
   let lo = head.z, hi = head.z;
@@ -112,15 +117,15 @@ export function heights(track, moves, head, mode = 'follow', joined = false, fix
       const inB = isB(mp), inT = isT(mp), cnt = inB ? mp - B0 + 1 : inT ? mp - T0 + 1 : 0;
       for (let gi = 0; gi < 5; gi++) {
         const g = GRADES[gi], z = zp + g;
-        if (z < lo || z > hi || (g && !q.axis)) continue;
+        if (z < lo || z > hi || Math.abs(g) > q.most) continue;
         if ((inB || inT) && g !== gp) continue;                         // one grade along a span
         const next = inB ? [cnt < capB ? B0 + cnt : -1, BL] : inT ? [cnt < capT ? T0 + cnt : -1, TL] : [G, B0, T0];
         for (const m of next) {
           if (m < 0) continue;
           if (m !== G && !q.straight) continue;                         // spans run straight on
           if (q.flat && (m !== G || g)) continue;
-          if (m === G ? q.fixed && (zp !== q.fixed[0] || z !== q.fixed[1]) : q.span1) continue;
-          let c = c0 + gradeCost(P, g, gp);
+          if (m === G ? !meets(q, zp, z) : q.span1) continue;
+          let c = c0 + gradeCost(P, g, gp, q.most);
           if (m === G) { if (q.water || q.built) continue; c += P.earth * ground(q.land, z) + (q.keep ? q.keep * moved(q.corners, z) : 0); }
           else if (isB(m)) {
             if (q.land > z - 4 || (q.under && Math.min(zp, z) < q.under[1] + CLEARANCE)) continue;
@@ -129,7 +134,7 @@ export function heights(track, moves, head, mode = 'follow', joined = false, fix
             if (q.land < z + COVER || (q.under && Math.max(zp, z) + CLEARANCE > q.under[0])) continue;
             c += P.tunnel * q.len + (inT ? 0 : P.portals);
           } else {                                                        // the landing: on the ground at its far end
-            if (q.under || q.water || q.built) continue;
+            if (q.under || q.water || q.built || (q.pin[1] !== NONE && q.pin[1] !== z)) continue;
             c += (m === BL ? P.bridge : P.tunnel) * q.len + P.earth * earth(Math.abs(z - q.land)) + (q.keep ? q.keep * moved(q.corners, z) : 0);
           }
           const j = idx(z, m, gi);

@@ -12,7 +12,20 @@ import { spanPieces, spanValid } from './spans.js';
 export const NONE = 255;            // no height: no piece uses that side
 export const QUARTERS = 4;          // height units per terrain level
 export const MAX_GRADE = 2;         // quarters per tile along an axis piece (steep)
+/** The most a piece may rise: a slanting one is 0.7 tile long, so one quarter on it lies between easy and steep. */
+export const maxRise = p => (isAxis(p) ? MAX_GRADE : 1);
 export const CLEARANCE = 8;         // quarters between track and a bridge deck over it, or a tunnel under it (2 levels)
+
+/**
+ * Can piece p with end heights za, zb lie on one tile with piece q (qa, qb)? null, 'height' or 'grade'. Where they share
+ * a side (a switch) they have one height there and stay within two quarters of each other; where they cross in the middle their heights there are at most half a quarter apart. So both may slope.
+ */
+export function apart(p, za, zb, q, qa, qb) {
+  const P = PIECES[p].sides, Q = PIECES[q].sides, s = P.find(v => Q.includes(v)), sloped = za !== zb || qa !== qb;
+  if (s === undefined) return Math.abs(za + zb - qa - qb) > (isAxis(p) ? 1 : 4) ? (sloped ? 'grade' : 'height') : null;
+  const [pn, pf] = P[0] === s ? [za, zb] : [zb, za], [qn, qf] = Q[0] === s ? [qa, qb] : [qb, qa];
+  return pn !== qn ? 'height' : Math.abs(pf - qf) > 2 ? 'grade' : null;
+}
 
 export class Track {
   /** @param {import('../map.js').TileMap} map */
@@ -74,8 +87,7 @@ export class Track {
     if (!l && m.flags[t] & FLAG.water) return 'water';
     if (!l && m.flags[t] & FLAG.built && !this.razed?.has(t)) return 'built';
     if (![za, zb].every(z => Number.isInteger(z) && z >= 0 && z < NONE)) return 'height';
-    if (!isAxis(p) && za !== zb) return 'grade';
-    if (Math.abs(za - zb) > MAX_GRADE) return 'grade';
+    if (Math.abs(za - zb) > maxRise(p)) return 'grade';
     if (l && bits) return 'span';                                           // one span per tile
     const lo = Math.min(za, zb), hi = Math.max(za, zb), [olo, ohi] = this.zRange(x, y, 1 - l);
     if (olo !== Infinity) {                                                 // the other layer: keep clear of it
@@ -84,13 +96,9 @@ export class Track {
       const l1lo = l ? lo : olo, l1hi = l ? hi : ohi, l0lo = l ? olo : lo, l0hi = l ? ohi : hi;
       if (over === 'bridge' ? l0hi > l1lo - CLEARANCE : l0lo < l1hi + CLEARANCE) return 'clearance';
     }
-    const others = piecesOf(bits);
-    if (others.length && za !== zb) return 'grade';                         // switches and crossings lie level
-    if (others.some(q => { const [a, b] = this.pieceZ(x, y, q); return a !== b; })) return 'grade';
     const [sa, sb] = PIECES[p].sides;
     for (const [s, z] of [[sa, za], [sb, zb]]) { const cur = this.sideZ(x, y, s, l); if (cur !== NONE && cur !== z && this.sideUsed(x, y, s, l)) return 'height'; }
-    const level = others.length ? this.pieceZ(x, y, others[0])[0] : null;
-    if (level !== null && level !== za) return 'height';
+    for (const q of piecesOf(bits)) { const why = apart(p, za, zb, q, ...this.pieceZ(x, y, q)); if (why) return why; }
     return null;
   }
 

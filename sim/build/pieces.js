@@ -1,26 +1,27 @@
 // The Pieces tool's plan (PLAN §4.2): a build head (a point with a heading and a height) and the
-// steps placed from it. Steps are turtle tokens (S, L, R with a grade on straights); they are
+// steps placed from it. Steps are presses of a button (press.js) or turtle tokens (S, L, R with a grade); they are
 // laid on an overlay, so the plan never touches the track until it is built. Track already there
 // is walked over, and a turn off an existing line becomes a switch.
 import { layPath } from '../track/lay.js';
+import { layPress } from './press.js';
 import { overlay } from './plan.js';
 import { PIECES, HEAD, otherSide, headingOut, piecesOf } from '../track/bits.js';
 import { planSpan } from './bridges.js';
 
-/** Palette entries -> tokens (before the grade); bridge and tunnel are spans (bridges.js). */
+/** Palette entries -> turns; bridge and tunnel are spans (bridges.js). */
 export const PALETTE = { straight: ['S'], left: ['L'], right: ['R'], tightLeft: ['L', 'L'], tightRight: ['R', 'R'], bridge: 'bridge', tunnel: 'tunnel' };
-export const GRADES = ['', '+', '++', '-', '--'];     // level, easy up, steep up, easy down, steep down
+export const GRADES = ['auto', '--', '-', '', '+', '++'];     // with the land, steep down, down, level, up, steep up
 export const SIDE_FOR = [2, 2, 3, 3, 0, 0, 1, 1];      // a head on open ground enters its tile here for each heading
 
 /**
- * Lay the steps from head on an overlay of track. A step is an array of tokens, or a span
+ * Lay the steps from head on an overlay of track. A step is an array of tokens, a press { press, grade } or a span
  * { span: 'bridge' | 'tunnel', type (null: automatic), grade, n? (length in pieces; else found) }.
  * Returns { pieces: [{ x, y, p, za, zb, span? }] (new ones only, in order; span: index into spans),
  * spans: [{ span, why, height, over }], head (after the last step), error: null | message | code,
- * stepEnds: [piece count after each step] }.
+ * stepEnds: [piece count after each step], notes: [{ code, step }] what the presses did besides what was asked (press.js) }.
  */
 export function planPieces(track, head, steps) {
-  const o = overlay(track), pieces = [], stepEnds = [], spans = [];
+  const o = overlay(track), pieces = [], stepEnds = [], spans = [], notes = [];
   o.lay = (x, y, p, za, zb) => { pieces.push({ x, y, p, za, zb }); o.add(x, y, p, za, zb); };
   let h = { ...head }, error = null;
   for (const step of steps) {
@@ -34,22 +35,23 @@ export function planPieces(track, head, steps) {
       o.laying = null;
       h = { ...r.head };
     } else {
-      try { h = layPath(o, h, step); } catch (e) { error = e.message; break; }
+      try { h = step.press ? layPress(o, h, step, notes) : layPath(o, h, step); } catch (e) { error = e.code || e.message; break; }
     }
+    for (const n of notes) n.step ??= stepEnds.length;
     stepEnds.push(pieces.length);
   }
-  return { pieces, spans, head: h, error, stepEnds };
+  return { pieces, spans, head: h, error, stepEnds, notes };
 }
 
-/** Can this palette entry be placed from the plan's head? (Some turns need the other kind of point.) */
+/** Can this palette entry be placed from the plan's head? */
 export function canPlace(track, head, steps, entry, grade = '', type = null) {
   return !planPieces(track, head, [...steps, tokensFor(entry, grade, type)]).error;
 }
 
-/** The step of a palette entry with a grade (grades only go on straights and spans); type: a bridge type or null. */
+/** The step of a palette entry with a slope (GRADES): a press (press.js) for track, or a span; type: a bridge type or null. */
 export function tokensFor(entry, grade, type = null) {
-  if (typeof PALETTE[entry] === 'string') return { span: PALETTE[entry], type: entry === 'bridge' ? type : null, grade };
-  return PALETTE[entry].map(t => (t === 'S' ? t + grade : t));
+  if (typeof PALETTE[entry] === 'string') return { span: PALETTE[entry], type: entry === 'bridge' ? type : null, grade: grade === 'auto' ? '' : grade };
+  return { press: PALETTE[entry], grade };
 }
 
 /**
