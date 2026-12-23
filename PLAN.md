@@ -806,6 +806,8 @@ U3a, menus, Money and Market:
 - V12a: apple trees show apples or blossom, and chestnuts their candles, all year until the seasons come (L1b). Reason: they are known by it.
 - V12a: crowns don't move in the wind. Reason: a wood would have to be drawn anew each frame at 2x and 4x; moved to L2.
 - 23 Dec 2026, the player's report: faults in building rails (phase R) come before the jump in size (V12b) and the rest of V12. Reason: they stop you from playing.
+- R1: a station on a slanting straight counts as rightly refused; R3 lights up the tiles where one can go and gives the true reason. Reason: slanting platforms would need new models for every class.
+- R1: known faults are tests that must fail, and the counts may only go down. Reason: the check stays green, and it tells when a fault is gone or a new one comes.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1288,12 +1290,39 @@ Twelve kinds of tree (a thorn and dead trees among them) and eight of undergrowt
 - **Measured** (old code beside it, means of two or three runs): draw p50 at 1x, ½, ¼ 2.1/2.4/3.0 ms against 2.2/2.5/3.1; 60 fps; a chunk 20.9/17.2/13.2 ms against 21.1/16.4/12.5. In the densest wood while the view moves: 2.7 ms at 2x and 2.2 at 4x, against 1.4 and 1.1. Sprites of trees and houses together 11 MB of the 40 allowed. The code grew by 44 KB; nothing else to download. A chunk worker needs 0.15 s longer to start.
 
 ## 82. The player's report on rails and zooming (23 Dec 2026; steps R1 to R3 and V12b)
-### 82.1 Building rails
-What the code shows so far (to be completed by R1):
-- **Turns to one side only.** A diagonal goes from the middle of one side of a tile to that of the next. From half of the points the piece for a turn to the left doesn't exist, from the other half the one to the right (`pieceFor` in `sim/track/lay.js`): for each of the four diagonal headings both points allow one turn only. One straight further it is the other way round. That is the "lay a straight first", and why a straight is forced.
-- **The message is often untrue.** Whatever goes wrong while a piece is laid (another height, for one) is shown as "That turn isn't possible from here".
-- **No slopes in turns.** A slope can only lie on straights along the grid: `whyNot` in `sim/track/track.js` refuses it on every other piece, and the slope chosen isn't used for turns (`tokensFor` in `sim/build/pieces.js`). Bridges and tunnels on a diagonal must lie level too.
-- **Water.** Track in a tile of water is refused; a bridge must be chosen by hand. It needs a deck at least one level above the land and water all the way, and it is refused when the far bank is more than a level higher, or when the land right after the first tile is as high as the deck ("No gap to bridge"). From a low bank it can't start at all without a ramp. Earthworks that reach into water are refused.
-- **Stations** need plain, level straight track of at least two tiles along the grid; after a slope or a curve little of a line is that.
+### 82.1 Building rails: what the survey found (R1, 23 Dec 2026)
+A test player (`tests/sim/railplayer.js`) builds with every tool, with the calls and sentences of the buttons. `railjudge.js` says of each answer: built as asked, refused rightly, or wrong. The cases: `railcases.js` (lands made for it, every combination), `railmaps.js` (1,080 random lines with the Pieces tool, 1,440 finger strokes, 391 routes, on six made worlds; 120 yards on 24). `node tools/rails.js` counts them all (about a minute; `--say turn-side 10` gives examples). The scene `rails` presses the real buttons by touch and gets the same answers.
+
+110,663 cases: 30,305 built, 7,694 rightly refused, 72,664 wrong. The groups are not equally big, so the total says little; the random lines say most: **of 12,564 random presses 56 % went wrong.** Strokes: 21 % wrong. Routes: 1 %. Junction layouts and turning loops on level track, and depots: none.
+
+| Fault | Step | Times | In random presses | What happens |
+|---|---|---|---|---|
+| slope-turn | R2 | 14,041 | 1,881 | A slope chosen for a turn is dropped without a word: the turn lies level |
+| slope-diagonal | R2 | 4,570 | 1,858 | No slope on a slanting straight |
+| turn-side | R2 | 7,495 | 1,583 | From a slanting line one turn only; of the 60 level pieces at the end of a line on level land 16 are off |
+| slope-joint | R2 | 1,443 | 55 | No switch, crossing or junction layout on track that slopes; a slope chosen for a branch is dropped |
+| height-near | R2 | 154 | | Track a quarter level too high or low can't meet: nothing evens it out |
+| line-land | R2 | 28 | | Draw gives up on a line over land |
+| line-join | R2 | 12 | | A stroke ends on track at another height and turns or slants on the way: "can't meet" |
+| half-way | R2 | 10 | 2 | Half-way over a slanting crossing the plan is red until one more piece |
+| untrue | R2 | 4 | 4 | Track at another height is called "That turn isn't possible from here" (also when you choose a slope and walk over level track) |
+| water-ahead | R3 | 13,244 | 759 | Track stops at water: "bridges come later", though they are there |
+| bank-low | R3 | 5,607 | 519 | From a bank less than a level above the water no bridge starts: "No gap to bridge". Low banks are common on most maps |
+| water-wide | R3 | 4,051 | 163 | Wider than the longest bridge (24; steel 40; a slanting one gets half as far) |
+| bank-high | R3 | 4,921 | 33 | No bridge to a bank one level lower, or two higher: it only ends where the land is less than a level under the deck, or at most one above it |
+| span-slope | R3 | 14,208 | | A slanting bridge or tunnel can't slope |
+| bank-earth | R3 | 275 | 128 | Earthworks beside water reach into it |
+| station-slope | R3 | 2,232 | | No station on a slope |
+| line-water | R3 | 191 | | Draw puts a curve over water, where only a straight bridge can be, and gives up |
+| yard-height | R3 | 91 | | Level track from three tiles beside a yard is refused; it only works from the row itself or along with the land |
+| line-red | R3 | 51 | | Draw or Route gives a line that can't be built (mostly earthworks into water) |
+| line-house | R3 | 28 | | Draw gives up at a village house; the Pieces tool takes it down for a price |
+| station-short | R3 | 8 | | One straight tile between curves is not made longer |
+
+**The sentences.** For 29,873 refusals the sentence is untrue or tells the wrong thing: the turn, "No gap to bridge" at a river, "bridges come later", "No heights work along that line", "no curves" for a slanting straight. For 47,968 it doesn't say what to do. On a phone a button that is off says nothing at all: only the keyboard gives the sentence. Mended in R1: a sentence stayed for four seconds and hid the reason of the next press.
+
+**The tests.** `rails1.test.js` has a small case for each fault, which must fail until it is mended and then says so. `rails2` and `rails3` run a short survey and compare with `railrecord.json`: nothing may get worse. After mending: `node tools/rails.js --record`.
+
+Judged as rightly refused, so not in the table: stations on slanting straights (there are no slanting platforms), track through churches, farms and yards, earthworks that would undermine houses or other track, water without a far bank, strokes that end in water.
 ### 82.2 Zooming
 A train suddenly grows when its detailed model comes in. Up to 1x baked sprites are shown, from 2x sprites made on the device (`render/trains.js`), for some engines from another recipe (`express.js` and `dr01.js`), and until the fine one is ready the coarse one stays, enlarged. The player's idea, which V12b follows: only the detailed models, with the smaller sizes made from them; also for tractors, stations and houses.

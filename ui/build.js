@@ -142,7 +142,7 @@ export function createBuild({ getWorld, getCam }) {
     unrepeat();
     const step = tokensFor(entry, st.grade, st.type || null), r = planPieces(w.track, st.head, [...st.steps, step]);
     if (r.error) { say(`<b class="red">${B.reasons[r.error] || B.reasons.turn}</b>`); return; }
-    st.steps.push(step);
+    st.steps.push(step); st.msg = '';                                       // what was said of the last press is past
     recompute(); follow();
   }
 

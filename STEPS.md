@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then phase R (building rails, the player's report of 23 Dec 2026) and the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then phase R (building rails, the player's report of 23 Dec 2026; R1 done) and the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**R1 Building rails: thorough tests, and every fault found** (phase R below, the player's report of 23 Dec 2026), then R2, R3, V12b (no jump in size when zooming), V12. After phase V: L1b Seasons.
+**R2 Turns and slopes** (phase R below, PLAN §82.1), then R3, V12b (no jump in size when zooming), V12. After phase V: L1b Seasons.
 
-Handover from V12a Nicer trees (23 Dec 2026, PLAN §81, §28):
-- Done: twelve kinds of tree in three ages, undergrowth, reeds, hedges, orchards; kinds follow from the land, nothing saved, the number of trees is the map's. `render/foliage.js` draws them, `render/woods.js` says what grows where, `render/greenery.js` is the layer for 2x and 4x. Scene trees, test trees.
-- Not done: crowns do not stir in the wind (every frame at 2x and 4x would have to be drawn anew): to L2. Rocks are still the old ones: to V12.
-- To L1b: leaf colours by season go into `LEAVES` in `models/scenery/leaves.js`; blossom and fruit (`bloom`, `DOTS`) should follow the month.
+Handover from R1 Tests that build like a player (23 Dec 2026, PLAN §82.1, §28):
+- Done: a test player and a judge (`tests/sim/railplayer.js`, `railjudge.js`), 110,000 cases and random lines (`railcases.js`, `railmaps.js`), counted by `node tools/rails.js`; 21 kinds of fault, each with a small test that must fail until it is mended (`rails1.test.js`); `rails2`, `rails3` with `railrecord.json` keep the counts from rising; the scene `rails` presses the real buttons by touch and compares.
+- Mended on the way: a sentence that stayed four seconds and hid the next reason (`ui/build.js`).
+- Every open fault is in the lists of R2 and R3.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -500,7 +500,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 ## Phase R: Building rails without a fight (3 steps, added 23 Dec 2026, the player's report; before V12b)
 What the player ran into (PLAN §82.1, with the causes found so far): "That turn isn't possible from here: lay a straight first" comes up very often; turns go to one side only; a straight part is forced before anything else can be built; rails won't go up or down, above all in turns; many problems near water, and no bridges there; stations can't be put on the rails.
 
-**R1 Tests that build like a player, and every fault found.** Refs: §82, §4.2, §4.3, §15
+**R1 Tests that build like a player, and every fault found. ✅ DONE 23 Dec 2026** (PLAN §82.1) Refs: §82, §4.2, §4.3, §15
 - A test player (`tests/sim/`) that builds with every tool (Pieces, Draw, Route, Junctions, Station, Depot), only through what the buttons do, on flat land, hills, slopes, river banks, lakes, coast, woods, beside villages and industries, and joined to track already there.
 - Every case, not samples, where that is possible: all 8 headings × both kinds of point × every piece × every slope, on level land and on a slope up, down and across; every piece after every other piece; every bridge type over water of every width, straight on and slanting, from banks of equal and of unequal height; stations of every class on every stretch of straight track that was built this way, level and not. Beyond that, thousands of random lines from seeds, and strokes drawn as a finger does (crooked, with corners).
 - Each result counts as: built; refused, and rightly; or refused wrongly (a sensible railway builder would expect it to work). For each refusal: is the message the true reason, and does it say what to do?
@@ -512,13 +512,24 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - Rails go up and down in turns and on diagonals too, not only on straights along the grid; switches and crossings stay level, and the tool levels off before one by itself. Trains, wear, prices, drawing at every zoom and old saves must agree with it.
 - Up, down and level are easy to find and to see while building (mouse and touch), and "automatic" follows the land.
 - A message gives the true reason: now every fault in laying a piece is shown as "That turn isn't possible".
-- *Done when:* R1's cases for turns and slopes pass; trains run over sloping curves without a jump; pictures of a line that winds up a hill, at 1x, 2x and 4x; tried with touch.
+- From R1 (the table in PLAN §82.1; the faults of this step: turn-side, slope-turn, slope-diagonal, slope-joint, height-near, half-way, line-land, line-join, untrue):
+  - A slope chosen for a turn may never be dropped without a word; the same for a branch: level through the switch, then the slope.
+  - Track a quarter level or so off evens out in the last pieces before it meets other track. A branch, crossing or junction layout on a sloping line: level it there, or say what to do.
+  - Half-way over a slanting crossing the plan must not be red. Walking over track that is there works whatever slope is chosen.
+  - A button that is off says nothing on a phone: a tap on it must give the reason.
+  - Slopes on slanting spans (span-slope) go with slopes on diagonals; if that comes along here, take it from R3.
+- *Done when:* the known faults of R2 in `tests/sim/rails1.test.js` are ordinary tests and gone from `node tools/rails.js` (then `--record`); R1's cases for turns and slopes pass; trains run over sloping curves without a jump; pictures of a line that winds up a hill, at 1x, 2x and 4x; tried with touch.
 
 **R3 Water, bridges and stations.** Refs: §82.1, §15, §4.2, §38
 - Building on towards water makes a bridge by itself, with price and type shown, instead of "Track can't go on water"; the bank is raised or an approach is laid where the deck needs height; bridges over low banks, wide water (piers) and slanting, also on a slope where that is sound.
 - A station can be put wherever a player would expect it: on track with a small slope or a height that differs a little the land and track are levelled for it, for a price; too short a straight is lengthened if there is room; and tiles where it can go light up, as the depot's circles do.
 - Beside water, where earthworks would reach into it, a retaining wall instead of a refusal.
-- *Done when:* R1's cases for water, bridges and stations pass, all known faults are gone from the list, the random lines are refused only rightly; a player's run in a scene with touch: a line from a village over a river and up a hill to a station; pictures.
+- From R1 (the table in PLAN §82.1; the faults of this step: water-ahead, bank-low, bank-high, bank-earth, water-wide, span-slope, station-slope, station-short, yard-height, line-water, line-house, line-red):
+  - Low banks are the main thing: most rivers have them. A bridge may end on a bank that is lower than its deck, with an approach laid for it, and begin on one that is raised.
+  - Draw and Route keep straight over water, and take a village house down for a price as Pieces does; what they give can always be built.
+  - Track along a yard comes to the yard's height by itself.
+  - The sentences for water, "No gap to bridge", "No heights work along that line" and slanting straights ("no curves") are untrue: give the reason and what to do.
+- *Done when:* the known faults of R3 in `tests/sim/rails1.test.js` are ordinary tests; R1's cases for water, bridges and stations pass, all known faults are gone from the list, the random lines are refused only rightly; a player's run in a scene with touch: a line from a village over a river and up a hill to a station; pictures.
 
 ## Phase L: Living world (3 steps)
 
