@@ -12,13 +12,14 @@ import { TILE } from '../sim/map.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { layoutOf } from '../sim/rail/stations.js';
 import { goodsList } from './market.js';
+import { StationSpots } from './stationspots.js';
 import { isYard, unlockOf, rowIndustry } from '../sim/rail/yardplan.js';
 
 const B = T.build;
 
 export class StationTool {
   constructor({ world, cam, onChange = () => {} }) {
-    this.world = world; this.cam = cam;
+    this.world = world; this.cam = cam; this.lit = new StationSpots();
     this.near = () => null;                                      // the guided start's ring near a point
     this.cls = 'station'; this.separate = false; this.shift = false;
     this.press = null; this.plan = null; this.fixed = false;   // fixed: chosen by a tap or drag (not just hovering)
@@ -80,13 +81,15 @@ export class StationTool {
     const what = old ? B.stnJoin[p.kind](old.name, s.len) : B.stnNew(B.classes[s.cls], s.len);
     const serves = served.length ? B.serves(served.join(', ')) : B.servesNone;
     const go = this.fixed ? '' : ` <span class="cost">${B.stnPress}</span>`;
-    return `<b class="green">${B.status.green}</b> ${what} ${serves} <span class="cost"><b>${[`${B.cost.total} ${B.money(p.cost)}`, goodsList(p.bill || {})].filter(Boolean).join(' · ')}</b></span>${go}`;
+    return `<b class="green">${B.status.green}</b> ${what} ${p.relay ? `${B.relays[p.relay.lay.length ? 'longer' : 'level'](B.money(p.relayCost ?? 0))} ` : ''}${serves} <span class="cost"><b>${[`${B.cost.total} ${B.money(p.cost)}`, goodsList(p.bill || {})].filter(Boolean).join(' · ')}</b></span>${go}`;
   }
 
   /** The ghost: catchment, lanes (track, island, building), and the tile that stops it. */
   draw(ctx) {
     const w = this.world(), cam = this.cam(), p = this.plan;
-    if (!w || !cam || !p) return;
+    if (!w || !cam) return;
+    if (!this.fixed) this.lit.draw(ctx, w, cam, this.cls, this.spec.separate);
+    if (!p) return;
     const m = w.map;
     ctx.save(); ctx.lineWidth = Math.max(1, cam.vis);
     if (p.why) {
@@ -99,12 +102,23 @@ export class StationTool {
     for (const v of c.villages) drawRect(ctx, cam, m, [v.x, v.y, v.x + v.w - 1, v.y + v.h - 1], 'rgba(140, 210, 255, 0.9)', null);
     ctx.strokeStyle = STATUS_LINE.green;
     const fill = STATUS_FILL.green.replace(/[\d.]+\)$/, '0.3)');
-    const Z = st.zAt(...st.tiles(s)[0], s.axis) * 2;                 // the platforms lie at rail height
+    const Z = (p.relay ? p.relay.z : st.zAt(...st.tiles(s)[0], s.axis)) * 2;      // the platforms lie at rail height
+    if (p.relay) this.drawRelay(ctx, cam, p.relay, st.tiles(s));
     for (const [x, y] of st.tiles(s)) tileOutline(ctx, cam, x, y, fill, Z);
     for (const isl of layoutOf(s).islands) for (const [x, y] of st.tiles(s, isl)) tileOutline(ctx, cam, x, y, 'rgba(230, 220, 200, 0.35)', Z);
     const b = st.building(s);
     if (b) for (const [x, y] of b.tiles) tileOutline(ctx, cam, x, y, 'rgba(200, 120, 80, 0.4)', m);
     ctx.restore();
+  }
+
+  /** The track that is laid anew for it: amber beyond the platforms, red where it goes. */
+  drawRelay(ctx, cam, r, own) {
+    const mine = new Set(own.map(String)), was = ctx.strokeStyle, z = q => q.za + q.zb;
+    ctx.strokeStyle = STATUS_LINE.amber;
+    for (const q of [...r.keep, ...r.lay]) if (!mine.has(`${q.x},${q.y}`)) tileOutline(ctx, cam, q.x, q.y, STATUS_FILL.amber.replace(/[\d.]+\)$/, '0.25)'), z(q));
+    ctx.strokeStyle = STATUS_LINE.red; const laid = new Set([...r.keep, ...r.lay].map(q => `${q.x},${q.y}`));
+    for (const q of r.lift) if (!laid.has(`${q.x},${q.y}`)) tileOutline(ctx, cam, q.x, q.y, null, this.world().track.pieceZ(q.x, q.y, q.p)[0] * 2);
+    ctx.strokeStyle = was;
   }
 
   forget() { this.press = null; this.plan = null; this.fixed = false; }

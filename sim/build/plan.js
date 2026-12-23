@@ -30,6 +30,9 @@ export function overlay(track) {
   return o;
 }
 
+/** The level of an industry's yard. */
+export const yardLevel = (map, i) => map.corner(i.x + (i.w >> 1), i.y + (i.h >> 1));
+
 /** Tiles of industry yards (no track) and their track rows (track allowed), for a map. */
 export function industryTiles(map) {
   if (map._industryTiles) return map._industryTiles;

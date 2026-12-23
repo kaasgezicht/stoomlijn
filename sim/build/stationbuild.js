@@ -39,7 +39,7 @@ export function doWorks(b, id, what, ...args) {
 }
 /** Undo a 'works' entry; b.undo's result. */
 export function undoWorks(b, a) {
-  const laid = a.parts.find(p => p.kind === 'build'), why = laid ? b.undoStop(laid, a.parts.some(p => p.kind === 'station')) : null; if (why) return why;
+  const laid = a.parts.find(p => p.kind === 'build' || p.kind === 'relay'), why = laid ? b.undoStop(laid, a.parts.some(p => p.kind === 'station')) : null; if (why) return why;
   b.undoList.pop(); b.undoList.push(...a.parts); for (let n = a.parts.length; n--;) b.undo();
   b.world.signals.restore(a.signals);                     // those that new switches took away
   const st = b.world.stations, s = st.list.get(a.id); if (s) claimSite(st, s, true);     // the land came back without its building's mark

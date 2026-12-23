@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; then phase R (building rails, the player's report of 23 Dec 2026; R1, R2, R3a done) and the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a done) (the player's wishes, not in that count), then L and M.
+**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, but for the player's new wish R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**R3b Stations and yards** (phase R below, PLAN §82.1, §84), then V12b (no jump in size when zooming), V12. After phase V: L1b Seasons.
+**R4 Rails seen through trees and buildings** (phase R below, PLAN §82.3), then V12b (no jump in size when zooming, PLAN §82.2), V12. After phase V: L1b Seasons.
 
-Handover from R3a Water, bridges and banks (23 Dec 2026, PLAN §84, §28):
-- Done: straight on at water lays the bridge by itself (low and high banks, slanting, on a slope, piers in wide water); retaining walls beside water, buildings and track; Draw and Route with the same rules, houses taken down for a price; true sentences for water.
-- Tests: `rails5.test.js`, the water faults in `rails1.test.js` are ordinary tests now; scene `rivers` (built by touch). No wrong refusal left at water, turns, hills, strokes, routes and random presses (PLAN §84). No save change.
-- Left, written into R3b: station-slope, station-short, yard-height; the player's run in one scene; the benchmark of phase R.
+Handover from R3b Stations and yards (23 Dec 2026, PLAN §85, §28), the end of phase R:
+- Done: a station on any straight track along the grid (the line is laid level or its straight made longer, in the station's price, one undo); tiles where one can stand light up; dashed rows at yards; track along a yard at its height; true sentences.
+- Tests: `rails6.test.js`, `workerimports.test.js` (no circular imports in what workers load); all of `rails1.test.js` are ordinary tests now; scene `journey` (by touch: over a river, up a hill, two stations). No known fault left in `node tools/rails.js`. Benchmark as before the phase. No save change.
+- Nothing left open. New from the player during this step: R4.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -525,11 +525,16 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - Retaining walls where earthworks would reach into water, buildings or other track.
 - Draw and Route keep over water what can be built, and take a village house down for a price; true sentences for water. From R1 and R2: water-ahead, bank-low, bank-high, bank-earth, water-wide, line-water, line-house, line-red, slope-joint are gone from the survey.
 
-**R3b Stations and yards.** Refs: §82.1, §84, §15, §38
+**R3b ✅ Stations and yards.** Refs: §82.1, §84, §15, §38
 - A station can be put wherever a player would expect it: on track with a small slope or a height that differs a little the land and track are levelled for it, for a price; too short a straight is lengthened if there is room; and tiles where it can go light up, as the depot's circles do.
 - Track along a yard comes to the yard's height by itself.
 - Carried over from R3a: the faults station-slope (2,232), yard-height (83) and station-short (8) in `node tools/rails.js stations yards`; the sentence for a station on slanting straights ("no curves") is untrue: give the reason and what to do. This ends phase R: run the benchmark and compare.
 - *Done when:* the known faults left in `tests/sim/rails1.test.js` are ordinary tests; all known faults are gone from the list, the random lines are refused only rightly; a player's run in a scene with touch: a line from a village over a river and up a hill to a station; pictures.
+
+**R4 Rails seen through trees and buildings.** (added 23 Dec 2026, the player's wish) Refs: §82.3, §53, §81
+- While a rail building tool is in hand, track behind trees and buildings shows through them as lines. Only the hidden parts; at every zoom from ¼ to 4x, by day and night, with improved lighting on and off; on bridges and slopes too.
+- A switch in Settings, on from the start, kept like the other settings; off gives the picture of today.
+- *Done when:* a test that the lines are there only with a rail tool in hand and the switch on, and only where track is hidden; a scene with track through a wood and behind houses, by touch, with the switch on and off; pictures at 1x, 2x and 4x, day and night; frame time measured before and after, at most 5 % slower with a tool in hand and nothing without one.
 
 ## Phase L: Living world (3 steps)
 

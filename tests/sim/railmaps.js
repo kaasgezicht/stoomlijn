@@ -8,6 +8,7 @@ import { Rng } from '../../sim/rng.js';
 import { FLAG } from '../../sim/map.js';
 import { setUnlimited } from '../../sim/testing.js';
 import { PRICES, VILLAGES } from '../../sim/data.js';
+import { yardLevel } from '../../sim/build/plan.js';
 import { RailPlayer, TRACK, SLOPES, WAY } from './railplayer.js';
 import { sunken, judgeTrack, longestBridge, waterAhead, built, right, wrong } from './railjudge.js';
 
@@ -176,10 +177,10 @@ export function* yards({ few = false } = {}) {
     const w = seed === 'r1' ? shared(preset) : world(preset, seed);
     for (const i of w.map.sites.industries) for (const how of ['level', 'land', 'row']) {
       const [x0, y0, x1, y1] = i.track, h = i.rot ? 2 : 0, n = Math.max(x1 - x0, y1 - y0) + 1, p = new RailPlayer(w), cls = ['sawmill', 'workshop'].includes(i.type) ? 'wood' : 'bulk', what = `${preset} ${seed}, ${i.type} at ${x0},${y0}${{ level: ', level from beside it', land: ', with the land', row: ', from the row itself' }[how]}`;
-      const back = how === 'row' ? 0 : 3; p.ground(x0 - WAY[h][0] * back, y0 - WAY[h][1] * back, h); let r = null;
+      const back = how === 'row' ? 0 : 3; p.ground(x0 - WAY[h][0] * back, y0 - WAY[h][1] * back, h); let r = null; const low = p.head.z, past = q => (i.rot ? q.y - y1 : q.x - x1);      // beyond the row other buildings may be in the way; from too far below no slope reaches the yard
       for (let k = 0; k < n + 2 * back && (!r || r.state === 'ok'); k++) r = p.press('straight', how !== 'land' ? '' : slopeFor(w, p.plan.head, { next: () => 1 }));
-      if (r.state !== 'ok') { yield row(`track along the ${what}`, r, r.codes.includes('water') ? wrong('water-ahead') : r.codes.includes('earth-water') ? wrong('bank-earth') : r.codes.includes('earth-built') ? wrong('yard-height') : right); continue; }
-      p.build(); r = p.station(cls, x0, y0); yield row(`station along the ${what}`, r, r.state === 'ok' ? built : r.codes.includes('yardRowTrack') || r.codes.includes('notLevel') ? wrong('station-slope') : right);
+      if (r.state !== 'ok') { yield row(`track along the ${what}`, r, r.codes.includes('water') ? wrong('water-ahead') : r.codes.includes('earth-water') ? wrong('bank-earth') : r.codes.includes('yard-low') ? (yardLevel(w.map, i) * 4 - low > 2 * back ? right : wrong('yard-height')) : r.codes.includes('earth-built') && past(r.before) <= 0 ? wrong('yard-height') : right); continue; }
+      p.build(); r = p.station(cls, x0, y0); yield row(`station along the ${what}`, r, r.state === 'ok' ? built : r.codes.some(c => ['yardRowTrack', 'notLevel', 'noLevel'].includes(c)) ? wrong('station-slope') : right);
       w.builder.undo();
     }
   }

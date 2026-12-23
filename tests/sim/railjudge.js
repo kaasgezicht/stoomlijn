@@ -40,7 +40,7 @@ export const SAYS = {
   'span-nothing': [true, true], 'span-hill': [true, true], 'span-long': [true, true], 'tunnel-nothing': [true, false], 'tunnel-air': [true, true], 'tunnel-long': [true, false],
   'type-long': [true, true], 'type-high': [true, true], built: [true, false], landmark: [true, true], industry: [true, true], edge: [true, true], exists: [true, true], angle: [true, true], height: [true, true], clearance: [true, true],
   'draw-none': [true, true], 'draw-height': [true, true], 'draw-join': [true, true], 'draw-self': [true, true], 'draw-far': [true, true], 'draw-short': [true, true], 'route-none': [false, false], 'route-long': [true, true], 'route-far': [true, true],
-  notStraight: [false, false], notLevel: [true, false], tooShort: [true, true], noTrack: [true, true], taken: [true, true], noAnchor: [true, false], yardRowTrack: [true, true],
+  'yard-low': [true, true], notStraight: [true, true], slants: [true, true], noLevel: [true, true], noLonger: [true, true], notLevel: [true, false], tooShort: [true, true], noTrack: [true, true], taken: [true, true], noAnchor: [true, false], yardRowTrack: [true, true],
 };
 
 const built = { verdict: 'built', fault: null }, right = { verdict: 'right', fault: null }, wrong = fault => ({ verdict: 'wrong', fault });
@@ -83,7 +83,7 @@ export function sunken(world, r) {
 export function judgeTrack(world, r, entry, slope) {
   if (r.state === 'ok') {
     if (!turned(r, entry)) return wrong('untrue');
-    if (r.notes?.some(n => ['joint', 'even', 'along', 'high', 'shape'].includes(n)) && !climbed(r, slope)) return built;       // at other track the height keeps to that, and the status line says so
+    if (r.notes?.some(n => ['joint', 'even', 'along', 'high', 'shape', 'yard'].includes(n)) && !climbed(r, slope)) return built;       // at other track the height keeps to that, and the status line says so
     return climbed(r, slope) ? built : wrong(TURN[entry] ? 'slope-turn' : 'slope-diagonal');
   }
   const c = r.codes, m = world.map;

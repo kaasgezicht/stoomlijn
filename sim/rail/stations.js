@@ -16,6 +16,8 @@ import { PIECES, BIT, DX, DY, opposite } from '../track/bits.js';
 import { FLAG } from '../map.js';
 import { stationName, industryOf } from './stationnames.js';
 import { planStation, stationCost } from './stationplan.js';
+import { planLevelled } from './levelplan.js';
+import { relayPrice } from '../build/relay.js';
 import { openEnds } from '../build/pieces.js';
 import { concTiles } from './terminus.js';
 import { pickSite, planSite, siteTiles, claimSite, groundWork } from './stationsite.js';
@@ -101,7 +103,7 @@ export class Stations {
 
   /** Plan and place in one go (tests, console): a tap at (x, y), len tiles if given. */
   add(x, y, len, cls = 'station', separate = false) { return this.build(planStation(this, { x, y, len, cls, separate })); }
-  plan(spec) { return this.afford(planStation(this, spec)); }
+  plan(spec) { return this.afford(planLevelled(this, spec)); }
   /** A plan with the price and the goods (bill) it takes; what the company can't pay turns it red ('money', 'wood', 'iron'). */
   afford(p) {
     const { money: m, stores } = this.world;
@@ -117,14 +119,16 @@ export class Stations {
       const bill = {}, was = old && placeBill(old.cls, costs), now = placeBill(p.result.cls, costs);
       if (!old || old.cls !== p.result.cls) for (const k in now) { const n = now[k] - (was?.[k] || 0); if (n > 0) bill[k] = n; }
       p = { ...p, cost: this.world.money.cost(p.cost), bill };
+      if (p.relay) { const r = relayPrice(this.world.builder, p.relay); p.relayCost = r.cost; p.cost += r.cost; for (const k in r.bill) bill[k] = (bill[k] || 0) + r.bill[k]; }
     }
-    return p.sited ? p : { ...p, sited: true, result: { ...p.result, site: planSite(this, p.result, old).site } };
+    return p.sited ? p : { ...p, sited: true, result: { ...p.result, site: planSite(p.view || this, p.result, old).site } };
   }
   /** Take a station's or depot's goods, or give the refund's share back. */
   goods(cls, times) { this.world.stores?.take(placeBill(cls, this.world.money.costs * Math.abs(times)), Math.sign(times)); }
 
   /** Place a station from a plan (stationplan.js). Returns the station, or { why } for a red plan. */
   build(p) {
+    if (p?.relay) return { why: p.why || 'notLevel' };          // the builder lays the line level first
     p = this.afford(p);
     if (!p || p.why) return p || { why: 'noTrack' };
     this.world.money?.book('build', -p.cost); if (p.bill) this.world.stores.take(p.bill);

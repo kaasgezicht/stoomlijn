@@ -129,13 +129,13 @@ export function* stations({ few = false } = {}) {
       const w = field(), p = new RailPlayer(w); p.ground(20, 20, h + 1); p.press('straight'); if (p.press('left').state !== 'ok') { p.press('straight'); p.press('left'); }
       const n = p.plan.pieces.length; for (let i = 1; i < len; i++) p.press('straight');
       const tiles = p.plan.pieces.slice(n - 1).map(q => [q.x, q.y]); p.press('left'); p.build();
-      yield* taps(p, tiles, `a straight of ${len} between curves, heading ${h}`, r => (r.codes.includes('tooShort') ? wrong('station-short') : right));
+      yield* taps(p, tiles, `a straight of ${len} between curves, heading ${h}`, r => (r.codes.includes('tooShort') || r.codes.includes('noLonger') ? wrong('station-short') : right));
     }
     for (let k = 0; k < 81; k++) {
       const w = field(), p = new RailPlayer(w), word = [k % 3, Math.floor(k / 3) % 3, Math.floor(k / 9) % 3, Math.floor(k / 27)].map(i => ['', '+', '-'][i]); p.ground(20, 20, h);
       for (const s of word) p.press('straight', s);
       const tiles = p.plan.pieces.map(q => [q.x, q.y]); if (p.build().status === 'red') throw new Error(`slopes ${word}`);
-      yield* taps(p, tiles, `slopes ${word.map(s => s || '0').join('')}, heading ${h}`, r => (r.codes.includes('notLevel') || r.codes.includes('tooShort') ? wrong('station-slope') : right));
+      yield* taps(p, tiles, `slopes ${word.map(s => s || '0').join('')}, heading ${h}`, r => (r.codes.some(c => ['notLevel', 'noLevel', 'tooShort', 'noLonger'].includes(c)) ? wrong('station-slope') : right));
     }
   }
   for (const h of [1, 3]) { const w = field(), p = new RailPlayer(w); p.ground(20 + 20 * (h === 3), 20, h); for (let i = 0; i < 8; i++) p.press('straight'); const t = p.plan.pieces.map(q => [q.x, q.y]); p.build(); yield* taps(p, t, `a slanting straight, heading ${h}`, () => right); }

@@ -3,6 +3,7 @@
 //   lead    a slanting line can only turn to a side at every other point: a short straight first
 //   across  a line that comes slanting onto another at right angles goes on over it, so the crossing is whole
 //   even    the last pieces before other track rise or fall to meet it
+//   yard    along an industry's yard the track lies at the yard's height, and comes to it before
 //   along   it runs over track that is there, at that track's slope
 //   over    at water a bridge goes straight over it (crossing.js); a turn comes after it
 //   high    it doesn't fall as far as asked at water: it stays above it, and a deck can still go over
@@ -15,6 +16,7 @@ import { NONE, maxRise } from '../track/track.js';
 import { pieceFor, walkOver } from '../track/lay.js';
 import { landAtPoint, planSpan, LOW } from './bridges.js';
 import { crossing } from './crossing.js';
+import { industryTiles, yardLevel } from './plan.js';
 import { FLAG } from '../map.js';
 
 const GRADE = { '': 0, '+': 1, '++': 2, '-': -1, '--': -2 }, TURN = { S: 0, L: 7, R: 1 };
@@ -38,6 +40,16 @@ function trackAhead(o, { x, y, side, h, z }) {
     if (!o.inside(x, y)) return null;
     const t = meetsAt(o, x, y, side, pieceFor(side, h), z);
     if (t !== null && t !== NONE) return { n: beside ? Math.max(1, n - 1) : n, z: t };      // on this tile already beside that track: at its height one piece sooner
+  }
+  return null;
+}
+
+/** An industry's yard straight ahead along its track row, or beside this tile: { n, z (its height), yard: true }, or null. */
+function yardAhead(o, { x, y, side, h }) {
+  if (h % 2) return null;
+  for (let n = 1; n <= AHEAD; n++, x += DX[opposite(side)], y += DY[opposite(side)]) {
+    const row = industryTiles(o.map).get(y * o.map.w + x) === 'row' && o.map.sites.industries.find(i => x >= i.track[0] && x <= i.track[2] && y >= i.track[1] && y <= i.track[3]);
+    if (row) return (row.rot ? 1 : 0) === (side & 1) ? { n: Math.max(1, n - 1), z: yardLevel(o.map, row) * 4, yard: true } : null;
   }
   return null;
 }
@@ -83,11 +95,12 @@ function layOne(o, at, t, grade, note, then = null) {
     const need = Math.max(forWater(o, { x, y, side, h, z }, p, 3) ?? want, Math.min(0, besideWater(o.map, x, y) - z));
     if (need > want) { want = Math.min(most, need); note('high'); }
   }
-  if (free) {
-    const t = trackAhead(o, { x, y, side, h, z }), d = t ? t.z - z : 0, need = Math.abs(d) - (t ? t.n - 1 : 0) * most;
-    if (t && Math.abs(d) <= EVEN) {
-      const to = need > 0 ? Math.sign(d) * Math.min(most, need) : grade === 'auto' && Math.abs(t.z - z - want) > (t.n - 1) * most ? 0 : want;
-      if (to !== want && need > 0) note('even');
+  const yard = yardAhead(o, { x, y, side, h });
+  if (free || yard) {
+    const t = trackAhead(o, { x, y, side, h, z }) || yard, d = t ? t.z - z : 0, need = Math.abs(d) - (t ? t.n - 1 : 0) * most;
+    if (t && Math.abs(d) <= (t.yard ? 2 * AHEAD : EVEN)) {
+      const far = (t.n - 1) * most, to = t.yard ? clamp(Math.max(d - far, Math.min(d + far, want))) : need > 0 ? Math.sign(d) * Math.min(most, need) : grade === 'auto' && Math.abs(t.z - z - want) > (t.n - 1) * most ? 0 : want;
+      if (to !== want && (need > 0 || t.yard)) note(t.yard ? 'yard' : 'even');
       want = to;
     }
   }
@@ -95,6 +108,7 @@ function layOne(o, at, t, grade, note, then = null) {
     const s = next.side, q = pieceFor(s, (h + TURN[then]) % 8), e = q < 0 ? -1 : otherSide(q, s), i = next.x + DX[e], j = next.y + DY[e];
     if (e >= 0 && o.inside(i, j) && o.sideUsed(i, j, opposite(e))) { const need = o.sideZ(i, j, opposite(e)) - z, m2 = maxRise(q); if (Math.abs(need - want) > m2 && Math.abs(need) <= most + m2) { want = clamp(need - Math.sign(need) * m2); note('even'); } }
   }
+  if (yard?.n === 1 && Math.max(z, z + want) < yard.z) throw Object.assign(new Error('below the yard'), { code: 'yard-low' });
   const lay = dz => (PIECES[p].sides[0] === side ? [z, z + dz] : [z + dz, z]), fits = dz => o.whyNot(x, y, p, ...lay(dz));
   let dz = want; const why = fits(dz);
   if (why === 'grade' || why === 'height') {

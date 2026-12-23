@@ -67,6 +67,6 @@ export async function run(page, { shot, expect }) {
   // a halt on the sloping line, by touch
   const e = at.ends[5], [i, j] = [e.x - 3, e.y]; await press('[data-tool="station"]');
   await page.evaluate(([i, j]) => look(i, j), [i, j]); await frames(page); await tap(await page.evaluate(([i, j, z]) => tileSpot(i, j, z), [i, j, e.z * 2 - 5]));
-  const want = await page.evaluate(([i, j]) => player.station('station', i, j).says, [i, j]), says = (await seen()).text; expect(want && says.includes(want), `the station tool says the same (${JSON.stringify([says, want])})`);
+  const want = await page.evaluate(([i, j]) => player.station('station', i, j).state, [i, j]), says = (await seen()).text; expect(want === 'ok' && /Can be built.*laid level for it/.test(says), `on a slope the line is laid level for the station (${JSON.stringify([says, want])})`);
   await settle(page); await shot('-station');
 }

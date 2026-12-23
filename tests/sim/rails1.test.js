@@ -57,12 +57,12 @@ mended('bank-high', 'a bridge to a bank two levels higher', () => ok(bridgeAt(ri
 mended('bank-earth', 'a line that climbs beside water', () => { const p = new RailPlayer(field((x, y) => (y < 22 ? 9 : 8), (x, y) => y >= 22)).ground(20, 20, 0); for (let i = 0; i < 8; i++) ok(p.press('straight', '+'), `straight+ ${i + 1}`); });
 mended('span-slope', 'a slanting bridge that climbs', () => ok(bridgeAt(river(1, 1, 40, 4, 1, 3), 1, 3, null, '+').r, 'bridge+'));
 mended('water-wide', 'water 30 tiles wide', () => ok(bridgeAt(river(1, 0, 20, 30, 1, 1), 0, 3).r, 'bridge'));
-known('station-slope', 'a halt on a slope', () => { const p = standAt(field(), 0, 3), z = p.head; row(p, 4, '+'); p.build(); ok(p.station('halt', z.x + 1, z.y), 'halt'); });
-known('station-short', 'a station on one straight tile between curves', () => {
+mended('station-slope', 'a halt on a slope', () => { const p = standAt(field(), 0, 3), z = p.head; row(p, 4, '+'); p.build(); ok(p.station('halt', z.x + 1, z.y), 'halt'); });
+mended('station-short', 'a station on one straight tile between curves', () => {
   const p = new RailPlayer(field()).ground(20, 20, 1); p.press('straight'); if (p.press('left').state !== 'ok') { p.press('straight'); p.press('left'); }
   const q = p.plan.pieces.at(-1); p.press('left'); p.build(); ok(p.station('station', q.x, q.y), 'station');
 });
-known('yard-height', 'track to a mine\'s yard from beside it, level', () => {
+mended('yard-height', 'track to a mine\'s yard from beside it, level', () => {
   for (const preset of ['continent', 'alpine']) { const w = world(preset); for (const i of w.map.sites.industries) { const h = i.rot ? 2 : 0, p = new RailPlayer(w).ground(i.track[0] - WAY[h][0] * 3, i.track[1] - WAY[h][1] * 3, h); for (let k = 0; k < 8; k++) { const r = p.press('straight'); assert.ok(!r.codes.includes('earth-built'), r.says); if (r.state !== 'ok') break; } } }
 });
 mended('line-water', 'a curved stroke over a river', () => { const p = new RailPlayer(river(1, 0, 30, 4, 1, 1)), pts = Array.from({ length: 60 }, (_, i) => [18 + i / 2, 40 + 7 * Math.sin((i - 28) / 9)]); ok(p.draw(pts), 'stroke'); });

@@ -19,6 +19,7 @@ import { planTerraform } from './terraform.js';
 import { trackBill } from '../stores.js';
 import { planWorks, doWorks, undoWorks } from './stationbuild.js';
 import { putBack } from '../rail/stationsite.js';
+import { doRelay, relayPrice, relayStop, undoRelay } from './relay.js';
 
 export const UNDO_DEPTH = 20;
 
@@ -72,25 +73,25 @@ export class Builder {
   build(pieces, spans = []) {
     const r = this.check(pieces, spans);
     if (r.status === 'red') return r;
-    const m = this.world.map, vw = m.vw, flags = [], ground = [], razed = r.houses.length ? this.world.villages.raze(r.houses) : null;
-    for (const [i, , v] of r.earth.corners) m.setCorner(i % vw, (i - i % vw) / vw, v);
-    for (const t of r.earth.bare) { ground.push([t, m.ground[t]]); m.setGround(t % m.w, (t - t % m.w) / m.w, GROUND.earth); }
-    for (const t of r.earth.clear) {
-      const f = m.flags[t];
-      flags.push([t, f]);
-      m.setFlags(t % m.w, (t - t % m.w) / m.w, f & ~(FLAG.treeMask | FLAG.rockMask));
-    }
-    for (const q of pieces) {
-      // a piece's own tile may lose scenery too: note it so undo can bring it back
-      const t = q.y * m.w + q.x;
-      if (!flags.some(f => f[0] === t)) flags.push([t, m.flags[t]]);
-      if (q.span === undefined) this.track.lay(q.x, q.y, q.p, q.za, q.zb);
-    }
+    const razed = r.houses.length ? this.world.villages.raze(r.houses) : null, land = this.earthwork(r.earth, pieces);
+    for (const q of pieces) if (q.span === undefined) this.track.lay(q.x, q.y, q.p, q.za, q.zb);
     const ids = spans.map(s => this.track.addSpan(s.span).id);
     this.spend(r.cost.total, r.bill);
-    this.push({ kind: 'build', bill: r.bill, pieces: pieces.filter(q => q.span === undefined).map(q => ({ ...q })), spans: ids, corners: r.earth.corners, flags, ground, razed, cost: r.cost.total });
+    this.push({ kind: 'build', bill: r.bill, pieces: pieces.filter(q => q.span === undefined).map(q => ({ ...q })), spans: ids, ...land, razed, cost: r.cost.total });
     return r;
   }
+
+  /** Move the earth of a check and clear it; what was there, for undo: { corners, flags, ground } (also of the pieces' own tiles: they may lose trees too). */
+  earthwork(earth, pieces) {
+    const m = this.world.map, vw = m.vw, flags = [], ground = [], xy = t => [t % m.w, (t - t % m.w) / m.w];
+    for (const [i, , v] of earth.corners) m.setCorner(i % vw, (i - i % vw) / vw, v);
+    for (const t of earth.bare) { ground.push([t, m.ground[t]]); m.setGround(...xy(t), GROUND.earth); }
+    for (const t of earth.clear) { const f = m.flags[t]; flags.push([t, f]); m.setFlags(...xy(t), f & ~(FLAG.treeMask | FLAG.rockMask)); }
+    for (const q of pieces) { const t = q.y * m.w + q.x; if (!flags.some(f => f[0] === t)) flags.push([t, m.flags[t]]); }
+    return { corners: earth.corners, flags, ground };
+  }
+  /** Undo it. */
+  putEarth({ corners, flags, ground }) { putBack(this.world.map, { corners, flags, ground }); }
 
   /** Terraform (terraform.js spec). Returns the plan; nothing changes unless it is green. Undone like a build. */
   terraform(spec) {
@@ -144,6 +145,14 @@ export class Builder {
   }
   /** Place, lengthen or widen a station by its plan (stationplan.js), undone like track. Returns the station or { why }. */
   station(p) {
+    if (p?.relay && !p.why) {                                  // the line is laid level first; one undo entry for both
+      const { relay, relayCost, view, ...rest } = this.world.stations.priced(p), stood = this.world.signals.note(), goods = relayPrice(this, relay).bill, bill = { ...rest.bill };
+      for (const k in goods) bill[k] -= goods[k];
+      if (this.world.stations.afford(p).why) return { why: this.world.stations.afford(p).why };
+      doRelay(this, relay); const parts = [this.undoList.pop()], s = this.station({ ...rest, cost: rest.cost - relayCost, bill });
+      if (s.why) { undoRelay(this, parts[0]); return s; }
+      parts.push(this.undoList.pop()); this.push({ kind: 'works', id: s.id, parts, signals: stood }); return s;
+    }
     const st = this.world.stations, was = p?.id && st.list.get(p.id), old = was ? { ...was, tracks: [...was.tracks] } : null, b = this.booked(() => st.build(p)), s = this.did;
     if (!s.why) this.push({ kind: 'station', id: s.id, old, land: st.landed, ...b });
     return s;
@@ -238,6 +247,7 @@ export class Builder {
 
   /** Why a build can't be undone: 'blocked' (a train, station or depot is on its track; own: its station goes with it) | 'ridden' | null. */
   undoStop(a, own = false) {
+    if (a.kind === 'relay') return relayStop(this, a);
     if (a.kind !== 'build') return null;
     const { trains: tr, stations: st, track } = this.world, spans = a.spans.flatMap(id => { const sp = track.spans.get(id); return sp ? spanPieces(sp).pieces : []; });
     if (a.pieces.some(q => tr?.occupied(q.x, q.y) || (!own && st?.blocks(q.x, q.y)))) return 'blocked';
@@ -272,13 +282,11 @@ export class Builder {
     }
     const stop = this.undoStop(a); if (stop) return stop;
     this.undoList.pop();
-    const m = this.world.map, vw = m.vw;
-    if (a.kind === 'build') {
+    if (a.kind === 'relay') undoRelay(this, a);
+    else if (a.kind === 'build') {
       for (const id of a.spans) this.track.removeSpan(id);
       for (const q of [...a.pieces].reverse()) this.track.remove(q.x, q.y, q.p);
-      for (const [t, f] of a.flags) m.setFlags(t % m.w, (t - t % m.w) / m.w, f);
-      for (const [t, g] of a.ground) m.setGround(t % m.w, (t - t % m.w) / m.w, g);
-      for (const [i, old] of a.corners) m.setCorner(i % vw, (i - i % vw) / vw, old);
+      this.putEarth(a);
       if (a.razed) this.world.villages.restore(a.razed);
       this.spend(-a.cost, a.bill, -1);
     } else {

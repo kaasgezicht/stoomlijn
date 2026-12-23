@@ -22,7 +22,7 @@ function flat(villages = [], size = 64) {
 }
 const lay = (w, x, y, h, tokens, z = 16) => layPath(w.track, { x, y, side: [2, 2, 3, 3, 0, 0, 1, 1][h], h, z }, tokens);
 const plan = (w, spec) => w.stations.plan({ cls: 'station', ...spec });
-const put = (w, spec) => w.stations.build(plan(w, spec));
+const put = (w, spec) => w.builder.station(plan(w, spec));
 
 test('a drag sets the length; a tap gives the class default; the class caps it', () => {
   const w = flat(); lay(w, 5, 10, 0, '40S');
@@ -40,15 +40,16 @@ test('a drag sets the length; a tap gives the class default; the class caps it',
   assert.equal(put(w3, { x: 8, y: 10, x2: 11, y2: 14 }).len, 4);
 });
 
-test('placing: slopes, curves, switches, the end of the track and other stations stop it', () => {
+test('placing: curves, switches and depots stop it; a slope is laid level, a short end longer (PLAN §85)', () => {
   const w = flat(); lay(w, 5, 10, 0, '6S 2S+');            // level, then easy up
-  assert.equal(plan(w, { x: 12, y: 10 }).why, 'notLevel');
-  assert.equal(put(w, { x: 6, y: 10, x2: 20, y2: 10 }).len, 5, 'the drag stops where the grade starts');
+  const up = plan(w, { x: 12, y: 10 }); assert.ok(!up.why && up.relay.keep.length && up.cost > plan(w, { x: 7, y: 10 }).cost, 'level for a price');
+  assert.equal(w.stations.build(up).why, 'notLevel', 'only the builder lays track');
+  assert.equal(put(w, { x: 6, y: 10, x2: 20, y2: 10 }).len, 7, 'the drag goes on to the end of the line');
   const w2 = flat(); lay(w2, 5, 10, 0, '3S R 4S');
-  assert.equal(plan(w2, { x: 8, y: 10 }).why, 'notStraight');
+  assert.equal(plan(w2, { x: 8, y: 10 }).why, 'slants');
   assert.equal(plan(w2, { x: 6, y: 20 }).why, 'noTrack');
   const w3 = flat(); lay(w3, 5, 10, 0, 'S');
-  assert.equal(plan(w3, { x: 5, y: 10 }).why, 'tooShort');
+  { const p = plan(w3, { x: 5, y: 10 }); assert.ok(!p.why && p.result.len === 2 && p.relay.lay.length === 1); }
   const w4 = flat(); lay(w4, 5, 10, 0, '30S'); w4.stations.addDepot(5, 10);
   assert.equal(put(w4, { x: 8, y: 10, x2: 2, y2: 10 }).x, 6, 'a depot ends the run');
 });

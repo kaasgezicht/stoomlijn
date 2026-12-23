@@ -152,6 +152,12 @@ export class Track {
   /** Track clears the trees and rocks on its tile (they come back from the seed only on a new map). */
   clearScenery(t) { const f = this.map.flags[t]; this.map.setFlags(t % this.w, (t - t % this.w) / this.w, f & ~(FLAG.treeMask | FLAG.rockMask)); }
 
+  /** Give points of the ground track that is there other heights: [[x, y, side, z]]. The caller has checked that it fits. */
+  reheight(list) {
+    for (const [x, y, s, z] of list) { const sl = this.slot(x, y, s); sl[0][sl[1]] = z; }
+    if (list.length) this.changed(list.flatMap(([x, y, s]) => [[x, y], [x + DX[s], y + DY[s]]]));
+  }
+
   /** Take piece p off (x, y); heights of sides nothing uses any more are cleared. */
   remove(x, y, p) {
     const t = y * this.w + x, l = layerOf(p), arr = l ? this.bits1 : this.bits, bit = l ? PIECES[p].bit >> LAYER : PIECES[p].bit;

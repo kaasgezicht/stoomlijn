@@ -824,6 +824,13 @@ U3a, menus, Money and Market:
 - R3a: where earth can't lie (water, buildings, other track) a stone retaining wall stands, up to 8, 4 and 2 levels high. Beside water only a line above the water. Reason: a cutting below a lake would flood.
 - R3a: Draw and Route take a village house down for its price, as Pieces does, but go round where they can; churches and the like stay. Reason: one set of rules for all tools.
 - R3a: a stroke that ends in water stops at the bank; a level stroke that can't stay level follows the land and says so. Reason: something that can be built is better than a red line.
+- R3b: a station may stand on any straight track along the grid: a sloping line is laid level for it, too short a straight made longer. The price is in the station's price and named in the status line. Reason: the step asks for it; one Build and one Undo for the whole.
+- R3b: moving a piece of track up or down costs half of laying it, plus the earthworks, and takes no iron. Its signals and wear stay. Reason: the rails are there already.
+- R3b: switches, bridges, other stations and trains keep their height; where the line can't be back at its own height before them, the tool says so. Reason: moving a junction would move every line at it.
+- R3b: a tap on a stretch that is level already still gives the short station that fits there; a drag gets its whole length, also over a slope. Reason: a tap should cost nothing extra where it needn't.
+- R3b: a loose end of a line close by a curve moves along when the straight is made longer. Reason: with so little track there is nothing to come back to.
+- R3b: tracks that slant still take no station; the sentence says why. Reason: platforms lie along the grid.
+- R3b: beside a yard the track keeps to the yard's height whatever slope is chosen, and says so. Reason: next to its buildings the land can't move.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1343,6 +1350,12 @@ Judged as rightly refused, so not in the table: stations on slanting straights (
 ### 82.2 Zooming
 A train suddenly grows when its detailed model comes in. Up to 1x baked sprites are shown, from 2x sprites made on the device (`render/trains.js`), for some engines from another recipe (`express.js` and `dr01.js`), and until the fine one is ready the coarse one stays, enlarged. The player's idea, which V12b follows: only the detailed models, with the smaller sizes made from them; also for tractors, stations and houses.
 
+### 82.3 Rails seen through trees and buildings (the player's wish, 23 Dec 2026; step R4)
+While a rail building tool is in hand, track that lies behind trees or buildings shows through them as lines, so you can see where your rails run and where they can be joined. On from the start, with a switch in Settings.
+- Only the hidden parts get lines: both rails as thin lines in a light colour that reads on dark trees and on roofs; track in full view stays as it is. The ghost already has such an outline (`xray` in `render/frame.js`); track that is built has none.
+- It is there with the tools that work on rails: Pieces, Draw, Route, Junctions, stations, Depot, Signals, Demolish. With the tool put away the lines go.
+- Off means: exactly the picture as it is today.
+
 ## 83. Turns and slopes (23 Dec 2026, step R2)
 **One press** (`sim/build/press.js`). A button says where the line turns and how it should climb; the tool lays what a sensible builder would, and the status line says so: a short straight first where the grid needs one (both turns from every open end; Back takes both away), on over a crossing until it is whole, rising or falling in the last pieces to meet other track, keeping to the slope of track that is there. The plan keeps the press, not the pieces, so it can be laid again elsewhere.
 
@@ -1383,3 +1396,18 @@ The one slope-joint left: a line that turns sharply back over its own switch, wh
 **What it looks like** (`render/walls.js`). A wall is drawn at the shoulder of the bed: coping, courses of blocks with sharp joints, dark and green at the water, a line of foam. Made land that is too steep for earth gets the same stone, two levels a tile beside water and three elsewhere. Without the grain of earth and grass the joints can be read at 2x and 4x. A chunk with a climbing line beside water takes 13 ms where the wide bank of earth took 18 to 21; planning a long stroke takes 49 ms (48 before).
 
 **The survey after R3a** (all cases): water, banks, turns, hills, strokes, routes and random presses have no wrong refusal left: 0 of 54,912 cases at rivers, 1,440 beside banks, 1,500 turns, 2,688 on hills, 1,440 strokes, 391 routes and 16,020 random presses (18 % after R2, 56 % in R1). What is left is for R3b: station-slope (2,232), yard-height (83), station-short (8).
+
+## 85. Stations where you want them (23 Dec 2026, step R3b)
+**Laid level** (`sim/rail/levelplan.js`). Where a station can't stand because the line slopes or its straight is too short, the plan changes the line. It takes the height that disturbs the platforms' tiles least, and beyond them the line rises or falls back to its own height as steeply as it may. Too short a straight runs on past the line's end or into its curve; a small search then leads the line beyond back to itself, within 14 pieces. In line with or beside another station it takes that one's height. All of this happens on a view of the track, so the rest of the station planning (joining, second track, building, name) is the same code as for level track. One plan takes 0.2 to 0.9 ms.
+
+**Doing it** (`sim/build/relay.js`). Track that only changes height stays where it is (`track.reheight`), with its wear and signals. The change of the line and the station are one entry in the undo list. No new state in the save.
+
+**The tiles light up** (`ui/stationspots.js`). With a station tool in hand every tile where a tap gives a station shines gold, as the depot's circles do. They are asked a few per frame (3 ms) and remembered until track or stations change. For wood, coal and iron the row beside the yard is dashed as long as no track lies there. The ghost shows the relaid track in amber.
+
+**Along a yard** (`press.js`) the track comes to the yard's height by itself, from five pieces before it. From too far below, the button says so.
+
+**A trap found.** Workers load modules one after the other, so a circle of imports makes them wait for ever: the Route tool and the guided start stood still for a moment in this step. `workerimports.test.js` now fails on that.
+
+**The survey after phase R** (`node tools/rails.js`, all cases): no known fault left in any group: turns, pairs, chains, rivers, hills, banks, stations, joints, layouts, strokes, routes, yards and random presses. In R1 56 % of the random presses went wrong. What is refused now is refused rightly: water without a far side, a line off the map, landmarks, a yard two levels up with three tiles to go.
+
+**Benchmark at the end of phase R**, the code from before it on the same machine just before (draw p50 at 1x, half, quarter): 2.1/2.3/3.2 ms now, 2.2/2.6/3.4 then; 60 fps in both; a chunk 20.7/17.5/13.9 ms now, 17.8/17.6/13.9 then. With 100 trains: 57 to 60 fps, no slowed steps.

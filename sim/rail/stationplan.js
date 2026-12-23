@@ -36,7 +36,7 @@ export function planStation(st, spec) {
   const b = tr.bitsAt(x, y);
   if (!b) return { why: 'noTrack', at: [x, y] };
   const axis = b === BIT.X ? 0 : b === BIT.Y ? 1 : -1;
-  if (axis < 0) return { why: 'notStraight', at: [x, y] };
+  if (axis < 0) return { why: (b & (b - 1)) === 0 && b < 64 ? 'slants' : 'notStraight', at: [x, y] };
   if (!st.straight(x, y, axis)) return { why: 'notLevel', at: [x, y] };
   if (st.depotAt(x, y)) return { why: 'taken', at: [x, y] };
   const z = st.zAt(x, y, axis), dx = axis ? 0 : 1, dy = axis ? 1 : 0;
@@ -87,7 +87,7 @@ export function planStation(st, spec) {
 }
 
 /** A station to join: same axis, the run on one of its lanes (touching or 1 tile apart), or beside it. */
-function joinable(st, run) {
+export function joinable(st, run) {
   const { axis, across, lo, hi } = run;
   let beside = null;
   for (const s of st.list.values()) {
