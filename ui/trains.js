@@ -17,7 +17,7 @@ import { act, lackOf } from './shopparts.js';
 import { stockArt } from './portrait.js';
 import { placeHtml, yardHtml, goodsHtml, gauge, conditionHtml, overhaulHtml, ailState } from './goods.js';
 import { stationGoing, trainGoing } from './going.js';
-import { villageAt, villageHtml, NewsWatch } from './village.js';
+import { villageHtml, NewsWatch } from './village.js';
 import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { createFinder } from './find.js';
 import { runningOf } from '../sim/money.js';
@@ -32,11 +32,11 @@ import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repa
 import { canRepair } from '../sim/rail/repair.js';
 import { signalHtml } from './signaltool.js';
 import { ratingHtml } from './rating.js';
-import { signalSpots } from '../render/signals.js';
 import { labelAt } from '../render/stationlabels.js';
 import { drawRoute } from '../render/routeline.js';
 import { drawWear } from '../render/wearline.js';
-import { carsOf, switchSpots } from '../render/trains.js';
+import { carsOf } from '../render/trains.js';
+import { thingAt, FINGER, MOUSE } from './worldtap.js';
 import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { NAME_MAX } from '../sim/rail/stations.js';
@@ -244,21 +244,9 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'orders' && st.via) return addVia(px, py);
     if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || labelAt(px, py) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
     const sign = labelAt(px, py); if (sign) { open('station', sign.id); return true; }
-    const near = Math.max(14, 12 * cam.vis);
-    let best = null;
-    for (const sp of switchSpots(w, cam)) { const d = Math.hypot(sp.x - px, sp.y - py); if (d < near && (!best || d < best.d)) best = { d, sp }; }
-    if (best) { notice(w.trains.flip(best.sp.s.node, best.sp.s.i) ? R.switched : R.switchBusy); return true; }
-    for (const { g, x, y } of signalSpots(w, cam)) if (Math.hypot(x - px, (y - py) * 0.7) < Math.max(12, 9 * cam.vis)) { open('signal', g); return true; }
-    for (const tr of w.trains.list.values()) for (const c of carsOf(w, tr)) {
-      const [x, y] = toScreen(cam, c.X, c.Y, c.Z + 6);
-      if (Math.hypot(x - px, y - py) < Math.max(16, 14 * cam.vis)) { open('train', tr.id); return true; }
-    }
-    for (const o of w.lineside.list.values()) { const [x, y] = toScreen(cam, (o.x + 0.5) * 16, (o.y + 0.5) * 16, w.map.corner(o.x, o.y) * 8), z = Math.max(1, cam.vis); if (Math.abs(x - px) < 9 * z && py < y + 5 * z && py > y - 33 * z) { open('place', o.id); return true; } }
-    const hit = pick(w.map, cam, px, py); if (!hit) return false;
-    const d = w.stations.depotAt(hit.x, hit.y); if (d) { open('depot', d.id); return true; }
-    const s = w.stations.stationAt(hit.x, hit.y); if (s) { open('station', s.id); return true; }
-    const v = villageAt(w, hit.x, hit.y); if (v) { open('village', v.id); return true; }
-    return false;
+    const css = cam.W / (document.getElementById('game').clientWidth || cam.W), t = thingAt(w, cam, px, py, css * (matchMedia('(pointer: coarse)').matches ? FINGER : MOUSE)); if (!t) return false;
+    if (t.kind === 'switch') notice(w.trains.flip(t.of.node, t.of.i) ? R.switched : R.switchBusy); else open(t.kind, t.kind === 'signal' ? t.of : t.of.id);
+    return true;
   }
 
   let lastLive = 0;

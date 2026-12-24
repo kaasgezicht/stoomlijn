@@ -7,7 +7,9 @@ import { World } from '../../sim/world.js';
 import { setUnlimited } from '../../sim/testing.js';
 import { planPieces, tokensFor, openEnds, headOnGround, headLeaving, tilePoints } from '../../sim/build/pieces.js';
 import { drawSteps } from '../../sim/build/draw.js';
-import { routeSteps, routeGoal } from '../../sim/build/routesteps.js';
+import { routeLegs } from '../../sim/build/routesteps.js';
+import { RouteMap } from '../../sim/build/routemap.js';
+import { RouteJob, routeFrom, routeTo } from '../../sim/build/routejoin.js';
 import { T } from '../../ui/strings.js';
 
 const B = T.build;
@@ -74,18 +76,22 @@ export class RailPlayer {
   /** Route tool: a tap at the start, a tap at the end. */
   route([x, y], [i, j], pref = 'cheapest') {
     x = Math.floor(x); y = Math.floor(y);
-    const start = this.startAt(x + 0.5, y + 0.5) || { x, y, ground: true };
-    return this.line(routeSteps(this.w.track, start, routeGoal(this.w, Math.floor(i), Math.floor(j), start), pref));
+    const start = this.ringAt(x + 0.5, y + 0.5) || routeFrom(this.w, x, y), job = new RouteJob(this.w, start, [routeTo(this.w, Math.floor(i), Math.floor(j), start)], pref); let r = job.error ? { error: job.error } : null;
+    while (!r) { const a = job.ask(); r = job.take(routeLegs(new RouteMap(a.cut), a.starts, a.points, a.pref, null, a.shun, a.cross)); }
+    this.tried = job.done; return this.line(r);
   }
   line(r) {
     if (r.error) return { state: 'red', codes: [r.error], says: B.reasons[r.error] || r.error, plan: null };
     this.head = r.head; this.steps = r.steps;
     const p = this.plan;
-    return p.error ? { state: 'red', codes: ['lay'], raw: p.error, says: B.reasons[p.error] || B.reasons.turn, plan: null } : { ...this.look(p), joined: r.joined };
+    return p.error ? { state: 'red', codes: ['lay'], raw: p.error, says: B.reasons[p.error] || B.reasons.turn, plan: null } : { ...this.look(p), joined: r.joined, apart: r.apart || null };
+  }
+  ringAt(X, Y) {
+    const near = this.rings().find(r => Math.hypot(r.x + 0.5 - X, r.y + 0.5 - Y) < 1.2); if (!near) return null;
+    const { x, y, side, h, z } = near; return { x, y, side, h, z };
   }
   startAt(X, Y) {
-    const near = this.rings().find(r => Math.hypot(r.x + 0.5 - X, r.y + 0.5 - Y) < 1.2);
-    if (near) { const { x, y, side, h, z } = near; return { x, y, side, h, z }; }
+    const ring = this.ringAt(X, Y); if (ring) return ring;
     const x = Math.floor(X), y = Math.floor(Y);
     return this.w.track.bitsAt(x, y) & 63 ? new RailPlayer(this.w).branch(x, y).head : null;
   }

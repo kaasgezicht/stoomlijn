@@ -899,6 +899,10 @@ U3a, menus, Money and Market:
 - N1: a drawn line that ends on itself becomes a loop, at one height. Reason: before, its end stopped beside its own track without a word.
 - N1: the guided start takes two villages with room for a loop at both ends if it finds them, else the best it has with one loop or none.
 - N1: loops cost time: on short lines one train alone earns up to about a quarter less with two loops than when it turns on the spot. Left so: the player wants the engine in front, and loops let two trains share the line.
+- N2: a tap in the Route tool means track up to 3 tiles away, at the start and at the end; a new button "Join track" (on) turns that off for a line that has to end beside another. Reason: joining is nearly always meant, but not always.
+- N2: beside track an open end within 3 tiles goes before the line itself; a tap exactly on a piece of track means that piece.
+- N2: when nothing can join, the line ends beside the track, and the status line says so in red with the reason; it can still be built.
+- N2: a tap on the world: first small things as drawn (switch, signal, train, water tower), then the pictures of depots and stations, then the nearest within 44 px across (a mouse: 28). A train inside a depot doesn't take the depot's taps.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1756,3 +1760,22 @@ The drawn loop is most likely the one the player meant.
 
 **Income** (guided first lines of three worlds, tank engine and two coaches, 14,000 steps, without a route): no loop 16,120 / 27,832 / 11,503; two loops 14,489 / 21,422 / 10,819. With a route 18 to 25 % less with two loops.
 
+## 102. Joining track, and taps (24 Dec 2026, step N2)
+**What failed.** A new group of the rail survey, `ends` (`tests/sim/railends.js`): routes to and from a line, a curve, a station and an open end, on the track and 1 to 3 tiles beside it, all eight headings, level land, a slope and waves. Built means: one line with the old track afterwards.
+
+| Tap | Before | Now |
+|---|---|---|
+| end on the track | 420 of 420 | 420 |
+| end 1, 2, 3 tiles beside | 72, 0, 0 of 960 each | 960 each |
+| start on the track | 210 of 420: never from the middle of a straight line or a station | 420 |
+| start 1, 2, 3 tiles beside | 180, 180, 0 of 960 each | 960 each |
+| from a line's end back to that line, on it and beside it | 20 of 20, 0 of 20 | 20, 20 |
+| all | 1,082 of 6,640 | 6,640 |
+
+On real maps (continent and alpine, a tap up to 3 tiles off a line made at random, both ways) 478 of 480 joined; the other two say why. A search there takes 13 to 17 ms as a rule, 250 ms at most (Node, one thread). The older groups of the survey are as they were.
+
+**How.** `sim/build/routejoin.js`: `trackBy` the track a tap means; `RouteJob` tries one search after the other: the open end alone, the line about the tapped place (2 pieces both ways), the line 14 pieces both ways, and at last open ground beside it with the reason. Each answer is checked as Build would; where it fails the next search keeps away from that spot. In `route.js` a start on a line may turn off it in the tile it shares, and the last piece may turn on to it; a route back to its own line never comes out towards its start, or trains would go round for ever.
+
+**Taps.** `ui/worldtap.js` looks at the depot's and stations' own pictures, pixel for pixel. Before, only the ground tile counted: 1,945 of 9,730 sampled pixels of the depot's picture opened it (20 %), now all, at every zoom. Trains count along their real length: with a fixed one a tap on the front of a long engine at a platform opened the station (found by scene trains).
+
+**Seen by the player.** The track a tap would mean lights up in gold under the mouse, or at the tap on a touch screen; the flag stands where the line really ends; the status line says "Joins the line" or "Ends on open ground". Scenes joins, joinsphone.

@@ -11,5 +11,6 @@
   "walks": {"cases":1081,"built":1006,"wrong":0,"untrue":0,"no advice":31,"faults":{}},
   "strokes": {"cases":72,"built":68,"wrong":0,"untrue":0,"no advice":1,"faults":{}},
   "routes": {"cases":26,"built":26,"wrong":0,"untrue":0,"no advice":0,"faults":{}},
-  "yards": {"cases":90,"built":88,"wrong":0,"untrue":0,"no advice":0,"faults":{}}
+  "yards": {"cases":90,"built":88,"wrong":0,"untrue":0,"no advice":0,"faults":{}},
+  "ends": {"cases":670,"built":670,"wrong":0,"untrue":0,"no advice":0,"faults":{}}
 }

@@ -2,15 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** all steps up to phase M are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) is open from N2 on (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (24 Dec 2026):** all steps up to phase M are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) is open from N3 on (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**N2** (phase N below): the Route tool connects, and depots are easy to tap.
+**N3** (phase N below): a sound mix of your own.
 
-Handover from N1 Engine in front (24 Dec 2026, PLAN §101, §28):
-- Trains keep the engine in front where there are loops at both ends, however they were built; drawn loops close; depots with a loop behind them work; riders no longer stay on for ever. No save change (v37).
-- The guided start has a sixth step, turning loops. New tests: `facing.test.js`, `loopcases.js`; scenes guide, guidephone, turnloop.
-- For N2: Draw joins its own line now (`loopPath` in `sim/build/draw.js`); the Route tool has no such thing yet, see there.
+Handover from N2 The Route tool connects (24 Dec 2026, PLAN §102, §28):
+- Routes join track on or up to 3 tiles beside the tap, at both ends; button "Join track"; own line gives a loop; the reason when it can't. No save change (v37).
+- Taps on the world go through `ui/worldtap.js`: depots and stations by their whole picture. New tests `routejoin.test.js`, `worldtap.test.js`, survey group `ends`; scenes joins, joinsphone.
+- `long1.test.js` hangs on a thin margin of iron: a slightly other route of the automatic player can leave it short for a train. If it fails after a change of routes, look there first.
 - Before raising SAVE_VERSION again: `node tools/oldsave.js` keeps a save of the version that ends.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
@@ -607,7 +607,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - First of all: find why the player's own loop isn't used. Build it as a player does (pieces, Draw, a station before, on or behind the loop, a depot on the line, long trains, signals) and list which cases fail.
 - *Done when:* with loops at both ends a train that starts backwards is right after one round and stays so (today it never is); with a loop at one end it is no worse than half (that can't be better, §100.1); hand-built loops work in every case of the list; no new jams in `long1`, `long2`, `turnloop`, `jams`; income in normal and long games stays balanced; the guide leads a new player to a working loop by mouse and by touch; pictures.
 
-**N2 The Route tool connects, and depots are easy to tap.** Refs: §100.2, §100.3, §82, §84, §85
+**N2 The Route tool connects, and depots are easy to tap.** ✅ Done 24 Dec 2026 (PLAN §102). Refs: §100.2, §100.3, §82, §84, §85
 - Route: an end tapped near track joins it, not only one exactly on a track tile; the same for the start. Which track it will join lights up before the tap (mouse) or at the tap (touch), an open end first. If it can't join, it says why and shows what it can do instead; it never quietly stops beside the rails.
 - When the tapped place can't be joined, it tries the neighbouring tiles of the same track, the other side and the other end before giving up.
 - The status line says "joins the line" or "ends on open ground".

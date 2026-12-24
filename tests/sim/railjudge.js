@@ -31,6 +31,9 @@ export const FAULTS = {
   'line-house': ['R3', 'Draw gives up at a village house; the Pieces tool takes it down for a price'],
   'line-land': ['R2', 'Draw or Route finds no way over land'],
   'line-join': ['R2', 'Draw doesn\'t join track that it ends on'],
+  'route-join': ['N2', 'A route that ends on or beside track is not joined to it'],
+  'route-start': ['N2', 'A route that starts on or beside a line does not branch off it'],
+  'route-loop': ['N2', 'A route back to its own line does not make a loop'],
   'line-red': ['R3', 'Draw or Route gives a line that can\'t be built'],
 };
 
@@ -39,7 +42,7 @@ export const SAYS = {
   turn: [true, true], 'layout-slope': [true, true], lay: [false, false], water: [true, true], 'water-wide': [true, true], 'water-high': [true, true], 'span-low': [true, true], grade: [true, true], 'earth-water': [true, true], 'earth-built': [true, false], 'earth-track': [true, false], earth: [true, false],
   'span-nothing': [true, true], 'span-hill': [true, true], 'span-long': [true, true], 'tunnel-nothing': [true, false], 'tunnel-air': [true, true], 'tunnel-long': [true, false],
   'type-long': [true, true], 'type-high': [true, true], built: [true, false], landmark: [true, true], industry: [true, true], edge: [true, true], exists: [true, true], angle: [true, true], height: [true, true], clearance: [true, true],
-  'draw-none': [true, true], 'draw-height': [true, true], 'draw-join': [true, true], 'draw-self': [true, true], 'draw-far': [true, true], 'draw-short': [true, true], 'route-none': [false, false], 'route-long': [true, true], 'route-far': [true, true],
+  'draw-none': [true, true], 'draw-height': [true, true], 'draw-join': [true, true], 'draw-self': [true, true], 'draw-far': [true, true], 'draw-short': [true, true], 'route-none': [true, true], 'route-start': [true, true], 'route-long': [true, true], 'route-far': [true, true],
   'yard-low': [true, true], notStraight: [true, true], slants: [true, true], noLevel: [true, true], noLonger: [true, true], notLevel: [true, false], tooShort: [true, true], noTrack: [true, true], taken: [true, true], noAnchor: [true, false], yardRowTrack: [true, true],
 };
 

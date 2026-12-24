@@ -12,6 +12,7 @@ const DRAWN = {
   follow: `${LAND};s W 1 7 5 4 9 8 13 5;w L 1 7 5 4 9 8 14 5`,
   route: 'y W 3 11 3 8 6 7 9 7 11 5 11 3;r D 4 12 3;w R 3 11 2 2;r D 12 4 3;w R 11 3 2 2',
   cheapest: 'B D 8 8 7;b D 8 8 6;y D 7 7 4.5;B R 7 5 1 6;B R 8 4 2 1;B R 10 5 1 1;B R 5 8 4 1;B R 5 11 6 1',
+  joining: 's R 1 11 14 2;y W 2 2 5 5 8 8 11 11',
   crossing: 'o W 1 13 13 1;s W 2 2 13 13;w L 2 2 13 13',
   direct: 'o R 1 12 4 3;y W 3 11 10 4;y F 14 1 14 9 6 1',
   tunnels: 'G F 1 15 5 5 8 2 11 5 15 15;g F 3 9 5 5 8 2 10 5 7 6;h D 8 11 4;h R 4 11 8 4;k D 8 11 2.6;k R 6 11 4 4',

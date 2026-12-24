@@ -34,7 +34,7 @@ export function createBuild({ getWorld, getCam }) {
   el.innerHTML = `
     <div class="profile" hidden><canvas></canvas></div>
     <div class="status"></div>
-    <div class="drawbar" hidden>${['follow', 'level'].map(m => btn(`data-mode="${m}"`, m, B.modes[m], B.modeTips[m])).join('')}${ROUTE_PREFS.map(q => btn(`data-pref="${q}"`, q, B.prefs[q], B.prefTips[q])).join('')}${btn('data-act="cross"', 'crossing', B.cross, B.crossTip)}</div>
+    <div class="drawbar" hidden>${['follow', 'level'].map(m => btn(`data-mode="${m}"`, m, B.modes[m], B.modeTips[m])).join('')}${ROUTE_PREFS.map(q => btn(`data-pref="${q}"`, q, B.prefs[q], B.prefTips[q])).join('')}${btn('data-act="cross"', 'crossing', B.cross, B.crossTip)}${btn('data-act="join"', 'joining', B.join, B.joinTip)}</div>
     <div class="toolbar" hidden></div>
     <div class="palette" hidden>
       <div class="row">${pieceKeys.map(k => btn(`data-piece="${k}"`, k, B.pieces[k], B.pieceTips[k], 'icon')).join('')}${btn('data-act="back"', 'back', B.back, B.back, 'icon')}</div>
@@ -52,9 +52,9 @@ export function createBuild({ getWorld, getCam }) {
   const planning = () => st.tool === 'pieces' || st.tool === 'draw' || st.tool === 'route';
   // Draw and Route start on a ring or a line's point; both end in steps for the pipeline
   const startAt = (px, py) => { const r = ringAt(px, py); if (r) return r; const w = world(), hit = pick(w.map, getCam(), px, py); return hit && w.track.bitsAt(hit.x, hit.y) ? lineHead(w, getCam(), hit, px, py) : null; };
-  const onPlan = r => { st.msg = ''; st.head = r && !r.error ? r.head : null; st.steps = r && !r.error ? r.steps : []; st.drawErr = r?.error || null; st.eased = !!r?.eased; recompute(); };
+  const onPlan = r => { st.msg = ''; st.head = r && !r.error ? r.head : null; st.steps = r && !r.error ? r.steps : []; st.drawErr = r?.error || null; st.eased = !!r?.eased; st.joins = r && !r.error ? { joined: r.joined, apart: r.apart } : null; recompute(); };
   const draw = new DrawTool({ world, cam: getCam, startAt, onPlan });
-  const route = new RouteTool({ world, cam: getCam, startAt, plan: () => st.plan, onPlan, onChange: () => refresh() });
+  const route = new RouteTool({ world, cam: getCam, ringAt: (px, py) => ringAt(px, py), plan: () => st.plan, onPlan, onChange: () => refresh() });
   const tpl = new TemplateTool({ world, cam: getCam, ringAt: (x, y) => ringAt(x, y) }), terra = new TerraTool({ world, cam: getCam }), stn = new StationTool({ world, cam: getCam, onChange: () => refresh() }), sig = new SignalTool({ world, cam: getCam }), line = new LinesideTool({ world, cam: getCam });
   // tools with a bar of their own; own(): those that plan and build by themselves (not through a track plan)
   const own = () => (st.tool === 'terraform' ? terra : st.tool === 'signals' ? sig : st.tool === 'depot' && line.kind ? line : STATION_CLASSES[st.tool] ? stn : null);
@@ -107,7 +107,7 @@ export function createBuild({ getWorld, getCam }) {
     show('[data-mode]', st.tool === 'draw'); show('[data-pref]', st.tool === 'route');
     $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === st.mode));
     $$('[data-pref]').forEach(b => b.classList.toggle('on', b.dataset.pref === st.pref));
-    show('[data-act="cross"]', st.tool === 'route'); $('[data-act="cross"]').classList.toggle('on', route.cross);
+    show('[data-act="cross"],[data-act="join"]', st.tool === 'route'); for (const k of ['cross', 'join']) $(`[data-act="${k}"]`).classList.toggle('on', route[k]);
     show('[data-act="profile"]', planning());
     $('[data-act="profile"]').classList.toggle('on', st.showProfile);
     const prof = $('.profile'), pts = w && st.showProfile && planning() ? profileOf(w.track, st.head, st.plan) : [];
@@ -205,7 +205,7 @@ export function createBuild({ getWorld, getCam }) {
     else if (b.dataset.menu) { st.menu = st.menu === b.dataset.menu ? null : b.dataset.menu; refresh(); }
     else if (b.dataset.grade !== undefined) { const g = b.dataset.grade; st.grade = st.grade === g && (g === '+' || g === '-') ? g + g : g; recompute(); }
     else if (b.dataset.type !== undefined) setType(b.dataset.type);
-    else ({ build: doBuild, cancel, undo, back: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); }, cross: () => { route.cross = !route.cross; if (route.goal) route.search(st.pref); else refresh(); }, profile: () => { st.showProfile = !st.showProfile; refresh(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
+    else ({ build: doBuild, cancel, undo, back: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); }, cross: () => { route.cross = !route.cross; if (route.goal) route.search(st.pref); else refresh(); }, join: () => { route.setJoin(!route.join); refresh(); }, profile: () => { st.showProfile = !st.showProfile; refresh(); }, rotL: () => rotate(-1), rotR: () => rotate(1) })[b.dataset.act]?.();
   });
 
   // ---- the map ----
@@ -250,6 +250,7 @@ export function createBuild({ getWorld, getCam }) {
       const w = world(), cam = getCam(), old = st.hover;
       st.hover = px === null || !w || !cam ? null : pick(w.map, cam, px, py);
       const o = own(); if ((o === stn || o === line) && !o.fixed) { o.hover(px, py); refresh(); }
+      if (st.tool === 'route') route.hover(st.hover);
       if (st.tool === 'template' && tpl.hover(st.hover)) recompute();
       if (st.tool === 'demolish' && (old?.x !== st.hover?.x || old?.y !== st.hover?.y) && !st.dragging) { st.msg = ''; refresh(); }
     },

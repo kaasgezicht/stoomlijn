@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as cases from './railcases.js';
 import * as maps from './railmaps.js';
+import { ends } from './railends.js';
 import { FAULTS, SAYS } from './railjudge.js';
 
 const pickOf = (from, names) => Object.fromEntries(names.map(k => [k, from[k]]));
 /** The groups of cases by name. */
-export const GROUPS = { ...pickOf(cases, ['turns', 'pairs', 'chains', 'rivers', 'hills', 'banks', 'stations', 'joints', 'layouts']), ...pickOf(maps, ['walks', 'strokes', 'routes', 'yards']) };
+export const GROUPS = { ...pickOf(cases, ['turns', 'pairs', 'chains', 'rivers', 'hills', 'banks', 'stations', 'joints', 'layouts']), ...pickOf(maps, ['walks', 'strokes', 'routes', 'yards']), ends };
 
 /** All cases of a group: { count, faults (name -> times), codes (verdict, fault, refusal -> times), cases (fault -> the first 40 in words) }. */
 export function survey(group, { few = false } = {}) {

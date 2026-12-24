@@ -66,6 +66,12 @@ const onScreen = (cam, X, Y, Z, m = 80) => { const [x, y] = toScreen(cam, X, Y, 
 /** May any of a train be on the screen? */
 function trainNear(world, cam, t) { const [X, Y, Z] = pointBack(world.track, t, 0); return onScreen(cam, X, Y, Z, 120 + (t.len + 2) * TILE * 1.5 * Math.max(1, cam.vis)); }
 
+/** A depot's building: its model, heading and place. */
+export function depotPart(world, d) {
+  const [a, b] = PIECES[d.p].sides.map(s => MID[s]);
+  return { name: d.shed ? 'depot.engines' : 'depot.shed', th: headingOut(d.p, d.out) * Math.PI / 4, X: (d.x + (a[0] + b[0]) / 2) * TILE, Y: (d.y + (a[1] + b[1]) / 2) * TILE, Z: world.track.pieceZ(d.x, d.y, d.p)[0] * 2 };
+}
+
 /** Sprites for the world view's depth compositor (full-size pixels only). */
 export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
@@ -91,8 +97,7 @@ export function railSprites(world, atlas, cam, alpha) {
   woodSprites(world, alpha, add, bill, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
   bulkSprites(world, alpha, add, bill, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));
   for (const d of st.depots.values()) {            // over the middle of its piece, open where the trains leave
-    const [a, b] = PIECES[d.p].sides.map(s => MID[s]);
-    put({ name: d.shed ? 'depot.engines' : 'depot.shed', th: headingOut(d.p, d.out) * Math.PI / 4, X: (d.x + (a[0] + b[0]) / 2) * TILE, Y: (d.y + (a[1] + b[1]) / 2) * TILE, Z: tr.pieceZ(d.x, d.y, d.p)[0] * 2 });
+    put(depotPart(world, d));
   }
   for (const t of world.trains.list.values()) {
     if (!trainNear(world, cam, t)) { trolleySprite(world, t, alpha, add); continue; }

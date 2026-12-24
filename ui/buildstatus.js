@@ -35,7 +35,8 @@ export function statusHtml(st, w, route, planning) {
 export function checkHtml(st, c, plan) {
   const cost = costList(c), notes = (st.tool === 'draw' && st.eased ? `${B.notes.eased} ` : '') + (plan.notes || []).filter(n => n.step === st.steps.length - 1).map(n => B.notes[n.code]).join(' ');   // of the last press
   const last = plan.spans[plan.spans.length - 1], span = last ? B.spanLen(B.spanInfo[last.span.type], last.span.n) + ' ' : '';
+  const j = st.tool === 'route' && st.joins, joins = !j ? '' : ` <b class="${j.apart ? 'red' : ''}">${j.apart ? B.ends.apart : j.joined ? B.ends.joins : B.ends.open}</b>${j.apart ? ` ${j.apart === 'route-none' ? B.ends.noWay : B.reasons[j.apart] || B.ends.noWay}` : ''}`;
   const why = c.reasons.map(r => B.reasons[r.code] || r.code).filter((t, i, a) => a.indexOf(t) === i).join(' ');
   const hint = st.tool === 'route' ? ` <span class="cost">${B.hintRouteDrag}</span>` : '';
-  return `${st.repeat ? `<b>${B.repeat}</b> ` : ''}<b class="${c.status}">${c.houses?.length && c.status !== 'red' ? B.razes(c.houses.length) : B.status[c.status]}</b> ${span}${why} ${notes} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)} · ${goodsList(c.bill)}</b></span>${hint}`;
+  return `${st.repeat ? `<b>${B.repeat}</b> ` : ''}<b class="${c.status}">${c.houses?.length && c.status !== 'red' ? B.razes(c.houses.length) : B.status[c.status]}</b>${joins} ${span}${why} ${notes} <span class="cost">${cost} · <b>${B.cost.total} ${B.money(c.cost.total)} · ${goodsList(c.bill)}</b></span>${hint}`;
 }

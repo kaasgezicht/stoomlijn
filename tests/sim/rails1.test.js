@@ -83,4 +83,9 @@ mended('line-join', 'a slanting stroke that ends on a line one level lower', () 
   ok(p.draw(Array.from({ length: 40 }, (_, i) => [h.x + 0.5 + i * (40 - h.x) / 39, h.y + 0.5 + i * (40 - h.x) / 39])), 'stroke');
 });
 
+const tapped = (from, to) => { const w = field(), p = new RailPlayer(w); row(p.ground(20, 30, 0), 20); p.build(); const r = new RailPlayer(w).route(from, to); ok(r, 'route'); assert.ok(r.joined || !to, r.says); return r; };
+mended('route-join', 'a route to two tiles beside a line', () => { tapped([30, 12], [32, 28]); });
+mended('route-loop', 'a route from the end of a line to beside that line', () => { tapped([40, 30], [30, 32]); });
+mended('route-start', 'a route from the middle of a line', () => { const w = field(), p = new RailPlayer(w); row(p.ground(20, 30, 0), 20); p.build(); const q = new RailPlayer(w); ok(q.route([30, 30], [46, 12]), 'route'); q.build(); assert.equal([...w.graph.nodes.values()].filter(n => n.kind === 'end').length, 3); });
+
 test('every fault of the survey has its small case here', () => { for (const f of Object.keys(FAULTS)) assert.ok(seen.has(f), f); });

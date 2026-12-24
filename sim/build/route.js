@@ -40,9 +40,10 @@ class Heap {
 }
 
 /** Is there track at the point (side s of tile x, y) that a piece arriving at heading h runs on into? */
-function joinsAt(rm, x, y, s, h) {
+function joinsAt(rm, x, y, s, h, trap) {
   const nx = x + DX[s], ny = y + DY[s], o = opposite(s), bits = rm.bitsAt(nx, ny) & 63;
-  if (!bits || ![h, (h + 1) % 8, (h + 7) % 8].some(h2 => { const p = PF[o][h2]; return p >= 0 && bits & PIECES[p].bit; })) return false;
+  const ways = [h, (h + 1) % 8, (h + 7) % 8].map(h2 => PF[o][h2]).filter(p => p >= 0 && bits & PIECES[p].bit);
+  if (!ways.length || trap && ways.every(p => trap.has(`${nx},${ny},${otherSide(p, o)}`))) return false;
   const on = runOn(rm, nx, ny, o, h);                                       // not onto a stub too short for a train, while the line lies the other way
   return on >= STUB || on >= runOn(rm, x, y, s, (h + 4) % 8);
 }
@@ -58,7 +59,9 @@ function runOn(rm, x, y, s, h) {
 
 /**
  * rm: a RouteMap; starts: heads { x, y, side, h } (one for a ring or a branch, eight on open ground);
- * goal: { x, y, track } (track: join the track at or next to that tile); pref: a profile name.
+ * goal: { x, y, track } (track: join the track at or next to that tile; or on one of `tiles`, Map of tile id -> what
+ * it costs more there; or only at the open end `only`, a head; never on a way off a tile in `trap`); pref: a profile name.
+ * A start with `line` leaves a line that goes on: its first piece turns off, a switch; `extra`: what it costs more.
  * opts: { avoid: Set of tile ids (y * W + x) it may not use, shun: Map of tile id -> how strongly it should keep
  * away from (where an earlier plan could not be built), onProgress(fraction), maxNodes, cross (false: never
  * over or across other track) }.
@@ -86,11 +89,13 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
     return near[t] === 2;
   };
   const corners = (x, y) => [rm.corner(x, y), rm.corner(x + 1, y), rm.corner(x, y + 1), rm.corner(x + 1, y + 1)];
-  const add = (x, y, s, h, l, k, g, parent, p, tok, run = 0) => {
+  const add = (x, y, s, h, l, k, g, parent, p, tok, run = 0, go = true) => {
     const i = X.length; RN.push(run); AX.push(parent >= 0 ? Math.min(3, AX[parent] + PIECES[p].len) : 0); X.push(x); Y.push(y); SD.push(s); HD.push(h); LT.push(l); LK.push(k); Gc.push(g); PR.push(parent); PC.push(p); TK.push(tok);
-    const m = MID[s]; open.push(g + hOf(x + m[0], y + m[1]), i);
+    const m = MID[s]; if (go) open.push(g + hOf(x + m[0], y + m[1]), i);
   };
-  for (const hd of starts) add(hd.x, hd.y, hd.side, hd.h, 0, 0, 0, -1, -1, 0);
+  for (const hd of starts) add(hd.x, hd.y, hd.side, hd.h, 0, 0, hd.extra || 0, -1, -1, 0);
+  const far = (x, y, out, nx, ny) => (goal.only ? (x === goal.only.x && y === goal.only.y && out === goal.only.side ? 0 : -1) : goal.tiles ? goal.tiles.get(ny * W + nx) ?? -1 : Math.max(Math.abs(nx - goal.x), Math.abs(ny - goal.y)) <= 2 ? 0 : -1);
+  const tapped = !!(goal.only || goal.tiles);                           // a line tapped: the piece that comes on to it may turn, and share its tile
   const d0 = Math.max(1, dist(starts[0].x + 0.5, starts[0].y + 0.5));
   let goalNode = -1, joined = false, nodes = 0, bestD = d0;
   while (open.size) {
@@ -113,8 +118,10 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
       const out = otherSide(p, s), len = PIECES[p].len, nx = x + DX[out], ny = y + DY[out];
       let g = Gc[i] + P.len * len + shun, k = 0, run = 0;
       if (tok) g += P.turn + (tok === last ? P.tight : tok === -last ? P.wiggle : 0);
-      if (b0) {                                                         // other track: a diamond or over it
-        if (b0 & PIECES[p].bit || tok || opts.cross === false) continue;
+      const off = goal.track && !wet ? far(x, y, out, nx, ny) : -1, on = off >= 0 && !(b0 & PIECES[p].bit) && joinsAt(rm, x, y, out, h2, goal.trap);      // on to the track it should join
+      const g0 = g, leaves = b0 && PR[i] < 0 && starts[i].line, only = b0 && !leaves && (tok || opts.cross === false);
+      if (b0 && !leaves) {                                              // other track: a diamond or over it
+        if (b0 & PIECES[p].bit || only && !(on && tapped)) continue;
         if (isAxis(p) && b0 === PERP[p]) g += P.diamond; else { g += P.water * 1.5 * len; k = 1; run = RN[i] + 1; }
       }
       if (wet) {
@@ -123,6 +130,7 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
         if (!RN[i] && AX[i] < 2 && landAtPoint(rm, x, y, s) < Math.min(rm.corner(x, y), rm.corner(x + 1, y), rm.corner(x, y + 1), rm.corner(x + 1, y + 1)) + 1) continue;
         g += P.water * len; k = 1; run = RN[i] + 1;
       }
+      if (leaves && (b0 & PIECES[p].bit || !tok)) continue;
       if (run >= maxRun) continue;                                      // longer than the longest bridge
       else if (!b0) {                                                   // the climb the land asks for
         if (nearLock(x, y)) { const c = corners(x, y); g += (Math.max(...c) - Math.min(...c)) * 4 * P.excess; }
@@ -132,10 +140,11 @@ export function searchRoute(rm, starts, goal, pref = 'cheapest', opts = {}) {
       }
       const ex = x + MID[out][0], ey = y + MID[out][1], d = dist(ex, ey);
       if (d < bestD) bestD = d;
-      const atGoal = goal.track ? Math.max(Math.abs(nx - goal.x), Math.abs(ny - goal.y)) <= 2 && !wet && joinsAt(rm, x, y, out, h2) && !(b0 & PIECES[p].bit)
+      const atGoal = goal.track ? on
         : x === goal.x && y === goal.y && !wet && !b0;
-      add(nx, ny, opposite(out), h2, tok, k, g, i, p, tok, run);
+      add(nx, ny, opposite(out), h2, tok, k, g, i, p, tok, run, !only);
       if (atGoal) {
+        if (tapped) g = (b0 ? g0 + P.diamond : g) + off;                  // a switch in the tile it shares, not a way over it
         // turning onto track in a cut or on a bank, beside water or buildings: the land there can't follow (straight on, a bridge or a tunnel can end there)
         if (goal.track && (tok || !isAxis(p)) && nearLock(x, y)) { const bed = Math.min(...corners(nx, ny)); g += SHUN * corners(x, y).reduce((a, c) => a + Math.abs(c - bed), 0); }
         const c = X.length - 1; X.push(0); Y.push(0); SD.push(0); HD.push(0); LT.push(0); LK.push(0); RN.push(0); AX.push(0); Gc.push(g); PR.push(c); PC.push(-2); TK.push(goal.track ? 1 : 0); open.push(g, X.length - 1);
