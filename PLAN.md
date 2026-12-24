@@ -1699,3 +1699,29 @@ That company made £388k in six years instead of £272k. A saved game that is ja
 **Remaining**: STEPS.md, "Remaining, after the last step".
 
 **Tests** oldsaves, long1, long2, platforms, bridgedraw (mouths), gen (lakes), farms; scenes `portals`, `dugouts`.
+
+## 100. Wishes after the last step (24 Dec 2026, phase N)
+The player's words, shortened: no made music but a music player with free fantasy music and a list one can change; bad river sounds, soft pink noise instead, and a slider for each source; depots too hard to tap; the Route tool should try to connect rails; talking only when zoomed in; and first: trains should run with the engine in front, led to it by loops, the train working the one switch itself, the guided start teaching it.
+
+**100.1 Engine in front, measured** (a flat line with two stations, small loops from the Junctions tool, tender engine with two coaches, 14,000 steps):
+
+| Loops | Train starts | Tender first |
+|---|---|---|
+| one end | either way | 51 to 55 % |
+| one end, train longer than the loop | forwards | 50 %, and it turns on the spot |
+| both ends | forwards | 0 % |
+| both ends | backwards | 100 %, for ever |
+
+- The cause of the last row: the search doesn't know which way the engine faces. A loop always keeps the end that leads in front, so a train that is backwards stays so. Cure: turn on the spot once where that puts the engine in front, and use loops from then on.
+- A loop at one end can't do better than half: the train has to turn on the spot at the other end every time, and that changes which end leads. So the guided start must lead to a loop at both ends, or it would teach something that doesn't work.
+- In these tests the train did go round and set the switch itself, with and without signals and routes. Why the player's own loop is passed by is not known yet. To look at: loops built from pieces or drawn, a train longer than its loop, a loop beside the line without a route (passed by on purpose since V3), a loop further off than about 60 tiles.
+
+**100.2 Route tool.** An end joins track only if the tapped tile itself has track (`routeGoal` in `sim/build/routesteps.js`); one tile beside it is taken as open ground and the line stops there, without a word.
+
+**100.3 Depots.** A tap looks only at the ground tile under the finger (`depotAt`); the building stands taller than its tile, so a tap on its roof is on the tile behind it.
+
+**100.4 Sound.** Talking is the loop `crowd`, for villages and platforms, with the same loss by zoom as all else. There are three volumes below the main one (trains, surroundings, music).
+
+**100.5 Music.** Now: first download 4.89 MB, sounds 0.5 MB. A piece of three minutes is 2 to 3 MB at 96 to 128 kbit a second, so 10 to 14 pieces fit well in the repo if they are not part of the first download (`files.json` lists all files for the service worker: music must be left out there). "Royalty free" alone is not enough: the licence must allow passing the file on, as the repo does.
+
+**Defaults, to confirm:** N1 loops at both ends in the guided start, skippable; tank engines prefer chimney first too; N3 settings kept on the device; N4 at most 40 MB, CC0 or CC BY only.

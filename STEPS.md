@@ -2,10 +2,10 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** all steps of the plan are done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (24 Dec 2026):** all steps up to phase M are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) is open (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Nothing: every step is done.** New wishes go here as new steps. What is known and left is in "Remaining, after the last step" (below phase M).
+**N1** (phase N below): engine in front, by loops. Asked for as the first of the new wishes. What is known and left from before is in "Remaining, after the last step".
 
 Handover from M2b Big-map and quality pass (24 Dec 2026, PLAN §99, §28):
 - Mended: trains that stood nose to nose for years, shallow lakes that stayed dry (world generator 4; older worlds keep their land), tunnel mouths with earth and wing walls, stale pixels in a field behind a machine.
@@ -591,6 +591,43 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - The benchmark on 2048² with a large network; atlas and memory audit; save migration tests over every version; 50-seed run; a long auto-player run (several game years) with nothing stuck.
 - Carried over: a few dug lake basins stay dry inside a low ring (B1).
 - *Done when:* all checks green; a list of remaining issues, each fixed or planned.
+
+## Phase N: Wishes after the last step (4 steps)
+Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §100. N1 first, by the player's wish; the others in this order unless told otherwise.
+
+**N1 Engine in front.** ⚠ Refs: §100.1, §66, §26.5, §57, §27, §31
+- Trains try to run with the engine in front. The search for a way (`sim/rail/wayfind.js`) knows which way the train faces (`tr.flip`): running tender first costs extra, so a train that faces the wrong way puts itself right, and a loop is taken for that where one is in reach. It looks past the next stop: how it leaves there counts too.
+- A loop is one switch: the train sets that switch itself for the way in and for the way out, whatever the player set it to, with a route and without one; loops the player built from single pieces or with Draw count as much as those of the Junctions tool, with or without signals, also beside the line.
+- Trains without a route go into a loop by themselves when it helps; today they follow the switch, and pass a loop beside the line.
+- Loops too short for the train: say so where the player sees it (train panel, and the Junctions tool against the trains there are) instead of silently turning on the spot.
+- Engines without a tender may run either way in reality; default: they too prefer chimney first, at a lower cost.
+- The guided start: after the first train runs, a step "Build a loop at the end of the line", at both ends one after the other, with the ring on the line's end, the Junctions tool lit and the reason in one sentence. Its proposal keeps room for a small loop behind each station. It can be skipped. Old saves with the guide on go on where they were.
+- "How to play" gets a line on loops. A mark in the train panel while a train runs tender first, with why (no loop, loop too short, on its way to one).
+- First of all: find why the player's own loop isn't used. Build it as a player does (pieces, Draw, a station before, on or behind the loop, a depot on the line, long trains, signals) and list which cases fail.
+- *Done when:* with loops at both ends a train that starts backwards is right after one round and stays so (today it never is); with a loop at one end it is no worse than half (that can't be better, §100.1); hand-built loops work in every case of the list; no new jams in `long1`, `long2`, `turnloop`, `jams`; income in normal and long games stays balanced; the guide leads a new player to a working loop by mouse and by touch; pictures.
+
+**N2 The Route tool connects, and depots are easy to tap.** Refs: §100.2, §100.3, §82, §84, §85
+- Route: an end tapped near track joins it, not only one exactly on a track tile; the same for the start. Which track it will join lights up before the tap (mouse) or at the tap (touch), an open end first. If it can't join, it says why and shows what it can do instead; it never quietly stops beside the rails.
+- When the tapped place can't be joined, it tries the neighbouring tiles of the same track, the other side and the other end before giving up.
+- The status line says "joins the line" or "ends on open ground".
+- Depot: a tap area that covers the whole building as drawn, and at least 44 px on a phone at every zoom; the same rule for stations, trains, signals and works, with the nearest one winning, so a bigger depot doesn't steal taps meant for a train or a switch.
+- New cases for the rail survey: ends 1 to 3 tiles beside track, on hills, in stations, beside curves.
+- *Done when:* in those cases the share that really joins is counted before and after, and what does not join has a reason the player can read; the older counts of the survey don't get worse; a tap anywhere on a depot's picture opens it at every zoom, by touch and by mouse.
+
+**N3 A mix of your own.** Refs: §100.4, §96
+- Rivers: the made river sound goes; soft pink noise instead, quiet, slowly rising and falling, to the side where the river is.
+- Talking (villages, platforms) is only heard close by: silent at 1/2 and further out, faint at 1x, full at 2x and 4x.
+- Settings, Sound: a slider for every source, in groups that fold: trains (engine, whistle, wheels, brakes), water (rivers, lakes), weather (rain, wind, thunder), birds, farm animals, people (talking, bells), works (saws, furnace, cranes), signals; above them the volumes there are now. Tapping a source's name plays a sample. "As it was" sets all back.
+- They are settings of the device, not of the save; older settings keep their values.
+- *Done when:* tests (each sound belongs to exactly one slider; at 0 it is never played; talking by zoom); a scene of the panel on a phone and a desk; a recording's spectrum shows the river falls 3 dB an octave.
+
+**N4 Music player.** Refs: §100.5, §96, §65
+- The composed piano music goes (`core/tune.js` and its piano sounds, tests with it).
+- 10 to 14 pieces of calm fantasy music that may be used and passed on for free. Research first: only pieces whose licence is stated at the source itself (CC0 first, then CC BY); title, maker, source, licence and date of looking go in `sounds/music/README.md` and in the credits in the game.
+- Size: at most 40 MB in the repo, about 3 MB a piece; not in the first download, and not stored by the service worker until played (a switch "Keep the music for playing offline").
+- Player in the game's own style: play, pause, next, back, the piece's name and maker, a bar to move in it, volume, shuffle, repeat. The list with a tick for each piece (off = never played), its order can be changed; all remembered on the device. A small button in the top bar menu, and the keys of a headset (Media Session).
+- Fades between pieces, softer while the game is paused; starts only after the first tap, as browsers ask. Adding the player's own files from the device: if it fits, else planned.
+- *Done when:* tests (list, order, ticks, all off = silence, licences complete for every file); a scene on a phone and a desk; the first download has not grown; the game plays on when a piece is missing or there is no network.
 
 ## Remaining, after the last step
 **Only you can say** (nothing to build until you do):

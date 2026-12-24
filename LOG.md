@@ -112,3 +112,4 @@
 - 2026-12-24 M1: Find, own places (save v37), message log, How to play and keys, finds on the map, colours and shapes checked for colour-blind eyes (PLAN §97).
 - 2026-12-24 M2a: speed: farms worked out in small pieces, chunks a quarter faster further out, buildings made ahead, live gear a third faster, farm tracks in shadow, scene machines in two (PLAN §98). M2 split into a and b.
 - 2026-12-24 M2b: jams of trains nose to nose mended, shallow lakes hold water (world generator 4), earth and wing walls at tunnel mouths, saves of every version and long company games as tests, audit (PLAN §99). All steps done.
+- 2026-12-24 Plan: phase N, the player's new wishes: N1 engine in front, N2 Route tool and depots, N3 sound mix, N4 music player (PLAN §100). No code.
