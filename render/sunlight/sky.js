@@ -30,3 +30,9 @@ export function skyAt(h) {
   const az = v[1] * RAD, up = v[2] * RAD, right = Math.sin(az) * Math.cos(up), front = Math.cos(az) * Math.cos(up);
   return { dir: [(right + front) * R, (front - right) * R, Math.sin(up)], sun: v.slice(3, 6), sky: v.slice(6, 9), mist: v[9], day: Math.min(1, Math.max(0, (v[6] - 0.2) / 0.32)) };
 }
+
+/** The same sky under the weather (sim/weather.js): clouds take the sun away, and a little of the light. */
+export function under(sky, { dull, fog }) {
+  const k = Math.min(1, dull * 1.25 + fog * 0.5), sun = sky.sun.map(v => v * (1 - k)), more = sky.sun.map(v => v * k * 0.36);
+  return { ...sky, sun, sky: sky.sky.map((v, i) => (v + more[i]) * (1 - 0.13 * k)), mist: sky.mist * (1 - k) };
+}

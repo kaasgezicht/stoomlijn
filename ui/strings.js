@@ -37,6 +37,7 @@ export const T = {
   // settings
   autosave: 'Autosave', everyMin: m => `every ${m} min`, off: 'off',
   nightLight: 'Day and night (off: always daylight)',
+  weather: 'Weather (only for looks: rain, snow, fog, clouds)',
   railLines: 'While building: show rails behind trees and buildings',
   sunlight: 'Improved lighting (experimental)', noSunlight: 'This device can’t show the improved lighting: it needs a graphics card with WebGL 2. The usual light stays.',
   unlimited: 'Testing: unlimited money and resources, everything unlocked',

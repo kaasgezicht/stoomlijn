@@ -22,16 +22,21 @@ import { WOOD_TYPES } from '../sim/rail/industries.js';
 const SPARK_DECEL = 0.9;            // m/s² of falling speed that strike sparks
 const COLOURS = { smoke: [225, 225, 230], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255], dust: [226, 190, 122], earth: [158, 126, 92], chaff: [228, 204, 142] };
 
+const DRIFT = 16;                   // how fast (units a second) a full wind carries smoke and steam along
 const BILLOW = ['smoke', 'soot', 'steam', 'valve', 'earth', 'chaff'];
 
 export class Steam {
-  constructor() { this.parts = []; this.seen = new Map(); }
+  constructor() { this.parts = []; this.seen = new Map(); this.wind = 0; this.toots = []; }
+
+  /** A whistle: the player's, for train id; those a train gives by itself are seen in watch(). len: seconds. */
+  toot(id, len = 0.9) { this.toots.push({ id, left: len }); }
 
   /** Note each train's speed per simulation step: is it pulling away, is it braking hard? */
   watch(world) {
     for (const t of world.trains.list.values()) {
       const s = this.seen.get(t.id);
-      if (!s) { this.seen.set(t.id, { tick: world.tick, v: t.v, acc: 0 }); continue; }
+      if (!s) { this.seen.set(t.id, { tick: world.tick, v: t.v, acc: 0, wait: t.wait, turn: t.turn }); continue; }
+      if (s.turn && !t.turn) this.toot(t.id, 0.3); else if (s.wait > 0 && t.wait === 0) this.toot(t.id); s.wait = t.wait; s.turn = t.turn;      // as core/soundmix.js hears it
       if (s.tick !== world.tick) { s.acc = (t.v - s.v) / (RUN_DT * Math.max(1, world.tick - s.tick)); s.tick = world.tick; s.v = t.v; }
     }
     for (const id of this.seen.keys()) if (!world.trains.list.has(id)) this.seen.delete(id);
@@ -52,6 +57,7 @@ export class Steam {
         add({ kind: 'steam', ...at(k * 0.75, s * 4.5, 3), vx: -fy * s * 14 + fx * 4, vy: fx * s * 14 + fy * 4, vz: 2, life: 0.45 + R() * 0.35, r: 1.2, grow: 9 });
       }
       if (standing && t.wait > 0 && R() < dt * 6) add({ kind: 'valve', ...at(k * 0.25, 0, 21), vz: 28, vx: 2, life: 0.5 + R() * 0.3, r: 0.8, grow: 2.5 });
+      if (this.toots.some(o => o.id === t.id) && R() < dt * 45) add({ kind: 'valve', ...at(-k * 0.35, 0, 20), vz: 34 + R() * 8, vx: 1, life: 0.45 + R() * 0.35, r: 1, grow: 5 });      // the whistle, before the cab
       if (acc < -SPARK_DECEL && t.v > 3) for (const c of cars) if (R() < dt * 25) {
         const cx = Math.cos(c.th), cy = Math.sin(c.th), d = (R() - 0.5) * c.len * 10, s = R() < 0.5 ? -1 : 1;
         add({ kind: 'spark', X: c.X + cx * d - cy * s * 3.5, Y: c.Y + cy * d + cx * s * 3.5, Z: c.Z - 0.5, vx: (R() - 0.5) * 30, vy: (R() - 0.5) * 30, vz: 6 + R() * 10, life: 0.15 + R() * 0.2, r: 0 });
@@ -76,8 +82,9 @@ export class Steam {
       for (const [x, y, z] of STACKS[site.type]) if (R() < dt * 4) { const [X, Y] = at(x, y); add({ kind: 'soot', X, Y, Z: Z + z, vz: 11, vx: 5, life: 2.4 + R() * 1.4, r: 2.4 + R() * 1.5, grow: 3.5 }); }
     }
     if (farms) for (const p of farms.puffs(dt, R)) add(p);
+    for (const o of this.toots) o.left -= dt; this.toots = this.toots.filter(o => o.left > 0); const gust = this.wind * DRIFT * dt;
     for (const p of this.parts) {
-      p.age += dt; p.X += p.vx * dt; p.Y += p.vy * dt; p.Z += p.vz * dt; p.r += (p.grow || 0) * dt;
+      p.age += dt; p.X += p.vx * dt; p.Y += p.vy * dt; if (p.kind !== 'spark' && p.kind !== 'dust') { const g = gust * Math.min(1, p.age * 1.5); p.X += g; p.Y -= g * 0.7; } p.Z += p.vz * dt; p.r += (p.grow || 0) * dt;
       if (p.kind === 'spark' || p.kind === 'dust') p.vz -= 60 * dt; else { p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; }
     }
     this.parts = this.parts.filter(p => p.age < p.life);

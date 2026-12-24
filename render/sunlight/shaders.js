@@ -47,7 +47,7 @@ void main() {
 /** The picture itself. */
 export const SHOW = [QUAD, HEAD + `
 uniform sampler2D uColour, uLand, uLamps, uHeights; uniform vec4 uRegion; uniform vec3 uSun, uSunC, uSkyC; uniform vec4 uMood;      // mist, day, water's frame, clouds
-uniform vec2 uDrift; uniform ivec2 uSteps;             // places looked at on the way to the sun; every how manieth neighbour
+uniform float uFog, uDull; uniform vec2 uDrift; uniform ivec2 uSteps;             // places looked at on the way to the sun; every how manieth neighbour
 out vec4 o;
 const vec3 OLD = vec3(-0.47076, 0.21398, 0.85593);        // the light everything was drawn in (render/voxel.js LG)
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -110,12 +110,16 @@ void main() {
   }
 
   // 5. mist in the low land in the morning, then the halos of lamps
+  if (uFog > 0.0) {                  // fog lies by height above the land
+    float high = (P.z - texture(uHeights, (P.xy / 16.0 + 0.5) / vec2(textureSize(uHeights, 0))).r * 2040.0) / 34.0, thick = high >= 1.0 ? 0.1 : 1.0 - max(0.0, high) * 0.9;
+    float v = uFog * thick * (0.45 + 0.6 * soft((P.xy + uDrift * 0.8) / vec2(150.0, 110.0))); col = mix(col, uSkyC * 1.12 + uSunC * 0.5, floor(min(0.86, v) * 10.0 + dots) / 10.0);
+  }
   if (uMood.x > 0.0) {
     float low = clamp(land.g * 2.2 + (water ? 0.35 : 0.0), 0.0, 1.0), v = low * uMood.x * (0.35 + 1.1 * soft((P.xy + uDrift * 0.6) / vec2(130.0, 90.0))) ;
     v = floor(min(0.62, v * 0.7) * 8.0 + dots) / 8.0; col = mix(col, uSkyC * 1.05 + uSunC * 0.55, v);
   }
   if (glow > 0.0) col += (much > 0.0 ? lamp.rgb / much : vec3(1.0, 0.8, 0.5)) * floor(min(0.6, glow) * 8.0 + dots) / 8.0 * dark;
-  col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.94 + 0.1 * uMood.y);        // night takes a little of the colour
+  col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, (0.94 + 0.1 * uMood.y) * (1.0 - 0.42 * uDull));        // night takes a little of the colour
   col /= 1.0 + max(0.0, max(col.r, max(col.g, col.b)) - 0.78) * 0.55;       // and nothing burns out
   o = vec4(col, 1);
 }`];

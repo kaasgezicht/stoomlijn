@@ -2,7 +2,8 @@
 // gives every pixel sun or shadow for the hour, light of the sky, lamps nearby, reflections and mist. No WebGL2, or the
 // graphics card takes it away: `ok` is false and the usual light (render/light.js) is used.
 import { LAND, LAMPS, SHOW } from './shaders.js';
-import { skyAt } from './sky.js';
+import { skyAt, under } from './sky.js';
+import { NONE } from '../../sim/weather.js';
 import { lampsOf, LAMP_SIZE, MAX_LAMPS } from './lamps.js';
 
 const REGION = 512;                  // corners of land looked at around the view
@@ -70,9 +71,9 @@ export class Sunlight {
 
   /** Light `f` ({ frame, canvas }), whose corner lies at ox, oy in its own pixels of u world units, into its canvas. hour and its
    *  step (render/light.js); time: seconds, wf: the water's frame. False: it can't, the caller shows the frame the usual way. */
-  draw(f, light, step, hour, ox, oy, u, time, wf) {
+  draw(f, light, step, hour, ox, oy, u, time, wf, weather = NONE) {
     if (!this.ok || this.gl.isContextLost()) return false;
-    const gl = this.gl, { frame } = f, { W, H } = frame, sky = skyAt(hour), mx = (ox + W / 2) * u, my = (oy + H / 2) * u;
+    const gl = this.gl, { frame } = f, { W, H } = frame, sky = under(skyAt(hour), weather), mx = (ox + W / 2) * u, my = (oy + H / 2) * u;
     if (this.size[0] !== W || this.size[1] !== H) this.resize(W, H);
     const beat = Math.floor(time * 9), lamps = lampsOf(light, frame, step, ox, oy, u, (X, Y) => 0.86 + 0.14 * Math.sin(beat * 2.1 + Math.floor((X + Y) / 40)));
     this.hills(sky.dir, my + mx / 2, my - mx / 2, step);
@@ -87,7 +88,7 @@ export class Sunlight {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.bindVertexArray(this.none);
     this.use(this.show, { uDepth: this.tex.depth, uColour: this.tex.colour, uLand: this.tex.land, uLamps: this.tex.lamps, uHeights: this.tex.heights },
-      { ...all, uRegion: [...this.from, REGION, REGION], uSun: sky.dir, uSunC: sky.sun, uSkyC: sky.sky, uMood: [sky.mist, sky.day, wf, sky.day * 0.5], uDrift: [time * 7, time * 3] });
+      { ...all, uRegion: [...this.from, REGION, REGION], uSun: sky.dir, uSunC: sky.sun, uSkyC: sky.sky, uFog: weather.fog, uDull: weather.dull, uMood: [sky.mist, sky.day, wf, sky.day * 0.5 * (weather === NONE ? 1 : Math.min(1, weather.cloud * 1.6))], uDrift: [time * 7, time * 3] });
     gl.uniform2iv(this.show.at.uSteps, this.steps); gl.drawArrays(gl.TRIANGLES, 0, 3);
     const g = f.canvas.getContext('2d'); g.setTransform(1, 0, 0, -1, 0, H); g.globalCompositeOperation = 'copy'; g.drawImage(this.canvas, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
     return true;

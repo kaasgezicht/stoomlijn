@@ -102,6 +102,7 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - Coats, wool and feathers get their marks in rows or folds, never as noise.
 
 - **Snow** (L1c, `render/snow.js`): blue-grey in shadow, never grey or black; the brightest white only on edges and lit tops. It lies in soft patches with a thin darker rim, on what faces the sky, and keeps the shape below it; a roof is never one flat white. Twigs get a little, in clumps, or a wood turns to noise. Rails, coal and chimneys stay bare.
+- **Weather** (L2a): rain and flakes are square pixels, never soft lines; near ones longer and brighter than far ones. A dull day is greyer, not only darker. Fog and cloud shadows go in dithered steps, blue in the shade, and leave the names of stations and all buttons clear.
 
 ## Walls and bridges at 2x and 4x (PLAN §90)
 - A stone is 4 units high and 6 to 9 long: a joint, a light upper edge, a dark lower one, its own tone; one in three is split. Bricks at 4x are 4 pixels high with their joint, at 2x two courses are one.

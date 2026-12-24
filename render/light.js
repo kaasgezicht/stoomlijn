@@ -8,6 +8,10 @@ import { PALETTE } from '../models/palette.js';
 // hour, then how much red, green and blue is left
 const KEYS = [[0, 0.33, 0.39, 0.66], [4.3, 0.33, 0.39, 0.66], [5.6, 0.62, 0.56, 0.74], [6.6, 0.95, 0.8, 0.74], [8, 1, 1, 1],
   [16.6, 1, 1, 1], [18.2, 1, 0.88, 0.7], [19.3, 0.93, 0.68, 0.6], [20.4, 0.56, 0.5, 0.74], [21.6, 0.33, 0.39, 0.66], [24, 0.33, 0.39, 0.66]];
+/** The same under clouds: how dull it is, 0..1; less to see of it by night. */
+export function dulled([r, g, b], dull) { const k = dull * Math.min(1, Math.max(0.35, (g - 0.3) / 0.6)); return [r * (1 - 0.36 * k), g * (1 - 0.29 * k), b * (1 - 0.18 * k)]; }
+const GREY = [20, 25, 34];                                       // and the haze that takes the strength out of colours
+export const DULLS = 12;                                         // steps of it
 export const STEPS = 30;                                         // steps an hour: a new table each time
 
 /** The light at an hour of the day (0..24): [r, g, b] left of every colour. */
@@ -60,20 +64,22 @@ export class Light {
       if (all.every(([c], i) => { const k = Math.imul(c, this.mul) >>> 20; if (this.keys[k]) return false; this.keys[k] = c | 0; this.of[k] = i; return true; })) break;
     }
     this.kind = Uint8Array.from(all, a => a[1]); this.lit = Int32Array.from(all, a => a[2] | 0);
-    this.step = -1; this.lut = new Int32Array(LEVELS * 768); this.at = new Int32Array(4096); this.grid = new Float32Array(0);
+    this.step = -1; this.dull = this.was = 0; this.lut = new Int32Array(LEVELS * 768); this.at = new Int32Array(4096); this.grid = new Float32Array(0);
     this.seen = new Int32Array(4096); this.out = new Int32Array(4096);
   }
 
   /** The step of the light at an hour, or -1 by full daylight (nothing to do). */
   static stepOf(h) { return h === null || (h >= 8 && h <= 16.6) ? -1 : Math.floor(h * STEPS); }
+  /** The step now, told how dull the sky is (0..1): under clouds there is work to do by day too. */
+  under(h, dull) { this.dull = Math.round(dull * DULLS); const s = Light.stepOf(h); return s < 0 && this.dull ? Math.floor((h ?? 12) * STEPS) : s; }
 
   tables(step) {
-    if (step === this.step) return;
-    this.step = step; this.hour = step / STEPS;
-    const amb = lightAt(this.hour);
+    if (step === this.step && this.dull === this.was) return;
+    this.step = step; this.was = this.dull; this.hour = step / STEPS;
+    const d = this.dull / DULLS, day = lightAt(this.hour), amb = dulled(day, d);
     for (let l = 0; l < LEVELS; l++) for (let k = 0; k < 3; k++) {                    // level 0: the light of the hour; the others: how much brighter than that
       const f = l ? 1 + Math.max(0, WARM[k] / amb[k] - 1) * l / (LEVELS - 1) : amb[k], o = l * 768 + k * 256;
-      for (let v = 0; v < 256; v++) this.lut[o + v] = Math.min(255, Math.round(v * f)) << (k * 8);
+      for (let v = 0; v < 256; v++) this.lut[o + v] = Math.min(255, Math.round(l ? v * f : v * f * (1 - d * 0.1) + GREY[k] * d * day[k])) << (k * 8);
     }
     this.on = Uint8Array.from(this.kind, k => (shines(k, this.hour) ? 1 : 0));
     this.seen.fill(0);

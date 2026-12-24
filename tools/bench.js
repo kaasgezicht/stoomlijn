@@ -9,7 +9,7 @@
 //                                signals, at 1x and at 4x game speed (never saved; on level land)
 //   node tools/bench.js --grand   over a grand station of 8 tracks and 16 tiles, crowded, with 8 trains (never saved)
 //   node tools/bench.js --cities  the flight over a map where every village is a city, and how long one takes to grow (never saved)
-//   SPEED=0 node tools/bench.js  with the game paused;  HOUR=22  at that hour of the day, HOUR=12 always by daylight
+//   SPEED=0 node tools/bench.js  with the game paused;  HOUR=22  at that hour of the day, HOUR=12 always by daylight;  MONTH=10.2 at that time of the year (from March);  WEATHER=fog
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -29,7 +29,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-await page.goto(`http://127.0.0.1:${PORT}/index.html?map=2048&seed=bench&speed=${process.env.SPEED ?? 1}${process.env.HOUR ? `&hour=${process.env.HOUR}` : ''}${process.env.MONTH ? `&month=${process.env.MONTH}` : ''}`);
+await page.goto(`http://127.0.0.1:${PORT}/index.html?map=2048&seed=bench&speed=${process.env.SPEED ?? 1}${process.env.HOUR ? `&hour=${process.env.HOUR}` : ''}${process.env.WEATHER ? `&weather=${process.env.WEATHER}` : ''}${process.env.MONTH ? `&month=${process.env.MONTH}` : ''}`);
 await page.waitForFunction(() => window.game?.view);
 
 const NO_TRACK = process.argv.includes('--no-track');   // the same flight over bare land, to compare

@@ -867,6 +867,13 @@ U3a, menus, Money and Market:
 - L1c: rivers and the sea stay open, lakes and village ponds freeze (the animals on them stay as they are). Snow and ice only look different: they change no speed, cost or load. Reason: no rules asked for, and saves stay the same.
 - L1c: coal, ore, chimneys and glass carry no snow. Reason: they are warm or always being moved, and a white heap no longer reads as coal.
 - L1c: steam engines go on ploughing in January where the farm's plan says so, through the snow. Reason: the farm's year (§79) stays as it is.
+- L2 is split: L2a the weather and what it does to the picture, L2b animals, village life and all sound. Reason: together too much for one step, and each can be looked at or listened to by itself.
+- L2a: weather only changes the picture (and in L2b the sound): no effect on trains, farms or money. Reason: seasons were asked for as looks, and the balance stays as it is.
+- L2a: weather follows from the map's seed and the clock, so saves don't change and the same map always has the same weather. A spell takes a third of a month (100 seconds at 1x), and a game begins with a fair month. Reason: a new player first sees the land clearly.
+- L2a: it always snows around the moments the land turns whiter in December, never after the thaw; fog only by night and in the morning. Reason: what falls then fits what lies.
+- L2a: a switch "Weather" in Settings, on from the start. Reason: some want a clear view while building, and it saves a slow phone work.
+- L2a: no lightning. Reason: flashes can harm people who are sensitive to them; thunder may come as a sound.
+- L2a: trees stir in the wind at 2x and 4x only. Reason: at 1x and further out they are part of the land's images.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1566,3 +1573,18 @@ So all the work since then cost no frames, but a chunk of land takes one and a h
 **Cost.** Benchmark in January of the old and the new version by turns, twice each: 59 to 61 frames a second in all, at 1x, 1/2 and 1/4. A chunk at 1x took 42 and 33 ms before, 44 and 47 after; its arithmetic was then cut, and a chunk by itself (three turns) takes 10, 10, 10 ms before and 11, 19, 10 after, on a machine that varies by as much. When snow falls or melts no land goes missing, the slowest frame of each of sixteen changes took 6 to 30 ms (half of them under 10), and the land in view is new within about half a second. Sprites keep one byte more a pixel, and a coloured copy while they are in use in winter. No save change.
 
 **Tests** `snow.test.js`; scene `snow`. `seasons.test.js` now looks for fallen leaves at the end of November instead of in December, when snow covers them.
+
+## 94. Weather (24 Dec 2026, step L2a)
+**When.** `sim/weather.js`, pure: the year has 36 spells; `kindOf(seed, n)` says fair, dull, rain, snow or fog, with odds by season; `weatherAt(seed, tick)` gives numbers 0..1 for clouds, dullness, rain, snow, fog and wind, going over into the next spell in the last 30 % of each. It grows dull before anything falls and stops falling before it clears. Rain is snow from just before snow first lies until the thaw (§93). Over 40 years on three maps every kind comes, fair more than 40 % of the time and rain less than a third (test).
+
+**Light.** A dull sky goes into the tables of the hour (§58): less light, and a grey haze that takes the strength out of colours, in 12 steps; windows and lamps shine as always. The improved lighting (§80) loses its sun, and so its shadows, and some colour.
+
+**Fog** (`render/fog.js`). The place of every pixel follows from its depth, so fog lies by height above the average land around: crowns, towers and chimneys stand out of it. It drifts, in 20 dithered steps; lit windows show through it.
+
+**Rain, snow, cloud shadows** (`render/skyfall.js`) are drawn over the finished picture, so nothing of the world is made anew: lines and flakes in square pixels that lean with the wind and go along when the view moves; specks where drops land, rings on open water; one soft pattern of shadows that drifts over the land by day.
+
+**Wind.** Smoke and steam are carried along. At 2x and 4x leaves shift a pixel or two where a gust passes (`render/stir.js`): only pixels of crowns, only from their neighbour, so the layer of trees (§81) stays as it is. **Whistles** show a puff of steam before the cab.
+
+**Cost** (test machine, 630 x 400 pixels). A picture at 1x: 2.5 ms without weather, 3.1 in rain, 3.9 in snow, 6.7 in fog (16.5 before its loop was rewritten); what is drawn over it takes 0.1 to 0.3 ms. A screen full of wood in the wind: 4.2 ms, at most 7 times a second. The benchmark's flight in rain: 60 frames a second at 1x, 1/2 and 1/4; in fog 59, 58 and 57 or 58. A device that stays under 42 frames a second in fog for three seconds gets an even veil instead, until the game is loaded again. No save change; nothing to download but the code.
+
+**Tests** `weather.test.js`; scene `weather` (`?weather=rain` shows one kind).

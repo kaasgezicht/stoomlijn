@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 54 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (L1a, L1b and L1c done) and M.
+**Progress (24 Dec 2026):** 55 of 60 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (L1a, L1b, L1c and L2a done) and M.
 
 ## Next up
-**L2 Weather, wildlife and sound** (phase L below, PLAN §1, §9.5, §93). After it phase M.
+**L2b Wildlife, village life and sound** (phase L below, PLAN §9.5, §89, §94). After it phase M.
 
-Handover from L1c Snow and ice (24 Dec 2026, PLAN §93, §28):
-- Done: snow from December to February on land, fields, trees, rocks, roofs, works, stations, banks, walls and bridges, in six steps; lakes and ponds freeze, rivers stay open; the map view in the colours of the year. No save change. Tests `snow.test.js`, scene `snow`.
-- Open, written into L2: falling snow that fits the snow on the ground; ducks on a frozen pond.
+Handover from L2a Weather (24 Dec 2026, PLAN §94, §28):
+- Done: fair, dull, rain, snow and fog in spells from the seed and the clock (no save change); cloud shadows, fog by height, wind in smoke and in the trees at 2x and 4x, steam at the whistle; also in the improved lighting; a switch in Settings. Tests `weather.test.js`, scene `weather`.
+- Open, in L2b: everything heard, more animals and village life. In M1: how fog and rain run on a real phone.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -545,7 +545,7 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - A switch in Settings, on from the start, kept like the other settings; off gives the picture of today.
 - *Done when:* a test that the lines are there only with a rail tool in hand and the switch on, and only where track is hidden; a scene with track through a wood and behind houses, by touch, with the switch on and off; pictures at 1x, 2x and 4x, day and night; frame time measured before and after, at most 5 % slower with a tool in hand and nothing without one.
 
-## Phase L: Living world (3 steps)
+## Phase L: Living world (5 steps)
 
 **L1a Day and night. DONE 22 Dec 2026** (PLAN §58). Refs: §1 (seasons)
 - Light palettes through the day; lit windows, lamps, signal lamps (from E2) and furnace glow; bridge shadows on land and water (from C3b).
@@ -563,20 +563,24 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - Carried over (V11): look at snow with "Improved lighting" on, and at night: snow must not glow (`tests/sim/light.test.js`).
 - *Done when:* the sheet of L1b with a snowy winter, 1x to 4x; no hitch when snow falls or melts; the benchmark doesn't drop by more than 10 %.
 
-**L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5, §93
-- Carried over (L1c): falling snow only when snow lies or is on its way (`coverAt` in `render/snow.js`); ducks still swim on a frozen pond: let them stand on the ice or stay away.
+**L2a Weather.** ✅ Done 24 Dec 2026 (PLAN §94). Refs: §1 (seasons), §93
+- Rain, falling snow, fog, cloud shadows, dull light, wind in smoke and crowns (carried over from V12a), steam at the whistle (carried over from D2).
+- *Done when:* a picture of each weather.
+
+**L2b Wildlife, village life and sound.** Refs: §9.5, §89, §94
+- Carried over (L1c): ducks still swim on a frozen pond: let them stand on the ice or stay away.
+- Carried over (B3): animals are drawn at 1x and closer only; show them at 1/2 (and maybe 1/4).
+- More animals and village life.
 - Carried over (locos and sound): train sounds are in (`core/audio.js`, at most 6 trains heard, silent in a hidden tab); the rest of the sound engine is open: ambience (birds, water, villages), music, a volume per kind. The chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
-- Rain, snow, fog, cloud shadows; more animals and village life; sound beyond trains (cranes, the saw, mines, signals, villages, birds, water) on the same engine; music and ambience.
-- Carried over (V12a): crowns that stir in the wind, if the frame time allows (at 2x and 4x the layer of trees in `render/greenery.js` is kept while the view moves).
-- Carried over (B3): animals are drawn at 1x only; show them at 1/2 (and maybe 1/4).
-- Carried over (D2): a puff of steam at the whistle (`render/steam.js` has smoke, drain cocks, safety valve and brake sparks; the whistle is a sound event in `core/soundmix.js`).
-- *Done when:* a picture of each weather; at most N sounds at once, silence in a hidden tab.
+- Sound beyond trains (cranes, the saw, mines, signals, villages, birds, water) on the same engine; music and ambience. The weather is heard too: rain, wind, distant thunder (`view.weather`; no lightning, PLAN §28).
+- *Done when:* at most N sounds at once, silence in a hidden tab.
 
 ## Phase M: Finishing (2 steps)
 
 **M1 Usability.** Refs: §9.3, §9.5
 - Carried over (V11): on a real phone: is the game smooth with "Improved lighting" on (F3 shows fps), at 1x, 2x and 4x, and how warm does the phone get?
 - Carried over (V10): measure many farms in view on a real phone.
+- Carried over (L2a): on a real phone: does the game stay smooth in fog and rain, and do trees in the wind at 2x and 4x cost much?
 - Carried over (L1c): on a real phone: does the picture stumble when snow falls or melts (1 December to 1 March, each half month)?
 - Carried over (L1a): on a real phone: are nights light enough to build in, and as smooth as days (lighting a frame costs 0.8 ms on the test machine)?
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.

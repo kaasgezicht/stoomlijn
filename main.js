@@ -1,6 +1,6 @@
 // Start-up: the screen, the frame loop, the HUD, the menu, and the game session.
 // URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long &income=0..10 &costs=0..10)  ?speed=0|1|2|4
-//              ?hour=22 (the light of that hour)  ?guide=1 (the guided start)  ?debug=1  ?steps=N  ?view=gallery|parts  ?menu=1 (open the menu even with ?seed)
+//              ?hour=22 (the light of that hour)  ?weather=rain (fair, dull, snow, fog)  ?guide=1 (the guided start)  ?debug=1  ?steps=N  ?view=gallery|parts  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
 import { unlockOf } from './sim/rail/yardplan.js';
 import { SPEEDS, TICKS_PER_MONTH, lightHour } from './sim/clock.js';
@@ -35,11 +35,14 @@ import { setUnlimited } from './sim/testing.js';
 import { drawLabels } from './render/stationlabels.js';
 import { drawAlerts } from './render/alerts.js';
 import { railSprites, RailOverlay } from './render/trains.js';
+import { NONE, looksOf, weatherAt } from './sim/weather.js';
+import { Skyfall } from './render/skyfall.js';
 import { TrainAudio } from './core/audio.js';
 
 const q = new URLSearchParams(location.search);
 const settings = loadSettings();
 const monthSet = q.has('month') ? Number(q.get('month')) : null;      // a time of the year to look at, 0..12 from March, whatever the clock says
+let sky = q.get('weather');      // one kind of weather, whatever the clock says (fair, dull, rain, snow, fog)
 let hourSet = q.has('hour') ? Number(q.get('hour')) : null;
 applySkin();
 const screen = createScreen(document.getElementById('game'));
@@ -67,8 +70,8 @@ const build = createBuild({ getWorld: () => (session.backdrop ? null : session.w
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
 const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), openOne: (mode, id) => trains.open(mode, id) });
 const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: (t, ms = 3500) => hud.notice(t, ms),
-  alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => audio.whistle(session.world, id), onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals') });
-const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, trains, notice: (t, ms = 3500) => hud.notice(t, ms), onTake: () => { while (build.cancel()); }, onWhistle: id => audio.whistle(session.world, id) });
+  alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); }, onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals') });
+const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, trains, notice: (t, ms = 3500) => hud.notice(t, ms), onTake: () => { while (build.cancel()); }, onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); } });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
 const guide = createGuide({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, build, trains, goTo: (x, y) => showTile(x, y), onGoals: () => moneyPanel.show('goals'), onDone: () => { settings.guide = false; storeSettings(settings); } });
@@ -77,7 +80,7 @@ build.guided(guide.spot, guide.via);
 const audio = new TrainAudio(settings, VERSION);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
 const market = createMarket({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500) });
-const railOverlay = new RailOverlay(), mapLegend = createMapLegend();
+const railOverlay = new RailOverlay(), skyfall = new Skyfall(), mapLegend = createMapLegend();
 
 // ---- the camera follows whichever game is running ----
 const controls = attachControls(screen.canvas, () => session.wv?.cam, {
@@ -170,11 +173,13 @@ function frame(now) {
     controls.update(Math.min(realDt, 0.1)); cab.update(now); trains.update(now, loop.alpha); build.prepare(wv); wv?.setLines(linesWanted(settings, build.state.tool));
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
     if (w && !session.backdrop) setUnlimited(w, settings.unlimited);
-    wv.better = settings.sunlight; if (wv.sunny) wv.sun.pace(fps, Math.min(realDt, 0.25));
+    wv.better = settings.sunlight; if (wv.sunny) wv.sun.pace(fps, Math.min(realDt, 0.25)); else wv.fog.pace(fps, Math.min(realDt, 0.25), wv.weather.fog);
     if (monthSet !== null) wv.when = Math.round(monthSet * TICKS_PER_MONTH);
     wv.hour = !settings.night ? null : hourSet ?? (w && !session.backdrop ? lightHour(w.tick) : null);
+    wv.weather = !w || !settings.weather ? NONE : sky ? { kind: sky, ...looksOf(sky) } : weatherAt(w.seed, wv.when ?? w.tick); railOverlay.steam.wind = wv.weather.wind;
     wv.tick = w ? Math.max(0, w.tick - 1 + loop.alpha) : 0; if (wv.cam.frameAlpha > 0) wv.extra = wv.extra.concat(wv.farms.sprites(atlas, wv.cam.res, wv.cam)); wv.draw();
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null), wv.farms);
+    skyfall.draw(screen.ctx, wv, wv.weather, Math.min(realDt, 0.1), wv.when ?? wv.tick, wv.hour);
     if (w) trains.drawOrders(screen.ctx);
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
@@ -227,6 +232,7 @@ window.game = { cab,
     return w && { track: w.track, graph: w.graph,
       lay: (x, y, h, tokens, z) => layPath(w.track, z == null ? startAt(w.map, x, y, h) : { ...startAt(w.map, x, y, h), z }, tokens) };
   },
+  set weather(kind) { sky = kind; }, skyfall,
   set hour(h) { hourSet = h; },          // the light of one hour, whatever the clock says (null: the clock's)
   setGalleryRef: r => { galleryRef = r; },
   info: () => ({ tick: session.world?.tick, speed: loop.speed, hash: session.world?.hash(), version: VERSION, ...(session.wv ? session.wv.info() : {}) }),

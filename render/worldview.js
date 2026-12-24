@@ -25,6 +25,9 @@ import { drawLive } from './live.js';
 import { darkOf } from './finemake.js';
 import { drawParts, signature } from './stationparts.js';
 import { PALETTE } from '../models/palette.js';
+import { NONE } from '../sim/weather.js';
+import { Fog, fogColour } from './fog.js';
+import { stir, crowns } from './stir.js';
 
 const ANIMAL_FPS = 10;     // animals move in steps of 1/10 s (pixel art; also caps redraws)
 
@@ -48,6 +51,8 @@ export class WorldView {
     this.frames = new Map();          // "w x h" -> { frame, canvas }
     this.light = new Light([XRAY]);
     this.hour = null;                 // the hour of the day (0..24) the world is lit for; null: always day
+    this.weather = NONE;              // the weather shown (sim/weather.js)
+    this.fog = new Fog(map);
     this.better = false;              // the improved lighting is wanted (Settings, PLAN §80)
     this.anyGL = false;               // even without a graphics card (tests)
     this.sun = null;                  // and what does it, from the first time it is
@@ -95,9 +100,9 @@ export class WorldView {
     if (alpha < 1) this.mapView.draw(ctx, cam);         // fading: the map shows through and where chunks are missing
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
     this.level = r.level; const now = this.when ?? this.tick, sunny = this.sunny, moved = sunny && now !== this.sunAt;      // clouds drift and the sun goes round
-    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = Light.stepOf(this.hour), k = 1 << r.level, farmed = this.farms.update(now, [r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k], r.scale > 1 ? r.scale : 1 / k);
-    if (this.dirty || farmed || moved || !this.shown || lit !== this.lit || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
-      this.waterF = wf; this.lit = lit; this.sunAt = now;
+    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = this.light.under(this.hour, this.weather.dull), blow = this.beat(t, r.scale), k = 1 << r.level, farmed = this.farms.update(now, [r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k], r.scale > 1 ? r.scale : 1 / k);
+    if (this.dirty || farmed || moved || !this.shown || lit !== this.lit || this.light.dull !== this.dull || blow !== this.blow || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
+      this.waterF = wf; this.lit = lit; this.dull = this.light.dull; this.blow = blow; this.rect = r; this.sunAt = now;
       const close = r.scale > 1, key = [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, close ? signature(this.extra) : 0, this.farms.sig].join();
       r.kept = close && !this.dirty && !this.last.missing && !this.last.waiting && this.still?.key === key;
       r.key = key;
@@ -165,11 +170,23 @@ export class WorldView {
     if (this.sunny) {
       lines(true);
       if (ghost) { const was = frame.FB.slice(), FB = frame.FB; ghost(); for (let k = 0; k < FB.length; k++) if (FB[k] !== was[k]) FB[k] = (FB[k] & 0xffffff | AS_IS << 24) >>> 0; }
-      f.lit = this.sun.draw(f, this.light, Math.floor(h * STEPS), h, ox, oy, 2 ** level, (this.when ?? this.tick) / 10, this.waterF);
+      f.lit = this.sun.draw(f, this.light, Math.floor(h * STEPS), h, ox, oy, 2 ** level, (this.when ?? this.tick) / 10, this.waterF, this.weather);
       if (f.lit) return;
     }
-    this.light.grade(frame, lit, ox, oy, level); lines(false);
+    this.light.grade(frame, lit, ox, oy, level);
+    if (this.weather.fog > 0.02 && !this.fog.flat) this.fog.draw(frame, this.weather.fog, ox, oy, 2 ** level, fogColour(h, this.weather.dull), this.clock());
+    lines(false);
     if (ghost && lit >= 0 && !this.sunny) ghost();
+  }
+
+  /** A number that changes when wind in the trees or drifting fog asks for a new picture. */
+  beat(t, scale) { const { fog, wind } = this.weather; return fog > 0.02 && (this.sunny || !this.fog.flat) ? Math.floor(t * 4) : scale > 1 && this.mover?.n ? Math.floor(t * (3 + wind * 4)) : 0; }
+
+  /** Is there open water at a point of the screen (rain draws rings there)? */
+  wetAt(px, py) {
+    const r = this.rect, { out, m } = this.shown || {}; if (!out || !r) return false; const { W, H, FD } = out.frame, x = Math.floor((r.src[0] + px / this.screen.W * r.src[2]) * m), y = Math.floor((r.src[1] + py / this.screen.H * r.src[3]) * m); if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    const u = 2 ** r.level / m, D = FD[y * W + x], sx = (x + r.ox * m) * u, sy = (y + r.oy * m) * u, Z = (D - 2 * sy) / 3, X = (D - Z + sx) / 32, Y = (D - Z - sx) / 32; if (!(D > -1e6) || !this.map.inside(Math.floor(X), Math.floor(Y))) return false;
+    return (this.map.flagsAt(Math.floor(X), Math.floor(Y)) & 1) === 1 && Z < this.map.corner(Math.floor(X), Math.floor(Y)) * 8 + 5;
   }
 
   /** Can a chunk be shown without its buildings and trees, for their finer sprites? */
@@ -184,12 +201,13 @@ export class WorldView {
     if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); track.mask.set(S.mask); return; }
     frame.enlarge(f.frame, m); this.fine.draw(frame, f.frame, m, r.ox, r.oy, this.waterF, this.sunny, this.year); this.last.waiting = this.built.waiting + this.green.waiting + this.chunks.layWorks(frame, m, r.ox, r.oy, this.last.bare);
     this.last.waiting += track.draw(frame, m, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
-    this.built.draw(frame, m, r.ox, r.oy, this.last.bare, track.mask); this.green.draw(frame, m, r.ox, r.oy, this.last.bare);
+    this.built.draw(frame, m, r.ox, r.oy, this.last.bare, track.mask); if (this.under?.length !== frame.FD.length) this.under = frame.FD.slice(); else this.under.set(frame.FD); this.green.draw(frame, m, r.ox, r.oy, this.last.bare);
     drawParts(frame, this.extra, m, r.ox, r.oy, track.mask); this.farms.lay(frame, r.ox * m, r.oy * m, 'still'); this.last.waiting += this.farms.waiting;
     if (this.lines.on) this.last.waiting += this.lines.find(frame, m, r.ox * m, r.oy * m, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
+    const seat = [r.ox, r.oy, r.fw, r.fh, m, this.green.drawn, signature(this.extra)].join(); if (this.mover?.seat !== seat) this.mover = null;
     if (S?.key !== r.key) { this.still = { key: r.key }; return; }
     if (S.FB?.length === frame.FB.length) { S.FB.set(frame.FB); S.FD.set(frame.FD); } else { S.FB = frame.FB.slice(); S.FD = frame.FD.slice(); }
-    S.mask = track.mask.slice();
+    S.mask = track.mask.slice(); if (this.green.layer && !this.mover) this.mover = { seat, ...crowns(this.under, this.green.layer.FD, frame.FD, frame.W, m) };
   }
 
   /** 2x and 4x: the land enlarged to the pixels of the screen, then every sprite as fine as there is one, to the pixel
@@ -198,7 +216,8 @@ export class WorldView {
   close(f, r, lit) {
     const m = r.scale, out = this.frameFor(r.fw * m, r.fh * m), { frame } = out, ox = r.ox * m, oy = r.oy * m, G = this.ghost;
     const at = s => [(s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - s.Z) * m - oy, s.X + s.Y + s.Z], ghost = () => frame.compUp(G.spr, -ox, -oy, 0, m, G.xray);
-    this.ground(f, frame, r); this.farms.lay(frame, ox, oy, 'busy');
+    this.ground(f, frame, r); if (this.mover && this.weather.wind > 0.1) stir(frame.FB, frame.W, this.mover, ox, oy, m, this.weather.wind, this.clock());
+    this.farms.lay(frame, ox, oy, 'busy');
     const done = this.track.mask;         // shadows on the ground: of trains at 4x, of machines at 2x too
     if (this.last.animals) this.animals.draw(frame, r.ox, r.oy, this.animalF / ANIMAL_FPS, m, this.built.sprites, done);
     for (const s of this.extra) if (s.cast) { const g = s.cast; if (g.ground.w) frame.shadow(g.ground, (g.X - g.Y) * m - ox, ((g.X + g.Y) / 2 - g.Z) * m - oy, g.Z, m, r.oy, inShade, done, m / g.S, g.over); }

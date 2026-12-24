@@ -106,3 +106,4 @@
 - 2026-12-24 L1b: the year's colours: grass, banks and fields by half months; trees turn, thin out, stand bare, bloom and bear; fallen leaves; the year begins in March; grass grows back over moved earth (PLAN §91). Planned: V13, reverse and passing red signals by hand.
 - 2026-12-24 V13: out of a jam by hand: a Reverse button that stops and turns by itself, passing one red signal and going on sight, "Drive it out" from an alert; save v36 (PLAN §92).
 - 2026-12-24 L1c: snow and ice: snow comes in December, lies in January and thaws in February, on land, fields, trees, roofs, works, stations, banks and bridges; lakes freeze; the map view goes with the year (PLAN §93).
+- 2026-12-24 L2a: weather: fair, dull, rain, snow and fog in spells from the map's seed; cloud shadows, fog by height, wind in smoke and trees, steam at the whistle, a switch in Settings (PLAN §94). L2 split into a and b.
