@@ -3,8 +3,10 @@
 // Positions depend only on the tile, so every chunk agrees.
 import { hash, hash3 } from './voxel.js';
 import { drawRock, rockShade, KINDS, ROCK } from './boulder.js';
-import { LOOKS, plantOf } from '../models/scenery/looks.js';
-import { drawPlant, shade } from './foliage.js';
+import { LOOKS } from '../models/scenery/looks.js';
+import { shapeOf } from './season.js';
+import { plantAt, stepOf } from '../models/scenery/year.js';
+import { drawPlant, laid, shade } from './foliage.js';
 import { landAround, treeKind, undergrowth } from './woods.js';
 import { inShade } from './light.js';
 import { TILE, LEVEL_Z, FLAG, GROUND } from '../sim/map.js';
@@ -19,20 +21,26 @@ function rowsOf({ w, h, dep }) {
   return rows;
 }
 
-/** Sprite + shadow footprint of a look: { spr, dark (sprite in land shadow), foot: [dx, dy, ...] on a 1-unit grid }. */
-export function treeLook(id) {
-  let t = cache.get(id); if (t) return t;
-  const cells = new Uint8Array(G * G), put = (x, y) => { cells[(y + G / 2) * G + x + G / 2] = 1; }; let spr;
-  if (id >= ROCK) {
-    spr = drawRock(id - ROCK, 1); rockShade(id - ROCK, put);
-  } else { const p = drawPlant(plantOf(id), 1, LOOKS[id].th, id); shade(p.parts, 1, put); const { w, h, ox, oy, col, dep } = p; spr = { w, h, ox, oy, col, dep }; }
-  spr.rows = rowsOf(spr); const dark = { ...spr, col: spr.col.map(c => (c ? inShade(c) : 0)) }, foot = [];
-  for (let k = 0; k < G * G; k++) if (cells[k]) foot.push(k % G - G / 2, Math.floor(k / G) - G / 2);
-  t = { spr, dark, foot }; cache.set(id, t); return t;
+const MANY = 420;                                 // looks kept: those of three or four steps of the year
+/** Sprite + shadow footprint of a look at a step of the year (render/season.js; none: summer): { spr, dark (sprite in land shadow) }. */
+export function treeLook(id, stage) {
+  const step = stage === undefined || id >= ROCK ? undefined : stepOf(id, stage), key = step === undefined ? id : id + (step + 1) * 1000;
+  let t = cache.get(key); if (t) return t; if (cache.size > MANY) for (const k of cache.keys()) { if (k >= 1000) cache.delete(k); if (cache.size < MANY * 0.7) break; }
+  let spr; if (id >= ROCK) spr = drawRock(id - ROCK, 1); else { const { w, h, ox, oy, col, dep } = drawPlant(plantAt(id, step), 1, LOOKS[id].th, id); spr = { w, h, ox, oy, col, dep }; }
+  spr.rows = rowsOf(spr); const dark = { ...spr, col: spr.col.map(c => (c ? inShade(c) : 0)) };
+  t = { spr, dark }; cache.set(key, t); return t;
+}
+const feet = new Map();
+/** The ground a look's shadow covers at a step of the year: [dx, dy, ...] on a 1-unit grid. */
+export function treeFoot(id, stage) {
+  const step = stage === undefined || id >= ROCK ? undefined : stepOf(id, stage), key = step === undefined ? id : id + (step + 1) * 1000; let foot = feet.get(key); if (foot) return foot;
+  const cells = new Uint8Array(G * G), put = (x, y) => { cells[(y + G / 2) * G + x + G / 2] = 1; }; foot = [];
+  if (id >= ROCK) rockShade(id - ROCK, put); else shade(laid(plantAt(id, step), 1, LOOKS[id].th), 1, put);
+  for (let k = 0; k < G * G; k++) if (cells[k]) foot.push(k % G - G / 2, Math.floor(k / G) - G / 2); feet.set(key, foot); return foot;
 }
 
-/** Build every look now (measuring; a chunk worker makes each when it first needs it). */
-export function warmTrees() { LOOKS.forEach((_, id) => treeLook(id)); for (let k = 0; k < KINDS; k++) treeLook(ROCK + k); }
+/** Build every look of a step of the year now: a chunk worker at its start. */
+export function warmTrees(stage) { LOOKS.forEach((_, id) => { treeLook(id, stage); treeFoot(id, shapeOf(stage).as); }); for (let k = 0; k < KINDS; k++) treeLook(ROCK + k); }
 
 // spots inside a tile for 1, 2 or 3 trees (then jittered)
 const SPOTS = [[], [[0.5, 0.5]], [[0.32, 0.36], [0.66, 0.66]], [[0.3, 0.3], [0.72, 0.42], [0.42, 0.74]]];

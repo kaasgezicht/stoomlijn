@@ -117,8 +117,11 @@ export const PLANTS = {
 /** Whose leaves a kind has, when not its own; golden ones are birches and larches that turn early. */
 const LEAF_OF = { hedge: 'thorn', sapling: 'beech' };
 
-/** The parts of plant `kind` in shape v at an age; look: { season, leaf (another kind's leaves), bloom }. */
-export function grow(kind, v = 0, age = 1, look = {}) {
+/** Whose leaves a look has. */
+export const leafOf = (kind, look = {}) => look.leaf || LEAF_OF[kind] || kind;
+
+/** The parts of plant `kind` in shape v at an age; look: { season, leaf (another kind's leaves), bloom }; leaves: their ramp, when not that of summer (year.js). */
+export function grow(kind, v = 0, age = 1, look = {}, leaves = null) {
   const r = k => hash(v * 131 + 7 + kind.length * 1009, k * 37 + 11);
-  return PLANTS[kind](r, age, leafRamp(look.leaf || LEAF_OF[kind] || kind, look.season), look);
+  return PLANTS[kind](r, age, leaves || leafRamp(leafOf(kind, look), look.season), look);
 }

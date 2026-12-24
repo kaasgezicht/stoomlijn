@@ -2,15 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e: all of phase V done) (the player's wishes, not in that count), then L and M.
+**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, all done but the new V13) (the player's wishes, not in that count), then L (L1a and L1b done) and M.
 
 ## Next up
-**L1b Seasons** (phase L below, PLAN §1 seasons, §58). Phase V is finished.
+**V13 Out of a jam by hand** (end of phase V below, PLAN §67, §27, §31): the player's wish of 24 Dec 2026, to come first. After it L1c Snow and ice, then L2.
 
-Handover from V12e Banks, walls and bridges (24 Dec 2026, PLAN §90, §28):
-- Done: walls, faced slopes, all bridges, tunnel mouths and buffer stops drawn in full at 2x and 4x by the chunk workers (`render/structures.js`, `pen.js`, `surfaces.js`); embankments are a ground of their own; the finer track at 2x too; ballast between kerbs on bridges; no chequer on fields on slopes. Test `structures.test.js`, scene `banklook`. No save change. Benchmark at the end of phase V in PLAN §90.
-- For the seasons: a bank's colours are `BANK` in `render/track.js`, its texture in `landtex.js`; snow on copings and decks would go into `surfaces.js` (carried to L1b).
-- Carried to M2: the time a chunk of land takes (twice that of phase C at 1x, PLAN §90); a farm's dirt track stays light in a hill's shadow; two scenes that once lost a tap on a button.
+Handover from L1b The year's colours (24 Dec 2026, PLAN §91, §28):
+- Done: 24 steps of colour a year for grass, embankments and green fields (`render/season.js`); trees that turn, thin out, stand bare with twigs, bloom and bear (`models/scenery/year.js`); fallen leaves; flowers by month; the calendar begins in March; grass grows back over moved earth (`sim/regrow.js`). Tests `seasons.test.js`, scene `seasons`; `?month=7.6` shows a time of the year. No save change.
+- Open, all in L1c: snow on land, fields, roofs, trees, walls and decks; lake ice; the map view's colours; snow under the improved lighting.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -498,6 +497,15 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Seen in V12d: a hill's shadow on a field is a chequered pattern at 4x (`render/farms/patch.js`).
 - *Done when:* before and after pictures of the same views; the benchmark doesn't drop by more than 10 %; end of phase V: benchmark compared with the last one.
 
+**V13 Out of a jam by hand.** Refs: §67 (driving), §27 (signals, claims), §31 (stuck trains) · the player's wish of 24 Dec 2026
+- **Reverse:** a button in the cab that is easy to find, with its name on it. A small round key (R) does it today, without a name, and only when the train stands still with its doors shut. Pressed on the move it should brake, stop and then change direction by itself; standing in a jam, before a red signal or behind another train it must always work. Show which way the train goes now.
+- **Pass a signal at danger:** driving by hand, the player may override a red signal, to solve jams. A button that appears when a signal holds the train ("Pass this signal"), for that one signal, once; then on sight, slowly (say 15 km/h) until the next signal that shows clear.
+- What still holds: no driving into another train (the train ahead stops it, close up), no switch thrown under a train, no end of the track. Backwards past a signal seen from behind works too.
+- The other trains must notice: track occupied by the train that passed the signal is claimed or counted as taken (`claims.js`, blocks in `signals.js`), so no automatic train runs into it; and handed back, it finds its way again.
+- From a stuck train's alert and panel: "Drive it out", straight into the cab.
+- Tests: jams of two and three trains (`tests/sim/layouts.js`) solved by reversing and by passing a signal, never touching; random runs with a player who overrides at random; save and load halfway (a version bump if the train keeps the permission). A scene with the mouse and one with touch.
+- *Done when:* the known jam layouts can be cleared by hand on a phone, and no train ever touches another.
+
 ## Phase R: Building rails without a fight (3 steps, added 23 Dec 2026, the player's report; before V12b)
 What the player ran into (PLAN §82.1, with the causes found so far): "That turn isn't possible from here: lay a straight first" comes up very often; turns go to one side only; a straight part is forced before anything else can be built; rails won't go up or down, above all in turns; many problems near water, and no bridges there; stations can't be put on the rails.
 
@@ -542,16 +550,18 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 **L1a Day and night. DONE 22 Dec 2026** (PLAN §58). Refs: §1 (seasons)
 - Light palettes through the day; lit windows, lamps, signal lamps (from E2) and furnace glow; bridge shadows on land and water (from C3b).
 
-**L1b Seasons.** Refs: §1 (seasons), §58
-- Carried over from V12e: embankments follow the seasons too (`BANK` in `render/track.js`); snow on walls, decks and copings if it is cheap (`render/surfaces.js`).
-- Carried over (V12a): leaf colours by season go into `LEAVES` (`models/scenery/leaves.js`; a season without colours keeps the summer ones); bare trees need their twigs; blossom, apples and the yellow birches should follow the month.
-- Carried over (V11): look at the seasons, snow above all, with "Improved lighting" on as well.
-- Season palettes, snow, autumn trees, lake ice.
-- Carried over (B2, B3): seasons in the terrain as well: grass, trees and fields (wheat ripens, ploughed in winter). The chunk images are cached: a season must not redraw them all at once.
-- Carried over (C2b): land moved by earthworks turns to bare earth (`GROUND.earth`, saved as ground edits); grass should grow back over it in a season or two (except on the track bed).
-- Carried over (V10): the worked fields already follow the months by themselves (`season` in `render/farms/cover.js`: sown, green, ripe, stubble, ploughed); make grass, trees and snow agree with them, snow on fields included.
-- New season colours may not be ones that shine at night (`tests/sim/light.test.js`).
+**L1b The year's colours.** ✅ Done 24 Dec 2026 (PLAN §91). Refs: §1 (seasons), §58
+- Grass, embankments, fields, trees, bare twigs, blossom, fruit, fallen leaves, grass over moved earth, the calendar. The snow half went to L1c.
 - *Done when:* one view at 4 times of day × 4 seasons (picture sheet); the benchmark doesn't drop by more than 10 %.
+
+**L1c Snow and ice.** Refs: §1 (seasons), §58, §91
+- Snow on the land in the winter months: `GROUND.snow` has a ramp and a texture already, so choose it per pixel by cover, height and slope in `render/terrain.js`; it comes and goes in a few steps (each draws the chunks anew: `SHAPES` in `render/season.js`).
+- Carried over (V10): snow on the worked fields included (`render/farms/patch.js`), or they stay dark squares.
+- Snow on trees (a white cap on clumps and twigs: `models/scenery/year.js`), roofs and gardens (gardens stay in summer colours now), and if it is cheap on walls, decks and copings (`render/surfaces.js`, carried over from V12e).
+- Lake ice (still water in `render/water.js`; rivers stay open).
+- The map view follows the season (`COL`, `FOREST` in `render/mapview.js`; it stays in summer colours now).
+- Carried over (V11): look at snow with "Improved lighting" on, and at night: snow must not glow (`tests/sim/light.test.js`).
+- *Done when:* the sheet of L1b with a snowy winter, 1x to 4x; no hitch when snow falls or melts; the benchmark doesn't drop by more than 10 %.
 
 **L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5
 - Carried over (locos and sound): train sounds are in (`core/audio.js`, at most 6 trains heard, silent in a hidden tab); the rest of the sound engine is open: ambience (birds, water, villages), music, a volume per kind. The chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
@@ -569,6 +579,7 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - Carried over (L1a): on a real phone: are nights light enough to build in, and as smooth as days (lighting a frame costs 0.8 ms on the test machine)?
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
 - Carried over (U, C5), for the player: do the pixel letters read well on your phone, and how long do Route searches take there (F3 shows it)?
+- Carried over (L1b): do you like the length of the seasons (15 minutes each at 1x), and how much of the woods is evergreen?
 - *Done when:* you play a 30-minute session without needing to ask how something works.
 
 **M2 Big-map and quality pass.** Refs: §6, §9.3–9.5

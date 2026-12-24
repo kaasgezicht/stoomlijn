@@ -3,7 +3,7 @@
 //              ?hour=22 (the light of that hour)  ?guide=1 (the guided start)  ?debug=1  ?steps=N  ?view=gallery|parts  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
 import { unlockOf } from './sim/rail/yardplan.js';
-import { SPEEDS, lightHour } from './sim/clock.js';
+import { SPEEDS, TICKS_PER_MONTH, lightHour } from './sim/clock.js';
 import { SIZES } from './sim/save.js';
 import { PRESETS, GEN_VERSION } from './sim/gen/params.js';
 import { Loop } from './core/loop.js';
@@ -39,6 +39,7 @@ import { TrainAudio } from './core/audio.js';
 
 const q = new URLSearchParams(location.search);
 const settings = loadSettings();
+const monthSet = q.has('month') ? Number(q.get('month')) : null;      // a time of the year to look at, 0..12 from March, whatever the clock says
 let hourSet = q.has('hour') ? Number(q.get('hour')) : null;
 applySkin();
 const screen = createScreen(document.getElementById('game'));
@@ -170,6 +171,7 @@ function frame(now) {
     wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
     if (w && !session.backdrop) setUnlimited(w, settings.unlimited);
     wv.better = settings.sunlight; if (wv.sunny) wv.sun.pace(fps, Math.min(realDt, 0.25));
+    if (monthSet !== null) wv.when = Math.round(monthSet * TICKS_PER_MONTH);
     wv.hour = !settings.night ? null : hourSet ?? (w && !session.backdrop ? lightHour(w.tick) : null);
     wv.tick = w ? Math.max(0, w.tick - 1 + loop.alpha) : 0; if (wv.cam.frameAlpha > 0) wv.extra = wv.extra.concat(wv.farms.sprites(atlas, wv.cam.res, wv.cam)); wv.draw();
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null), wv.farms);

@@ -2,6 +2,7 @@
 // within a memory budget, and composited into the frame with depth.
 import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL, GROUND } from '../sim/map.js';
 import { SKIRT, ABOVE, SIDE, BARE, WORKS2, WORKS4 } from './terrain.js';
+import { shapeAt } from './season.js';
 import { layPieces } from './pen.js';
 import { stampedInit } from '../workers/load.js';
 
@@ -22,6 +23,7 @@ export class ChunkCache {
     this.move = { x: 0, y: 0, vx: 0, vy: 0, level: -1 };       // the view's middle and its movement per frame (world px)
     this.onArrive = () => {};
     this.sunless = false;            // draw the land without cast shadows (render/sunlight/ adds them)
+    this.season = undefined;         // the step of the year (render/season.js)
     this.version = new Map();        // chunk "cx,cy" -> edit count, so old results are not shown as new
     this.carries = new Map();        // chunk -> has it track or made slopes, drawn finer at 2x and 4x?
     this.pool = [];
@@ -37,15 +39,21 @@ export class ChunkCache {
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
         const ck = `${cx},${cy}`;
         this.version.set(ck, (this.version.get(ck) || 0) + 1); this.carries.delete(ck);
-        for (let L = 0; L <= WORKS4; L++) { const e = this.cache.get(`${ck},${L}`); if (e) e.stale = true; }
+        for (let L = 0; L <= WORKS4; L++) { const e = this.cache.get(`${ck},${L}`); if (e) { e.stale = true; e.old = false; } }
       }
     });
   }
 
   /** With or without cast shadows from now on: all is drawn anew, the old stays until then. */
   setSunless(on) { if (on === this.sunless) return; this.sunless = on; for (const e of this.cache.values()) e.stale = true; this.queue.clear(); }
-  /** What a chunk's image is made from: a number that changes with every edit and with the light. */
-  idOf(cx, cy) { return (this.version.get(`${cx},${cy}`) || 0) * 2 + (this.sunless ? 1 : 0); }
+  /** Another step of the year: the images that look different now are drawn anew, a few at a time after all that is missing; the old ones stay until then. */
+  setSeason(stage) {
+    if (stage === this.season) return; const shape = shapeAt(stage) !== shapeAt(this.season), first = this.season === undefined; this.season = stage;
+    if (first) for (const s of this.pool) if (s.ready) s.w.postMessage({ warm: stage });      // its trees, before the first chunk needs them
+    for (const [k, e] of this.cache) { const L = +k.split(',')[2]; if ((L < BARE || (L === BARE && shape)) && !e.stale) e.stale = e.old = true; }
+  }
+  /** What a chunk's image is made from: changes with every edit, with the light and the season (a bare image only with the shape of the trees: its colours come later, render/fineland.js). */
+  idOf(cx, cy, level) { return `${this.version.get(`${cx},${cy}`) || 0} ${this.sunless} ${level < BARE ? this.season : level === BARE ? shapeAt(this.season) : ''}`; }
 
   /** Stop the workers and free the cache (when the game is replaced). */
   dispose() {
@@ -54,12 +62,12 @@ export class ChunkCache {
   }
 
   receive(slot, msg) {
-    if (msg.ready) { slot.ready = true; this.pump(); return; }
+    if (msg.ready) { slot.ready = true; if (this.season !== undefined) slot.w.postMessage({ warm: this.season }); this.pump(); return; }
     slot.jobs--;
     this.busy.delete(msg.key);
     this.stats.drawn++; this.stats.ms += msg.ms;
-    const [cx, cy] = msg.key.split(',').map(Number);
-    if (msg.id !== this.idOf(cx, cy)) { this.pump(); return; }   // edited meanwhile
+    const [cx, cy, level] = msg.key.split(',').map(Number);
+    if (msg.id !== this.idOf(cx, cy, level)) { this.pump(); return; }   // edited meanwhile
     this.keep(msg.key, msg.img);
     if (msg.next) { const k = `${cx},${cy},${+msg.key.split(',')[2] + 1}`; this.keep(k, msg.next); this.queue.delete(k); }
     this.evict();
@@ -89,8 +97,8 @@ export class ChunkCache {
       this.queue.delete(key);
       this.busy.add(key);
       slot.jobs++;
-      const out = q.level < 2 ? this.cache.get(`${q.cx},${q.cy},${q.level + 1}`) : null, data = this.map.chunkData(q.cx, q.cy); if (this.sunless) data.sunless = true;
-      slot.w.postMessage({ id: this.idOf(q.cx, q.cy), key, next: !out || out.stale, level: q.level, data });
+      const out = q.level < 2 ? this.cache.get(`${q.cx},${q.cy},${q.level + 1}`) : null, data = this.map.chunkData(q.cx, q.cy); if (this.sunless) data.sunless = true; data.season = this.season;
+      slot.w.postMessage({ id: this.idOf(q.cx, q.cy, q.level), key, next: !out || out.stale, level: q.level, data });
     }
   }
 
@@ -160,7 +168,7 @@ export class ChunkCache {
       want.add(key);
       if ((!e || e.stale) && !this.busy.has(key)) {
         const r = ChunkCache.chunkRect(cx, cy);
-        this.queue.set(key, { cx, cy, level, prio: Math.hypot((r[0] + r[2]) / 2 - (far ? acx : ccx), (r[1] + r[3]) / 2 - (far ? acy : ccy)) + (far ? 1e7 : 0) });
+        this.queue.set(key, { cx, cy, level, prio: Math.hypot((r[0] + r[2]) / 2 - (far ? acx : ccx), (r[1] + r[3]) / 2 - (far ? acy : ccy)) + (far ? 1e7 : 0) + (e?.old ? 1e6 : 0) });
       }
       return e;
     };

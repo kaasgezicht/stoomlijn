@@ -5,24 +5,27 @@
 import { RAMPS } from './terrain.js';
 import { BANK_GROUND } from './track.js';
 import { WATER_LEVELS, WATER_RAMP } from './water.js';
-import { textureOf, OWN, OWN_COLOURS, STEP, UW, UH } from './landtex.js';
+import { grassAt, greenAt, monthOf } from './season.js';
+import { textureOf, OWN, OWN_COLOURS, blooms, STEP, UW, UH } from './landtex.js';
+import { GROUND } from '../sim/map.js';
 import { WATER } from './sunlight/lamps.js';
 import { smooth } from './terrainfx.js';
 import { scroll } from './greenery.js';
 
 const BANK = BANK_GROUND + 1, HALF = STEP / 2, SHADED = 0xfe, WET = 31, PALE = 16;                // a field's pixel in shadow (terrain.js IN_SHADE); the number of water; colours a ramp may have
 const table = new Uint32Array(4096), of = new Uint8Array(4096), pal = new Uint32Array(32 * PALE), top = new Uint8Array(32); let mul = 0x9e3779b1;
-/** Every colour of the land -> its ground's number, in a table without collisions. */
-function prepare() {
+let ready = NaN, flowers = [];                                                                                      // which flowers are out
+/** Every colour of the land -> its ground's number, in a table without collisions; and the colours each ground has at this step of the year. */
+function prepare(season) {
+  ready = season; flowers = OWN_COLOURS.map((_, k) => season === undefined || blooms(k, monthOf(season))); const now = { [GROUND.grass]: grassAt(season), [BANK_GROUND]: greenAt(RAMPS[BANK_GROUND], season) };
   const all = [], half = (a, b) => (((a & 0xfefefe) >>> 1) + ((b & 0xfefefe) >>> 1)) & 0xffffff;
   for (const [g, r] of Object.entries(RAMPS)) for (const [n, a] of [[+g + 1, 0xff], [+g + 17, SHADED]]) {
-    if (n >= WET) continue; const mark = c => (c & 0xffffff | a << 24) >>> 0; top[n] = 2 * r.length - 1;
-    r.forEach((c, i) => { all.push([mark(c), n]); pal[n * PALE + 2 * i] = mark(i ? half(c, half(c, r[i - 1])) : c); pal[n * PALE + 2 * i + 1] = mark(i + 1 < r.length ? half(c, half(c, r[i + 1])) : c); });      // twice as many steps, half as high
+    if (n >= WET) continue; const mark = c => (c & 0xffffff | a << 24) >>> 0; top[n] = 2 * r.length - 1; const q = now[g] || r; if (q !== r) q.forEach(c => all.push([mark(c), n])); r.forEach(c => all.push([mark(c), n]));
+    q.forEach((c, i, r) => { pal[n * PALE + 2 * i] = mark(i ? half(c, half(c, r[i - 1])) : c); pal[n * PALE + 2 * i + 1] = mark(i + 1 < r.length ? half(c, half(c, r[i + 1])) : c); });      // twice as many steps, half as high
   }
   WATER_RAMP.forEach((c, i) => { pal[WET * PALE + i] = c; }); top[WET] = WATER_RAMP.length - 1;
   for (; ; mul = (mul + 0x61c88647 * 2) | 1) { table.fill(0); if (all.every(([c, n]) => { const h = Math.imul(c, mul) >>> 20; if (table[h] && table[h] !== c) return false; table[h] = c; of[h] = n; return true; })) return; }
 }
-let ready = false;
 
 /** What each pixel of a frame of chunk images is: ground (0: something else) and lightness. */
 function read(f, t, R, V) {
@@ -46,10 +49,10 @@ export class FineLand {
   constructor() { this.L = null; this.drawn = 0; }
 
   /** Lay frame f (one pixel a unit, its corner at world pixel ox, oy, with `code`) into `out`, m times as large; out.enlarge(f, m) came first. t: which picture of the water; marked: for the improved lighting. */
-  draw(out, f, m, ox, oy, t, marked = false) {
-    if (!ready) { prepare(); ready = true; }
+  draw(out, f, m, ox, oy, t, marked = false, season = undefined) {
+    if (ready !== season) prepare(season);
     const { W: w, H: h } = f, { W, H } = out; let L = this.L;
-    if (!L || L.W !== W || L.H !== H || L.m !== m || L.marked !== marked) L = this.L = { W, H, m, marked, ox, oy, FB: new Uint32Array(W * H), R: new Uint8Array(w * h), V: new Uint8Array(w * h), r: new Uint8Array(w * h).fill(255), v: new Uint8Array(w * h) };
+    if (!L || L.W !== W || L.H !== H || L.m !== m || L.marked !== marked || L.season !== season) L = this.L = { W, H, m, marked, season, ox, oy, FB: new Uint32Array(W * H), R: new Uint8Array(w * h), V: new Uint8Array(w * h), r: new Uint8Array(w * h).fill(255), v: new Uint8Array(w * h) };
     const dx = ox - L.ox, dy = oy - L.oy;
     if (Math.abs(dx) >= w || Math.abs(dy) >= h) L.r.fill(255); else { shift(L.r, w, h, dx, dy, 255); shift(L.v, w, h, dx, dy, 0); shift(L.FB, W, H, dx * m, dy * m, 0); }
     L.ox = ox; L.oy = oy; read(f, t, L.R, L.V); this.squares(L, w, h, dx || dy);
@@ -73,7 +76,7 @@ export class FineLand {
     const colour = (n, v, X, Y) => {
       if (n === WET) { const i = (v / STEP) | 0; return ((pal[WET * PALE + (i > 9 ? 9 : i)] & 0xffffff) | WA) >>> 0; }
       const e = texs[n][((y0 + Y) % TH) * TW + (x0 + X) % TW];
-      if (e >= OWN) { if (v > 1900 && smooth((ox + X / m) / 46 + 7, (oy + Y / m) / 23) > 0.56) return OWN_COLOURS[e - OWN]; } else v += e;
+      if (e >= OWN) { if (flowers[e - OWN] && v > 1900 && smooth((ox + X / m) / 46 + 7, (oy + Y / m) / 23) > 0.56) return OWN_COLOURS[e - OWN]; } else v += e;
       const i = v < 0 ? 0 : (v / HALF) | 0; return pal[n * PALE + (i > top[n] ? top[n] : i)];
     };
     for (let y = -1; y < h; y++) {

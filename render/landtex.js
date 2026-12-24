@@ -4,10 +4,14 @@
 import { hash, C } from './voxel.js';
 import { GROUND } from '../sim/map.js';
 import { BANK_GROUND } from './track.js';
+import { LITTER } from './season.js';
 
 export const UW = 128, UH = 64, STEP = 640;            // units of a tile; a whole step of a ramp
 export const OWN = 20000;                              // from here on: colour number of OWN_COLOURS
 export const OWN_COLOURS = ['#f4f1e0', '#f2c53a', '#e9a9c4', '#c95a4a', '#8f78c8', '#2f5a2e'].map(C);      // daisies, buttercups, clover, poppies, bluebells, their leaves
+const BLOOM = [[1, 6.5], [1.4, 5], [2.8, 7], [3, 6], [0.8, 2.6], [0.6, 7.2]];                  // from which month to which (0: March)
+/** Does flower colour k show in this month? */
+export const blooms = (k, month) => month >= BLOOM[k][0] && month < BLOOM[k][1];
 
 const sheet = S => { const w = UW * S, h = UH * S, a = new Int16Array(w * h); return { S, w, h, a, add(x, y, v) { const k = ((y % h) + h) % h * w + ((x % w) + w) % w; if (a[k] < OWN) a[k] += v; }, set(x, y, v) { a[((y % h) + h) % h * w + ((x % w) + w) % w] = v; } }; };
 /** n places over the tile, in loose groups: f(x, y, i, r) in pixels, r(j) its own numbers 0..1. */
@@ -62,6 +66,7 @@ function rough(s, amount, su, sv, seed) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / w * nu, v = y / h * nv, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; s.add(x, y, ((L(i, j) * (1 - a) + L(i + 1, j) * a) * (1 - b) + (L(i, j + 1) * (1 - a) + L(i + 1, j + 1) * a) * b - 0.5) * amount); }
 }
 const PAINT = {
+  [LITTER](s) { rough(s, 760, 1.6, 1, 33); strew(s, 1500, 13, 6, (x, y, i, r) => { const v = r(3) < 0.4 ? 900 : r(3) < 0.7 ? 420 : -700, n = s.S === 4 ? 2 : 1; for (let a = 0; a <= n; a++) for (let b = 0; b < n; b++) s.add(x + a - (b & 1), y + b, v); if (v > 0) s.add(x, y + n, -500); }); },
   [BANK_GROUND](s) { rough(s, 620, 3.4, 1.6, 23); rough(s, 380, 1.1, 0.7, 61); grass(s); pebbles(s, 60, 19, [0.5, 1.2], 6, 420, -620); },
   [GROUND.grass](s) { rough(s, 420, 3.2, 1.4, 3); rough(s, 300, 1.2, 0.8, 51); grass(s); },
   [GROUND.sand](s) { rough(s, 300, 4, 1.6, 5); strokes(s, 110, 5, [3, 9], 420, [1, 0.12], { p: 0.4 }, -420); pebbles(s, 70, 9, [0.5, 1.1], 5, 500, -900); },

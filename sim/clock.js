@@ -3,7 +3,7 @@
 //   1 step  = 0.1 game seconds (train physics use this)
 //   1 day   = 300 steps  = 30 s at 1x
 //   1 month = 10 days, 1 year = 12 months  = 1 hour at 1x
-//   seasons = 3 months each, starting with spring in month 0
+//   seasons = 3 months each, starting with spring in month 0, which is March (T.months): the year's number changes with the eleventh month, January
 
 export const HZ = 10;
 export const DT = 1 / HZ;                  // game seconds per step
@@ -20,6 +20,7 @@ export const MONTHS_PER_YEAR = 12;
 export const TICKS_PER_MONTH = TICKS_PER_DAY * DAYS_PER_MONTH;
 export const TICKS_PER_YEAR = TICKS_PER_MONTH * MONTHS_PER_YEAR;
 export const START_YEAR = 1870;
+export const JANUARY = 10;                 // its number, counted from March
 export const SPEEDS = [0, 1, 2, 4];        // pause, 1x, 2x, 4x
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -33,7 +34,7 @@ export function dateOf(tick) {
   const day = Math.floor(r / TICKS_PER_DAY);
   const dayFrac = (r - day * TICKS_PER_DAY) / TICKS_PER_DAY;
   return {
-    year: START_YEAR + year, month, day, dayFrac,
+    year: START_YEAR + year + (month >= JANUARY ? 1 : 0), month, day, dayFrac,
     hour: Math.floor(dayFrac * 24), minute: Math.floor((dayFrac * 1440) % 60),
     season: SEASONS[Math.floor(month / 3)],
   };

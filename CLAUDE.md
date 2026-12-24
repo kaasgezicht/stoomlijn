@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§90)
+## Decided (PLAN §9.1, §10–§91)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -61,8 +61,9 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - the store (PLAN §51): `ui/portrait.js` pictures of sprites for panels · `ui/shopparts.js` price tags, figures, before and after, buy button · `ui/store.js` depot, counters, till · `ui/consist.js` the train on its track
 - `render/marks.js` all marks over the world in square pixels: lines, rings, discs, arrows, plates (PLAN §53)
 - day and night (PLAN §58): `render/light.js` colours of the hour, what shines (by exact colour: `glass`, `lamp`, `fire`, signal lamps), pools of light · `lightHour` in `sim/clock.js` · bridge shadows: `spanShadows` in `render/bridges.js`
-- trees (PLAN §81): `render/foliage.js` draws them from clumps and limbs · `models/scenery/plants.js` recipes, `leaves.js` colours (seasons go here), `looks.js` numbered looks · `render/woods.js` what grows where · `render/greenery.js` their layer at 2x and 4x (`view.green`) · scene trees
+- trees (PLAN §81): `render/foliage.js` draws them from clumps and limbs · `models/scenery/plants.js` recipes, `leaves.js` summer's colours, `looks.js` numbered looks, `year.js` a look at a step of the year (PLAN §91) · `render/woods.js` what grows where · `render/greenery.js` their layer at 2x and 4x (`view.green`) · scene trees
 - the land (PLAN §88): `render/landblend.js` bent light, borders between grounds · `render/fineland.js` the land and water at 2x and 4x, from the light codes in a chunk's `wat` (`view.fine`) · `render/landtex.js` a texture for each ground · `render/boulder.js` rocks · scene landlook
+- the seasons (PLAN §91): `render/season.js` 24 steps a year, ramps of grass and other greens, when shapes change · `setSeason` in `chunks.js`, `greenery.js`, `fieldsAt` in `farms/patch.js` · `sim/regrow.js` grass over moved earth · scene seasons
 - what carries the track (PLAN §90): `render/pen.js` world points → chunk image or loose fine squares · `render/structures.js` a chunk's walls, bridges, portals, buffer stops at 2x and 4x (levels `WORKS2`, `WORKS4` in `chunks.js`, left out of bare images) · `surfaces.js` stone, brick, timber, steel close by · `portal.js` · `bufferstop.js` · `measures.js` the track's measures · scene banklook
 - what lives (PLAN §89): `models/life/` `people.js`, `animals.js`, `signal.js` figures for 2x and 4x, by name in `index.js` · `render/life.js` which one shows · 1x: pixel art in `models/scenery/`, `models/signals.js` · scene lifelook
 - improved lighting, a switch (PLAN §80): `render/sunlight/` `index.js` WebGL2, fallback (`view.sun`, `view.sunny`) · `shaders.js` · `sky.js` the sun by the hour · `lamps.js` what shines as lamps in the world, alpha marks · `sunless` in chunks and frames: land without cast shadows · scenes sunlight, sunswitch
@@ -83,7 +84,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `demo/ashby.html` original demo (the atlas scene compares against it)
 
 ## Commands
-- `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?preset=` `?speed=` `?debug=1` `?guide=1` `?hour=22` `?view=gallery|parts` `?sw=1`)
+- `node tools/serve.js` → http://localhost:8080/ (`?seed=` `?map=` `?preset=` `?speed=` `?debug=1` `?guide=1` `?hour=22` `?month=7.6` (from March) `?view=gallery|parts` `?sw=1`)
 - `bash tools/check.sh [--fast]` all checks, failures only · `node tools/shot.js [scene]` → `shots/`
 - `node tools/bake-atlas.js` after changing `models/` · `node tools/bench.js [--save] [--no-track] [--trains 100] [--grand] [--cities]` at phase end
 - `node tools/rails.js [group] [--few] [--codes] [--say fault n] [--record]` what the building tools refuse, by fault

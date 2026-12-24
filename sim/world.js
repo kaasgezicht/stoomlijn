@@ -1,5 +1,6 @@
 // The simulation state and its fixed step. No canvas, no real time, no
 // Math.random(): the same seed and the same commands give the same world.
+import { regrow } from './regrow.js';
 import { Rng } from './rng.js';
 import { RUN_DT, TICKS_PER_DAY } from './clock.js';
 import { generate } from './gen/index.js';
@@ -89,7 +90,7 @@ export class World {
   step() {
     this.tick++;
     for (const s of this.systems) s.step(this);
-    if (this.tick % TICKS_PER_DAY === 0) { this.ratings.day(); this.villages.day(); }
+    if (this.tick % TICKS_PER_DAY === 0) { this.ratings.day(); this.villages.day(); regrow(this); }
   }
 
   /** Plain state for determinism checks (the map is rebuilt from the seed). */

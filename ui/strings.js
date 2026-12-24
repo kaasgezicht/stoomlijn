@@ -5,7 +5,7 @@ import { COMPANY } from './strings-company.js';
 export const T = {
   ...COMPANY,
   title: 'Stoomlijn',
-  months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  months: ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb'],      // a year of the company begins with spring
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
   pause: 'Pause', play: 'Play',
   playTip: 'Pause or go on (Space)', paceTip: 'Faster: 1×, 2×, 4×, and back to 1×',

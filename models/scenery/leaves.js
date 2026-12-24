@@ -1,5 +1,5 @@
 // Colours of leaves, bark, blossom and fruit (PLAN §81). Dark to light, shadows towards blue, lights towards yellow. Leaves by
-// season: only `summer` is used so far; the seasons (L1b) add theirs here and pass the name to growing (models/scenery/plants.js).
+// season: these are summer's; what the year makes of them is in year.js.
 import { C } from '../../render/voxel.js';
 
 const ramp = (...a) => a.map(C);

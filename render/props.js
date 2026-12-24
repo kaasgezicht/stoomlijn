@@ -2,15 +2,19 @@
 // on the ground (a 1-unit grid over the chunk, cast in from up to a few tiles outside) and
 // their sprites, drawn before the ground so the ground they hide is never shaded.
 import { TILE, LEVEL_Z } from '../sim/map.js';
-import { plantsIn, treeLook } from './trees.js';
+import { plantsIn, treeLook, treeFoot } from './trees.js';
+import { shapeOf } from './season.js';
+import { sheds } from '../models/scenery/year.js';
+import { hash } from './voxel.js';
 import { objectsIn } from './objects.js';
 import { spanShadows } from './bridges.js';
-import { SHADOW_EPS, landOf } from './terrainfx.js';
+import { SHADOW_EPS, landOf, smooth } from './terrainfx.js';
 
 /** Everything on chunk data d, and its shadow grid. under(X, Y, Z): is that point shaded (no Z: on the ground)? */
 export function props(d) {
   const { n, x0, y0 } = d, trees = plantsIn(d, 2), objs = objectsIn(d), gw = n * TILE, GX = x0 * TILE, GY = y0 * TILE;
   const spans = (d.track?.spans || []).filter(sp => sp.kind !== 'tunnel'), any = trees.length || objs.length || spans.length, tsh = any ? new Uint8Array(gw * gw) : null, tshTile = new Uint8Array(n * n);
+  const shape = shapeOf(d.season), litter = shape.litter ? fallen(trees, shape.litter, GX, GY, gw) : null;
   const cast = (foot, X, Y) => {
     const bx = Math.floor(X) - GX, by = Math.floor(Y) - GY;
     for (let q = 0; q < foot.length; q += 2) {
@@ -18,7 +22,7 @@ export function props(d) {
       if (x >= 0 && y >= 0 && x < gw && y < gw) { tsh[y * gw + x] = 1; tshTile[(y >> 4) * n + (x >> 4)] = 1; }
     }
   };
-  if (!d.sunless) for (const t of trees) cast(treeLook(t.id).foot, t.X, t.Y);
+  if (!d.sunless) for (const t of trees) cast(treeFoot(t.id, shape.as), t.X, t.Y);
   if (!d.sunless) for (const o of objs) if (o.shadow) cast(o.look.foot, o.X, o.Y);
   const landZ = landOf(d), far = 8 * TILE;
   if (spans.length && !d.sunless) spanShadows(spans, landZ, (X, Y) => {        // 2: a bridge's shadow, which lies on the ground, not on the bridge itself
@@ -31,7 +35,22 @@ export function props(d) {
     const s = tsh[y * gw + x];
     return s === 1 || (s === 2 && (Z === null || Z < landZ(X, Y) + 4));
   };
-  return { trees, objs, tshTile, under, plants: [] };
+  return { trees, objs, tshTile, under, litter, plants: [] };
+}
+
+/** Patches of 0..1 over 256 x 256 units, for where leaves lie. */
+let strewn = null;
+const patches = () => strewn ||= Float32Array.from({ length: 65536 }, (_, k) => 0.8 * smooth((k & 255) / 2.6, (k >> 8) / 2.6) + 0.2 * hash(k & 255, k >> 8));
+/** Leaves on the ground under the trees that shed them, thickest near the trunk, in patches: (X, Y) -> bool; null: none here. */
+function fallen(trees, much, GX, GY, gw) {
+  let g = null; const P = patches(), most = 0.35 + much * 0.65;
+  for (const { X, Y, id } of trees) {
+    const r = sheds(id) * 1.6; if (!r || X < GX - r || Y < GY - r || X > GX + gw + r || Y > GY + gw + r) continue; g ||= new Uint8Array(gw * gw);
+    for (let y = Math.max(0, Math.floor(Y - r) - GY); y < Math.min(gw, Y + r - GY); y++) for (let x = Math.max(0, Math.floor(X - r) - GX); x < Math.min(gw, X + r - GX); x++) {
+      const k = y * gw + x; if (g[k]) continue; const dx = x + GX + 0.5 - X, dy = y + GY + 0.5 - Y, left = 1.05 - P[(y + GY & 255) << 8 | x + GX & 255] / most; if (left > 0 && dx * dx + dy * dy < Math.min(1, left * left) * r * r) g[k] = 1;
+    }
+  }
+  return g && ((X, Y) => { const x = Math.floor(X) - GX, y = Math.floor(Y) - GY; return x >= 0 && y >= 0 && x < gw && y < gw && g[y * gw + x] === 1; });
 }
 
 /** Shadow height (levels) at a point (u, v in tiles from the chunk corner) from the corner field. */
@@ -51,7 +70,7 @@ export function drawProps(d, P, b, col, dep, wat, SF) {
   for (let q = P.trees.length - 1; q >= 0; q--) {              // the nearest first
     const t = P.trees[q]; if (t.i < 0 || t.j < 0 || t.i >= n || t.j >= n) continue;
     const night = inShade(t.X, t.Y, t.Z); if (P.plants) { P.plants.push(t.X, t.Y, t.Z, t.id, night ? 1 : 0); if (d.bare) continue; }
-    const look = treeLook(t.id), s = night ? look.dark : look.spr;
+    const look = treeLook(t.id, d.season), s = night ? look.dark : look.spr;
     const sx = Math.round(t.X - t.Y) + s.ox - b.x, sy = Math.round((t.X + t.Y) / 2 - t.Z) + s.oy - b.y, D0 = t.X + t.Y + t.Z;
     for (let y = Math.max(0, -sy), ye = Math.min(s.h, h - sy); y < ye; y++) {
       const x0 = Math.max(s.rows[2 * y], -sx), xe = Math.min(s.rows[2 * y + 1], w - sx);

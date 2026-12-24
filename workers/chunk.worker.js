@@ -4,7 +4,8 @@ let terrain = null;
 
 onmessage = async e => {
   const m = e.data;
-  if (m.init) { const { load } = await import(m.init.loader); terrain = await load(m.init.entry, m.init.map, m.init.base); terrain.warmTrees(); postMessage({ ready: true }); return; }
+  if (m.init) { const { load } = await import(m.init.loader); terrain = await load(m.init.entry, m.init.map, m.init.base); postMessage({ ready: true }); return; }
+  if ('warm' in m) { terrain.warmTrees(m.warm); return; }
   const t0 = performance.now();
   if (m.level > terrain.BARE) {                   // what carries the track, finer (render/structures.js)
     const img = terrain.renderStructures(m.data, m.level === terrain.WORKS2 ? 2 : 4);

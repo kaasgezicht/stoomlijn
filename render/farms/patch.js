@@ -5,11 +5,15 @@ import { LEVEL_Z, TILE } from '../../sim/map.js';
 import { surface } from '../trees.js';
 import { RAMPS } from './cover.js';
 import { mul, LG } from '../voxel.js';
+import { greenAt } from '../season.js';
 
 const TALL = 6, IN_SHADE = 0xfe;                                               // no cell stands higher; how a chunk marks a field's pixel in shadow (render/terrain.js)
 const BIAS = 1.3;                                                              // a pixel's depth is right to a step of its ray; so much in front of the land under it
 const STEPS = 1.3;                                                             // and the land has one depth for a whole pixel of its own: on a slope that much too near
-const DARK = RAMPS.map(r => r && r.map(c => mul(c, 0.6, 0.64, 0.76)));
+const darker = l => l.map(r => r && r.map(c => mul(c, 0.6, 0.64, 0.76)));
+let LIGHT = RAMPS, DARK = darker(RAMPS), year;
+/** The green of the fields goes with the grass around them (render/season.js). */
+export function fieldsAt(stage) { if (stage === year) return; year = stage; LIGHT = RAMPS.map((r, i) => (i === 3 || i === 7 || i === 8 ? greenAt(r, stage, 0.75) : r)); DARK = darker(LIGHT); }
 
 /** Ground of w x h tiles from tile (tx, ty) of a map. */
 export class Patch {
@@ -67,7 +71,7 @@ export class Patch {
       const a = Math.max(rows[2 * y], -bx), b = Math.min(rows[2 * y + 1], W - bx);
       for (let k = y * w + a, e = y * w + b, q = (by + y) * W + bx + a; k < e; k++, q++) {
         const v = m[k]; if (!v) continue; const D = dep[k] + off; if (D + STEPS <= FD[q]) continue;
-        const c = ((FB[q] >>> 24) === IN_SHADE || (done && done[q] & 4) ? DARK : RAMPS)[((v - 1) >> 3) + 1][(v - 1) & 7]; FD[q] = D; FB[q] = c;
+        const c = ((FB[q] >>> 24) === IN_SHADE || (done && done[q] & 4) ? DARK : LIGHT)[((v - 1) >> 3) + 1][(v - 1) & 7]; FD[q] = D; FB[q] = c;
       }
     }
   }

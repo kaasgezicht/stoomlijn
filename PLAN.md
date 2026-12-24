@@ -850,6 +850,13 @@ U3a, menus, Money and Market:
 - V12e: the mouth of a tunnel shows the track running on into the dark (it showed grass). Reason: the hill lay in front of the black.
 - V12e: at 2x the track is now the finer track too. Reason: it was the coarsest thing left at that zoom and costs about 1 ms a frame.
 - V12e: a farm's dirt track stays light in a hill's shadow; left for M2. Reason: marking all shaded land for it would make the edge of every shadow in the game harder.
+- L1b: split in two: the year's colours now, snow and ice in L1c. Reason: snow is a ground, roofs, trees and water at once; the colours stand by themselves.
+- L1b: month 0 of a company's year is now called March (it was January), so spring is March to May; the year's number changes in January. Reason: "1 Jan, spring" was wrong. Nothing in the rules moved: a game's first year is still twelve months from its start, and the Money panel's years are those.
+- L1b: winter grass is dull green, not brown. Reason: that is what it is in England, and a brown map is dreary to build on for a quarter of the game.
+- L1b: some trees keep dead or evergreen leaves (bramble, reed, bracken, conifers), and a wood turns over a few weeks, not in a day. Reason: it looks like a wood.
+- L1b: grass comes back over moved earth from the edges in, March to November, in a season or two; not under track or on stone-faced slopes. It costs nothing and says nothing.
+- L1b: the map view and gardens stay in summer colours until L1c.
+- The player, 24 Dec 2026: a clear Reverse button when driving, and passing red signals by hand to solve jams. Planned as V13, the next step.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1508,3 +1515,16 @@ The one slope-joint left: a line that turns sharply back over its own switch, wh
 So all the work since then cost no frames, but a chunk of land takes one and a half to two times as long to make, and when the view moves fast some land comes later. V12e itself added nothing to that (the commit before: 32, 25 and 18 ms). Most of a chunk's time is the light on the land (`shadeAt`, a quarter) and the triangles; carried to M2. The saved baseline is left as it is.
 
 **Seams.** Whatever a chunk draws of a bridge must be sampled at places fixed on the bridge, not from where the chunk begins (`along` in `solids`): otherwise neighbouring chunks differ by a few pixels at their border. Tested for every kind of bridge in both headings.
+
+## 91. The year's colours (24 Dec 2026, step L1b)
+**Steps.** The year has 24 steps of half a month (`stageOf` in `render/season.js`, 2.5 minutes at 1x). Grass has a ramp at eight moments of the year, the steps lie between them; embankments and the green of fields change by as much as the grass does. June to mid-July is exactly the look the game had. No step means summer: tests and bare images use that.
+
+**No redrawing all at once.** At 2x and 4x the land's colours come from a table (`render/fineland.js`), so a new step changes the table and no chunk. At 1x and further out the images in view are asked for again behind all that is missing, and the old ones show until then. What changes the shape of things (shadows of bare trees, leaves on the ground) changes only four times a year (`SHAPES`). Measured with the view standing still on a wood: every chunk there within 0.8 s at 1/2, 0.3 s at 1x, 0.2 s at 2x, 0.1 s at 4x; no land missing; frames p95 3 to 5 ms.
+
+**Trees** (`models/scenery/year.js`): each look has a state at each step: its leaves' ramp, how many hang there, blossom, fruit. Looks run a few weeks ahead of or behind each other. Falling leaves leave a crown leaf by leaf, not clump by clump. A bare crown is made from the same clumps: each is reached by a twig from the nearest wood, so boughs fork again and again. Twigs have no outline and are lighter than the trunk; with outlines a bare beech wood was a dark grey tangle. Steps in which a look is the same share a sprite. Until a new sprite is there, that of the step before shows.
+
+**On the ground:** fallen leaves are a ground of their own (`LITTER`) drawn in patches under trees that shed; flowers in the grass have their months (`blooms` in `render/landtex.js`).
+
+**Grass over moved earth** (`sim/regrow.js`): once a day from March to November a tile of bare earth turns green with a chance of 1 in 14 beside grass and 1 in 70 elsewhere, by a number made from place and day, so a loaded game goes on the same way and nothing new is saved. A tile whose ground was wild goes back to exactly that, and its edit leaves the save.
+
+**Cost.** Benchmark of the new and the old version by turns, twice each: 60 frames a second in both at 1x, 1/2 and 1/4; a chunk at 1x 27, 27 ms against 29, 26; at 1/2 20, 21 against 23, 21; at 1/4 16, 16 against 16, 16. (At first a chunk took 44 ms at 1x: the workers made summer's trees at their start and then the season's, and looked for fallen leaves tree by tree without a table.)

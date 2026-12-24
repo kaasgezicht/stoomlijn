@@ -15,6 +15,8 @@ import { AS_IS } from './sunlight/lamps.js';
 import { FineLand } from './fineland.js';
 import { FineTrack } from './finetrack.js';
 import { RailLines } from './raillines.js';
+import { stageOf } from './season.js';
+import { fieldsAt } from './farms/patch.js';
 import { Greenery } from './greenery.js';
 import { smaller } from './lod.js';
 import { Buildings } from './buildings.js';
@@ -84,7 +86,7 @@ export class WorldView {
 
   draw() {
     const { ctx, W, H } = this.screen, cam = this.cam; this.prepare();
-    const alpha = cam.frameAlpha;
+    const alpha = cam.frameAlpha, year = stageOf(this.when ?? this.tick); if (year !== this.year) { this.year = year; this.chunks.setSeason(year); this.green.setSeason(year); fieldsAt(year); this.still = null; this.dirty = true; }
     if (alpha <= 0 || (cam.isMap && !cam.zooming)) {   // only the map: no chunks needed, drop pending requests
       this.chunks.queue.clear(); this.last = { visible: 0, missing: 0 };
       this.mapView.draw(ctx, cam); cam.moved = false; this.dirty = true; return;
@@ -179,7 +181,7 @@ export class WorldView {
   ground(f, frame, r) {
     const m = r.scale, S = this.still, { track } = this;
     if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); track.mask.set(S.mask); return; }
-    frame.enlarge(f.frame, m); this.fine.draw(frame, f.frame, m, r.ox, r.oy, this.waterF, this.sunny); this.last.waiting = this.built.waiting + this.green.waiting + this.chunks.layWorks(frame, m, r.ox, r.oy, this.last.bare);
+    frame.enlarge(f.frame, m); this.fine.draw(frame, f.frame, m, r.ox, r.oy, this.waterF, this.sunny, this.year); this.last.waiting = this.built.waiting + this.green.waiting + this.chunks.layWorks(frame, m, r.ox, r.oy, this.last.bare);
     this.last.waiting += track.draw(frame, m, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
     this.built.draw(frame, m, r.ox, r.oy, this.last.bare, track.mask); this.green.draw(frame, m, r.ox, r.oy, this.last.bare);
     drawParts(frame, this.extra, m, r.ox, r.oy, track.mask); this.farms.lay(frame, r.ox * m, r.oy * m, 'still'); this.last.waiting += this.farms.waiting;

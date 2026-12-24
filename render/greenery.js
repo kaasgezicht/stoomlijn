@@ -5,10 +5,13 @@
 import { rowsOf } from './buildings.js';
 import { BARE } from './terrain.js';
 import { inShade } from './light.js';
+import { ROCK } from './boulder.js';
+import { stepOf } from '../models/scenery/year.js';
 
 const EVERY = 8;                              // pictures between two times that finer sprites, as they arrive, replace those for 2x
 const LEFT = 24, UP = 42, DOWN = 14;          // how far (units) a tree reaches from its foot
-export const plantName = id => `~${id}`;       // its name for render/finemake.js
+/** A look's name for render/finemake.js, at a step of the year (none: summer). */
+export const plantName = (id, stage) => (stage === undefined || id >= ROCK ? `~${id}` : `~${id}.${stepOf(id, stage)}`);
 
 /** Move what is in a W x H buffer dx, dy pixels to the left and up; what comes in is filled with v. */
 export function scroll(a, W, H, dx, dy, v) {
@@ -21,43 +24,47 @@ export function scroll(a, W, H, dx, dy, v) {
 }
 
 export class Greenery {
-  constructor(chunks, sprites) { this.chunks = chunks; this.sprites = sprites; this.waiting = 0; this.looks = new WeakMap(); this.layer = null; this.drawn = 0; }
+  constructor(chunks, sprites) { this.chunks = chunks; this.sprites = sprites; this.waiting = 0; this.looks = new WeakMap(); this.layer = null; this.drawn = 0; this.season = undefined; this.was = undefined; }
+  /** Another step of the year; what the last one had shows until the new sprites are there. */
+  setSeason(stage) { if (stage === this.season) return; this.was = this.season; this.season = stage; if (this.layer) this.layer.S = 0; }
   /** The looks in a chunk, or null while no image of it is there. */
   looksIn(cx, cy) {
     const at = L => this.chunks.cache.get(`${cx},${cy},${L}`)?.img, img = at(0) || at(BARE); if (!img?.plants) return null;
     let l = this.looks.get(img); if (!l) { const s = new Set(); for (let k = 3; k < img.plants.length; k += 5) s.add(img.plants[k]); this.looks.set(img, l = [...s]); } return l;
   }
-  best(id, S) { return (S === 4 && this.sprites.exact(plantName(id), 0, 4)) || this.sprites.exact(plantName(id), 0, 2); }
+  made(id, S, stage) { const n = plantName(id, stage); return (S === 4 && this.sprites.exact(n, 0, 4)) || this.sprites.exact(n, 0, 2); }
+  /** The best sprite there is; old: also that of the step before. */
+  best(id, S, old = false) { return this.made(id, S, this.season) || (old ? this.made(id, S, this.was) : null); }
   /** Can this chunk go without its trees: has each look a sprite? */
-  ready(cx, cy) { const l = this.looksIn(cx, cy); return !!l && l.every(id => this.best(id, 2)); }
+  ready(cx, cy) { const l = this.looksIn(cx, cy); return !!l && l.every(id => this.best(id, 2, true)); }
   any(cx, cy) { return !!this.looksIn(cx, cy)?.length; }
 
   /** Ask for the looks of these chunks, after the buildings' sprites (Buildings.ask, which begins the picture). */
   ask(chunks, S) {
     const q = this.sprites, seen = new Set(); this.waiting = 0;
     for (const [cx, cy] of chunks) for (const id of this.looksIn(cx, cy) || []) {
-      if (seen.has(id)) continue; seen.add(id); const n = plantName(id);
+      if (seen.has(id)) continue; seen.add(id); const n = plantName(id, this.season);
       if (!this.best(id, 2)) { this.waiting++; q.ask(n, 0, 0.5, 2); } else if (S === 4 && !q.exact(n, 0, 4)) { this.waiting++; q.ask(n, 0, 1.5, 4); }
     }
     if (this.waiting) { q.open(); q.pump(); }
   }
 
   /** The next size of the trees in these chunks, before it is needed (Buildings.ahead). */
-  ahead(chunks, S) { const q = this.sprites; if (q.room) for (const [cx, cy] of chunks) for (const id of this.looksIn(cx, cy) || []) if (!q.exact(plantName(id), 0, S)) q.ask(plantName(id), 0, 5.5, S); }
+  ahead(chunks, S) { const q = this.sprites; if (q.room) for (const [cx, cy] of chunks) for (const id of this.looksIn(cx, cy) || []) { const n = plantName(id, this.season); if (!q.exact(n, 0, S)) q.ask(n, 0, 5.5, S); } }
 
   /** Draw them into `frame` (S pixels a unit, its origin at world pixel ox, oy) where the land is bare (chunks.js compose). */
   draw(frame, S, ox, oy, bare) {
     const { W, H } = frame; let L = this.layer;
     if (!bare?.size) { this.layer = null; return; }
     const same = L && L.S === S && L.W === W && L.H === H, dx = same ? (ox - L.ox) * S : 0, dy = same ? (oy - L.oy) * S : 0;
-    let anew = !same || Math.abs(dx) >= W / 2 || Math.abs(dy) >= H / 2 || (L.coarse.size && (!this.waiting || ++L.age > EVERY) && [...L.coarse].some(id => this.best(id, S)?.S === S));
+    let anew = !same || Math.abs(dx) >= W / 2 || Math.abs(dy) >= H / 2 || (L.coarse.size && (!this.waiting || ++L.age > EVERY) && [...L.coarse].some(id => { const m = this.best(id, S); return m && (m.S === S || L.late.has(id)); }));
     const fresh = []; if (!anew) {
       for (const [key, img] of bare) { const was = L.has.get(key); if (was === img) continue; if (was) anew = true; else fresh.push(img); }
       for (const key of L.has.keys()) if (!bare.has(key)) { const r = this.chunks.constructor.chunkRect(...key.split(',').map(Number)); if (r[0] < ox + W / S && r[2] > ox && r[1] < oy + H / S && r[3] > oy) anew = true; }      // still in sight, but no longer bare
     }
     if (anew) {
       if (!L || L.W !== W || L.H !== H) L = this.layer = { W, H, FB: new Uint32Array(W * H), FD: new Float32Array(W * H) };
-      L.FD.fill(-Infinity); Object.assign(L, { S, ox, oy, coarse: new Set(), age: 0 }); this.put(L, bare.values(), 0, 0, W, H);
+      L.FD.fill(-Infinity); Object.assign(L, { S, ox, oy, coarse: new Set(), late: new Set(), age: 0 }); this.put(L, bare.values(), 0, 0, W, H);
     } else {
       L.ox = ox; L.oy = oy;
       if (dx || dy) {
@@ -77,7 +84,7 @@ export class Greenery {
     for (const { plants: p } of images) for (let k = 0; p && k < p.length; k += 5) {
       const X = p[k], Y = p[k + 1], x = Math.round((X - Y - ox) * S); if (x < x0 - LEFT * S || x > x1 + LEFT * S) continue;
       const y = Math.round(((X + Y) / 2 - p[k + 2] - oy) * S); if (y < y0 - DOWN * S || y > y1 + UP * S) continue;
-      const m = this.best(p[k + 3], S); if (!m) continue; if (m.S < S) L.coarse.add(p[k + 3]); list.push({ d: X + Y + p[k + 2], x, y, m, night: p[k + 4] });
+      const id = p[k + 3], now = this.best(id, S), m = now || this.best(id, S, true); if (!m) continue; if (!now) L.late.add(id); if (m.S < S || !now) L.coarse.add(id); list.push({ d: X + Y + p[k + 2], x, y, m, night: p[k + 4] });
     }
     list.sort((a, b) => b.d - a.d); this.drawn += list.length;
     for (const { d, x, y, m, night } of list) {

@@ -5,7 +5,7 @@ import { ICONS } from './icons.js';
 import { T } from './strings.js';
 import { MONEY } from '../sim/data.js';
 import { KINDS, levelOf } from '../sim/money.js';
-import { START_YEAR } from '../sim/clock.js';
+import { START_YEAR, TICKS_PER_MONTH, dateOf } from '../sim/clock.js';
 import { storesHtml } from './market.js';
 import { goalsHtml } from './upgrades.js';
 import { graph, spark, readouts, BLUE, GREEN, RED } from './graphs.js';
@@ -13,7 +13,7 @@ import { graph, spark, readouts, BLUE, GREEN, RED } from './graphs.js';
 const F = T.fin, money = T.build.money, TABS = Object.keys(F.tabs), PLAY = KINDS.filter(k => k !== 'build' && k !== 'trains' && k !== 'rewards');
 const safe = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const sum = (b, kinds = KINDS) => kinds.reduce((s, k) => s + b[k], 0);
-const nameOf = m => `${T.months[m % 12]} ${START_YEAR + Math.floor(m / 12)}`;
+const nameOf = m => `${T.months[m % 12]} ${dateOf(m * TICKS_PER_MONTH).year}`;
 
 export function createMoney({ getWorld, notice, openOne = () => {} }) {
   const el = document.getElementById('money');

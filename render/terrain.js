@@ -15,12 +15,13 @@ import { thingsOf, edgeHeight } from './objects.js';
 import { drawTrack, trackTop, BANK, BANK_GROUND } from './track.js';
 import { structures } from './structures.js';
 import { WALL, faced, masonry, stoneAt } from './walls.js';
+import { GRASS, grassAt, LITTER, LITTER_RAMP } from './season.js';
 import { landBlend } from './landblend.js';
 export { warmTrees } from './trees.js';
 
 const ramp = a => a.map(C);
 export const RAMPS = {
-  [GROUND.grass]: ramp(['#2f5a2e', '#3e7434', '#52903d', '#6aa846', '#87c055', '#a7d36a']),
+  [GROUND.grass]: GRASS,
   [GROUND.rock]: ramp(['#45403b', '#5d5650', '#736b62', '#8a8176', '#a39a8c', '#bdb4a5']),
   [GROUND.sand]: ramp(['#6e6040', '#8a7a52', '#a8966a', '#c4b083', '#d9c79c', '#e8d9b4']),
   [GROUND.snow]: ramp(['#6f7d92', '#8e9cb0', '#b4c0d0', '#d4dde8', '#eef2f7', '#ffffff']),
@@ -31,6 +32,7 @@ export const RAMPS = {
   [GROUND.plough]: ramp(['#3a2618', '#4c3220', '#5f3f28', '#714c31', '#835a3a', '#946846']),
   [GROUND.yard]: ramp(['#34363c', '#43464c', '#53565d', '#64686f', '#777b82', '#8b8f96']),   // cinders: cooler than rock
   [GROUND.street]: ramp(['#3f3b38', '#544f4a', '#6a645d', '#807970', '#968e83', '#aba295']),
+  [LITTER]: LITTER_RAMP,
   [BANK_GROUND]: BANK,                                                      // no ground of the map: what an embankment is made of
 };
 const TEX = { [GROUND.grass]: 0.1, [GROUND.rock]: 0.16, [GROUND.sand]: 0.08, [GROUND.snow]: 0.05, [GROUND.water]: 0, [GROUND.earth]: 0.2,
@@ -71,7 +73,7 @@ function bounds(d) {
  * pixels those sizes keep are shaded, most of the work; the others get their depth only.
  */
 export function renderChunk(d, levels = [0]) {
-  const b = bounds(d), { w, h } = b;
+  const b = bounds(d), { w, h } = b, ramps = d.bare || d.season === undefined ? RAMPS : { ...RAMPS, [GROUND.grass]: grassAt(d.season) };      // (a bare image keeps its summer colours: render/fineland.js gives it those of the season)
   const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity), wat = new Uint8Array(w * h);
   const { x0, y0, n, heights, ground } = d, vn = n + 1;
   const SF = d.mh && !d.sunless ? shadowField(d) : null;        // shadow height per corner
@@ -80,7 +82,7 @@ export function renderChunk(d, levels = [0]) {
   const land = landBlend(d), LC = land.corner;
   const patch = smoothAt(29, 15), clump = smoothAt(7, 4), ripple = smoothAt(40, 3);   // texture noise
   // trees, rocks and buildings, with their shadows on a 1-unit ground grid
-  const P = props(d), underTree = P.under, tshTile = P.tshTile;
+  const P = props(d), underTree = P.under, fallen = P.litter, tshTile = P.tshTile;
   // corner point: screen x, y, depth, world X, Y, Z, and how deep it lies in shadow (levels)
   const pt = (i, j, lvl) => {
     const X = (x0 + i) * TILE, Y = (y0 + j) * TILE, Z = lvl * LEVEL_Z;
@@ -106,7 +108,7 @@ export function renderChunk(d, levels = [0]) {
     let area = (bx2 - ax) * (cy - ay) - (by2 - ay) * (cx - ax);
     if (area === 0) return;
     if (area < 0) { [bx2, by2, bd, cx, cy, cd, qb, qc] = [cx, cy, cd, bx2, by2, bd, qc, qb]; area = -area; }
-    const stone = !d.bare && tile && steepFace && faced(g, tile.steep, tile.bank), r = RAMPS[g], tex = TEX[g], alongX = Math.abs(nx) < Math.abs(ny);
+    const stone = !d.bare && tile && steepFace && faced(g, tile.steep, tile.bank), r = ramps[g], tex = TEX[g], alongX = Math.abs(nx) < Math.abs(ny);
     const minX = Math.max(b.x, Math.floor(Math.min(ax, bx2, cx))), maxX = Math.min(b.x + w - 1, Math.ceil(Math.max(ax, bx2, cx)));
     const minY = Math.max(b.y, Math.floor(Math.min(ay, by2, cy))), maxY = Math.min(b.y + h - 1, Math.ceil(Math.max(ay, by2, cy)));
     // top-left rule: an edge owns its pixels if it is a top or left edge
@@ -136,10 +138,11 @@ export function renderChunk(d, levels = [0]) {
       if (down) { li = 0.3 + (li - 0.3) * (1 - (1 - SHADE) * down); dark = down > 0.5; }
       if (stone) { col[k] = stoneAt(WALL, base * 0.75 + 0.3 + masonry(alongX ? X : Y, Z), dark); wat[k] = 0; return; }
       if (mixed) {
-        if (overAt(X, Y, u0 - x0, v0 - y0, level, mixed, g)) { gg = other; rr = RAMPS[gg]; tt = TEX[gg]; if (gg === GROUND.water) wt = POOL; } rim = rimNow;
+        if (overAt(X, Y, u0 - x0, v0 - y0, level, mixed, g)) { gg = other; rr = ramps[gg]; tt = TEX[gg]; if (gg === GROUND.water) wt = POOL; } rim = rimNow;
       }
+      if (fallen && gg === GROUND.grass && !steepFace && fallen(X, Y)) { gg = LITTER; rr = LITTER_RAMP; tt = 0.22; }
       const wet = gg === GROUND.water && tile, rock = (gg === GROUND.rock || gg === GROUND.earth) && steepFace;
-      if (gg === GROUND.grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
+      if (gg === GROUND.grass || gg === LITTER) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
       else if (wet) li += (ripple(px, py) - 0.5) * 0.16;
       else if (rock) li += strata(X, Y, Z);
       const pure = (li - 0.28) / 0.86 * rl - SHIFT;      // without its texture: for the closer zooms, which have a finer one (render/fineland.js)

@@ -6,7 +6,8 @@ import { PALETTE } from '../models/palette.js';
 import { DETAILED } from '../models/detailed.js';
 import { RECIPES } from '../models/sites/index.js';
 import { partOf } from '../models/parts.js';
-import { LOOKS, plantOf } from '../models/scenery/looks.js';
+import { LOOKS } from '../models/scenery/looks.js';
+import { plantAt } from '../models/scenery/year.js';
 import { drawPlant } from './foliage.js';
 import { drawRock, ROCK } from './boulder.js';
 
@@ -61,7 +62,7 @@ export const darkOf = t => (side, x, z) => {
 
 /** The body of a model at heading k of n, s pixels a unit. */
 export function makeSprite(name, k, s = S, n = turnsOf(name, s)) {
-  if (name[0] === '~') { const id = +name.slice(1); if (id >= ROCK) return { spr: crop(drawRock(id - ROCK, s)), ground: NOTHING, shade: NONE, th: 0 }; const th = LOOKS[id].th, p = drawPlant(plantOf(id), s, th, id); return { spr: crop(p), ground: NOTHING, shade: NONE, th }; }      // a tree: its shadow is in the land's image
+  if (name[0] === '~') { const [id, step] = name.slice(1).split('.').map(Number); if (id >= ROCK) return { spr: crop(drawRock(id - ROCK, s)), ground: NOTHING, shade: NONE, th: 0 }; const th = LOOKS[id].th, p = drawPlant(plantAt(id, step), s, th, id); return { spr: crop(p), ground: NOTHING, shade: NONE, th }; }      // a tree: its shadow is in the land's image
   const g = gridOf(name, s), th = k * 2 * Math.PI / n, part = partOf(name);
   return { spr: crop(draw(g, th, PALETTE, part?.style)), ground: part?.glass ? NOTHING : shadowOf(g, th, part?.floor), shade: part || name[0] === '@' ? NONE : shadeOf(g, th), th };
 }
