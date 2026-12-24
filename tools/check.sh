@@ -21,14 +21,19 @@ long=$(find . -name '*.js' -not -path './demo/*' -not -path './node_modules/*' -
 if [ -n "$long" ]; then echo "FAIL files over 350 lines:"; echo "$long"; fail=1; fi
 
 if [ "$1" != "--fast" ]; then
-  # three groups side by side, each with its own server and browser
-  pids=(); logs=()
+  # three groups side by side, each with its own server and browser; each takes the next scene nobody has yet, the slowest first
+  slow="machines raillines buildings seasons banklook snow weather sunlight wildlife"
+  all="$slow $(ls tests/scenes/*.js | xargs -n1 basename -s .js | grep -vxF "$(tr ' ' '\n' <<<"$slow")")"
+  queue=$(mktemp -d); pids=(); logs=()
   for g in 0 1 2; do
     log=$(mktemp); logs+=("$log")
-    SHOT_PORT=$((8765 + g)) node tools/shot.js $(ls tests/scenes/*.js | xargs -n1 basename -s .js | awk -v g=$g 'NR % 3 == g') >"$log" 2>&1 &
+    SHOT_QUEUE="$queue" SHOT_PORT=$((8765 + g)) node tools/shot.js $all >"$log" 2>&1 &
     pids+=($!)
   done
-  for g in 0 1 2; do wait "${pids[$g]}" || fail=1; cat "${logs[$g]}"; rm -f "${logs[$g]}"; done
+  ran=0
+  for g in 0 1 2; do wait "${pids[$g]}" || fail=1; cat "${logs[$g]}"; ran=$((ran + $(grep -cE '^(ok  |FAIL) scene ' "${logs[$g]}"))); rm -f "${logs[$g]}"; done
+  want=$(ls tests/scenes/*.js | wc -l); if [ "$ran" != "$want" ]; then echo "FAIL $ran of $want scenes ran"; fail=1; fi
+  rm -rf "$queue"
 fi
 
 rm -f "$out"

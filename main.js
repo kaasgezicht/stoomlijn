@@ -37,6 +37,8 @@ import { drawAlerts } from './render/alerts.js';
 import { railSprites, RailOverlay } from './render/trains.js';
 import { NONE, looksOf, weatherAt } from './sim/weather.js';
 import { Skyfall } from './render/skyfall.js';
+import { Birds } from './render/birds.js';
+import { Hearths } from './render/hearths.js';
 import { TrainAudio } from './core/audio.js';
 
 const q = new URLSearchParams(location.search);
@@ -80,7 +82,7 @@ build.guided(guide.spot, guide.via);
 const audio = new TrainAudio(settings, VERSION);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
 const market = createMarket({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500) });
-const railOverlay = new RailOverlay(), skyfall = new Skyfall(), mapLegend = createMapLegend();
+const railOverlay = new RailOverlay(), skyfall = new Skyfall(), birds = new Birds(), hearths = new Hearths(), mapLegend = createMapLegend();
 
 // ---- the camera follows whichever game is running ----
 const controls = attachControls(screen.canvas, () => session.wv?.cam, {
@@ -176,9 +178,10 @@ function frame(now) {
     wv.better = settings.sunlight; if (wv.sunny) wv.sun.pace(fps, Math.min(realDt, 0.25)); else wv.fog.pace(fps, Math.min(realDt, 0.25), wv.weather.fog);
     if (monthSet !== null) wv.when = Math.round(monthSet * TICKS_PER_MONTH);
     wv.hour = !settings.night ? null : hourSet ?? (w && !session.backdrop ? lightHour(w.tick) : null);
-    wv.weather = !w || !settings.weather ? NONE : sky ? { kind: sky, ...looksOf(sky) } : weatherAt(w.seed, wv.when ?? w.tick); railOverlay.steam.wind = wv.weather.wind;
+    wv.weather = !w || !settings.weather ? NONE : sky ? { kind: sky, ...looksOf(sky) } : weatherAt(w.seed, wv.when ?? w.tick); railOverlay.steam.wind = wv.weather.wind; railOverlay.steam.homes = w && loop.speed ? (dt, R) => hearths.puffs(w.map, wv.cam, dt, R, wv.hour, wv.year, now / 1000) : null;
     wv.tick = w ? Math.max(0, w.tick - 1 + loop.alpha) : 0; if (wv.cam.frameAlpha > 0) wv.extra = wv.extra.concat(wv.farms.sprites(atlas, wv.cam.res, wv.cam)); wv.draw();
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null), wv.farms);
+    birds.draw(screen.ctx, wv, wv.weather, wv.clock(), wv.year, wv.hour);
     skyfall.draw(screen.ctx, wv, wv.weather, Math.min(realDt, 0.1), wv.when ?? wv.tick, wv.hour);
     if (w) trains.drawOrders(screen.ctx);
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
@@ -232,7 +235,7 @@ window.game = { cab,
     return w && { track: w.track, graph: w.graph,
       lay: (x, y, h, tokens, z) => layPath(w.track, z == null ? startAt(w.map, x, y, h) : { ...startAt(w.map, x, y, h), z }, tokens) };
   },
-  set weather(kind) { sky = kind; }, skyfall,
+  set weather(kind) { sky = kind; }, skyfall, birds, hearths,
   set hour(h) { hourSet = h; },          // the light of one hour, whatever the clock says (null: the clock's)
   setGalleryRef: r => { galleryRef = r; },
   info: () => ({ tick: session.world?.tick, speed: loop.speed, hash: session.world?.hash(), version: VERSION, ...(session.wv ? session.wv.info() : {}) }),

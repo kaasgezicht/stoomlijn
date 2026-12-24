@@ -25,6 +25,7 @@ import { pieceLine } from './wearline.js';
 import { stationPart } from './stationparts.js';
 import { machine, billboard } from './machines.js';
 import { someone, semaphoreAt } from './life.js';
+import { villagerSprites } from './villagers.js';
 import { MACHINES, stepOf } from '../models/machines.js';
 import { DETAILED, detailOf } from '../models/detailed.js';
 import { isYard } from '../sim/rail/yardplan.js';
@@ -84,6 +85,7 @@ export function railSprites(world, atlas, cam, alpha) {
   const stnNear = s => near((s.x + 0.5) * TILE, (s.y + 0.5) * TILE, tr.pieceZ(...st.tiles(s)[0], s.axis)[0] * 2, s.len + 6);
   for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, put); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); walkerSprites(world, s, (world.tick - 1 + alpha) / 10, person); }
   signalSprites(world, (kind, th, go, X, Y, Z) => { ahead(`signal.${kind}#${go > 0.5 ? 4 : 0}`, th, X, Y, Z); out.push(semaphoreAt(atlas, kind, th, go, X, Y, Z, res)); }, (X, Y, Z) => onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis)));
+  if (res >= 0.5) villagerSprites(world, near, world.tick - 1 + alpha, person);
   linesideSprites(world, alpha, add, bill);
   const cars = t => carsOf(world, t, (1 - alpha) * t.lastMove);
   woodSprites(world, alpha, add, bill, cars, (X, Y, Z) => onScreen(cam, X, Y, Z, 200));

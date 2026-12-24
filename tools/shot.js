@@ -24,6 +24,7 @@ mkdirSync(join(ROOT, 'shots'), { recursive: true });
 let failed = 0; const LIMIT = 120000;
 
 for (const name of names) {
+  if (process.env.SHOT_QUEUE) try { mkdirSync(join(process.env.SHOT_QUEUE, name)); } catch { continue; }      // check.sh: another group has this one
   const scene = await import(pathToFileURL(join(ROOT, 'tests/scenes', name + '.js')));
   const page = await browser.newPage(scene.device || { viewport: { width: 1280, height: 760 }, deviceScaleFactor: 1 });
   const errors = [], t0 = Date.now();

@@ -4,7 +4,7 @@ import { P, box, sph } from '../../render/voxel.js';
 import { pipe } from '../locos/plates.js';
 
 /** A round lump (half lengths a, b, c), turned up by `up` radians about its middle. */
-function egg(x, y, z, a, b, c, m, up = 0, lumps = 0) {
+export function egg(x, y, z, a, b, c, m, up = 0, lumps = 0) {
   const R = Math.max(a, b, c) + lumps, cs = Math.cos(up), sn = Math.sin(up), turn = (X, Y, Z) => { const u = X - x, w = Z - z; return [u * cs + w * sn, Y - y, -u * sn + w * cs]; };
   // wool: locks in rows that lie over each other like tiles, each standing out at its lower edge
   const lock = (u, v, w) => { const row = (Math.atan2(w / c, Math.abs(v) / b) + 2) * 2.6, i = Math.floor(row), k = u * 0.85 + (i & 1) / 2; return [row - i, Math.abs(k - Math.floor(k) - 0.5) * 2]; };
@@ -36,8 +36,13 @@ export function rabbit(S, pose = 'sit') {
   return out;
 }
 
-export const DUCK = ['swim', 'dip'];
+const LEG = 2;                                 // how high a duck stands on its feet
+export const DUCK = ['swim', 'dip', 'stand', 'walk0', 'walk1'];
 export function duck(S, pose = 'swim') {
+  if (pose !== 'swim' && pose !== 'dip') {            // on the ice: the same bird, standing on its feet
+    const walk = pose === 'walk0' ? 1 : pose === 'walk1' ? -1 : 0, legs = [-1, 1].flatMap(y => [...pipe([[-0.2, y * 0.7, 2], [-0.1 + walk * y * 0.7, y * 0.7, 0.3]], S > 2 ? 0.2 : 0.28, 'bill'), box(-0.3 + walk * y * 0.7, 0.9 + walk * y * 0.7, y * 0.7 - 0.45, y * 0.7 + 0.45, 0, 0.25, 'bill')]);
+    return [...legs, ...duck(S).map(p => ({ ...p, b: p.b.map((v, i) => (i % 3 === 2 ? v + LEG : v)), f: p.f && ((X, Y, Z) => p.f(X, Y, Z - LEG)), m: typeof p.m === 'function' ? (X, Y, Z, ...r) => p.m(X, Y, Z - LEG, ...r) : p.m, n: p.n && ((X, Y, Z, ...r) => p.n(X, Y, Z - LEG, ...r)) }))];
+  }
   const out = [], tail = P([-3.4, -0.9, 1.3, -1.5, 0.9, 3], (X, Y, Z) => Z > 1.3 + (-1.5 - X) * 0.55 && Z < 2.2 + (-1.5 - X) * 0.38 && Math.abs(Y) < 0.9 - (-1.5 - X) * 0.25, 'down'); out.push(tail);
   out.push(egg(-0.3, 0, 0.9, 2.45, 1.65, 1.5, (X, Y, Z) => (Z < 0.25 ? 'downD' : 'down')));
   for (const y of [-1, 1]) out.push(egg(-0.7, y * 1.15, 1.45, 1.75, 0.65, 0.85, (X, Y, Z) => (S > 2 && Math.abs((X * 1.1 + Z) % 1) < 0.24 && X < -0.6 ? 'downD' : 'down'), -0.08));

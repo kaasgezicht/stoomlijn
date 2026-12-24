@@ -20,13 +20,13 @@ import { siteFrame, tripOf } from './woodwork.js';
 import { WOOD_TYPES } from '../sim/rail/industries.js';
 
 const SPARK_DECEL = 0.9;            // m/s² of falling speed that strike sparks
-const COLOURS = { smoke: [225, 225, 230], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255], dust: [226, 190, 122], earth: [158, 126, 92], chaff: [228, 204, 142] };
+const COLOURS = { smoke: [225, 225, 230], hearth: [206, 208, 218], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255], dust: [226, 190, 122], earth: [158, 126, 92], chaff: [228, 204, 142] };
 
 const DRIFT = 16;                   // how fast (units a second) a full wind carries smoke and steam along
-const BILLOW = ['smoke', 'soot', 'steam', 'valve', 'earth', 'chaff'];
+const BILLOW = ['smoke', 'hearth', 'soot', 'steam', 'valve', 'earth', 'chaff'];
 
 export class Steam {
-  constructor() { this.parts = []; this.seen = new Map(); this.wind = 0; this.toots = []; }
+  constructor() { this.parts = []; this.seen = new Map(); this.wind = 0; this.toots = []; this.homes = null; }
 
   /** A whistle: the player's, for train id; those a train gives by itself are seen in watch(). len: seconds. */
   toot(id, len = 0.9) { this.toots.push({ id, left: len }); }
@@ -82,6 +82,7 @@ export class Steam {
       for (const [x, y, z] of STACKS[site.type]) if (R() < dt * 4) { const [X, Y] = at(x, y); add({ kind: 'soot', X, Y, Z: Z + z, vz: 11, vx: 5, life: 2.4 + R() * 1.4, r: 2.4 + R() * 1.5, grow: 3.5 }); }
     }
     if (farms) for (const p of farms.puffs(dt, R)) add(p);
+    if (this.homes) for (const p of this.homes(dt, R)) add(p);
     for (const o of this.toots) o.left -= dt; this.toots = this.toots.filter(o => o.left > 0); const gust = this.wind * DRIFT * dt;
     for (const p of this.parts) {
       p.age += dt; p.X += p.vx * dt; p.Y += p.vy * dt; if (p.kind !== 'spark' && p.kind !== 'dust') { const g = gust * Math.min(1, p.age * 1.5); p.X += g; p.Y -= g * 0.7; } p.Z += p.vz * dt; p.r += (p.grow || 0) * dt;
@@ -98,7 +99,7 @@ export class Steam {
         ctx.fillRect(Math.round(x), Math.round(y), s, s);
         continue;
       }
-      const [r, g, b] = COLOURS[p.kind], a = (p.kind === 'smoke' || p.kind === 'soot' ? 0.55 : 0.75) * f;
+      const [r, g, b] = COLOURS[p.kind], a = (p.kind === 'hearth' ? 0.42 : p.kind === 'smoke' || p.kind === 'soot' ? 0.55 : 0.75) * f;
       ctx.fillStyle = `rgba(${Math.round(r * L[0])}, ${Math.round(g * L[1])}, ${Math.round(b * L[2])}, ${a.toFixed(3)})`;
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), Math.max(0.6, p.r * cam.vis), 0, Math.PI * 2); ctx.fill();
     }

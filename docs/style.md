@@ -100,6 +100,7 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - One figure, one set of clothes at every size: a new person needs its letters in `models/scenery/people.js` and the same colours in the palette.
 - A face must show: brims stay narrow and sit back on the head. At 4x eyes are one dark dot; nothing smaller.
 - Coats, wool and feathers get their marks in rows or folds, never as noise.
+- Animals (L2b): long legs and a short barrel, or a cow becomes a sausage. Patches are few and large. What tells a kind apart (antlers, a comb, a white tail) must show at 1x. Birds are bent wings with dark tips, never a cross or a V.
 
 - **Snow** (L1c, `render/snow.js`): blue-grey in shadow, never grey or black; the brightest white only on edges and lit tops. It lies in soft patches with a thin darker rim, on what faces the sky, and keeps the shape below it; a roof is never one flat white. Twigs get a little, in clumps, or a wood turns to noise. Rails, coal and chimneys stay bare.
 - **Weather** (L2a): rain and flakes are square pixels, never soft lines; near ones longer and brighter than far ones. A dull day is greyer, not only darker. Fog and cloud shadows go in dithered steps, blue in the shade, and leave the names of stations and all buttons clear.

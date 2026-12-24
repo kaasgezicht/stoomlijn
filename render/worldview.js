@@ -92,7 +92,7 @@ export class WorldView {
 
   draw() {
     const { ctx, W, H } = this.screen, cam = this.cam; this.prepare();
-    const alpha = cam.frameAlpha, year = stageOf(this.when ?? this.tick); if (year !== this.year) { this.year = year; this.chunks.setSeason(year); this.green.setSeason(year); fieldsAt(year); setSnow(year); this.mapView.setSeason(year); this.still = null; this.dirty = true; }
+    const alpha = cam.frameAlpha, year = stageOf(this.when ?? this.tick); if (year !== this.year) { this.year = year; this.chunks.setSeason(year); this.green.setSeason(year); fieldsAt(year); setSnow(year); this.animals.stage = year; this.mapView.setSeason(year); this.still = null; this.dirty = true; }
     if (alpha <= 0 || (cam.isMap && !cam.zooming)) {   // only the map: no chunks needed, drop pending requests
       this.chunks.queue.clear(); this.last = { visible: 0, missing: 0 };
       this.mapView.draw(ctx, cam); cam.moved = false; this.dirty = true; return;
@@ -100,7 +100,8 @@ export class WorldView {
     if (alpha < 1) this.mapView.draw(ctx, cam);         // fading: the map shows through and where chunks are missing
     const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
     this.level = r.level; const now = this.when ?? this.tick, sunny = this.sunny, moved = sunny && now !== this.sunAt;      // clouds drift and the sun goes round
-    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * ANIMAL_FPS), lit = this.light.under(this.hour, this.weather.dull), blow = this.beat(t, r.scale), k = 1 << r.level, farmed = this.farms.update(now, [r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k], r.scale > 1 ? r.scale : 1 / k);
+    const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * (r.level ? 4 : ANIMAL_FPS)) / (r.level ? 4 : ANIMAL_FPS), lit = this.light.under(this.hour, this.weather.dull), blow = this.beat(t, r.scale), k = 1 << r.level, farmed = this.farms.update(now, [r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k], r.scale > 1 ? r.scale : 1 / k);
+    this.animals.hour = this.hour;
     if (this.dirty || farmed || moved || !this.shown || lit !== this.lit || this.light.dull !== this.dull || blow !== this.blow || cam.moved || this.last.missing || this.last.waiting || this.sprites.length || this.extra.length || (this.last.water && wf !== this.waterF) || (this.last.animals && af !== this.animalF)) {
       this.waterF = wf; this.lit = lit; this.dull = this.light.dull; this.blow = blow; this.rect = r; this.sunAt = now;
       const close = r.scale > 1, key = [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, close ? signature(this.extra) : 0, this.farms.sig].join();
@@ -112,7 +113,7 @@ export class WorldView {
         if (close) { const near = this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh); this.built.ask(near, r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2); this.green.ask(near, r.scale); }
         this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, (sunny ? MARKED_LUTS : WATER_LUTS)[wf], close ? (cx, cy) => this.bareReady(cx, cy) : null, r.scale);
         if (!close) this.farms.lay(f.frame, r.ox, r.oy);
-        this.last.animals = close ? this.animals.near(r.ox, r.oy, r.fw, r.fh) : r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
+        this.last.animals = close ? this.animals.near(r.ox, r.oy, r.fw, r.fh) : this.animals.draw(f.frame, r.ox, r.oy, af, 1, null, null, k);
         r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, signature(this.extra), this.farms.sig].join();
       }
       this.animalF = af; this.ahead(r);
@@ -219,7 +220,7 @@ export class WorldView {
     this.ground(f, frame, r); if (this.mover && this.weather.wind > 0.1) stir(frame.FB, frame.W, this.mover, ox, oy, m, this.weather.wind, this.clock());
     this.farms.lay(frame, ox, oy, 'busy');
     const done = this.track.mask;         // shadows on the ground: of trains at 4x, of machines at 2x too
-    if (this.last.animals) this.animals.draw(frame, r.ox, r.oy, this.animalF / ANIMAL_FPS, m, this.built.sprites, done);
+    if (this.last.animals) this.animals.draw(frame, r.ox, r.oy, this.animalF, m, this.built.sprites, done);
     for (const s of this.extra) if (s.cast) { const g = s.cast; if (g.ground.w) frame.shadow(g.ground, (g.X - g.Y) * m - ox, ((g.X + g.Y) / 2 - g.Z) * m - oy, g.Z, m, r.oy, inShade, done, m / g.S, g.over); }
     if (m === 4) {
       for (const s of this.extra) if (s.made && s.cast === undefined) { const g = s.Z - 1.5; frame.shadow(s.made.ground, (s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - g) * m - oy, g, m, r.oy, inShade, done); }

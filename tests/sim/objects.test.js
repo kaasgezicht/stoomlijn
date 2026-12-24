@@ -50,9 +50,9 @@ test('buildings across chunk edges: four chunks drawn separately equal one big c
 test('animals stay in their zones and move with time only', () => {
   const m = new TileMap(64, 64);
   for (let i = 0; i < m.heights.length; i++) m.heights[i] = 2;
-  m.setSites([], { villages: [{ x: 20, y: 20, w: 14, h: 14, cx: 27, cy: 27 }], industries: [], farms: [], pastures: [[4, 4, 4, 4]], ponds: [[40, 40, 2, 2]] });
+  m.setSites([], { villages: [{ x: 20, y: 20, w: 14, h: 14, cx: 27, cy: 27 }], industries: [], farms: [], pastures: [[4, 4, 4, 4], [16, 4, 4, 4]], ponds: [[40, 40, 2, 2]] });
   const list = herds(m), kinds = new Set(list.map(a => a.kind));
-  assert.deepEqual([...kinds].sort(), ['duck', 'rabbit', 'sheep']);
+  assert.deepEqual([...kinds].sort(), ['cow', 'duck', 'rabbit', 'sheep']);
   for (const a of list) for (let t = 0; t < 120; t += 0.7) {
     const p = animalAt(a, t), [x0, y0, x1, y1] = a.zone;
     assert.ok(p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1, `${a.kind} ${a.id} left its zone at t=${t}`);

@@ -874,6 +874,11 @@ U3a, menus, Money and Market:
 - L2a: a switch "Weather" in Settings, on from the start. Reason: some want a clear view while building, and it saves a slow phone work.
 - L2a: no lightning. Reason: flashes can harm people who are sensitive to them; thunder may come as a sound.
 - L2a: trees stir in the wind at 2x and 4x only. Reason: at 1x and further out they are part of the land's images.
+- L2b is split again: L2b animals and village life, L2c all sound. Reason: each needs its own rounds of looking or listening.
+- L2b: animals, birds, villagers and smoke are only drawn: they follow from the map and the clock, cost nothing, earn nothing and are not in a save. Reason: they are there to be looked at, and a train never has to wait for one.
+- L2b: a pasture has cows (a little under half of them) or sheep; cows stay in while snow lies, hens go in by night, deer leave ground a railway crosses. Reason: as on real farms, and no animal stands on the rails.
+- L2b: ducks stay on a frozen pond and walk on the ice. Reason: of the two ways in the step this is the one to look at.
+- L2b: deer only where they can be seen: open grass before a wood, away from villages.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1588,3 +1593,18 @@ So all the work since then cost no frames, but a chunk of land takes one and a h
 **Cost** (test machine, 630 x 400 pixels). A picture at 1x: 2.5 ms without weather, 3.1 in rain, 3.9 in snow, 6.7 in fog (16.5 before its loop was rewritten); what is drawn over it takes 0.1 to 0.3 ms. A screen full of wood in the wind: 4.2 ms, at most 7 times a second. The benchmark's flight in rain: 60 frames a second at 1x, 1/2 and 1/4; in fog 59, 58 and 57 or 58. A device that stays under 42 frames a second in fog for three seconds gets an even veil instead, until the game is loaded again. No save change; nothing to download but the code.
 
 **Tests** `weather.test.js`; scene `weather` (`?weather=rain` shows one kind).
+
+## 95. Wildlife and village life (24 Dec 2026, step L2b)
+**Animals** (`render/animals.js`). New: red or black cows with white (standing, walking, grazing, lying down), herds of deer with one stag, brown and white hens in the farmyards. Each has pixel art for 1x and a recipe for 2x and 4x (`models/life/grazers.js`) of the same size. At 1/2 and 1/4 the 1x picture is made smaller (`smaller`, §87), four steps a second. Deer live in clearings before a wood; a large map has thousands, so the herd of a cell of 40 x 40 tiles is looked for when it comes into view.
+
+**Ice.** While a pond freezes the ducks keep to its open middle; once it is closed they stand and walk on it.
+
+**Birds** (`render/birds.js`) are drawn over the finished picture, like rain: rooks over the land, gulls near water, geese in a V in late autumn and winter's end, one flock at most in a cell of 36 x 36 tiles. They glide and beat their wings, throw a small shadow in fair weather, and stay down by night, in fog and in heavy rain or snow.
+
+**People in the lanes** (`render/villagers.js`). Each comes out of a door, walks up to 14 tiles through the lanes and goes back in; 8 people and more as the village grows, 28 at most. Few in the evening and in rain, none by night. They are the figures of the platforms (§89). Lanes under track or a new building are left out.
+
+**Smoke** (`render/hearths.js`) leaves houses at the pot found in their own recipe: in winter from most of them, at breakfast and supper from more, in summer from a few; 16 chimneys' worth of puffs at most.
+
+**Cost** (test machine). A frame of the scene's farm or village takes 0.8 to 3.1 ms, the birds 0.2 to 0.3 of their own. The benchmark on 2048 x 2048 tiles: 60 frames a second at 1x, 1/2 and 1/4, as before. Going through all deer every frame made the slowest frames at 1/2 take 10 ms instead of 6; looking them up by cell put that right.
+
+**Tests** `wildlife.test.js`; scene `wildlife`. `objects.test.js` now expects cows and sheep, as pastures have either.
