@@ -1,10 +1,10 @@
 // The Bavarian S 3/6 of 1908, number 3673 (PLAN §72), after photographs of the two that are left: Maffei's four-cylinder express
 // engine. A long green boiler lined in white with a pointed smokebox door, a tall chimney with a wide black lip, two fat domes close
 // together, big lined cylinder casings, the inner cylinders' covers under the smokebox, a cab with a wedge front. Its two outer
-// cylinders drive the middle axle. S: pixels a world unit (1: the small sprites, with wheels).
+// cylinders drive the middle axle. S: pixels a world unit.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
 import { fixedGear } from './gear.js';
-import { rod, cylY, motion, spoked, smallTurn } from './motion.js';
+import { rod } from './motion.js';
 import { both, side, every, rivets, letters, textWidth, pipe, around, panel, turned, bust, coalHeap } from './plates.js';
 
 const BZ = 12.7, RB = 4.05, FP = 9, NUM = '3673', ink = letters('3 6 7 3'), NW = textWidth('3 6 7 3') * 1.5;
@@ -118,7 +118,3 @@ export function s36Tender(S = 4) {
     box(-10, -7, -1.7, 1.7, H, H + 0.7, 'soot'), cylZ(-8.5, 0, 0.9, H + 0.6, H + 1.1, 'rivet'), box(-F - 0.6, -F, -5, 5, 3.8, 6.2, 'soot'), box(-F - 1.2, -F - 0.6, -0.3, 0.3, 4.7, 5.5, 'iron'), ...pipe([[-F - 1.2, 0, 5], [-F - 1.3, 0, 4.1], [-F - 1, 0, 2.9]], 0.22, 'bright'), box(F, F + 0.8, -0.5, 0.5, 3.6, 4.6, 'iron'),
   ];
 }
-
-/** The small sprites: the same with their wheels at a phase of the driving wheels' turn. */
-export const s36Small = (phase = 0) => [...s36(1), ...motion({ ...S36, small: S36.small.map(([x, r]) => [x, r]), phase, yr: 4.25, paint: 'soot', spoke: 'bav' })];
-export const s36TenderSmall = (phase = 0) => [...s36Tender(1), ...both(s => S36_TENDER.small.map(([x, r]) => spoked(x, s * 3.5, r, phase * Math.PI * 2 * smallTurn(S36.R, r, 10), { spokes: 10, colour: 'bav', half: 0.5 })))];

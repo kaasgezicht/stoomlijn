@@ -4,6 +4,7 @@ import { P, box, cylX, cylZ } from '../../render/voxel.js';
 import { rod, cylY } from './motion.js';
 import { both, side, every, rivets, letters, pipe, coalHeap } from './plates.js';
 
+export const TENDER_GEAR = { yw: 3.5, small: [-7.8, 7.6].flatMap(c => [c - 2.6, c + 2.6]).map(x => [x, 2.2, 10]) };
 const F = 13.4, H = 13, TOP = 16.6, NUM = '01 118';
 
 export function dr01Tender(S = 4) {

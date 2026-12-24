@@ -2,9 +2,8 @@
 // after the North Eastern's 20-ton hoppers; the long one of riveted steel on bogies, with two hoppers HOPPER_BAY from its middle
 // (`bays` in data/stock.json). Open at the top, sloping in below to doors between the wheels.
 import { P, box, sph } from '../../render/voxel.js';
-import { brighter } from '../locos/british.js';
 import { both, side, every, rivets, pipe } from '../locos/plates.js';
-import { frame, guards, bogie, lever, words, wheels, wheelsSmall, bogieAxles } from './under.js';
+import { frame, guards, bogie, lever, words, wheels, bogieAxles } from './under.js';
 
 const L = 9.4, W = 4.75, Z0 = 3.4, KNEE = 7, RIM = 13;
 /** Half length of the body at height z (the ends slope in below the knee). */
@@ -67,5 +66,3 @@ function heap(S, m, ph, a, rim, knee, crown) {
 }
 export const hopperLoad = (m, ph = 0, S = 1) => heap(S, m, ph, L - 0.6, RIM, KNEE, 2.6);
 export const bigLoad = (m, ph = 0, S = 1) => heap(S, m, ph, HALF - HOPPER_BAY - 0.4, RIM2, KNEE2, 2.4);
-export const hopperSmall = (ph = 0) => brighter([...hopper(1), ...wheelsSmall(AXLES, ph)]);
-export const bigHopperSmall = (ph = 0) => brighter([...bigHopper(1), ...wheelsSmall(bogieAxles(BOGIES, BASE), ph)]);

@@ -24,7 +24,7 @@ import { signalSprites } from './signals.js';
 import { pieceLine } from './wearline.js';
 import { stationPart } from './stationparts.js';
 import { machine, billboard } from './machines.js';
-import { MACHINES } from '../models/machines.js';
+import { MACHINES, stepOf } from '../models/machines.js';
 import { DETAILED, detailOf } from '../models/detailed.js';
 import { isYard } from '../sim/rail/yardplan.js';
 
@@ -44,16 +44,18 @@ export function carsOf(world, tr, back0 = 0) {
   return out;
 }
 
+const WHEEL = 2.3;                           // the radius of a tender's wheels, about
+
 /**
- * Driving-wheel turns of a train's loco as drawn now (0..1 of a turn); the tender's wheels follow it.
- * With r (a wagon's wheel radius) the phase runs through one spoke spacing (an eighth of a turn).
+ * Driving-wheel turns of a train's loco as drawn now (0..1 of a turn); with r (the wheel radius
+ * of a wagon or tender) half a turn of such a wheel: it looks the same after that, and has four pictures of it.
  */
 /** How far a train has rolled as drawn now (world units, backwards while it runs tender first). */
 export const rolled = (tr, lag = 0) => (tr.odo - (tr.flip ? -lag : lag)) * TILE;
 
 export function wheelPhase(tr, lag = 0, r = 0) {
   const odo = tr.odo - (tr.flip ? -lag : lag);
-  const t = r ? odo * TILE / (2 * Math.PI * r) * 8 : odo * TILE / (2 * Math.PI * (STOCK.locos[tr.loco].wheel || 4));
+  const t = r ? odo * TILE / (Math.PI * r) : odo * TILE / (2 * Math.PI * (STOCK.locos[tr.loco].wheel || 4));
   return t - Math.floor(t);
 }
 
@@ -66,15 +68,16 @@ function trainNear(world, cam, t) { const [X, Y, Z] = pointBack(world.track, t, 
 export function railSprites(world, atlas, cam, alpha) {
   if (!atlas) return [];
   const out = [], st = world.stations, tr = world.track;
-  const at4 = cam.vis > 2; if (cam.vis > 1) atlas.close.frame();        // 2x and 4x: bodies made by a worker (finesprites.js)
+  const res = cam.res, close = atlas.close; if (res >= 1) close.frame(res === 1); if (!cam.calm) close.hurry();        // 2x and 4x: bodies made by a worker (finesprites.js)
+  const ahead = (name, th, X, Y, Z) => { if (cam.middle(X, Y, Z)) close.ahead(name, th, res); };      // and the next size before it is needed
   // dist: how far it has rolled; for a machine, how high it hangs over the ground (null: no shadow)
   const add = (name, th, X, Y, Z, ph = 0, dist = 0) => {
-    if (!onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) return; if (MACHINES[name]) { out.push(machine(atlas, name, th, X, Y, Z, ph, dist, cam.vis)); return; }
-    const n = detailOf(name, ph), made = at4 ? atlas.close.get(n, th) : null, fine = made || cam.vis <= 1 ? null : at4 ? atlas.close.peek(n, th, 2)?.spr : atlas.fine(n, th); out.push({ spr: atlas.sprite(name, th, ph), fine, made, gear: (made || fine) && (() => DETAILED[n].gear(dist)), X, Y, Z });
+    if (!onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) return; if (MACHINES[name]) { ahead(stepOf(name, ph - Math.floor(ph)), th, X, Y, Z); out.push(machine(atlas, name, th, X, Y, Z, ph, dist, res)); return; }
+    const n = detailOf(name, ph), { made, fine } = close.shown(n, th, res); ahead(n, th, X, Y, Z); out.push({ name, spr: atlas.sprite(name, th, ph), fine, made, gear: (made || fine) && (() => DETAILED[n].gear(dist)), X, Y, Z });
   };
-  const put = o => { if (onScreen(cam, o.X, o.Y, o.Z, 100 * Math.max(1, cam.vis))) out.push(stationPart(atlas, o, cam.vis)); };
+  const put = o => { if (onScreen(cam, o.X, o.Y, o.Z, 100 * Math.max(1, cam.vis))) { ahead(o.name, o.th, o.X, o.Y, o.Z); out.push(stationPart(atlas, o, res)); } };
   const person = (spr, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 120)) out.push({ spr, X, Y, Z: Z + 0.5 }); };
-  const bill = (f, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) out.push(billboard(f, X, Y, Z + 0.5, cam.vis)); };
+  const bill = (f, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) out.push(billboard(f, X, Y, Z + 0.5, res)); };
   // things far off the screen are left out before their parts are worked out
   const near = (X, Y, Z, tiles) => onScreen(cam, X, Y, Z, 120 + tiles * TILE * 1.5 * Math.max(1, cam.vis));
   const stnNear = s => near((s.x + 0.5) * TILE, (s.y + 0.5) * TILE, tr.pieceZ(...st.tiles(s)[0], s.axis)[0] * 2, s.len + 6);
@@ -93,7 +96,7 @@ export function railSprites(world, atlas, cam, alpha) {
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
     trolleySprite(world, t, alpha, add);
     const cs = carsOf(world, t, lag); doorSprites(world, t, cs, alpha, person);
-    for (const c of cs) add(c.model, c.th, c.X, c.Y, c.Z, c.wheel ? wheelPhase(t, lag, c.wheel) : ph, rolled(t, lag));
+    for (const c of cs) add(c.model, c.th, c.X, c.Y, c.Z, c.loco ? ph : wheelPhase(t, lag, c.wheel || WHEEL), rolled(t, lag));
   }
   return out;
 }

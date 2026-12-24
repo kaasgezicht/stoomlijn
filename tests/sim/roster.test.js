@@ -46,7 +46,7 @@ test('uphill with eight full hoppers: the 2-8-0 is fastest, the tank engine slow
 });
 
 test('every engine has its models, its texts and a place in the store; a locked one asks for its plans', () => {
-  for (const [k, l] of Object.entries(STOCK.locos)) { for (const p of l.parts) assert.ok(MODELS[p.model]?.phases === 8, p.model); assert.ok(T.rail.locos[k] && T.rail.locoInfo[k], k); }
+  for (const [k, l] of Object.entries(STOCK.locos)) { for (const p of l.parts) assert.equal(MODELS[p.model]?.phases, p.model.startsWith('loco') ? 8 : 4, p.model); assert.ok(T.rail.locos[k] && T.rail.locoInfo[k], k); }
   const { w, d } = setup(), st = { id: d, tab: 'trains', loco: 'heavy', ed: { loco: 'tank', wagons: [], sel: -1 } };
   let h = storeHtml(w, st); assert.match(h, /engine on locked/); assert.match(h, /data-act="buyPlans"/); assert.ok(!/data-act="buy"/.test(h)); assert.match(h, /Plans £15,000/);
   w.money.cash = 100; h = storeHtml(w, st); assert.match(h, /class="dear" data-act="buyPlans" disabled/);

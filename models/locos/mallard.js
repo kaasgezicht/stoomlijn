@@ -1,9 +1,9 @@
 // The LNER's A4 of 1938, 4468 Mallard (PLAN §72), after photographs of it, Bittern and Dominion of Canada: Gresley's streamlined
 // express engine, the fastest of all steam engines. A wedge of a nose in black that bends back in a parabola, garter blue behind it
 // with a white and red line between, side skirts shaped like a wing over the wheels, a double chimney with the chime whistle before
-// it, a cab with slanting windows; claret wheels. S: pixels a world unit (1: the small sprites, with wheels).
+// it, a cab with slanting windows; claret wheels. S: pixels a world unit.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
-import { rod, motion, spoked, smallTurn } from './motion.js';
+import { rod } from './motion.js';
 import { both, side, every, rivets, letters, textWidth, pipe, bust, coalHeap, hook } from './plates.js';
 
 const NAME = 'MALLARD', name = letters(NAME), NW = textWidth(NAME), NUM = '4468', num = letters(NUM), UW = textWidth(NUM), CW = UW * 1.4, PW = NW * 1.25, BLUE = 'garter';
@@ -99,7 +99,3 @@ export function mallardTender(S = 4) {
     box(-F - 0.6, -F, -5, 5, 3.9, 6.2, 'verm'), ...hook(-F - 0.6, -1, 4.9, S), box(F, F + 0.8, -0.5, 0.5, 4, 4.8, 'iron'),
   ];
 }
-
-/** The small sprites: the same with their wheels at a phase of the driving wheels' turn. */
-export const mallardSmall = (phase = 0) => [...mallard(1), ...motion({ ...MALLARD, small: MALLARD.small.map(([x, r]) => [x, r]), phase, yr: 3.5, paint: 'soot', spoke: 'claret' })];
-export const mallardTenderSmall = (phase = 0) => [...mallardTender(1), ...both(s => MALLARD_TENDER.small.map(([x, r]) => spoked(x, s * 3.3, r, phase * Math.PI * 2 * smallTurn(MALLARD.R, r, 10), { spokes: 10, colour: 'claret', half: 0.5 })))];

@@ -15,6 +15,7 @@ import { AS_IS } from './sunlight/lamps.js';
 import { FineTrack } from './finetrack.js';
 import { RailLines } from './raillines.js';
 import { Greenery } from './greenery.js';
+import { smaller } from './lod.js';
 import { Buildings } from './buildings.js';
 import { drawLive } from './live.js';
 import { darkOf } from './finemake.js';
@@ -59,7 +60,7 @@ export class WorldView {
     this.clock = () => performance.now() / 1000;     // animal time in seconds (scenes may fix it)
     this.waterClock = () => performance.now();       // water ripple time in ms (scenes may fix it)
     this.chunks.onArrive = () => { this.dirty = true; };
-    this.shown = null;                // the frame as shown: { out, m (pixels a frame pixel) }
+    this.turn = 0; this.shown = null;                // the frame as shown: { out, m (pixels a frame pixel) }
     map.onChange(() => { this.dirty = true; this.mapView.canvas = null; });
     this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.frames.clear(); this.shown = null; this.dirty = true; });
   }
@@ -103,7 +104,7 @@ export class WorldView {
         this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
         r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, signature(this.extra), this.farms.sig].join();
       }
-      this.animalF = af;
+      this.animalF = af; this.ahead(r);
       const { out, m } = r.scale > 1 ? this.close(f, r, lit) : this.far(f, r, lit);
       this.shown = { out, m };
       this.dirty = false; cam.moved = false;
@@ -116,15 +117,24 @@ export class WorldView {
     ctx.globalAlpha = 1;
   }
 
+  /** At 1x and 2x: now and then ask for the next size of the buildings and trees in the middle of the view, once all of this one is there. */
+  ahead(r) {
+    const land = this.chunks.info(); if (!this.cam.calm || land.queued || land.busy) { this.built.sprites.hurry(); return; }      // the land first, also that beside the view
+    if (r.level || r.scale > 2 || this.last.missing || this.last.waiting || this.turn++ % 8) return;
+    const { x, y, W, H, vis } = this.cam, w = W / vis / 4, h = H / vis / 4, near = this.chunks.visible(x - w, y - h, x + w, y + h);
+    if (r.scale === 1) this.built.sprites.frame(); this.green.ahead(near, r.scale * 2); this.built.ahead(near, r.scale * 2, y + x / 2, y - x / 2);
+  }
+
   /** 1x and further out: everything in the pixels of the chunk images. Returns the frame and its pixels a pixel of `f`. */
   far(f, r, lit) {
     const { frame } = f, L = r.level, k = 1 << L, G = this.ghost;
     const ghost = () => {                               // a build plan: full size, or shrunk like the trains
       if (L === 0) frame.comp(G.spr, -r.ox, -r.oy, 0, G.xray); else frame.compScaled(G.spr, 0, 0, 0, k, r.ox, r.oy, G.xray);
     };
-    const small = s => frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, k, r.ox, r.oy);
+    const joined = s => frame.compScaled(s.spr, s.X - s.Y, (s.X + s.Y) / 2 - s.Z, s.X + s.Y + s.Z, k, r.ox, r.oy);      // parts of one building: no seams between them
+    const small = s => frame.comp(smaller(s.spr, k), (s.X - s.Y) / k - r.ox, ((s.X + s.Y) / 2 - s.Z) / k - r.oy, s.X + s.Y + s.Z);
     if (L === 0 && this.extra.some(s => s.part)) drawParts(frame, this.extra, 1, r.ox, r.oy, this.blank(frame));
-    if (L) for (const s of this.extra) if (s.part && !s.glass) small(s);
+    if (L) for (const s of this.extra) if (s.part && !s.glass) joined(s);
     if (this.lines.on) this.last.waiting = this.lines.find(frame, 1 / k, r.ox, r.oy, this.chunks.visible(r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k));
     if (G && lit < 0 && !this.sunny) ghost();
     if (L === 0) for (const s of this.sprites.concat(this.extra)) {

@@ -39,7 +39,7 @@ export async function run(page, { shot, expect }) {
     for (const [name, z] of [['1x', 1], ['2x', 0], ['1/2', 2]]) {
       look(A.f.x + 4.5, A.f.y + 4, z); at(t0); let n = 0; do await next(); while ((F.waiting || F.shown.length < 50) && ++n < 900);
       const S = F.S, ms = [], draw = [], view = game.view, D = view.draw; view.draw = function () { const a = performance.now(); D.call(this); draw.push(performance.now() - a); }; let busy = 0;
-      for (let i = 0; i < 80; i++) { const t = t0 + 1 + i * 0.67; const a = performance.now(); F.update(t, [0, 0, 1, 1], S); F.sprites(game.atlas, c.vis); ms.push(performance.now() - a); at(t); busy = Math.max(busy, F.shown.reduce((k, f) => k + f.crew.filter(q => q.crew.working).length, 0)); await next(); }
+      for (let i = 0; i < 80; i++) { const t = t0 + 1 + i * 0.67; const a = performance.now(); F.update(t, [0, 0, 1, 1], S); F.sprites(game.atlas, c.res); ms.push(performance.now() - a); at(t); busy = Math.max(busy, F.shown.reduce((k, f) => k + f.crew.filter(q => q.crew.working).length, 0)); await next(); }
       view.draw = D; ms.sort((a, b) => a - b); draw.sort((a, b) => a - b); F.now = 29; F.update(t0 + 60, [0, 0, 1, 1], S); out[name] = { shown: F.shown.length, busy, p50: ms[40], p95: ms[75], draw: draw[draw.length >> 1], draw95: draw[Math.floor(draw.length * 0.95)], MB: F.bytes / 1048576, wait: n };
     }
     F.inView = own; F.farms.clear(); return out;

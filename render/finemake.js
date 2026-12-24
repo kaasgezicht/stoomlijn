@@ -41,7 +41,7 @@ export function crop({ w, h, ox, oy, col, dep }) {
 }
 
 /** For each side of the engine, where on it (x, z) the body keeps the sun away: { x0, nx, nz, on: Uint8Array } with side 1 (+y) after side 0. */
-function shadeOf(m, th) {
+export function shadeOf(m, th) {
   const { g, nx, ny, nz, o, st } = m, c = Math.cos(th), s = Math.sin(th), dx = LG[0] * c + LG[1] * s, dy = -LG[0] * s + LG[1] * c, dz = LG[2];
   const gx = Math.ceil(nx * st * CELL), gz = Math.ceil(9.5 * CELL), on = new Uint8Array(2 * gx * gz);
   for (const side of [0, 1]) for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) {

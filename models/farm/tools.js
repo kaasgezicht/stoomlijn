@@ -3,8 +3,7 @@
 import { P, box, cylX } from '../../render/voxel.js';
 import { cylY } from '../locos/motion.js';
 import { both, side, pipe, bust, every } from '../locos/plates.js';
-import { brighter } from '../locos/british.js';
-import { roadWheel, hoop, asPrims } from './wheels.js';
+import { roadWheel, hoop } from './wheels.js';
 
 /** A farmhand with a straw hat against the sun: a wide brim and a band. */
 const hatted = (S, x, y, z, dir, coat) => { const [body, ...more] = [bust(x, y, z, dir, { cap: 'straw', coat })]; const top = Math.max(...body.map(p => p.b ? p.b[5] : -1e9)), t = top > -1e8 ? top : z + 3; return [...body, ...more, P([x - 2, y - 2, t - 1.35, x + 2, y + 2, t - 0.85], (X, Y) => Math.hypot(X - x, Y - y) < (S > 1 ? 1.75 : 1.5), 'straw'), ...(S > 2 ? [P([x - 1.4, y - 1.4, t - 0.85, x + 1.4, y + 1.4, t - 0.5], (X, Y) => Math.hypot(X - x, Y - y) < 1.25, 'claret')] : [])]; };
@@ -73,5 +72,3 @@ export function cart(ph = 0, S = 4, hay = 'hay') {
   return out;
 }
 
-const small = (body, gear, k) => (ph = 0) => brighter([...body(1), ...asPrims(gear(ph * 2 * Math.PI * k))]);
-export const ploughSmall = small(plough, ploughGear, 2.1 / 8), drillSmall = small(drill, drillGear, 0.29), mowerSmall = small(mower, mowerGear, 2.6 / 8), cartSmall = (hay, ph) => brighter([...cart(ph, 1, hay), ...asPrims(cartGear(0))]);

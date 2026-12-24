@@ -6,6 +6,7 @@ import { inflateSync } from 'node:zlib';
 import { build, render, box, makePalette, VOXEL } from '../../render/voxel.js';
 import { PALETTE } from '../../models/palette.js';
 import { MODELS } from '../../models/index.js';
+import { phasesOf, smallSprites } from '../../render/lodmake.js';
 import { encodePNG } from '../../tools/png.js';
 
 const pal = makePalette([['a', ['#000000', '#808080', '#ffffff']], ['b', ['#ff0000', '#ff8080', '#ffc0c0']]]);
@@ -32,6 +33,7 @@ test('render is deterministic and the top of a box is lit more than its shaded s
 
 test('every model builds with the shared palette', () => {
   for (const [name, def] of Object.entries(MODELS)) {
+    if (def.small) { for (const s of phasesOf(name, def, 0.7)) assert.ok(s.col.filter(Boolean).length > 90, `${name}: ${s.w} x ${s.h}`); continue; }      // made from the detailed model
     const m = build(def.recipe(), PALETTE);
     assert.ok(m.n > (/^pit\.(saw|top|low)/.test(name) ? 150 : /^(gantry\.rail|line\.|bulk\.|mine\.|works\.)/.test(name) ? 200 : 500), `${name} has ${m.n} voxels`);
   }
@@ -46,13 +48,20 @@ test('the baked atlas lists every model with all its angles and phases', () => {
   }
 });
 
+test('the wheels of tenders and wagons turn at 1x: every step shows, and after half a turn they are as before', () => {
+  for (const name of ['wagon.coach', 'wagon.longFirst', 'wagon.timber', 'wagon.hopper', 'tender.mixed', 'tender.express']) {
+    const { phases, dist } = MODELS[name], p = smallSprites(name, 3 * Math.PI / 4, Array.from({ length: phases }, (_, k) => k / phases * dist)), diff = (a, b) => a.col.reduce((s, c, i) => s + (c !== b.col[i]), 0);
+    assert.equal(phases, 4); for (let i = 0; i < 4; i++) { const n = diff(p[i], p[(i + 1) % 4]); assert.ok(n >= 6 && n < 60, `${name} step ${i}: ${n} pixels`); }
+  }
+});
+
 test('animated locos move their rods and wheels between phases, and loop after one turn', () => {
-  for (const name of ['loco.tankengine', 'loco.mixed', 'tender.mixed']) {
-    const r = MODELS[name].recipe, th = 0;
-    const pic = ph => { const s = render(build(r(ph), PALETTE), th, PALETTE); return [s.w, s.h, ...s.col].join(','); };
-    const a = pic(0), b = pic(0.25), c = pic(1);
-    assert.notEqual(a, b, `${name}: phase 0 and 0.25 look the same`);
-    assert.equal(a, c, `${name}: phase 1 is not back at phase 0`);
+  for (const name of ['loco.tankengine', 'loco.mixed', 'loco.express', 'loco.stirling']) {
+    const { phases, dist } = MODELS[name], pics = smallSprites(name, 3 * Math.PI / 4, Array.from({ length: phases + 1 }, (_, k) => k / phases * dist));      // broadside
+    const off = (a, b) => { let n = 0; const at = (s, x, y) => (x < s.ox || y < s.oy || x >= s.ox + s.w || y >= s.oy + s.h ? 0 : s.col[(y - s.oy) * s.w + x - s.ox]); for (let y = -40; y < 20; y++) for (let x = -40; x < 40; x++) if (at(a, x, y) !== at(b, x, y)) n++; return n; };
+    const steps = pics.slice(1).map((p, k) => off(p, pics[k])), last = off(pics[phases], pics[0]);
+    assert.ok(Math.min(...steps) > 0, `${name}: a phase looks like the one before it: ${steps}`);
+    assert.ok(last <= Math.max(...steps), `${name}: going round it jumps, ${last} pixels for ${steps} in a step`);
   }
 });
 

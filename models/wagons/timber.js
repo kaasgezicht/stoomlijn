@@ -2,10 +2,9 @@
 // pockets, chains; the short one for one stack of bundles, the long one on bogies for two; and the bundle of logs. The crane
 // (sim/rail/gantry.js) puts bundles on DECK_Z, at the wagon's middle or TIMBER_BAY from it (`bays` in data/stock.json).
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
-import { brighter } from '../locos/british.js';
 import { both, side, every, rivets, pipe } from '../locos/plates.js';
 import { DECK_Z, BUNDLE_LEN } from '../wood/gantry.js';
-import { frame, guards, bogie, truss, lever, words, wheels, wheelsSmall, bogieAxles } from './under.js';
+import { frame, guards, bogie, truss, lever, words, wheels, bogieAxles } from './under.js';
 
 export const TIMBER_BAY = 9.6;                                        // world units
 const AXLES = [-6, 6], BOGIES = [-12.8, 12.8], BASE = 2.7;
@@ -35,5 +34,3 @@ export function bundle(S = 1) {
       ...(S > 2 ? [cylZ(-4 + i * 2.3, y, 0.35, z + r - 0.35, z + r + 0.12, 'barkD')] : [])];                                         // a knot
   }), ...[-5, 5].map(x => P([x - 0.3, -3.9, 0, x + 0.3, 3.9, 4.6], (X, Y, Z) => { const e = (Y / 3.9) ** 2 + ((Z - 2.2) / 2.45) ** 2; return e <= 1 && e >= (S > 1 ? 0.8 : 0.72); }, S > 1 ? (X, Y, Z) => (every(Math.atan2(Z - 2.2, Y) * 5, 1, 0.45) ? 'soot' : 'ash') : 'black'))];
 }
-export const timberSmall = (ph = 0) => brighter([...timberWagon(1), ...wheelsSmall(AXLES, ph)]);
-export const longTimberSmall = (ph = 0) => brighter([...longTimber(1), ...wheelsSmall(bogieAxles(BOGIES, BASE), ph)]);

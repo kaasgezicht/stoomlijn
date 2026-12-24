@@ -72,7 +72,7 @@ export const PLANTS = {
   },
   /** A thorn of the field's edge, white with may blossom or green. */
   thorn(r, age, leaf, { bloom = true } = {}) {
-    const k = [0.6, 0.85, 1][age], z = 5 * k, parts = [0, 1, 2].map(i => limb([0, 0, -1], [Math.cos(i * 2.1 + r(i)) * 2.2 * k, Math.sin(i * 2.1 + r(i)) * 2.2 * k, z + 1], 0.42 * k, 0.2, BARK.brown)), heads = [[0, 0, z + 2.8 * k, 2.9 * k, 0.9]];
+    const k = [0.6, 0.85, 1][age], z = 5 * k, parts = [0, 1, 2].map(i => limb([0, 0, -1], [Math.cos(i * 2.1 + r(i)) * 2.2 * k, Math.sin(i * 2.1 + r(i)) * 2.2 * k, z + 1], Math.max(0.37, 0.42 * k), 0.2, BARK.brown)), heads = [[0, 0, z + 2.8 * k, 2.9 * k, 0.9]];
     for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + r(i + 4); heads.push([Math.cos(a) * 2.5 * k, Math.sin(a) * 2.5 * k, z + (r(i + 8) * 2.6 - 0.6) * k, 2.3 * k, 0.9]); }
     crownOf(parts, heads, leaf, { per: 12, size: 1.3 * k, r, low: -0.8, leaf: 0.5, dot: bloom ? DOTS.white : null, many: 0.48 }); return { parts, crown: crown(z + 1.5 * k, 4.8 * k, 4.8 * k) };
   },

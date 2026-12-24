@@ -1,10 +1,9 @@
 // The coaches (PLAN §20, §55, §74): four-wheeled ones in three kinds, 'third', 'first' and 'brake' (a brake third: the guard's
 // compartment at the +x end with a lookout on each side and a tail lamp), 1.85 tiles over buffers; and long ones on bogies with
 // a raised lantern roof, 'third' or 'first', 2.7 tiles, their doors at both ends. S: pixels a unit.
-import { P, box, cylX, cylZ } from '../../render/voxel.js';
-import { brighter } from '../locos/british.js';
+import { P, box, cylX } from '../../render/voxel.js';
 import { both, side, every, panel, pipe } from '../locos/plates.js';
-import { frame, guards, bogie, truss, wheels, wheelsSmall, bogieAxles } from './under.js';
+import { frame, guards, bogie, truss, wheels, bogieAxles } from './under.js';
 import { sideOf, shell, roof, lampTop, torpedo, doorware, footboard, endware, EAVES } from './side.js';
 
 const H = 13.5, AXLES = [-8, 8], LONG = 19.4, BOGIES = [-12.6, 12.6];
@@ -55,5 +54,3 @@ export function longCoach(kind = 'third', S = 4) {
     ...both(s => (S > 2 ? pipe([[-LONG + 0.4, s * 3, EAVES + 1.3], [LONG - 0.4, s * 3, EAVES + 1.3]], 0.13, 'roofD') : [])),
   ];
 }
-export const coachSmall = (kind, ph = 0) => brighter([...coach(kind, 1), ...wheelsSmall(AXLES, ph)]);
-export const longCoachSmall = (kind, ph = 0) => brighter([...longCoach(kind, 1), ...wheelsSmall(bogieAxles(BOGIES), ph)]);

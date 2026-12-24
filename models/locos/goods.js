@@ -1,11 +1,10 @@
 // The 0-6-0 goods engine (PLAN §73) in the manner of the Caledonian's 812 class of 1899: bright blue lined in white over crimson
 // frames, a round-topped firebox, a tall chimney with a rolled lip, a painted dome, a Westinghouse pump beside the boiler. Six small
 // coupled wheels carry all its weight. Ours has its cylinders outside, with Walschaerts gear, so that there is something to see.
-// S: pixels a world unit (1: the small sprites, with wheels). Origin: the middle of the frame at rail height, +x the front.
+// S: pixels a world unit. Origin: the middle of the frame at rail height, +x the front.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
 import { fixedGear } from './gear.js';
-import { motion, spoked, smallTurn } from './motion.js';
-import { lining, chassis, lampOn, beam, steps, brakes, sandPipe, handrail, backhead, arched, numberPlate, doorRing, britTender, brighter } from './british.js';
+import { lining, chassis, lampOn, beam, steps, brakes, sandPipe, handrail, backhead, arched, numberPlate, doorRing, britTender } from './british.js';
 import { both, side, rivets, pipe, around, turned, flaredBox, boxDoor, bust } from './plates.js';
 
 const FP = 7.6, BZ = 11, RB = 3.75, R = 3.3, LIV = { paint: 'cal', edge: 'calD', line: 'white', val: 'claret' }, face = lining(LIV);
@@ -60,5 +59,3 @@ const frames = S => [
 
 export const goods = (S = 4) => [...frames(S), ...boiler(S), ...cab(S), ...(S > 1 ? fixedGear(GOODS) : [])];
 export const goodsTender = (S = 4) => britTender(S, TENDER);
-export const goodsSmall = (phase = 0) => brighter([...goods(1), ...motion({ ...GOODS, phase, yr: 4.25, paint: 'soot', spoke: 'cal' })]);
-export const goodsTenderSmall = (phase = 0) => brighter([...goodsTender(1), ...both(s => TENDER.axles.map(x => spoked(x, s * 3.4, TENDER.r, phase * Math.PI * 2 * smallTurn(R, TENDER.r, 10), { spokes: 10, colour: 'cal', half: 0.5 })))]);

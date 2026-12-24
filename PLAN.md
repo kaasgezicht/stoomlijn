@@ -833,6 +833,9 @@ U3a, menus, Money and Market:
 - R3b: beside a yard the track keeps to the yard's height whatever slope is chosen, and says so. Reason: next to its buildings the land can't move.
 - R4: the lines also show rails behind a hill or a bridge's girder, not only behind trees and buildings. Reason: the wish is to see where the rails run; one rule for all that hides them.
 - R4: not with the Land tool, and not over a train or a crane in front. Reason: Land is no rail tool; what moves should stay whole.
+- V12b: at 1x the wheels of tenders and wagons get a light glint on two opposite ends of the rim, in four steps. Reason: made smaller from the detailed wheels, a coach's four pictures were the same to the pixel; with the glint 6 or more pixels change each step and it reads as turning.
+- V12b: buildings, trees and station parts may be up to 1.75 units off at 1x against 4x, trains 1.25. Reason: the dark line round them is one pixel, which is a whole unit at 1x; without it they would fade into the land. At half and quarter size the pixel itself is larger than the unit.
+- V12b: sprites made ahead fill at most 60 % of their memory, and only while the view rests or follows a train. Reason: what you look at now goes first.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1422,3 +1425,18 @@ The one slope-joint left: a line that turns sharply back over its own switch, wh
 **The switch** "While building: show rails behind trees and buildings" (`railLines` in the settings, on from the start; kept on the device, no change to saves).
 
 **Cost** (scene `raillines`, along a line through a wood on a phone's screen, here on the test machine). Finding and painting the lines takes 0.11 ms of a frame of 4.4 ms at 2x, 0.05 of 2.8 at 1x, 0.16 of 4.3 at 4x and 0.02 of 2.4 to 2.8 further out: 1 to 4 %. Whole frames with and without them, by turns, differ by 0 to 0.2 ms, about as much as two runs do. The points of a chunk's rails are worked out once, about 3 ms a frame at most. Without a tool nothing runs.
+
+## 87. No jump in size when zooming (24 Dec 2026, step V12b)
+**What was wrong.** Between two zoom steps the frame is drawn at the lower one and enlarged (at 3x: a frame of 2 pixels a unit), but trains, farm machines and station parts chose their sprite by the zoom. So a sprite of 4 pixels a unit landed in a frame of 2, twice too large: all through each glide between 2x and 4x, and for good after a pinch that stopped there. Measured on a combine: 43.5 units long at 2x, 86.5 on the way to 4x. Stations and machines did the same between 1x and 2x. Houses chose by the frame already. Besides that, trains at 1x came from other, simpler recipes, up to 2.25 units off and darker.
+
+**What is done.**
+- `cam.res`, the pixels a unit of the frame drawn now, decides for everything that is drawn.
+- One source for every size. The atlas is baked from the detailed models: drawn at 2 pixels a unit with their gear, then halved (`render/lodmake.js`, `render/lod.js`): a pixel where at least half is covered, the nearest depth, the colour of the four closest to their mean. A light line that covers half a pixel fills it; without that, boiler bands and lining broke up into dots. Half and quarter size are made from the 1x sprites the same way on the device. `express.js` and every `*Small` recipe are gone.
+- The next size is ready before it is needed: while the view rests (0.4 s) or only follows a train, and the land is done, the middle of the view is made one step finer. In a village 112 sprites for 2x are there before the first zoom, and all 206 with those for 4x before the second; before, they were asked for on arrival. The memory at the end is the same, 6.5 MB.
+- Fences keep their rails at 1x; young thorns no longer hover there.
+
+**Every model measured** (`node tools/sizes.js`, outline in units against 4x): at 2x all within 1; at 1x 19 of the 179 kinds of buildings, trees and machines more than 1 off when first measured, the most 1.75, by the one-pixel line round them. The test holds neighbouring sizes of trains to 1 unit and standing things to 1.5.
+
+**A real zoom**, every picture measured, starting without finer sprites (scene `zoomsize`): the engine stays within 1 unit in length and height, by the wheel (35 pictures) and with two fingers on a phone (116 pictures).
+
+**Cost.** Atlas 4,964,676 bytes before, 3,595,827 now (28 % less); in a village the page used 141 MB of JavaScript memory against 202. Frame rate 60 at every zoom, as before; drawing (p50, by turns with the old code on the same machine) 1.5/1.6/2.0 ms at 1x, half, quarter against 1.5/1.65/2.05; with 100 trains 2.4/3.0/3.7 against 2.7/3.6/4.9. Making a chunk of land at quarter size takes 12.7 ms in the workers against 11.4 (means of five short runs that spread from 10.9 to 13.7): 11 % more, a little over the limit of the step. It comes with the trunk of young thorns; why three thin lines cost that much is not known (their shadows are the same). Carried over to V12.

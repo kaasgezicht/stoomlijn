@@ -16,7 +16,7 @@ export async function run(page, { shot, expect }) {
     window.look = (x, y, z) => { const c = game.view.cam; c.lookAtTile(x, y, z); c.clamp(); c.moved = true; }; look(60, 62, 1);
   });
   await page.addStyleTag({ content: '#note, #toasts { display: none !important; }' }); await settle(page);
-  const made = () => page.evaluate(() => game.atlas.close.info().fine); expect(await made() === 0, 'none made before they are needed');
+  const made = () => page.evaluate(() => game.atlas.close.info().fine); expect(await page.evaluate(() => ![...game.atlas.close.made.keys()].some(k => /^(loco|tender)/.test(k))), 'no engine made before one is near (what stands in sight may be made ahead, PLAN §87)');
   await page.setViewportSize({ width: 390, height: 780 }); await page.evaluate(() => game.trains.open('store', D[0])); await frames(page);
   await page.tap('#trains [data-loco="express"]'); if (await page.$('#trains [data-act="buyPlans"]')) await page.tap('#trains [data-act="buyPlans"]');
   await page.waitForFunction(() => { const c = document.querySelector('#trains canvas[data-turn="express"]'); return c && c.width === 256; });

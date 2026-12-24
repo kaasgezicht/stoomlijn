@@ -87,16 +87,22 @@ function wheel(x0, r, a, y0, y1, { spokes = 13, rc = 0, weight = 0, paint = 'ver
   }, edge)];
 }
 
+/** The light on two opposite ends of a wheel's rim, turning with it: at 1x all that shows of its turning (PLAN §87). */
+const shine = (x0, r, a, y0, y1) => part(x0 - r, 0, x0 + r, 2 * r, Math.min(y0, y1), Math.max(y0, y1), (x, z) => {
+  const dx = x - x0, dz = z - r, d = Math.hypot(dx, dz), th = Math.atan2(dz, dx) + a; return d < r && d > r - 1.3 && Math.abs(Math.cos(th)) > 0.8 ? 'steel' : null;
+}, (x, z) => [x - x0, z - r]);
+
 /**
  * What moves, for `dist` world units rolled. o: { drivers: [x...] (the driven one first), R, rc (crank), L (connecting rod),
  * cyl: [x0, x1], cz, rcyl, yc (cylinder), link: [x, z], yw, small: [[x, r, spokes]...], spokes, paint, flute (the groove in its rods) }.
+ * glint: with a light on its small wheels, for the smallest size.
  * No link: its valve gear is out of sight between the frames; no cyl: its cylinders too. A tender: only small, yw, paint.
  */
-export function liveGear(o, dist) {
+export function liveGear(o, dist, glint = false) {
   const out = [], half = 0.45, { paint = 'verm', flute = 'verm' } = o;
   for (const s of [1, -1]) {
     const yw = s * o.yw, y = (a, b) => [s * a, s * b];
-    for (const [x, r, n = 9] of o.small || []) out.push(...wheel(x, r, dist / r + x, yw - half, yw + half, { spokes: n, paint, disc: o.disc }));
+    for (const [x, r, n = 9] of o.small || []) out.push(...wheel(x, r, dist / r + x, yw - half, yw + half, { spokes: n, paint, disc: o.disc }), ...(glint ? [shine(x, r, dist / r, s * (o.yw + half), s * (o.yw + half + 0.1))] : []));
     if (!o.drivers) continue;
     const a = wrap(dist / o.R + (s > 0 ? 0 : Math.PI / 2)), Y = o.yw + half, k = o.link ? linkage(o, a) : driven(o, a), { m } = k;
     o.drivers.forEach((x, i) => out.push(...wheel(x, o.R, a, yw - half, yw + half, { spokes: o.spokes || 15, rc: o.rc, weight: i ? 0.3 : 0.42, paint })));

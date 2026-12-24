@@ -4,8 +4,7 @@
 import { P, box, cylX, cylZ, sph } from '../../render/voxel.js';
 import { cylY } from '../locos/motion.js';
 import { both, side, pipe, turned, boxDoor, bust, coalHeap, rivets, panel } from '../locos/plates.js';
-import { brighter } from '../locos/british.js';
-import { roadWheel, pulley, crank, hoop, asPrims } from './wheels.js';
+import { roadWheel, pulley, crank, hoop } from './wheels.js';
 
 export const HIND = { x: -4.4, r: 4 }, FRONT = { x: 5.6, r: 2.5 }, SHAFT = { x: -3.4, z: 10.3 }, CHIMNEY = [7, 16.4];
 const BZ = 7.2, R = 2.15;
@@ -45,4 +44,3 @@ export function engine(S = 4) {
   out.push(box(-11.2, -10.4, -0.4, 0.4, 3, 3.6, 'castI'));
   return out;
 }
-export const engineSmall = (ph = 0) => brighter([...engine(1), ...asPrims(engineGear(ph * 2 * Math.PI * HIND.r / 12))]);

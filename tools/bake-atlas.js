@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { build, render } from '../render/voxel.js';
 import { solid, draw } from '../render/detail.js';
 import { crop } from '../render/finemake.js';
+import { phasesOf } from '../render/lodmake.js';
 import { PALETTE } from '../models/palette.js';
 import { MODELS, angleOf } from '../models/index.js';
 import { encodePNG } from './png.js';
@@ -21,6 +22,7 @@ export function bake() {
   const t0 = Date.now(), sprites = [], ATLAS_W = 1024;
   for (const [name, def] of Object.entries(MODELS)) {
     const n = def.phases || 1;                                   // animated models: one build per phase
+    if (def.small) { for (let k = 0; k < def.angles; k++) phasesOf(name, def, angleOf(k, def.angles)).forEach((s, f) => sprites.push({ name, k: k * n + f, s })); continue; }
     for (let f = 0; f < n; f++) {
       const m = def.detail ? solid(def.recipe(f / n), PALETTE, 1) : build(def.recipe(f / n), PALETTE);
       for (let k = 0; k < def.angles; k++) sprites.push({ name, k: k * n + f, s: def.detail ? crop(draw(m, angleOf(k, def.angles), PALETTE)) : render(m, angleOf(k, def.angles), PALETTE) });

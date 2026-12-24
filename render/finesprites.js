@@ -6,7 +6,7 @@ import { DETAILED } from '../models/detailed.js';
 import { partOf } from '../models/parts.js';
 import { stampedInit } from '../workers/load.js';
 
-const NEAR = 3, LATE = 30;                    // headings a sprite may be off while the right one is being made; pictures of the screen a wish lasts
+const NEAR = 3, LATE = 30, AHEAD = 0.6;                    // headings a sprite may be off while the right one is being made; pictures of the screen a wish lasts; part of the memory that sprites made ahead may take
 
 export class FineSprites {
   constructor({ budgetMB = 48, worker = null, workers = 1 } = {}) {
@@ -24,8 +24,9 @@ export class FineSprites {
       this.pump();
     };
   }
-  /** A new picture of the screen begins: what was asked for before and not again is dropped. */
-  frame() { this.now++; for (const [k, q] of this.want) if (q.at < this.now - (q.S < 4 ? LATE : 2)) this.want.delete(k); this.pump(); }
+  /** A new picture of the screen begins: what was asked for before and not again is dropped; of the world alone (`far`: at 1x it shows none of these) only what it
+   *  asked for ahead: the store asks no more than when its pictures turn. */
+  frame(far = false) { this.now++; for (const [k, q] of this.want) if ((!far || q.prio >= 5) && q.at < this.now - (q.S < 4 ? LATE : 2)) this.want.delete(k); this.pump(); }
   has(name) { return !!(DETAILED[name] || partOf(name)); }
   ask(name, k, prio, S = 4) { const key = `${name} ${S} ${k}`; if (!this.made.has(key) && !this.busy.has(key)) this.want.set(key, { name, k, S, prio, at: this.now }); }
   /** The sprite of a model at heading th (radians), { spr, ground, shade, th }, or null. */
@@ -35,6 +36,20 @@ export class FineSprites {
     const n = headingsAt(S), k = headingOf(th, n), at = d => (k + d + n) % n;
     this.ask(name, k, 0, S); for (const d of S < 4 ? [1, -1] : [1, -1, 2, -2]) this.ask(name, at(d), Math.abs(d), S);
     this.pump(); return this.peek(name, th, S);                                // (in the store nothing else starts it)
+  }
+  /** What to show of a model in a frame of `res` pixels a unit: { made: that for 4x, fine: the pixels of that for 2x }, both null: only the baked one. */
+  shown(name, th, res) {
+    const made = res > 2 ? this.get(name, th, 4) : null, two = made || res <= 1 ? null : res > 2 ? this.peek(name, th, 2) : this.get(name, th, 2);
+    return { made, fine: two?.spr || null, two };
+  }
+  /** The view moves on: no more work on what may never be seen. */
+  hurry() { for (const [k, q] of this.want) if (q.prio >= 5) this.want.delete(k); }
+  /** Is there room to make sprites that may never be seen? */
+  get room() { return this.bytes < this.budget * AHEAD; }
+  /** Make the sizes either side of the one on the screen before they are needed, after all that is: with them there nothing changes in a zoom but its detail. */
+  ahead(name, th, res, far = 0) {
+    if (!this.has(name) || !this.room) return;
+    this.open(); for (const S of res > 2 ? [2] : [res * 2]) { const k = headingOf(th, turnsOf(name, S)); if (!this.exact(name, k, S)) this.ask(name, k, 5 + far, S); }
   }
   /** The best sprite there is of a part of a station (m.S says how fine), those for 2x made first; null: none yet. later: not needed at once (another step of
    *  a movement); it comes after what is on the screen now, with the spare headings of trains. */

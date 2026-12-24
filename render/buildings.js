@@ -44,6 +44,13 @@ export class Buildings {
     if (this.waiting) { q.open(); q.pump(); }
   }
 
+  /** The next size, S, of what stands in these chunks, before anyone zooms in to it: after all that is on the screen, while there is room. */
+  ahead(chunks, S, X, Y) {
+    const q = this.sprites; if (!q.room) return;
+    for (const [cx, cy] of chunks) for (const t of this.thingsIn(cx, cy)) if (!q.exact(t.name, t.rot, S)) q.ask(t.name, t.rot, 5 + Math.hypot(t.X - X, t.Y - Y) / 1e5, S);
+    q.open(); q.pump();
+  }
+
   /** Draw them into `frame` (S pixels a unit, its origin at world pixel ox, oy) where the land is bare (chunks.js compose); done: the shadows' mask. */
   draw(frame, S, ox, oy, bare, done = null) {
     if (!bare?.size) return;

@@ -1,8 +1,7 @@
 // What all wagons and coaches stand on (PLAN §74): solebars and headstocks with buffers, axleguards with their boxes and leaf
-// springs, or two bogies; brakes; and the wheels, as live gear and for the small sprites. Units as in kit.js: 4.4 a metre
+// springs, or two bogies; brakes; and the wheels, as live gear. Units as in kit.js: 4.4 a metre
 // across and up; wheels on z = 0, their middle R above it, the floor on z = 4.7.
-import { P, box, cylX, cylZ } from '../../render/voxel.js';
-import { wheel } from '../kit.js';
+import { P, box, cylZ } from '../../render/voxel.js';
 import { beam } from '../locos/british.js';
 import { both, side, pipe, rivets, letters, textWidth, every } from '../locos/plates.js';
 
@@ -10,7 +9,6 @@ export const R = 2.2, FLOOR = 4.7, YW = 3.4;
 
 /** The live wheels at xs; disc: wooden (Mansell) wheels, else spoked. */
 export const wheels = (xs, { r = R, paint = 'castI', disc = false } = {}) => ({ yw: YW, small: xs.map(x => [x, r, 8]), paint, disc });
-export const wheelsSmall = (xs, ph, r = R) => both(s => xs.map(x => wheel(x, s * 3.6, r, ph * Math.PI / 4)));
 export const bogieAxles = (xs, base = 2.9) => xs.flatMap(x => [x - base, x + base]);
 
 /** Leaves of a spring over an axlebox at x: the longest on top, its ends in shoes. */
@@ -54,8 +52,8 @@ export const bogie = (S, x, base = 2.9, m = 'soot') => [
 export const truss = (S, x, q, m = 'castI') => both(s => [...pipe([[-x, s * 4.2, 3.4], [-q, s * 4.2, 2.1], [q, s * 4.2, 2.1], [x, s * 4.2, 3.4]], S > 1 ? 0.18 : 0.3, m), ...[-q, q].map(a => box(a - 0.22, a + 0.22, ...side(s, 4, 4.4), 2, 3.5, m))]);
 
 /** Letters on both sides: (X, Y, Z) -> is there ink; middle at (x, z), size 1 is five pixels high at 4x; flip: x
- *  from the left as one reads. Its left end keeps to quarters of a unit. Keep a lettered side at y = 4.5 or 4.75: at 4.625 its rows fall between the pixels at an angle. Below 4x a stroke where they are. */
+ *  from the left as one reads. Its left end keeps to quarters of a unit. Keep a lettered side at y = 4.5 or 4.75: at 4.625 its rows fall between the pixels at an angle. Below 4x a stroke where they are, for the smallest sizes nothing. */
 export const words = (S, text, x, z, size = 1, flip = false) => {
   const ink = letters(text), w = textWidth(text) * size;
-  return (X, Y, Z) => { const s = Y > 0 ? 1 : -1, u = s * X - Math.round(((flip ? 1 : s) * x - w / 2) * 4) / 4, v = Z - z + 0.625 * size; if (u < 0 || u > w || v < 0 || v > 1.25 * size) return false; return S > 2 || size >= 2 ? S > 1 && ink(u / size, v / size) : S > 1 && Math.abs(v - 0.625 * size) < 0.26 * size && !every(u, size, 0.3 * size); };
+  return (X, Y, Z) => { const s = Y > 0 ? 1 : -1, u = s * X - Math.round(((flip ? 1 : s) * x - w / 2) * 4) / 4, v = Z - z + 0.625 * size; if (u < 0 || u > w || v < 0 || v > 1.25 * size || S < 2) return false; return S > 2 || size >= 2 ? S > 1 && ink(u / size, v / size) : S > 1 && Math.abs(v - 0.625 * size) < 0.26 * size && !every(u, size, 0.3 * size); };
 };

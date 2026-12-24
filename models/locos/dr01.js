@@ -1,12 +1,12 @@
-// The DR class 01, number 01 118, in full detail for 2x, 4x and the store (PLAN §70), after photographs of the real one; the
-// small engine of 1x and further out is express.js, with the same outline. Only what stands still: the wheels, rods and valve
-// gear are gear.js, drawn live. S: pixels a world unit; what would be thinner than a pixel is left out at 2.
+// The DR class 01, number 01 118, in full detail (PLAN §70), after photographs of the real one. Only what stands still: the
+// wheels, rods and valve gear are gear.js, drawn live. S: pixels a world unit; what would be thinner than a pixel is left out.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
 import { fixedGear } from './gear.js';
 import { rod, cylY } from './motion.js';
-import { GEAR } from './express.js';
 import { both, side, every, rivets, letters, textWidth, pipe, around, dome, bust } from './plates.js';
 
+/** Its running gear (gear.js); the driven axle first. */
+export const GEAR = { drivers: [-1.6, 7.4, -10.6], R: 4.4, rc: 1.9, L: 11, cyl: [13.3, 17.6], cz: 5, rcyl: 1.75, yc: 5.4, link: [3.1, 7.3], yw: 3.6, small: [[12.9, 1.8, 9], [18, 1.8, 9], [-17.3, 2.3, 11]] };
 const BZ = 13.3, NUM = '01 118', ink = letters(NUM), NW = textWidth(NUM), CAB0 = -19.8, CAB1 = -13.5;
 const at = (Y, Z) => Math.hypot(Y, Z - BZ);
 /** A number plate's face: u from its left end, v from its foot; a thin yellow edge, the number in yellow. */

@@ -2,9 +2,8 @@
 // a hand crane with its winch in the middle, and sleepers and rails on the deck.
 import { P, box, cylZ } from '../../render/voxel.js';
 import { cylY } from '../locos/motion.js';
-import { brighter } from '../locos/british.js';
 import { both, side, every, rivets, pipe } from '../locos/plates.js';
-import { frame, guards, lever, words, wheels, wheelsSmall } from './under.js';
+import { frame, guards, lever, words, wheels } from './under.js';
 
 const AXLES = [-6.4, 6.4], D = 4.7;
 export const WORKS_WHEELS = wheels(AXLES);
@@ -36,4 +35,3 @@ export function works(S = 4) {
     ...[0, 1, 2].flatMap(k => { const y = 1 + k * 1.1; return [box(0.9, 10, y, y + 0.7, D, D + 0.25, 'rust'), box(0.9, 10, y + 0.22, y + 0.48, D + 0.2, D + 0.9, 'castI'), box(0.9, 10, y + 0.1, y + 0.6, D + 0.8, D + 1.15, X => (X > 9.8 || X < 1.1 ? 'ash' : 'castI'))]; }),
   ];
 }
-export const worksSmall = (ph = 0) => brighter([...works(1), ...wheelsSmall(AXLES, ph)]);

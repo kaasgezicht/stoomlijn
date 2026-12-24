@@ -99,3 +99,4 @@
 - 2026-12-23 R3b: a station on any straight track along the grid: the line is laid level or its straight made longer for a price; tiles where one can stand light up; track along a yard comes to its height; no known fault left in the rail survey; scene journey plays it by touch; end of phase R, benchmark as before it (PLAN §85).
 - 2026-12-23 Planned after the player's wish: R4, rails seen through trees and buildings while building, with a switch in Settings (PLAN §82.3).
 - 2026-12-23 R4: with a rail tool in hand, rails behind trees and buildings show as lines, by day and night, at every zoom; a switch in Settings (PLAN §86).
+- 2026-12-24 V12b: trains, farm machines and stations no longer jump in size when zooming; every size comes from the detailed models, the next one is made ahead; atlas 28 % smaller; scene zoomsize with wheel and pinch (PLAN §87).

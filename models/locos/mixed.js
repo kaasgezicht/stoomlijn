@@ -1,10 +1,9 @@
 // The 4-4-0 (PLAN §73) in the manner of the Midland's crimson lake expresses, the compounds of 1902 above all: a flush, straight
 // boiler with fine yellow lines, a square-shouldered firebox, a splasher over either driving wheel, a cab with a hollow side, large
 // gold numerals on the tender. Outside cylinders over the bogie; their valves are between the frames, so only the rods show.
-// S: pixels a world unit (1: the small sprites, with wheels). Origin: the middle of the frame at rail height, +x the front.
+// S: pixels a world unit. Origin: the middle of the frame at rail height, +x the front.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
-import { motion, spoked, smallTurn } from './motion.js';
-import { lining, chassis, lampOn, beam, steps, brakes, sandPipe, handrail, backhead, arched, cylinder, doorRing, britTender, brighter } from './british.js';
+import { lining, chassis, lampOn, beam, steps, brakes, sandPipe, handrail, backhead, arched, cylinder, doorRing, britTender } from './british.js';
 import { both, side, rivets, pipe, turned, flaredBox, boxDoor, bust } from './plates.js';
 
 const FP = 7.3, BZ = 11.1, RB = 3.85, R = 4.2, LIV = { paint: 'lake', edge: 'lakeD', line: 'line', val: 'lakeD' }, face = lining(LIV);
@@ -62,5 +61,3 @@ const frames = S => [
 
 export const mixed = (S = 4) => [...frames(S), ...boiler(S), ...splashers(S), ...cab(S)];
 export const mixedTender = (S = 4) => britTender(S, TENDER);
-export const mixedSmall = (phase = 0) => brighter([...mixed(1), ...motion({ ...MIXED, small: MIXED.small.map(([x, r]) => [x, r]), phase, yr: 4.25, spoke: 'lake', valve: false })]);
-export const mixedTenderSmall = (phase = 0) => brighter([...mixedTender(1), ...both(s => TENDER.axles.map(x => spoked(x, s * 3.4, TENDER.r, phase * Math.PI * 2 * smallTurn(R, TENDER.r, 10), { spokes: 10, colour: 'lake', half: 0.5 })))]);

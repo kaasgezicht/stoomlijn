@@ -2,10 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.ImageData ??= class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
-const { build, render } = await import('../../render/voxel.js');
 const { PALETTE } = await import('../../models/palette.js');
 const { MODELS } = await import('../../models/index.js');
 const { DETAILED } = await import('../../models/detailed.js');
+const { phasesOf } = await import('../../render/lodmake.js');
+const { smaller } = await import('../../render/lod.js');
 const { makeSprite, darkOf } = await import('../../render/finemake.js');
 const { drawLive } = await import('../../render/live.js');
 const { letters, textWidth } = await import('../../models/locos/plates.js');
@@ -19,11 +20,15 @@ function whole(name, th, S) {
   return { at: [x0 - x, y0 - y, x1 - x, y1 - y].map(v => v / S), n, m };
 }
 
-test('a detailed model stands where the plain one does, at 2x and 4x, with far more pixels', () => {
-  for (const name of Object.keys(DETAILED)) for (const th of [0, 3 * Math.PI / 4]) {
-    const a = render(build(MODELS[name.split('#')[0]].recipe(name.includes('#') ? name.at(-1) / 4 : 0.25), PALETTE), th, PALETTE), b0 = [1e9, 1e9, -1e9, -1e9]; let n = 0;
-    a.dep.forEach((d, k) => { if (d === -Infinity) return; const x = a.ox + k % a.w, y = a.oy + Math.floor(k / a.w); n++; b0[0] = Math.min(b0[0], x); b0[1] = Math.min(b0[1], y); b0[2] = Math.max(b0[2], x + 1); b0[3] = Math.max(b0[3], y + 1); }); const plain = b0;
-    for (const S of [2, 4]) { const b = whole(name, th, S); plain.forEach((v, i) => assert.ok(Math.abs(v - b.at[i]) <= 2.5, `${name} ${th} at ${S}: ${plain} ${b.at}`)); assert.ok(b.n > 0.75 * S * S * n, `${name}: ${n} ${b.n}`); }
+test('what rolls has one outline: from each size to the next, 4x, 2x and 1x, it is as large and stands where it stood, to within a unit (PLAN §87)', () => {
+  const edges = (s, S) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; s.dep.forEach((d, k) => { if (d === -Infinity) return; const x = s.ox + k % s.w, y = s.oy + Math.floor(k / s.w); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }); return [x0, y0, x1, y1].map(v => v * S); };
+  for (const name of Object.keys(DETAILED)) for (const th of [0, 3 * Math.PI / 4, 5 * Math.PI / 16]) {
+    const [base, no] = name.split('#'), one = phasesOf(base, MODELS[base], th)[no || 0], four = whole(name, th, 4), two = whole(name, th, 2);
+    const near = (b, max, t, of = four.at) => b.forEach((v, i) => assert.ok(Math.abs(v - of[i]) <= max, `${name} at ${th}, ${t}: ${b} for ${of}`));
+    near(two.at, 1, '2x'); const e = edges(one, 1); if (name.startsWith('load') && e[1] > two.at[1] && e[1] <= two.at[1] + 1.5) e[1] = two.at[1];      // the topmost lump of a heap is less than a pixel
+    near(e, 1, '1x', two.at);
+    for (const q of [2, 4]) { const b = edges(smaller(one, q), q); if (b[1] > four.at[1]) b[1] = four.at[1]; near(b, 0.5 + q * 0.75, `1/${q}`); }      // here a pixel is 2 or 4 units, and a thin post on top is left out
+    const n = one.dep.filter(d => d > -Infinity).length; assert.ok(Math.abs(four.n / 16 / n - 1) < 0.25, `${name}: as much of it to see: ${n} for ${four.n / 16}`);
   }
 });
 

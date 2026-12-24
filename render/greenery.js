@@ -42,6 +42,9 @@ export class Greenery {
     if (this.waiting) { q.open(); q.pump(); }
   }
 
+  /** The next size of the trees in these chunks, before it is needed (Buildings.ahead). */
+  ahead(chunks, S) { const q = this.sprites; if (q.room) for (const [cx, cy] of chunks) for (const id of this.looksIn(cx, cy) || []) if (!q.exact(plantName(id), 0, S)) q.ask(plantName(id), 0, 5.5, S); }
+
   /** Draw them into `frame` (S pixels a unit, its origin at world pixel ox, oy) where the land is bare (chunks.js compose). */
   draw(frame, S, ox, oy, bare) {
     const { W, H } = frame; let L = this.layer;

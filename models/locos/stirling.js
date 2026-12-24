@@ -3,7 +3,7 @@
 // between the bogie wheels, a long boiler without a dome, a brass trumpet over the safety valves, a small cab; green with lined
 // panels, a red buffer beam. Its valve gear is inside. Tender: six wheels behind outside frames. S: pixels a world unit.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
-import { rod, spoked, smallTurn } from './motion.js';
+import { rod } from './motion.js';
 import { both, side, every, rivets, letters, textWidth, pipe, panel, turned, flaredBox, boxDoor, pegs, hook, bust, coalHeap } from './plates.js';
 
 const R = 5.4, DX = -3.4, BZ = 9.9, FP = 5.7, one = letters('1'), NOW = textWidth('1') * 2;     // its number; a small No before it would break up at an angle
@@ -112,12 +112,3 @@ export function stirlingTender(S = 4) {
     ...coalHeap(-4.6, F - 0.8, 3.9, H - 0.4, H + 2.1, 5), box(-9, -5.4, -2.6, 2.6, H - 0.1, H + 0.9, (X, Y, Z) => (Z > H + 0.7 || S < 2 ? 'soot' : 'gnrD')), cylZ(-7.2, 0, 0.8, H + 0.8, H + 1.3, 'soot'), box(-7.6, -6.8, -0.12, 0.12, H + 1.2, H + 1.5, 'brass'),        // toolbox, filler
   ];
 }
-
-const turn = phase => phase * Math.PI * 2;
-/** The small sprites: the same with their wheels at a phase of the driving wheels' turn. */
-export const stirlingSmall = (phase = 0) => [...stirling(1), ...both(s => {
-  const o = STIRLING, a = turn(phase) + (s > 0 ? 0 : Math.PI / 2), px = DX + o.rc * Math.cos(-a), pz = R + o.rc * Math.sin(-a), hx = px + Math.sqrt(o.L ** 2 - (pz - o.cz) ** 2);
-  return [spoked(DX, s * o.yw, R, a, { spokes: 16, cw: Math.PI, colour: 'gnr', half: 0.5 }), ...o.small.map(([x, r]) => spoked(x, s * o.yw, r, turn(phase) * smallTurn(R, r, 10), { spokes: 10, colour: 'gnr', half: 0.5 })),
-    rod(px, pz, hx, o.cz, ...side(s, 4.1, 4.8), 0.4, 'steel'), rod(hx, o.cz, o.cyl[0], o.cz, ...side(s, 4.3, 4.7), 0.25, 'steel'), box(hx - 0.7, hx + 0.7, ...side(s, 4.1, 4.9), o.cz - 0.7, o.cz + 0.7, 'steel')];
-})];
-export const stirlingTenderSmall = (phase = 0) => [...stirlingTender(1), ...both(s => STIRLING_TENDER.small.map(([x, r]) => spoked(x, s * 3.4, r, turn(phase) * smallTurn(R, r, 10), { spokes: 10, colour: 'gnr', half: 0.5 })))];

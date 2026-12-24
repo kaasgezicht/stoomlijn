@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (23 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a done) (the player's wishes, not in that count), then L and M.
+**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V12b** (no jump in size when zooming; phase V below, PLAN §82.2), then V12. After phase V: L1b Seasons.
+**V12** (the world looks better; phase V below, PLAN §61.6). After phase V: L1b Seasons.
 
-Handover from R4 Rails seen through trees and buildings (23 Dec 2026, PLAN §86, §28), phase R done again:
-- Done: with a rail tool in hand, hidden rails show as lines at every zoom, by day and night, with both kinds of lighting; a switch in Settings, on from the start. `render/raillines.js`, test `raillines.test.js`, scene `raillines`. No save change.
-- Nothing left open.
+Handover from V12b No jump in size when zooming (24 Dec 2026, PLAN §87, §28):
+- Done: the sprites follow the size of the frame that is drawn (`cam.res`), not the zoom, so nothing doubles during a glide or a pinch; the 1x, half and quarter sprites are made from the detailed models (`render/lod.js`, `lodmake.js`), `express.js` and all other small recipes are gone; the next size is made while the view rests. `node tools/sizes.js` measures every model, test `sizes.test.js`, scene `zoomsize` (wheel and pinch). No save change. Download of the atlas 28 % smaller.
+- Open, moved to V12: at 1/4 a chunk of land takes about a tenth longer to make in the workers since young thorns have a trunk at 1x (measured, not explained).
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -477,7 +477,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - At least three rounds of looking for each kind, at every zoom, by day and night, alone and as a wood.
 - *Done when:* a sheet of all kinds and before and after pictures of a wood, a village, a river bank and a farm; test that maps and old saves keep their number of trees; the benchmark doesn't drop by more than 10 %; memory and download measured.
 
-**V12b No jump in size when zooming.** ⚠ may become two. (added 23 Dec 2026, the player's report) Refs: §82.2, §59, §69, §75
+**V12b No jump in size when zooming.** ✅ Done 24 Dec 2026 (PLAN §87). (added 23 Dec 2026, the player's report) Refs: §82.2, §59, §69, §75
 - The fault: zooming, a train does not go over smoothly from the coarse model to the detailed one; it suddenly grows a lot. The same for tractors, stations and houses.
 - First measure it: every engine, wagon, farm machine, station part, building and tree at ¼, ½, 1x, 2x and 4x and at steps in between; its outline in world units (length, height, place of its foot) at each. List every one that differs by more than 1 unit, and what is shown while the finer sprite is still being made.
 - Then one source for every size (the player's idea): the detailed model is the only recipe, and the smaller sizes are made from it as levels of detail (4, 2, 1, ½ and ¼ pixels a unit), with small parts left out where they would be noise. The separate 1x models (such as `express.js` beside `dr01.js`) go. For trains, tractors, stations and houses alike.
@@ -485,6 +485,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - *Done when:* a test that every model has the same outline at all sizes to within 1 unit; a picture series of a slow zoom over an engine, a tractor, a station and a house without a jump, with mouse wheel and with a pinch; download, memory and the benchmark measured (at most 10 % slower).
 
 **V12 The world looks better.** ⚠ may become two. Refs: §61.6
+- Carried over from V12b: chunks at 1/4 take about 12.7 ms in the workers against 11.4 before the trunks of young thorns; find out why, or win it back elsewhere.
 - Carried over from V12a: rocks are enlarged 1x pixels at 2x and 4x beside the new trees; the land's shadows show as squares of one tile on slopes.
 - Carried over from V10: sheep and rabbits are enlarged 1x pixels beside the fields at 2x and 4x, and rabbits sit in standing corn (keep them off farms' fields, `render/animals.js`).
 - Carried over from V9d: the rising "+£" texts are far too large at 4x (`render/people.js`).

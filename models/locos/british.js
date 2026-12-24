@@ -2,14 +2,10 @@
 // brakes, boiler fittings, a cab with an opening in its side, and the six-wheeled tender. o: { paint, edge, line } the livery.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
 import { rod } from './motion.js';
-import { both, side, every, rivets, letters, textWidth, pipe, panel, turned, pegs, hook, coalHeap } from './plates.js';
+import { both, side, every, rivets, letters, textWidth, pipe, panel, pegs, hook, coalHeap } from './plates.js';
 
 /** The painted side of a livery: a panel with its line and darker edge; at 1x only the edge. */
 export const lining = ({ paint, edge, line }) => (S, u, v, u0, u1, v0, v1, r = 0.7) => (S > 1 ? panel(u, v, u0, u1, v0, v1, paint, edge, line, S > 2 ? 0.25 : 0.3, r) : u < u0 || u > u1 || v < v0 || v > v1 ? edge : paint);
-
-/** The small sprites are shaded more heavily (render/voxel.js): their paint a step brighter. */
-const BRIGHT = { lake: 'red', lakeD: 'lake', brun: 'green', brunD: 'brun', cal: 'blue', calD: 'cal', claret: 'colR', grime: 'black', chocV: 'choc', chocD: 'choc', wgreyD: 'wgrey', plankD: 'plank', oxideD: 'oxide', oxide: 'oxideL', steelgD: 'steelg', mahogD: 'mahog', castI: 'iron' }, up = m => BRIGHT[m] || m;
-export const brighter = prims => prims.map(p => ({ ...p, m: typeof p.m === 'function' ? (X, Y, Z) => up(p.m(X, Y, Z)) : up(p.m) }));
 
 /** Frames between the wheels, the running plate with its top at FP from x0 to x1, and the lined valance under its edge. */
 export const chassis = (S, x0, x1, FP, { val, line }, half = 5.1) => [

@@ -1,11 +1,10 @@
 // The 2-4-2 tank engine (PLAN §73), in the manner of the Great Western's little 2-4-2 tanks and the Lancashire & Yorkshire's:
 // deep green lined in pale yellow, a tapered chimney with a copper cap, a polished brass dome and safety valve cover, side tanks,
 // a cab with an open side and a bunker behind. Its outside cylinders drive the second pair of coupled wheels, with Walschaerts gear.
-// S: pixels a world unit (1: the small sprites, with wheels). Origin: the middle of the frame at rail height, +x the front.
+// S: pixels a world unit. Origin: the middle of the frame at rail height, +x the front.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
 import { fixedGear } from './gear.js';
-import { motion } from './motion.js';
-import { lining, chassis, lampOn, beam, steps, brakes, sandPipe, handrail, backhead, arched, numberPlate, doorRing, brighter } from './british.js';
+import { lining, chassis, lampOn, beam, steps, brakes, sandPipe, handrail, backhead, arched, numberPlate, doorRing } from './british.js';
 import { both, side, rivets, letters, textWidth, pipe, turned, flaredBox, boxDoor, bust } from './plates.js';
 
 const FP = 7.5, BZ = 10.9, RB = 3.45, LIV = { paint: 'brun', edge: 'brunD', line: 'line', val: 'claret' }, face = lining(LIV);
@@ -76,4 +75,3 @@ const frames = S => [
 ];
 
 export const tank242 = (S = 4) => [...frames(S), ...boiler(S), ...tanks(S), ...cab(S), ...(S > 1 ? fixedGear(TANK) : [])];
-export const tank242Small = (phase = 0) => brighter([...tank242(1), ...motion({ ...TANK, small: TANK.small.map(([x, r]) => [x, r]), phase, yr: 4.15, paint: 'soot', spoke: 'brun' })]);

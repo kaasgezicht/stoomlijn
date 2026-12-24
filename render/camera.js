@@ -23,6 +23,7 @@ const ease = t => 1 - (1 - t) ** 3;          // ease-out cubic
 const ZOOM_MS = 220;                         // one step; longer glides take a bit longer
 const MAP = ZOOMS.length - 1;
 export const FADE = [0.125, 0.25];           // below 1/4 the frame fades out over the map view
+const REST = 0.4, SLOW = 260;                // calm: this many seconds at less than so many world px a second
 const FRICTION = 3.2;                        // glide: speed falls to 1/e in ~0.3 s
 const crisp = [CLOSEUP, ...ZOOMS.filter(z => z.level >= 0)], NEAREST = CLOSEUP.scale;
 const stepAt = i => (i === CLOSE ? CLOSEUP : ZOOMS[i]);
@@ -40,7 +41,7 @@ export class Camera {
     this.vx = 0; this.vy = 0;            // key panning, screen px per second
     this.fx = 0; this.fy = 0;            // glide after a drag, screen px per second
     this.back = null;                    // the centre before the map view opened
-    this.moved = true;
+    this.moved = true; this.rested = 0;
   }
 
   /** The screen changed size (rotation, window resize): keep the centre. */
@@ -64,6 +65,13 @@ export class Camera {
 
   get z() { return stepAt(this.zoom); }
   get isMap() { return this.z.level < 0; }
+  /** Pixels a world unit of the frame that is drawn now. Between two steps that is the lower one, enlarged on the screen: whoever chooses
+   *  a sprite by its size goes by this, never by `vis`, or a 4x sprite lands in a frame of 2x, twice as large (PLAN §87). */
+  get res() { return stepAt(this.renderStep()).scale; }
+  /** Has the view stood still for a moment, or moved no faster than when it follows a train? Only then is there time for sprites that may never be seen. */
+  get calm() { return this.rested > REST; }
+  /** Does a place lie in the part of the screen that fills it one step closer? What is there gets its finer sprites ahead of time. */
+  middle(X, Y, Z, m = 24) { if (!this.calm || this.vis < 1) return false; const [x, y] = this.toScreen(X - Y, (X + Y) / 2 - Z); return Math.abs(x - this.W / 2) < this.W / 4 + m * this.vis && Math.abs(y - this.H / 2) < this.H / 4 + m * this.vis; }
   /** Moving between steps (animation or pinch): pixels are not exactly crisp right now. */
   get zooming() { return !!(this.anim || this.pinch || this.free); }
 
@@ -199,6 +207,7 @@ export class Camera {
 
   /** Per frame: zoom animation, key panning (quick start, soft stop) and the glide after a drag. */
   update(dt, keys) {
+    const [x, y, v] = this.was || [0, 0, 0], far = Math.hypot(this.x - x, this.y - y); this.rested = far < SLOW * dt && v === this.vis ? this.rested + dt : 0; this.was = [this.x, this.y, this.vis];
     if (this.anim) {
       const a = this.anim;
       a.t = Math.min(1, a.t + dt * 1000 / a.ms);

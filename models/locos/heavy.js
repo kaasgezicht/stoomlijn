@@ -1,11 +1,11 @@
 // The 2-8-0 heavy goods engine (PLAN §73) in the manner of the Prussian G 8.2 of 1919 (DR class 56.20), and with the bulk of the Great
 // Central's 8K: black over red frames and wheels, no lining at all, a fat boiler set high, a short wide chimney, sand and steam domes,
 // a feedwater heater on one side and an air pump on the other, a hand rail along everything, a cab with two windows a side.
-// S: pixels a world unit (1: the small sprites, with wheels). Origin: the middle of the frame at rail height, +x the front.
+// S: pixels a world unit. Origin: the middle of the frame at rail height, +x the front.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
 import { fixedGear } from './gear.js';
-import { rod, motion, spoked, smallTurn } from './motion.js';
-import { lampOn, beam, steps, brakes, sandPipe, handrail, backhead, arched, numberPlate, doorRing, brighter } from './british.js';
+import { rod } from './motion.js';
+import { lampOn, beam, steps, brakes, sandPipe, handrail, backhead, arched, numberPlate, doorRing } from './british.js';
 import { both, side, every, rivets, pipe, around, turned, boxDoor, bust, coalHeap } from './plates.js';
 
 const FP = 8.5, BZ = 12.5, RB = 4.35, R = 3;
@@ -90,5 +90,3 @@ export function heavyTender(S = 4) {
     ...(S > 1 ? [...both(s => pipe([[-F - 0.2, s * 0.8 - 2.4, 6.6], [-F - 0.2, s * 0.8 - 2.4, H + 0.6]], 0.14, 'rivet')), ...[8, 9.2, 10.4, 11.6].map(z => rod(-F - 0.2, z, -F - 0.2, z, -3.2, -1.6, 0.14, 'rivet'))] : []),
   ];
 }
-export const heavySmall = (phase = 0) => brighter([...heavy(1), ...motion({ ...HEAVY, small: HEAVY.small.map(([x, r]) => [x, r]), phase, yr: 4.25, paint: 'grime', spoke: 'verm' })]);
-export const heavyTenderSmall = (phase = 0) => brighter([...heavyTender(1), ...both(s => AX.map(x => spoked(x, s * 3.4, 2.3, phase * Math.PI * 2 * smallTurn(R, 2.3, 10), { spokes: 10, colour: 'verm', half: 0.5 })))]);

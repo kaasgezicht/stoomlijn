@@ -1,11 +1,10 @@
 // The steam combine (PLAN §79), after the Californian harvesters of the 1880s (George Berry's drove itself, its boiler fired with the
 // straw it threshed; Best and Holt built theirs on the same lines): a wide header with a reel in front, a canvas that carries the corn
 // up, a timber threshing body with belts on its side, a boiler behind and a platform for the sacks. x forward, z from the ground.
-import { P, box, cylX, cylZ } from '../../render/voxel.js';
+import { P, box, cylZ } from '../../render/voxel.js';
 import { cylY } from '../locos/motion.js';
 import { both, side, pipe, turned, bust, rivets, every, letters, textWidth } from '../locos/plates.js';
-import { brighter } from '../locos/british.js';
-import { roadWheel, pulley, reel, belt, hoop, asPrims } from './wheels.js';
+import { roadWheel, pulley, reel, belt, hoop } from './wheels.js';
 
 export const DRIVE = { x: 0.5, r: 4.4 }, STACK = [-9.4, 18.2], HEAD = 12.6;
 const REEL = { x: HEAD, z: 4.6, r: 2.7 };
@@ -43,4 +42,3 @@ export function combine(S = 4) {
   if (f) out.push(...pipe([[-7.4, 1.8, 11], [-6.4, 2.6, 14.6], [0, 2.6, 14.8]], 0.25, 'copper'));
   return out;
 }
-export const combineSmall = (ph = 0) => brighter([...combine(1), ...asPrims(combineGear(ph * 2 * Math.PI * 3.4 / 6))]);

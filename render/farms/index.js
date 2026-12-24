@@ -97,13 +97,13 @@ export class Farms {
       for (const q of f.fields) if (which === 'all' || q.busy === (which === 'busy')) q.patch.lay(frame, q.patch.pic(this.S), ox, oy, done);
     }
   }
-  /** The machines in sight as the world view takes its sprites (atlas: render/atlas.js, vis: pixels a unit on the screen). */
-  sprites(atlas, vis) {
+  /** The machines in sight as the world view takes its sprites (atlas: render/atlas.js, res: pixels a unit of the frame, cam: for what is made ahead). */
+  sprites(atlas, res, cam = null) {
     const out = []; if (!atlas || this.off) return out;
     for (const f of this.shown) for (const m of f.crew = this.machines(f)) {
-      const ph = m.name === 'farm.engine' ? m.run / (2 * Math.PI * 4 / 12) : m.name === 'farm.combine' ? m.run / (2 * Math.PI * 3.4 / 6) : m.load ? Math.min(0.99, m.load) : 0, name = m.straw ? 'farm.straw' : m.name, base = { spr: atlas.sprite(name, m.th, ph), X: m.X, Y: m.Y, Z: m.Z }; if (vis <= 1) { out.push(base); continue; }
-      const n = detailOf(name, ph), two = atlas.close.get(n, m.th, 2), four = vis > 2 ? atlas.close.get(n, m.th, 4) : null, q = four || two; if (!q) { out.push(base); continue; }
-      out.push({ ...base, made: four, fine: four ? null : q.spr, gear: () => DETAILED[n].gear(m.run), cast: { ground: q.ground, over: [-4, 6], S: four ? 4 : 2, X: m.X, Y: m.Y, Z: m.Z } });
+      const ph = m.name === 'farm.engine' ? m.run / (2 * Math.PI * 4 / 12) : m.name === 'farm.combine' ? m.run / (2 * Math.PI * 3.4 / 6) : m.load ? Math.min(0.99, m.load) : 0, name = m.straw ? 'farm.straw' : m.name, base = { name, spr: atlas.sprite(name, m.th, ph), X: m.X, Y: m.Y, Z: m.Z };
+      const n = detailOf(name, ph), { made: four, fine, two } = atlas.close.shown(n, m.th, res), q = four || two; if (cam?.middle(m.X, m.Y, m.Z)) atlas.close.ahead(n, m.th, res); if (!q) { out.push(base); continue; }
+      out.push({ ...base, made: four, fine, gear: () => DETAILED[n].gear(m.run), cast: { ground: q.ground, over: [-4, 6], S: four ? 4 : 2, X: m.X, Y: m.Y, Z: m.Z } });
     }
     return out;
   }

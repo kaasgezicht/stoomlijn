@@ -38,6 +38,6 @@ export function barn(v, S = 1, d = 0) {
 export function fencePiece(v = 0, S = 1) {
   const out = [], w = S >= 2 ? 0.35 : 0.5, rails = S >= 2 ? [1.5, 3, 4.5] : [2.4, 4.5];
   for (const x of [-5.4, 0, 5.4]) out.push(box(x - w, x + w, -w, w, -3, 5.6 + (S >= 4 ? 0.3 * Math.sin(x * 3) : 0), 'oak'));
-  for (const z of rails) out.push(P([-8, w - 0.1, z - 0.4, 8, w + 0.2, z + 0.4], (X, Y, Z) => Math.abs(Z - z - (S >= 4 ? 0.12 * Math.sin(X * 0.9 + z * 5) : 0)) < (S >= 2 ? 0.26 : 0.4), 'timberL', () => [0, 1, 0]));
+  for (const z of rails) out.push(P([-8, w - 0.1, z - 0.4, 8, w + (S >= 2 ? 0.2 : 0.5), z + 0.4], (X, Y, Z) => Math.abs(Z - z - (S >= 4 ? 0.12 * Math.sin(X * 0.9 + z * 5) : 0)) < (S >= 2 ? 0.26 : 0.4), 'timberL', () => [0, 1, 0]));
   return out;
 }

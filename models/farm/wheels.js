@@ -1,5 +1,5 @@
 // What turns on the farm machines (PLAN §79), as flat parts for render/live.js: broad iron wheels with slanting cleats, a flywheel, belts and the
-// combine's reel. asPrims() turns the same parts into voxels for the small sprites, so there is one drawing for every zoom.
+// combine's reel.
 import { P } from '../../render/voxel.js';
 import { side } from '../locos/plates.js';
 
@@ -39,4 +39,3 @@ export const belt = (x0, z0, r0, x1, z1, r1, y0, y1) => {
   const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), R = Math.max(r0, r1) + 0.3;
   return [part(Math.min(x0, x1) - R, Math.min(z0, z1) - R, Math.max(x0, x1) + R, Math.max(z0, z1) + R, y0, y1, (X, Z) => { const u = ((X - x0) * dx + (Z - z0) * dz) / l, v = Math.abs((X - x0) * -dz + (Z - z0) * dx) / l, w = r0 + (r1 - r0) * u / l; return u > 0 && u < l && Math.abs(v - w) < 0.2 ? 'choc' : null; }, () => [0, 1])];
 };
-export const asPrims = parts => parts.map(p => P([p.x0, p.y0, p.z0, p.x1, p.y1, p.z1], (X, Y, Z) => !!p.f(X, Z), (X, Y, Z) => p.f(X, Z) || 'castI', (X, Y, Z) => { const [a, b] = p.n(X, Z); return Math.abs(Y - p.y0) < 0.5 ? [0, -1, 0] : Math.abs(Y - p.y1) < 0.5 ? [0, 1, 0] : [a, 0, b]; }));

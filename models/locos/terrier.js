@@ -1,9 +1,9 @@
 // The Brighton "Terrier" (PLAN §71): William Stroudley's little tank engine of 1872, after photographs of Boxhill, Waddon and
 // Stepney. Six wheels of 4 ft under a short boiler between square side tanks, a tall chimney with a copper cap, a copper pipe
 // from smokebox to tank, a round dome, a cab with brass-rimmed round windows; golden ochre with an olive edge, claret frames.
-// Its cylinders are inside: only the coupling rods move. S: pixels a world unit (1: the small sprites, with its wheels).
+// Its cylinders are inside: only the coupling rods move. S: pixels a world unit.
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
-import { rod, cylY, spoked } from './motion.js';
+import { rod, cylY } from './motion.js';
 import { both, side, every, rivets, letters, textWidth, pipe, panel, turned, flaredBox, boxDoor, pegs, hook, bust } from './plates.js';
 
 const R = 2.7, BZ = 8.7, FP = 5.4, NAME = 'BOXHILL', ink = letters(NAME), NW = textWidth(NAME);
@@ -86,8 +86,3 @@ function frames(S) {
 }
 
 export const terrier = (S = 4) => [...frames(S), ...boiler(S), ...tanks(S), ...cab(S)];
-/** The small sprite: the same engine with its wheels at a phase of their turn. */
-export const terrierSmall = (phase = 0) => [...terrier(1), ...both(s => {
-  const a = phase * Math.PI * 2 + (s > 0 ? 0 : Math.PI / 2), o = TERRIER, z = R + o.rc * Math.sin(-a), dx = o.rc * Math.cos(-a);
-  return [...o.drivers.map(x => spoked(x, s * o.yw, R, a, { spokes: 10, cw: Math.PI, colour: 'ochre', half: 0.5 })), rod(-6 + dx, z, 7.2 + dx, z, ...side(s, 4.1, 4.7), 0.4, 'steel')];
-})];
