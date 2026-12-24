@@ -12,6 +12,7 @@ import { Farms } from './farms/index.js';
 import { Light, STEPS, inShade } from './light.js';
 import { Sunlight } from './sunlight/index.js';
 import { AS_IS } from './sunlight/lamps.js';
+import { FineLand } from './fineland.js';
 import { FineTrack } from './finetrack.js';
 import { RailLines } from './raillines.js';
 import { Greenery } from './greenery.js';
@@ -33,6 +34,7 @@ export class WorldView {
     this.cam = new Camera(map, screen.W, screen.H);
     this.chunks = new ChunkCache(map);
     this.mapView = new MapView(map);
+    this.fine = new FineLand();       // the land at 2x and 4x
     this.track = new FineTrack(map);
     this.lines = new RailLines(map, this.track);      // rails behind trees and buildings, while building
     this.mask = new Uint8Array(0);    // the shadows' own, where there is no finer track
@@ -97,11 +99,12 @@ export class WorldView {
       r.kept = close && !this.dirty && !this.last.missing && !this.last.waiting && this.still?.key === key;
       r.key = key;
       if (!r.kept) {
+        if (!close) f.frame.code = null; else f.frame.code ||= new Uint8Array(r.fw * r.fh);
         f.frame.clear(alpha < 1 ? 0 : SKY);
         if (close) { const near = this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh); this.built.ask(near, r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2); this.green.ask(near, r.scale); }
         this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, (sunny ? MARKED_LUTS : WATER_LUTS)[wf], close ? (cx, cy) => this.bareReady(cx, cy) : null);
         if (!close) this.farms.lay(f.frame, r.ox, r.oy);
-        this.last.animals = r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
+        this.last.animals = close ? this.animals.near(r.ox, r.oy, r.fw, r.fh) : r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
         r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, this.last.animals ? af : 0, signature(this.extra), this.farms.sig].join();
       }
       this.animalF = af; this.ahead(r);
@@ -175,7 +178,7 @@ export class WorldView {
   ground(f, frame, r) {
     const m = r.scale, S = this.still, fine = m === 4;
     if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); (fine ? this.track.mask : this.blank(frame)).set(S.mask); return; }
-    frame.enlarge(f.frame, m); this.last.waiting = this.built.waiting + this.green.waiting;
+    frame.enlarge(f.frame, m); this.fine.draw(frame, f.frame, m, r.ox, r.oy, this.waterF, this.sunny); this.animals.draw(frame, r.ox, r.oy, this.animalF / ANIMAL_FPS, m); this.last.waiting = this.built.waiting + this.green.waiting;
     if (fine) this.last.waiting += this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
     this.built.draw(frame, m, r.ox, r.oy, this.last.bare, fine ? this.track.mask : null); this.green.draw(frame, m, r.ox, r.oy, this.last.bare);
     drawParts(frame, this.extra, m, r.ox, r.oy, fine ? this.track.mask : this.blank(frame)); this.farms.lay(frame, r.ox * m, r.oy * m, 'still'); this.last.waiting += this.farms.waiting;

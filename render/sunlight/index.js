@@ -34,7 +34,7 @@ export class Sunlight {
     };
     try { this.land = program(LAND); this.lamps = program(LAMPS); this.show = program(SHOW); } catch (e) { console.warn('improved lighting is off:', e.message); return; }
     const tex = filter => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; };
-    this.tex = { colour: tex(gl.NEAREST), depth: tex(gl.NEAREST), lamps: tex(gl.NEAREST), heights: tex(gl.NEAREST), land: tex(gl.LINEAR) };
+    this.tex = { colour: tex(gl.NEAREST), depth: tex(gl.NEAREST), lamps: tex(gl.NEAREST), heights: tex(gl.LINEAR), land: tex(gl.LINEAR) };
     gl.bindTexture(gl.TEXTURE_2D, this.tex.land); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, REGION, REGION);
     const target = t => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; };
     this.into = { land: target(this.tex.land), lamps: target(this.tex.lamps) };
@@ -86,7 +86,7 @@ export class Sunlight {
       this.use(this.lamps, { uDepth: this.tex.depth }, all); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lamps.count); gl.disable(gl.BLEND);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.bindVertexArray(this.none);
-    this.use(this.show, { uDepth: this.tex.depth, uColour: this.tex.colour, uLand: this.tex.land, uLamps: this.tex.lamps },
+    this.use(this.show, { uDepth: this.tex.depth, uColour: this.tex.colour, uLand: this.tex.land, uLamps: this.tex.lamps, uHeights: this.tex.heights },
       { ...all, uRegion: [...this.from, REGION, REGION], uSun: sky.dir, uSunC: sky.sun, uSkyC: sky.sky, uMood: [sky.mist, sky.day, wf, sky.day * 0.5], uDrift: [time * 7, time * 3] });
     gl.uniform2iv(this.show.at.uSteps, this.steps); gl.drawArrays(gl.TRIANGLES, 0, 3);
     const g = f.canvas.getContext('2d'); g.setTransform(1, 0, 0, -1, 0, H); g.globalCompositeOperation = 'copy'; g.drawImage(this.canvas, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';

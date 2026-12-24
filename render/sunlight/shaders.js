@@ -10,12 +10,13 @@ vec3 slope(ivec2 p, ivec2 d, vec3 P) {                    // along the side wher
   float D = P.x + P.y + P.z, a = depth(p + d), b = depth(p - d);
   return abs(a - D) < abs(b - D) ? place(vec2(p + d), a) - P : P - place(vec2(p - d), b);
 }
-vec3 normalAt(ivec2 p, vec3 P) { int r = uUnit < 0.4 ? 2 : 1; vec3 n = cross(slope(p, ivec2(0, r), P), slope(p, ivec2(r, 0), P)); float l = length(n); return l < 1e-4 ? vec3(0, 0, 1) : n / l * (n.x + n.y + n.z < 0.0 ? -1.0 : 1.0); }
+vec3 normalBy(ivec2 p, vec3 P, int r) { vec3 n = cross(slope(p, ivec2(0, r), P), slope(p, ivec2(r, 0), P)); float l = length(n); return l < 1e-4 ? vec3(0, 0, 1) : n / l * (n.x + n.y + n.z < 0.0 ? -1.0 : 1.0); }
+vec3 normalAt(ivec2 p, vec3 P) { return normalBy(p, P, uUnit < 0.4 ? 2 : 1); }
 `;
 const QUAD = `#version 300 es
 void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0, 0, 1); }`;
 
-/** Per corner of the land: up to which height it lies in the shadow of hills, and how deep in a valley it lies. */
+/** Per corner of the land: up to which height it lies in the shadow of hills, how deep in a valley it lies, and how it slopes there (levels a tile, east and south). */
 export const LAND = [QUAD, `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D uHeights; uniform vec2 uFrom; uniform vec3 uSun; out vec4 o;
@@ -26,7 +27,7 @@ void main() {
   vec2 c = floor(gl_FragCoord.xy) + uFrom, d = uSun.xy / length(uSun.xy); float rise = uSun.z / length(uSun.xy) * 2.0, h = 0.0, around = 0.0, own = at(c);
   for (float t = 0.6; t < 26.0; t += 0.6 + t * 0.02) h = max(h, at(c + d * t) - rise * t);
   for (int i = 0; i < 16; i++) { float a = float(i) * 0.3927, r = i % 2 == 0 ? 5.0 : 11.0; around += at(c + vec2(cos(a), sin(a)) * r); }
-  o = vec4(h / 40.0, clamp((around / 16.0 - own) / 6.0, 0.0, 1.0), 0, 1);
+  o = vec4(h / 40.0, clamp((around / 16.0 - own) / 6.0, 0.0, 1.0), vec2(at(c + vec2(1, 0)) - at(c - vec2(1, 0)), at(c + vec2(0, 1)) - at(c - vec2(0, 1))) / 16.0 + 0.5);
 }`];
 
 /** One lamp: a square around it, its light on whatever lies there; alpha: its halo. Added up. */
@@ -45,7 +46,7 @@ void main() {
 
 /** The picture itself. */
 export const SHOW = [QUAD, HEAD + `
-uniform sampler2D uColour, uLand, uLamps; uniform vec4 uRegion; uniform vec3 uSun, uSunC, uSkyC; uniform vec4 uMood;      // mist, day, water's frame, clouds
+uniform sampler2D uColour, uLand, uLamps, uHeights; uniform vec4 uRegion; uniform vec3 uSun, uSunC, uSkyC; uniform vec4 uMood;      // mist, day, water's frame, clouds
 uniform vec2 uDrift; uniform ivec2 uSteps;             // places looked at on the way to the sun; every how manieth neighbour
 out vec4 o;
 const vec3 OLD = vec3(-0.47076, 0.21398, 0.85593);        // the light everything was drawn in (render/voxel.js LG)
@@ -53,6 +54,7 @@ float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.
 float soft(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 float cloud(vec2 p) { return soft(p) * 0.6 + soft(p * 2.3 + 7.0) * 0.28 + soft(p * 5.1 + 3.0) * 0.12; }
 float bayer(ivec2 p) { ivec2 q = p & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | (a & 2) | (q.y >> 1)) + 0.5) / 16.0; }
+bool ground(vec3 P) { vec2 s = vec2(textureSize(uHeights, 0)); return abs(texture(uHeights, (P.xy / 16.0 + 0.5) / s).r * 255.0 - P.z / 8.0) < 0.36; }      // the land itself, not what stands on it
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(uColour, p, 0); int mark = int(c.a * 255.0 + 0.5); float D = depth(p);
   if (mark == 0) { o = vec4(0); return; }
@@ -62,26 +64,28 @@ void main() {
   bool water = mark == 252; vec3 P = place(vec2(p), D), n = water ? vec3(0, 0, 1) : normalAt(p, P); vec2 at = (P.xy / 16.0 - uRegion.xy + 0.5) / uRegion.zw; vec4 land = texture(uLand, at);
 
   // 1. does the sun reach it? first the hills, then whatever stands near, along a ray through the depths of the picture
-  float lit = clamp((P.z / 8.0 + 0.55 - land.r * 40.0) * 1.5 + 0.5, 0.0, 1.0);
+  float hill = land.r * 40.0 - P.z / 8.0, lit = 1.0; bool soil = !water && ground(P); vec3 face = n; if (soil && uUnit < 1.0) face = normalBy(p, P, int(1.0 / uUnit + 0.5)); soil = soil && face.z > 0.5;      // (the land's depths are one a unit)
+  if (soil) { n = normalize(mix(face, normalize(vec3((0.5 - land.ba) * 5.2, 1)), smoothstep(0.5, 0.76, face.z))); hill = floor(clamp((hill - 0.45) / 0.9, 0.0, 1.0) * 5.0 + 0.5) / 5.0; }      // land bends over its corners (render/landblend.js); a step of one level throws no shadow
+  else hill = hill > 0.55 ? 1.0 : 0.0;
   float facing = dot(n, uSun);
-  if (lit > 0.0 && facing > 0.0 && uSunC.r + uSunC.b > 0.02) {
+  if (hill < 1.0 && facing > 0.0 && uSunC.r + uSunC.b > 0.02) {
     vec3 Q = P + n * (0.6 + uUnit * 0.5); vec2 q = vec2(Q.x - Q.y, (Q.x + Q.y) * 0.5 - Q.z) / uUnit - uOrg, step = vec2(uSun.x - uSun.y, (uSun.x + uSun.y) * 0.5 - uSun.z) / uUnit;
     float d0 = Q.x + Q.y + Q.z, dd = uSun.x + uSun.y + uSun.z, far = min(46.0 / uSun.z, 110.0), t = 0.8 * uUnit + 0.6;
     for (int i = 0; i < uSteps.x && t < far; i++) {
       float s = t + (dots - 0.5) * t * 0.05; vec2 r = q + step * s; if (r.x < 0.0 || r.y < 0.0 || r.x >= uSize.x || r.y >= uSize.y) break;
       float behind = depth(ivec2(r)) - (d0 + dd * s);
-      if (behind > 0.8 && behind < 34.0) { float edge = min(min(r.x, uSize.x - r.x), min(r.y, uSize.y - r.y)) * uUnit / 26.0; if (edge > dots) lit = 0.0; break; }
+      if (behind > 0.8 && behind < 34.0 && !(soil && ground(place(floor(r), depth(ivec2(r)))))) { float edge = min(min(r.x, uSize.x - r.x), min(r.y, uSize.y - r.y)) * uUnit / 26.0; if (edge > dots) lit = 0.0; break; }
       t += max(0.7 * uUnit + 0.25, t * 0.075) * (uSteps.y > 1 ? 1.8 : 1.0);
     }
   }
-  lit = lit > dots ? 1.0 : 0.0;
+  lit = (lit > dots ? 1.0 : 0.0) * (1.0 - hill);
   if (uMood.w > 0.0) lit *= 1.0 - uMood.w * floor(clamp((cloud((P.xy + uDrift) / 520.0) - 0.6) * 7.0, 0.0, 1.0) * 5.0 + dots * 0.999) / 5.0;      // clouds take a part of it, in five steps
 
   // 2. less light of the sky in corners and close to what stands there
   float shut = 0.0;
   if (!water) for (int i = 0; i < 8; i += uSteps.y) {
     float a = (float(i) + dots * 0.9) * 0.7854, r = (i & 1) == 0 ? 2.2 : 5.5; ivec2 k = p + ivec2(round(vec2(cos(a), sin(a) * 0.8) * max(r / uUnit, 1.0)));
-    vec3 v = place(vec2(k), depth(k)) - P; float l = length(v); shut += clamp(dot(n, v) / max(l, 0.1) - 0.12, 0.0, 1.0) * clamp(1.6 - l / 9.0, 0.0, 1.0);
+    vec3 v = place(vec2(k), depth(k)) - P; float l = length(v); shut += clamp(dot(face, v) / max(l, 0.1) - (soil ? 0.3 : 0.12), 0.0, 1.0) * clamp(1.6 - l / 9.0, 0.0, 1.0);
   }
   float open = 1.0 - min(0.5, floor(max(0.0, shut * 0.2 * float(uSteps.y) - 0.03) * 6.0 + dots) / 6.0);
 

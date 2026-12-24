@@ -12,7 +12,8 @@ const DX = LG[0] / HL, DY = LG[1] / HL;               // horizontal direction to
 export const SUN_UP = 25 * Math.PI / 180;
 const RISE = Math.tan(SUN_UP) * TILE / LEVEL_Z;       // levels a ray towards the sun climbs per tile
 const REACH = 16, STEP = 0.5;                         // tiles; MARGIN in sim/map.js covers REACH
-export const SHADOW_EPS = 0.3;                      // levels: no self-shadow from rounding
+export const FAINT = 0.45, FULL = 1.35;               // levels below the shadow's height: where it begins to show and where it is full, so a step of one level throws none
+export const SHADOW_EPS = 0.9;                      // half way: what stands there counts as in shadow
 
 export const smooth = (x, y) => {                   // cheap low-frequency variation
   const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi;
@@ -79,6 +80,9 @@ export const waterCode = (kind, shade, phase) => (kind << 6) | (shade << 3) | (p
 
 const FLOW_X = Array.from({ length: 8 }, (_, k) => Math.cos(k * Math.PI / 4)), FLOW_Y = FLOW_X.map((_, k) => Math.sin(k * Math.PI / 4));
 
+/** Surf along a shore. */
+export const foamAt = (X, Y) => (W_FOAM << 6) | (Math.floor(smooth(X / 13, Y / 13) * 8 + X / TILE * 2) & 7);
+
 /**
  * What a water pixel does. tile: { f: flags, steep: hi - lo, shore: [n, e, s, w] true where
  * that edge borders land, plus shore.any }, (fx, fy): position inside the tile 0..1, (X, Y, Z): world, (px, py): screen.
@@ -88,15 +92,16 @@ export function waterKind(tile, fx, fy, X, Y, Z, px, py) {
   if (tile.f & FLAG.river) {
     if (tile.steep >= 2) return (W_FOAM << 6) | (Math.floor(Z / 3) & 7);                       // waterfall: foam falling
     const fd = (tile.f & FLAG.flowMask) >> FLAG.flowShift;
-    const s = (X * FLOW_X[fd] + Y * FLOW_Y[fd]) / 5 + smooth(px / 11, py / 7) * 3;
+    // streaks that run with the current, in lanes across it, each at its own moment
+    const lane = Math.floor((Y * FLOW_X[fd] - X * FLOW_Y[fd]) / 1.7 + smooth(X / 9, Y / 9) * 3), s = (X * FLOW_X[fd] + Y * FLOW_Y[fd]) / 5 + hash(lane, fd) * 8;
     if (tile.steep === 1 && hash(px >> 1, py) < 0.3) return (W_FOAM << 6) | (Math.floor(s) & 7);  // rapids
-    return (W_FLOW << 6) | (Math.floor(s) & 7);
+    return hash(lane, Math.floor(s / 8) + 9) < 0.55 ? (W_FLOW << 6) | (Math.floor(s) & 7) : (W_STILL << 6) | (Math.floor(smooth(px / 13, py / 4) * 16) & 7);
   }
   const sh = tile.shore;
   if (!sh.any) return (W_STILL << 6) | (Math.floor(smooth(px / 13, py / 4) * 16 + hash(px >> 2, py) * 2) & 7);
   const edge = 0.09 + smooth(X / 7, Y / 7) * 0.06;
   if ((sh[0] && fy < edge) || (sh[1] && fx > 1 - edge) || (sh[2] && fy > 1 - edge) || (sh[3] && fx < edge)) {
-    return (W_FOAM << 6) | (Math.floor(smooth(X / 13, Y / 13) * 8 + fx * 2) & 7);               // surf along the shore
+    return foamAt(X, Y);
   }
   return (W_STILL << 6) | (Math.floor(smooth(px / 13, py / 4) * 16 + hash(px >> 2, py) * 2) & 7);
 }

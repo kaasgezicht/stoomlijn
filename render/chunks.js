@@ -151,11 +151,12 @@ export class ChunkCache {
       const x0 = Math.max(0, -bx), x1 = Math.min(im.w, W - bx), y0 = Math.max(0, -by), y1 = Math.min(im.h, H - by);
       const wat = im.water && lut ? im.wat : null;
       if (wat) water = true;
-      const rows = im.rows;
+      const rows = im.rows, code = frame.code;
       for (let y = y0; y < y1; y++) {
         const a = Math.max(x0, rows[2 * y]), e = Math.min(x1, rows[2 * y + 1]);   // this row's pixels
         let k = y * im.w + a, q = (by + y) * W + bx + a;
-        if (wat) for (let x = a; x < e; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; const c = wat[k]; FB[q] = c ? lut[c] : im.col[k]; } }
+        if (code) for (let x = a; x < e; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; const c = im.wat[k]; code[q] = c; FB[q] = c > 63 && lut ? lut[c] : im.col[k]; } }
+        else if (wat) for (let x = a; x < e; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; const c = wat[k]; FB[q] = c > 63 ? lut[c] : im.col[k]; } }
         else for (let x = a; x < e; x++, k++, q++) { const d = im.dep[k]; if (d > FD[q]) { FD[q] = d; FB[q] = im.col[k]; } }
       }
     }

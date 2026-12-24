@@ -836,6 +836,10 @@ U3a, menus, Money and Market:
 - V12b: at 1x the wheels of tenders and wagons get a light glint on two opposite ends of the rim, in four steps. Reason: made smaller from the detailed wheels, a coach's four pictures were the same to the pixel; with the glint 6 or more pixels change each step and it reads as turning.
 - V12b: buildings, trees and station parts may be up to 1.75 units off at 1x against 4x, trains 1.25. Reason: the dark line round them is one pixel, which is a whole unit at 1x; without it they would fade into the land. At half and quarter size the pixel itself is larger than the unit.
 - V12b: sprites made ahead fill at most 60 % of their memory, and only while the view rests or follows a train. Reason: what you look at now goes first.
+- V12c: of three samples for the land (as it was; flat shades with few marks; soft shades with a texture for each ground) the third. Reason: flat shades left large plain stains that looked unfinished beside the trees, and it is the only one in which hills read as hills and rock as rock.
+- V12c: light bends over the corners of the land and is 1.3 times as strong as the real slope gives; a height of one level throws no shadow, more fades in. Reason: with one shade a triangle and hard shadows, gentle hills were a chequerboard. It is only how the land looks: heights, slopes and what can be built are the same.
+- V12c: borders between grounds wander up to a third of a tile, so a tile's edge may show grass where the map says rock or water. Water never comes onto a tile that slopes; lanes, yards, streets and fields keep their tile. Reason: rivers and shores had teeth of a tile; what you build on is still told by the building tools.
+- V12c: flowers grow in groups in open grass at 2x and 4x only. Reason: at 1x they would be lone pixels, which docs/style.md forbids.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1440,3 +1444,18 @@ The one slope-joint left: a line that turns sharply back over its own switch, wh
 **A real zoom**, every picture measured, starting without finer sprites (scene `zoomsize`): the engine stays within 1 unit in length and height, by the wheel (35 pictures) and with two fingers on a phone (116 pictures).
 
 **Cost.** Atlas 4,964,676 bytes before, 3,595,827 now (28 % less); in a village the page used 141 MB of JavaScript memory against 202. Frame rate 60 at every zoom, as before; drawing (p50, by turns with the old code on the same machine) 1.5/1.6/2.0 ms at 1x, half, quarter against 1.5/1.65/2.05; with 100 trains 2.4/3.0/3.7 against 2.7/3.6/4.9. Making a chunk of land at quarter size takes 12.7 ms in the workers against 11.4 (means of five short runs that spread from 10.9 to 13.7): 11 % more, a little over the limit of the step. It comes with the trunk of young thorns; why three thin lines cost that much is not known (their shadows are the same). Carried over to V12.
+
+## 88. The land looks better (24 Dec 2026, step V12c)
+**What was wrong**, seen in six views (meadow, hills, lake, river, village, works; scene `landlook`): every triangle of land had one flat shade; the shadow of a single level fell as squares; rivers and shores had teeth of one tile; at 2x and 4x the land was the 1x picture enlarged, noise and all; rocks were round lumps.
+
+**Bent light** (`render/landblend.js`). The slope at each corner follows from its four neighbours, the light there from the slope, and between the corners it is mixed. Steep faces keep 55 % of their own flat light, stone-faced ones all. Shadows of the land begin 0.45 levels under the shadow's height and are full at 1.35 (`FAINT`, `FULL` in `terrainfx.js`).
+
+**Wandering borders.** Wild grounds (grass, rock, sand, snow, earth, water) weigh in from the middles of the four nearest tiles, looked up a little to the side by two smooth noises. All from global places, so chunks agree (tested). Pixels too far from another ground are skipped by an exact bound.
+
+**The land at 2x and 4x** (`render/fineland.js`). A chunk stays one pixel a unit, so the memory of the chunks doesn't grow. Its `wat` byte, zero for land until now, says how light the ground is there to a tenth of a step, without its grain. From the four nearest of these the finer picture knows the light in between, on a ramp with twice as many steps, and two grounds meet in a slanting line. Each ground adds its texture (`render/landtex.js`: tufts and flowers, slabs, ripples, pebbles, setts; a tile of 128 x 64 units that joins on all sides). Water does the same with the brightness of each of its eight pictures. The last picture is kept and moved along; only squares whose four values changed are drawn again.
+
+**Rocks** (`render/boulder.js`): blocks cut by planes, so they have faces, with moss on top and cracks; one recipe for every size, through the sprite makers of the trees.
+
+**Improved lighting** (`render/sunlight/shaders.js`): the land's slope comes from its corners, hill shadows in five steps, and near shadows are thrown only by what stands on the land.
+
+**Cost**, by turns with the old code: 60 frames a second as before at 1x, 1/2 and 1/4; drawing p50 1.4/1.6/1.9 ms against 1.6/1.7/2.2. A chunk takes the workers 21.3/18.1/13.8 ms against 18.6/16.6/13.4 (at 1/4 no real difference, which also answers the item carried over from V12b: it lies within the spread). A frame at a lake, 1260 x 800: 2x 3.2 ms against 2.1 before, 4x 2.0 against 1.5, 1x the same.

@@ -53,7 +53,7 @@ test('every look fits the images, stands on its foot and is the same shape at 1x
 });
 
 test('a chunk image says what grows there; the bare one leaves it out but keeps its shadow', () => {
-  const d = data.find(d => treesIn(d, 0).filter(t => t.id < ROCK).length > 60), full = renderChunk(d), bare = renderChunk({ ...d, bare: true }), n = plantsIn(d, 0).filter(t => t.id < ROCK).length;
+  const d = data.find(d => treesIn(d, 0).filter(t => t.id < ROCK).length > 60), full = renderChunk(d), bare = renderChunk({ ...d, bare: true }), n = plantsIn(d, 0).length;      // rocks too (V12c)
   assert.equal(full.plants.length, 5 * n); assert.deepEqual(full.plants, bare.plants); assert.ok(bare.dep.reduce((a, v) => a + (v > -Infinity ? v : 0), 0) < full.dep.reduce((a, v) => a + (v > -Infinity ? v : 0), 0));
 });
 

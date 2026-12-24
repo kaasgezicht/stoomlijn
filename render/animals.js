@@ -64,9 +64,12 @@ export class Animals {
     return surface(n, e, s, w, X / TILE - tx, Y / TILE - ty) * LEVEL_Z;
   }
 
-  /** Draw the animals that fall in the frame (origin ox, oy in px, full size only). Returns how many. */
-  draw(frame, ox, oy, t) {
-    const { W, H, FB, FD } = frame;
+  /** How many may be in a view (world px). */
+  near(ox, oy, W, H) { let n = 0; for (const { zone: [x0, y0, x1, y1] } of this.list) { const x = (x0 + x1 - y0 - y1) / 2 - ox, y = (x0 + x1 + y0 + y1) / 4 - oy; if (x > -120 && x < W + 120 && y > -60 && y < H + 300) n++; } return n; }
+
+  /** Draw the animals that fall in the frame (origin ox, oy in world px; m pixels a unit, not zoomed out). Returns how many. */
+  draw(frame, ox, oy, t, m = 1) {
+    const { FB, FD } = frame, W = frame.W / m, H = frame.H / m;
     let drawn = 0;
     for (const a of this.list) {
       const [x0, y0, x1, y1] = a.zone, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
@@ -77,16 +80,16 @@ export class Animals {
       if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) continue;
       const rx = SHADOW[a.kind];
       if (rx) {                                                           // a soft shadow on the ground under it
-        const D = p.X + p.Y + Z, gx = Math.round(sx + 1.5), gy = Math.round(sy + 0.25);
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -rx; dx <= rx; dx++) {
-          if (dy && Math.abs(dx) >= rx) continue;
+        const D = p.X + p.Y + Z, gx = Math.round((sx + 1.5) * m), gy = Math.round((sy + 0.25) * m), h = m > 1 ? 1.5 * m : 1, w = rx * m;
+        for (let dy = -h; dy <= h; dy++) for (let dx = -w; dx <= w; dx++) {
+          if (m > 1 ? (dx / w) ** 2 + (dy / h) ** 2 > 1 : dy && Math.abs(dx) >= rx) continue;
           const X = gx + dx, Y = gy + dy;
-          if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-          const q = Y * W + X;
+          if (X < 0 || Y < 0 || X >= frame.W || Y >= frame.H) continue;
+          const q = Y * frame.W + X;
           if (Math.abs(FD[q] - D) < 6) FB[q] = mul(FB[q], 0.66, 0.7, 0.84);
         }
       }
-      frame.comp(p.spr, sx, sy - p.lift, p.X + p.Y + Z + 1.5);
+      frame.compUp(p.spr, sx * m, (sy - p.lift) * m, p.X + p.Y + Z + 1.5, m);
       drawn++;
     }
     return drawn;

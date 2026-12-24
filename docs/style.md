@@ -88,3 +88,9 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - Graphs stand in a sunken window: level steps, square bars, dotted grid lines, figures in pixel letters.
 
 **Masonry** (`render/walls.js`): courses 4 units high, stones 9 long, joints one step darker and one pixel wide, a lighter coping on top. No grain on it: texture noise hides the joints. Green and dark in the lowest three units at water.
+
+## The land (PLAN §88)
+- Light goes with the hill, not with the triangle: never one flat shade a tile, never a shadow with the shape of a tile.
+- Grounds meet in a wandering line; only what people laid (lanes, yards, streets, fields) is straight.
+- At 2x and 4x every ground has marks of its own in groups (tufts, slabs, pebbles, ripples) with plain ground between them. Marks stay within a step of the ramp or so of what is around them; a new ground gets its recipe in `render/landtex.js`.
+- Rocks have faces, not curves.

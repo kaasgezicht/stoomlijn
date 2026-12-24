@@ -28,10 +28,11 @@ export class Frame {
     this.img = new ImageData(W, H);
     this.FB = new Uint32Array(this.img.data.buffer);
     this.FD = new Float32Array(W * H);
+    this.code = null;                // for frames that are shown enlarged: what kind of ground each pixel is (render/fineland.js)
     this.sunless = false;            // cast no shadows: render/sunlight/ does it
   }
 
-  clear(color = 0xff000000, depth = -Infinity) { this.FB.fill(color); this.FD.fill(depth); }
+  clear(color = 0xff000000, depth = -Infinity) { this.FB.fill(color); this.FD.fill(depth); this.code?.fill(0); }
 
   /** Copy a background (Uint32 colours + optional depth) into the frame. */
   setBackground(col, dep) { this.FB.set(col); if (dep) this.FD.set(dep); else this.FD.fill(-Infinity); }

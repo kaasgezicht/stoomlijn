@@ -100,3 +100,4 @@
 - 2026-12-23 Planned after the player's wish: R4, rails seen through trees and buildings while building, with a switch in Settings (PLAN §82.3).
 - 2026-12-23 R4: with a rail tool in hand, rails behind trees and buildings show as lines, by day and night, at every zoom; a switch in Settings (PLAN §86).
 - 2026-12-24 V12b: trains, farm machines and stations no longer jump in size when zooming; every size comes from the detailed models, the next one is made ahead; atlas 28 % smaller; scene zoomsize with wheel and pinch (PLAN §87).
+- 2026-12-24 V12c: the land in finer detail: bent light, no more square shadows, wandering shores and borders, a texture for each ground at 2x and 4x, running rivers, new rocks; the improved lighting follows (PLAN §88).

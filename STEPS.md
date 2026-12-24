@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b done) (the player's wishes, not in that count), then L and M.
+**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V12** (the world looks better; phase V below, PLAN §61.6). After phase V: L1b Seasons.
+**V12d** (people, signals, animals, banks and bridges at the closer zooms; phase V below, PLAN §61.6, §88). After phase V: L1b Seasons.
 
-Handover from V12b No jump in size when zooming (24 Dec 2026, PLAN §87, §28):
-- Done: the sprites follow the size of the frame that is drawn (`cam.res`), not the zoom, so nothing doubles during a glide or a pinch; the 1x, half and quarter sprites are made from the detailed models (`render/lod.js`, `lodmake.js`), `express.js` and all other small recipes are gone; the next size is made while the view rests. `node tools/sizes.js` measures every model, test `sizes.test.js`, scene `zoomsize` (wheel and pinch). No save change. Download of the atlas 28 % smaller.
-- Open, moved to V12: at 1/4 a chunk of land takes about a tenth longer to make in the workers since young thorns have a trunk at 1x (measured, not explained).
+Handover from V12c The land looks better (24 Dec 2026, PLAN §88, §28):
+- Done: light bends over the hills and one level of height throws no shadow, so the squares on slopes are gone; grass, rock, sand, snow, earth and water run into each other in wandering borders (`render/landblend.js`); at 2x and 4x the land is drawn in the pixels of the screen, each ground with its own texture (`render/fineland.js`, `landtex.js`); water runs in streaks; new rocks at every size (`render/boulder.js`); the improved lighting follows the same bent land. Test `land.test.js`, scene `landlook`. No save change.
+- Open, moved to V12d: the coarse sides of embankments, stone walls and bridges at 4x, and all of V12 that is not the land.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -484,18 +484,18 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - The change itself must not show: the next size is made ready before it is needed (the sizes either side of the one on the screen), and during a pinch the picture grows evenly.
 - *Done when:* a test that every model has the same outline at all sizes to within 1 unit; a picture series of a slow zoom over an engine, a tractor, a station and a house without a jump, with mouse wheel and with a pinch; download, memory and the benchmark measured (at most 10 % slower).
 
-**V12 The world looks better.** ⚠ may become two. Refs: §61.6
-- Carried over from V12b: chunks at 1/4 take about 12.7 ms in the workers against 11.4 before the trunks of young thorns; find out why, or win it back elsewhere.
-- Carried over from V12a: rocks are enlarged 1x pixels at 2x and 4x beside the new trees; the land's shadows show as squares of one tile on slopes.
-- Carried over from V10: sheep and rabbits are enlarged 1x pixels beside the fields at 2x and 4x, and rabbits sit in standing corn (keep them off farms' fields, `render/animals.js`).
-- Carried over from V9d: the rising "+£" texts are far too large at 4x (`render/people.js`).
-- Carried over from V9c: the ground of yards is enlarged 1x pixels beside the works at 4x.
-- Carried over from V9b: people on platforms, signals and buffer stops are enlarged 1x pixels beside the new stations at 2x and 4x.
-- Starts with a look at the whole game at every zoom and sample pictures of improvements for the player to choose from: land and grass, water, track and ballast, steam and smoke, people.
-- Then build what was chosen, finer at close zoom where it shows.
-- Carried over from V5 and V6a: at 4x zoom the land, water, bridges and buffer stops are still one pixel a unit and look coarse beside the models.
-- Carried over from V2: take the pictures of the install dialog again (`node tools/appshots.js`).
+**V12c The land looks better.** ✅ done 24 Dec 2026 (first half of V12). Refs: §61.6, §88
+- Land, water, rocks, land shadows and the ground of yards, finer at 2x and 4x; the direction chosen from samples.
 - *Done when:* before and after pictures of the same six views; the direction chosen as in PLAN §62.7; the benchmark doesn't drop by more than 10 %.
+
+**V12d What stands and moves on it.** (second half of V12) Refs: §61.6, §88
+- Carried over from V12c: at 4x the sides of embankments beside the track (coarse brown and green squares), stone walls and bridges are still one pixel a unit beside the new land (`render/track.js`, `walls.js`, `bridges.js`, `finetrack.js`); buffer stops too. A chunk takes about 15 % longer in the workers at 1x than before V12c, 9 % at 1/2: win some back if it is easy.
+- Carried over from V10: sheep and rabbits are enlarged 1x pixels beside the fields at 2x and 4x, and rabbits sit in standing corn (keep them off farms' fields, `render/animals.js`); swans on ponds the same.
+- Carried over from V9d: the rising "+£" texts are far too large at 4x (`render/people.js`).
+- Carried over from V9b: people on platforms and signals are enlarged 1x pixels beside the new stations at 2x and 4x.
+- Steam and smoke: a look beside the new land, better where it falls behind.
+- Carried over from V2: take the pictures of the install dialog again (`node tools/appshots.js`).
+- *Done when:* before and after pictures of the same six views; the benchmark doesn't drop by more than 10 %; end of phase V: benchmark compared with the last one.
 
 ## Phase R: Building rails without a fight (3 steps, added 23 Dec 2026, the player's report; before V12b)
 What the player ran into (PLAN §82.1, with the causes found so far): "That turn isn't possible from here: lay a straight first" comes up very often; turns go to one side only; a straight part is forced before anything else can be built; rails won't go up or down, above all in turns; many problems near water, and no bridges there; stations can't be put on the rails.

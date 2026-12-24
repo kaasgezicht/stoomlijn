@@ -24,5 +24,8 @@ function table(t) {
 export const WATER_LUTS = Array.from({ length: FRAMES }, (_, t) => table(t));
 /** The same, marked in their alpha so that the improved lighting knows them (render/sunlight/). */
 export const MARKED_LUTS = WATER_LUTS.map(l => l.map(c => (c ? (c & 0xffffff | WATER << 24) >>> 0 : 0)));
+/** All brightnesses of water in one row, from deep blue to white foam, and for each picture and code its place there in tenths (render/fineland.js). */
+export const WATER_RAMP = [...BLUES, ...FOAM];
+export const WATER_LEVELS = WATER_LUTS.map(l => Uint8Array.from(l, c => (c ? WATER_RAMP.indexOf(c) * 10 + 5 : 0)));
 /** Which frame to show at a time in ms. */
 export const waterFrame = ms => Math.floor(ms / FRAME_MS) % FRAMES;

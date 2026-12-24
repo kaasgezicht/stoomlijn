@@ -2,7 +2,7 @@
 // on the ground (a 1-unit grid over the chunk, cast in from up to a few tiles outside) and
 // their sprites, drawn before the ground so the ground they hide is never shaded.
 import { TILE, LEVEL_Z } from '../sim/map.js';
-import { plantsIn, treeLook, ROCK } from './trees.js';
+import { plantsIn, treeLook } from './trees.js';
 import { objectsIn } from './objects.js';
 import { spanShadows } from './bridges.js';
 import { SHADOW_EPS, landOf } from './terrainfx.js';
@@ -50,7 +50,7 @@ export function drawProps(d, P, b, col, dep, wat, SF) {
   const inShade = (X, Y, Z) => SF && shadowAt(SF, n, X / TILE - x0, Y / TILE - y0) - Z / LEVEL_Z > SHADOW_EPS;
   for (let q = P.trees.length - 1; q >= 0; q--) {              // the nearest first
     const t = P.trees[q]; if (t.i < 0 || t.j < 0 || t.i >= n || t.j >= n) continue;
-    const night = inShade(t.X, t.Y, t.Z); if (P.plants && t.id < ROCK) { P.plants.push(t.X, t.Y, t.Z, t.id, night ? 1 : 0); if (d.bare) continue; }
+    const night = inShade(t.X, t.Y, t.Z); if (P.plants) { P.plants.push(t.X, t.Y, t.Z, t.id, night ? 1 : 0); if (d.bare) continue; }
     const look = treeLook(t.id), s = night ? look.dark : look.spr;
     const sx = Math.round(t.X - t.Y) + s.ox - b.x, sy = Math.round((t.X + t.Y) / 2 - t.Z) + s.oy - b.y, D0 = t.X + t.Y + t.Z;
     for (let y = Math.max(0, -sy), ye = Math.min(s.h, h - sy); y < ye; y++) {

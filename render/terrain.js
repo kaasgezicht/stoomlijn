@@ -9,15 +9,16 @@
 // code per pixel (img.wat) that the compositor animates.
 import { C, hash, bay, LG } from './voxel.js';
 import { TILE, LEVEL_Z, GROUND, FLAG } from '../sim/map.js';
-import { smoothAt, shadowField, SHADOW_EPS, strata, waterKind } from './terrainfx.js';
+import { smoothAt, shadowField, SHADOW_EPS, FAINT, FULL, strata, waterKind, foamAt } from './terrainfx.js';
 import { props, drawProps, shadowAt } from './props.js';
 import { thingsOf, edgeHeight } from './objects.js';
 import { drawTrack, trackTop } from './track.js';
 import { WALL, faced, masonry, stoneAt } from './walls.js';
+import { landBlend } from './landblend.js';
 export { warmTrees } from './trees.js';
 
 const ramp = a => a.map(C);
-const RAMPS = {
+export const RAMPS = {
   [GROUND.grass]: ramp(['#2f5a2e', '#3e7434', '#52903d', '#6aa846', '#87c055', '#a7d36a']),
   [GROUND.rock]: ramp(['#45403b', '#5d5650', '#736b62', '#8a8176', '#a39a8c', '#bdb4a5']),
   [GROUND.sand]: ramp(['#6e6040', '#8a7a52', '#a8966a', '#c4b083', '#d9c79c', '#e8d9b4']),
@@ -43,6 +44,8 @@ export const BARE = 3;                      // the 'level' of a full-size image 
 export const ABOVE = 72, SIDE = 12;         // px a chunk image reaches above its land (buildings) and to the sides
 const ABOVE_TREES = 40;                     // above its land when no building stands on it
 export const IN_SHADE = 0xfe;                // the alpha of a field's pixel in shadow; nobody can see it
+const POOL = { f: 0, steep: 0, bank: 0, tx: 0, ty: 0, sh: 0, shore: null, ts: 0, mixed: 0, lit: null };      // water that comes over its tile's edge
+const NONE = POOL.shore = Object.assign([false, false, false, false], { any: false }), SURF = 0.16, FLAT = Math.fround(0.3 + 0.8 * LG[2]);      // no shore about; how near its border a lake breaks into foam; the light on level land
 const SHADE = 0.4;                          // how much direct light is left in shadow
 
 /** Screen bounds of a chunk, aligned to 4 px so the half/quarter images line up. */
@@ -71,6 +74,7 @@ export function renderChunk(d, levels = [0]) {
   const SF = d.mh && !d.sunless ? shadowField(d) : null;        // shadow height per corner
   let water = false;
   const own = levels.includes(0) ? null : new Uint16Array(w * h), shaders = [null];      // pixel -> the triangle that is to shade it
+  const land = landBlend(d), LC = land.corner;
   const patch = smoothAt(29, 15), clump = smoothAt(7, 4), ripple = smoothAt(40, 3);   // texture noise
   // trees, rocks and buildings, with their shadows on a 1-unit ground grid
   const P = props(d), underTree = P.under, tshTile = P.tshTile;
@@ -79,6 +83,11 @@ export function renderChunk(d, levels = [0]) {
     const X = (x0 + i) * TILE, Y = (y0 + j) * TILE, Z = lvl * LEVEL_Z;
     return [X - Y, (X + Y) / 2 - Z, X + Y + Z, X, Y, Z, SF ? SF[j * vn + i] - lvl : -1];
   };
+
+  const waterAt = (t, rim, u0, v0, X, Y, Z, px, py, shade) => { water = true; return (rim < SURF && !(t.f & FLAG.river) ? foamAt(X, Y) : waterKind(t, X / TILE - u0, Y / TILE - v0, X, Y, Z, px, py)) | ((shade < 5 ? shade : 5) << 3); };
+  // the ground of another tile that comes over this one's edge: its ramp, or null
+  let other = 0, rimNow = 1;
+  const overAt = (X, Y, i, j, level, sides, g) => { const p = land.pick(X, Y, i, j, level, sides); rimNow = p.rim; if (p.g === g) return false; other = p.g; if (other === GROUND.water) { POOL.f = flagsAt(p.i, p.j); POOL.tx = x0 + i; POOL.ty = y0 + j; } return true; };
 
   // tile: { f flags, steep, shore[4], tx, ty } for land and water tiles; null for the map-edge sides
   function tri(A, B, Cc, g, flat, tile) {
@@ -109,31 +118,36 @@ export function renderChunk(d, levels = [0]) {
     const dC = (c0 * ad + c1 * bd + c2 * cd) / area;
     // shadow depth (levels below the shadow height) is linear across the triangle too
     const qA = (a0 * qa + a1 * qb + a2 * qc) / area, qB = (b0 * qa + b1 * qb + b2 * qc) / area, qC = (c0 * qa + c1 * qb + c2 * qc) / area;
-    const shadeAll = tile && tile.sh === 1, shadePix = tile && tile.sh === 2, treeSh = tile && tile.ts;
-    const rock = (g === GROUND.rock || g === GROUND.earth) && steepFace && !stone, grass = g === GROUND.grass;
+    const shadeAll = tile && tile.sh === 1, shadePix = tile && tile.sh === 2, treeSh = tile && tile.ts, mixed = tile && !stone && !(isWater && tile.steep > 1) ? tile.mixed : 0, level = tile && !tile.steep;
+    const bend = tile && tile.lit && !stone ? (steepFace ? 0.45 : 1) : 0, L = tile && tile.lit;
     const field = (g === GROUND.wheat || g === GROUND.plough) && tile ? tile.f : -1;
-    const base = flat !== undefined ? flat : li0, rl = r.length;
+    const base = flat !== undefined ? flat : li0, rl = r.length, u0 = tile ? tile.tx : 0, v0 = tile ? tile.ty : 0;
     // the colour of pixel k at (px, py), depth D
     const shadeAt = (k, px, py, D) => {
       const Px = px + 0.5, Py = py + 0.5;
       // the world point under this pixel
       const Z = (D - 2 * Py) / 3, X = (D - Z + Px) / 2, Y = (D - Z - Px) / 2;
-      let li = base, dark = false;
-      if (shadeAll || (shadePix && qA * Px + qB * Py + qC > SHADOW_EPS) || (treeSh && underTree(X, Y))) { li = 0.3 + (li - 0.3) * SHADE; dark = true; }
+      let li = base, dark = false, gg = g, rr = r, tt = tex, wt = tile, rim = 1;
+      if (bend) { const u = X / TILE - u0, v = Y / TILE - v0; li += ((L[0] * (1 - u) + L[1] * u) * (1 - v) + (L[3] * (1 - u) + L[2] * u) * v - li) * bend; }
+      const q = shadeAll ? FULL : shadePix ? qA * Px + qB * Py + qC : 0, down = treeSh && underTree(X, Y) ? 1 : q <= FAINT ? 0 : q >= FULL ? 1 : (q - FAINT) / (FULL - FAINT);
+      if (down) { li = 0.3 + (li - 0.3) * (1 - (1 - SHADE) * down); dark = down > 0.5; }
       if (stone) { col[k] = stoneAt(WALL, base * 0.75 + 0.3 + masonry(alongX ? X : Y, Z), dark); wat[k] = 0; return; }
-      // texture: clumps of 2x1 px plus soft patches, all in global pixels
-      li += (hash(px >> 1, py) - 0.5) * tex;
-      if (grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
-      else if (isWater) li += (ripple(px, py) - 0.5) * 0.16;
+      if (mixed) {
+        if (overAt(X, Y, u0 - x0, v0 - y0, level, mixed, g)) { gg = other; rr = RAMPS[gg]; tt = TEX[gg]; if (gg === GROUND.water) wt = POOL; } rim = rimNow;
+      }
+      const wet = gg === GROUND.water && tile, rock = (gg === GROUND.rock || gg === GROUND.earth) && steepFace;
+      if (gg === GROUND.grass) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
+      else if (wet) li += (ripple(px, py) - 0.5) * 0.16;
       else if (rock) li += strata(X, Y, Z);
-
-      else if (g === GROUND.street) li += settsAt(X, Y);
+      const pure = (li - 0.28) / 0.86 * rl - SHIFT;      // without its texture: for the closer zooms, which have a finer one (render/fineland.js)
+      li += (hash(px >> 1, py) - 0.5) * tt;            // clumps of 2x1 px
+      if (g === GROUND.street) li += settsAt(X, Y);
       else if (field >= 0) li += rowsAt(g, field, X, Y);
-      let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (bay(px, py) - 0.5) * 0.6);
+      let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (wet ? 0 : (bay(px, py) - 0.5) * 0.5));
       shade = shade < 0 ? 0 : shade >= rl ? rl - 1 : shade;
-      col[k] = dark && field >= 0 ? (r[shade] & 0xffffff | IN_SHADE << 24) >>> 0 : r[shade];      // marked, for what grows there (render/farms/patch.js)
-      if (isWater) { wat[k] = waterKind(tile, X / TILE - tile.tx, Y / TILE - tile.ty, X, Y, Z, px, py) | ((shade < 5 ? shade : 5) << 3); water = true; }
-      else wat[k] = 0;
+      col[k] = dark && field >= 0 ? (rr[shade] & 0xffffff | IN_SHADE << 24) >>> 0 : rr[shade];      // marked, for what grows there (render/farms/patch.js)
+      if (wet) wat[k] = waterAt(wt, rim, u0, v0, X, Y, Z, px, py, shade);
+      else wat[k] = 1 + Math.round(Math.max(0, Math.min(5.9, pure)) * 10);
     };
     const id = shaders.length;
     if (own) shaders.push((k, px, py) => { const D = dA * (px + 0.5) + dB * (py + 0.5) + dC; if (Math.fround(D) === dep[k]) shadeAt(k, px, py, D); });      // else track lies over it now
@@ -178,13 +192,15 @@ export function renderChunk(d, levels = [0]) {
     let sh = 0;
     if (SF) {
       const s0 = SF[j * vn + i], s1 = SF[j * vn + i + 1], s2 = SF[(j + 1) * vn + i + 1], s3 = SF[(j + 1) * vn + i];
-      const sLo = Math.min(s0, s1, s2, s3) - SHADOW_EPS, sHi = Math.max(s0, s1, s2, s3) - SHADOW_EPS;
+      const sLo = Math.min(s0, s1, s2, s3) - FULL, sHi = Math.max(s0, s1, s2, s3) - FAINT;
       sh = lo >= sHi ? 0 : hi < sLo ? 1 : 2;
     }
     let shore = null;
-    if (g === GROUND.water) { shore = [!wet(i, j - 1), !wet(i + 1, j), !wet(i, j + 1), !wet(i - 1, j)]; shore.any = shore.includes(true); }
+    if (g === GROUND.water) { const dry = (a, b) => !wet(a, b) && !(land.pick && land.wild(a, b)); shore = [dry(i, j - 1), dry(i + 1, j), dry(i, j + 1), dry(i - 1, j)];      // (a shore of the land's own runs where landblend.js says)
+      shore.any = shore.includes(true); }
     const bank = g === GROUND.earth && hi - lo > 1 && (wet(i, j - 1) || wet(i + 1, j) || wet(i, j + 1) || wet(i - 1, j));
-    const tile = { f: flagsAt(i, j), steep: hi - lo, bank, tx: x0 + i, ty: y0 + j, sh, shore, ts: tshTile[j * n + i] };
+    const tile = { f: flagsAt(i, j), steep: hi - lo, bank, tx: x0 + i, ty: y0 + j, sh, shore, ts: tshTile[j * n + i], mixed: land.mixed(i, j), lit: null };
+    if (LC && hi > lo - 1) { const a = LC[j * vn + i], b = LC[j * vn + i + 1], c = LC[(j + 1) * vn + i + 1], e = LC[(j + 1) * vn + i]; if (a !== FLAT || b !== FLAT || c !== FLAT || e !== FLAT) tile.lit = [a, b, c, e]; }
     // split along N-S when that diagonal is level and E-W is not; otherwise along E-W
     if (hN === hS && hE !== hW) { tri(N, E, S, g, undefined, tile); tri(N, S, Wc, g, undefined, tile); }
     else { tri(N, E, Wc, g, undefined, tile); tri(E, S, Wc, g, undefined, tile); }
