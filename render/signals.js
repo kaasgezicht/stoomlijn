@@ -15,13 +15,13 @@ const spot = (w, g) => [(g.x + MID[g.s][0]) * TILE, (g.y + MID[g.s][1]) * TILE, 
 function ahead(g) { const [x, y] = HEAD[headingOut(g.p, g.s)], l = Math.hypot(x, y); return [x / l, y / l]; }
 
 const arms = new WeakMap();                                // signal -> how far its arm is up (0..1)
-/** seen(X, Y, Z): is it on the screen? */
+/** add(kind, heading, go (0..1), X, Y, Z) for each; seen(X, Y, Z): is it on the screen? */
 export function signalSprites(world, add, seen) {
   for (const g of world.signals.list.values()) {
     const at = spot(world, g); if (!seen(...at)) continue;
     const go = world.signals.shows(g).go ? 1 : 0, was = arms.get(g) ?? go, now = Math.max(was - 0.12, Math.min(was + 0.12, go));
     arms.set(g, now);
-    add(`signal.${g.kind}`, headingOut(g.p, g.s) * Math.PI / 4, ...at, now > 0.99 ? 0.8 : now * 0.75);
+    add(g.kind, headingOut(g.p, g.s) * Math.PI / 4, now, ...at);
   }
 }
 

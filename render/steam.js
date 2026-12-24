@@ -105,13 +105,15 @@ export class Steam {
       p.turn ??= Math.random() * 6.28; const f = 1 - p.age / p.life, [x, y] = toScreen(cam, p.X, p.Y, p.Z), r = p.r * cam.vis * 0.8 * Math.min(1, f * 1.8);
       if (r >= P * 0.6 && x > -r * 2 && y > -r * 2 && x < cam.W + r * 2 && y < cam.H + r * 2) list.push({ x, y, r, turn: p.turn, c: COLOURS[p.kind] });
     }
-    for (const [tone, size, off] of [[0.76, 1, 0], [0.9, 0.86, 0.13], [1, 0.6, 0.3]]) for (const q of list) {
+    // first every puff's dark rim, so the cloud has one outline; then puff by puff, the oldest first, so that each billows out before those behind it
+    const RIM = [[0.76, 1, 0]], ROUND = [[0.91, 0.85, 0.13], [1, 0.58, 0.34]], puff = (q, tones) => { for (const [tone, size, off] of tones) {
       const [r, g, b] = q.c.map((v, i) => Math.round(Math.min(255, v * (tone + (i === 2 && tone < 1 ? 0.05 : 0))) * L[i])); ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
       for (const [d, k] of [[0, 1], [0.75, 0.55], [0.75, 0.5]]) {                         // a puff is a big lump with two small ones
         const a = q.turn + k * 21, R = q.r * k * size, X = snap(q.x + Math.cos(a) * q.r * d - off * q.r * k), Y = snap(q.y + Math.sin(a) * q.r * d - off * q.r * k * 1.1);
         for (let y = -snap(R); y <= R; y += P) { const h = snap(Math.sqrt(Math.max(0, R * R - y * y))); if (h) ctx.fillRect(X - h, Y + y, 2 * h, P); }
       }
-    }
+    } };
+    for (const q of list) puff(q, RIM); for (const q of list) puff(q, ROUND);
   }
 
   clear() { this.parts.length = 0; }

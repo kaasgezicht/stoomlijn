@@ -94,3 +94,8 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - Grounds meet in a wandering line; only what people laid (lanes, yards, streets, fields) is straight.
 - At 2x and 4x every ground has marks of its own in groups (tufts, slabs, pebbles, ripples) with plain ground between them. Marks stay within a step of the ramp or so of what is around them; a new ground gets its recipe in `render/landtex.js`.
 - Rocks have faces, not curves.
+
+## People, animals and signals (PLAN §89)
+- One figure, one set of clothes at every size: a new person needs its letters in `models/scenery/people.js` and the same colours in the palette.
+- A face must show: brims stay narrow and sit back on the head. At 4x eyes are one dark dot; nothing smaller.
+- Coats, wool and feathers get their marks in rows or folds, never as noise.

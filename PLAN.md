@@ -840,6 +840,11 @@ U3a, menus, Money and Market:
 - V12c: light bends over the corners of the land and is 1.3 times as strong as the real slope gives; a height of one level throws no shadow, more fades in. Reason: with one shade a triangle and hard shadows, gentle hills were a chequerboard. It is only how the land looks: heights, slopes and what can be built are the same.
 - V12c: borders between grounds wander up to a third of a tile, so a tile's edge may show grass where the map says rock or water. Water never comes onto a tile that slopes; lanes, yards, streets and fields keep their tile. Reason: rivers and shores had teeth of a tile; what you build on is still told by the building tools.
 - V12c: flowers grow in groups in open grass at 2x and 4x only. Reason: at 1x they would be lone pixels, which docs/style.md forbids.
+- V12d: passengers keep their number, clothes and height, but now look about: nearly half of them at the track, now and then one turns round. Reason: at 4x a platform where all look the same way looks like a shop window.
+- V12d: a signal's lamp also shows its colour at the back and side of the post, and the back of its arm is red too. Real ones show a small white light and a white arm there. Reason: from half of all sides you couldn't have told stop from go.
+- V12d: rabbits look for another side of the village if there is a field, farm, water, yard or street where they would sit, and stay away if there is none. Reason: they sat in standing corn.
+- V12d: the "+£" is 3 screen pixels a dot at 1x and 2x and 4 at 4x, where it was 5 and 10. Reason: it is a message, not part of the world.
+- V12d: people and animals at 1x stay their pixel art; only 2x and 4x have the new figures, of the same size and colours. Reason: with ten pixels a hand-drawn figure reads better than a small copy.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1459,3 +1464,17 @@ The one slope-joint left: a line that turns sharply back over its own switch, wh
 **Improved lighting** (`render/sunlight/shaders.js`): the land's slope comes from its corners, hill shadows in five steps, and near shadows are thrown only by what stands on the land.
 
 **Cost**, by turns with the old code: 60 frames a second as before at 1x, 1/2 and 1/4; drawing p50 1.4/1.6/1.9 ms against 1.6/1.7/2.2. A chunk takes the workers 21.3/18.1/13.8 ms against 18.6/16.6/13.4 (at 1/4 no real difference, which also answers the item carried over from V12b: it lies within the spread). A frame at a lake, 1260 x 800: 2x 3.2 ms against 2.1 before, 4x 2.0 against 1.5, 1x the same.
+
+## 89. People, animals and signals in detail (24 Dec 2026, step V12d)
+**What was wrong** (scene `lifelook`: a crowd, signals, sheep, rabbits, a pond, a paid train): at 2x and 4x all that lives was the 1x sprite with large pixels, the "+£" was 50 pixels high at 4x, and the engine's smoke one white stain.
+
+**Figures** (`models/life/`), in the detailed style, made by the sprite worker when first seen, with a shadow on the ground:
+- `people.js`: the 24 passengers of the pixel art with the same clothes (`dressOf` serves both): frock coats with buttons and lapels, toppers, bowlers, caps, beards, sticks, bags; skirts with folds and a bustle, flowered hats, parasols. A stand and four steps of a walk, four headings.
+- `animals.js`: sheep with locks of wool, grazing, walking and standing, rabbits, white ducks that dip their heads; eight headings, so they look where they go.
+- `signal.js`: a tapered post on a stone foot, finial, ladder, lamp, an arm with a red and a green glass (the green one swings before the lamp as the arm rises), rod and weight; five steps from stop to go.
+
+**Which is shown** (`render/life.js`): the finest there is; until it is made a walker stands, an arm shows its other end, and before that the 1x sprite. Animals are no longer part of the still picture of 2x and 4x, so the land isn't drawn again each time one moves.
+
+**Smoke**: first the dark rim of the whole cloud, then puff by puff, so that it billows.
+
+**Cost.** A frame of 1260 x 800 with sheep moving, view at rest: 2x 1.2 to 1.3 ms against 4.9 before, 4x 2.5 to 2.8 against 4.5. A full platform at 4x 1.0 to 1.5 ms at rest against 0.8, 5.5 to 7.3 while the view moves against 6.2 (two runs). A figure takes the worker some 8 ms, a sheep or signal up to 150; the scene's 254 sprites take 8 MB of the 48. The benchmark, one run each: draw p50 1.5/1.7/2.2 ms at 1x, 1/2 and 1/4 against 1.4/1.6/1.9 for the old code, 60 frames a second in both; the zooms it measures draw the same as before, so that is how far two runs differ. The atlas is the same to the byte. No save change.

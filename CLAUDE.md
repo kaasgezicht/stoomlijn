@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§88)
+## Decided (PLAN §9.1, §10–§89)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -63,6 +63,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - day and night (PLAN §58): `render/light.js` colours of the hour, what shines (by exact colour: `glass`, `lamp`, `fire`, signal lamps), pools of light · `lightHour` in `sim/clock.js` · bridge shadows: `spanShadows` in `render/bridges.js`
 - trees (PLAN §81): `render/foliage.js` draws them from clumps and limbs · `models/scenery/plants.js` recipes, `leaves.js` colours (seasons go here), `looks.js` numbered looks · `render/woods.js` what grows where · `render/greenery.js` their layer at 2x and 4x (`view.green`) · scene trees
 - the land (PLAN §88): `render/landblend.js` bent light, borders between grounds · `render/fineland.js` the land and water at 2x and 4x, from the light codes in a chunk's `wat` (`view.fine`) · `render/landtex.js` a texture for each ground · `render/boulder.js` rocks · scene landlook
+- what lives (PLAN §89): `models/life/` `people.js`, `animals.js`, `signal.js` figures for 2x and 4x, by name in `index.js` · `render/life.js` which one shows · 1x: pixel art in `models/scenery/`, `models/signals.js` · scene lifelook
 - improved lighting, a switch (PLAN §80): `render/sunlight/` `index.js` WebGL2, fallback (`view.sun`, `view.sunny`) · `shaders.js` · `sky.js` the sun by the hour · `lamps.js` what shines as lamps in the world, alpha marks · `sunless` in chunks and frames: land without cast shadows · scenes sunlight, sunswitch
 - double-density sprites (PLAN §59, §70, §73): bodies of `models/detailed.js` at 2 pixels a unit, 64 headings, made on the device by the same worker as those for 4x, gear drawn live, `atlas.fine()`, shown at 2x (`render/worldview.js`) and in the store
 - the detailed style (PLAN §68, docs/style.md): `render/detail.js` draws recipes at 1 to 8 pixels a unit with shadows · `models/study/` house, station front (parts in `models/sites/parts.js`) · `tools/study.js` one model large · scene study

@@ -3,7 +3,7 @@
 // Drawing only: everyone's round follows from the station, their number and the time, so nothing is stored.
 // Routes run in the station's own frame: u along it and v across from its first tile's corner, world units.
 import { hash } from './voxel.js';
-import { SPR, KINDS, PLATFORM_TOP as TOP } from './people.js';
+import { figure, KINDS, PLATFORM_TOP as TOP } from './people.js';
 import { layoutOf, laneTile } from '../sim/rail/stations.js';
 import { bridgeOf } from '../sim/rail/footbridge.js';
 import { across } from '../sim/rail/terminus.js';
@@ -64,7 +64,7 @@ export function onWay(way, d) {
 /** How many people are on their way about a station: by the passengers a day it gets. */
 export const walkersAt = rate => (rate ? Math.min(MOST, Math.round(2 + rate * 0.5)) : 0);
 
-/** The people walking about station s at t seconds: add(spr, X, Y, Z). */
+/** The people walking about station s at t seconds: add(figure, X, Y, Z). */
 export function walkerSprites(world, s, t, add) {
   const n = walkersAt(world.passengers.rateAt(s.id)); if (!n) return;
   const [x0, y0] = laneTile(s, 0, 0), Z = world.track.pieceZ(...laneTile(s, s.tracks[0], 0), s.axis)[0] * 2, ps = platformsOf(s), st = stairsOf(s), L = s.len * TILE;
@@ -74,7 +74,7 @@ export function walkerSprites(world, s, t, add) {
     const back = at > len + STAND, q = onWay(way, (back ? Math.max(0, 2 * len + STAND - at) : Math.min(at, len)) * SPEED);
     if (!q || at > 2 * len + STAND) continue;
     const goes = at < len || back, [du, dv] = back ? [-q.du, -q.dv] : [q.du, q.dv], dX = s.axis ? dv : du, dY = s.axis ? du : dv;
-    const right = dX - dY || r(4) - 0.5, kind = SPR[Math.floor(r(5) * KINDS) % KINDS];
-    add((goes && Math.floor(t * 4 + r(6) * 2) % 2 ? kind.step : kind.stand)[right > 0 ? 0 : 1], x0 * TILE + (s.axis ? q.v : q.u), y0 * TILE + (s.axis ? q.u : q.v), Z + q.z);
+    const th = goes ? Math.atan2(dY, dX) : Math.floor(r(4) * 4) * Math.PI / 2;
+    add(figure(Math.floor(r(5) * KINDS) % KINDS, th, goes ? (t * 2 + r(6)) % 1 : null), x0 * TILE + (s.axis ? q.v : q.u), y0 * TILE + (s.axis ? q.u : q.v), Z + q.z);
   }
 }

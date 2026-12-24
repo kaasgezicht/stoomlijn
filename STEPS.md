@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c done) (the player's wishes, not in that count), then L and M.
+**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V12d** (people, signals, animals, banks and bridges at the closer zooms; phase V below, PLAN §61.6, §88). After phase V: L1b Seasons.
+**V12e** (the sides of embankments, stone walls, bridges and buffer stops at 2x and 4x; the last of phase V below, PLAN §61.6, §88, §89). After phase V: L1b Seasons.
 
-Handover from V12c The land looks better (24 Dec 2026, PLAN §88, §28):
-- Done: light bends over the hills and one level of height throws no shadow, so the squares on slopes are gone; grass, rock, sand, snow, earth and water run into each other in wandering borders (`render/landblend.js`); at 2x and 4x the land is drawn in the pixels of the screen, each ground with its own texture (`render/fineland.js`, `landtex.js`); water runs in streaks; new rocks at every size (`render/boulder.js`); the improved lighting follows the same bent land. Test `land.test.js`, scene `landlook`. No save change.
-- Open, moved to V12d: the coarse sides of embankments, stone walls and bridges at 4x, and all of V12 that is not the land.
+Handover from V12d What lives beside the track (24 Dec 2026, PLAN §89, §28):
+- Done: passengers, sheep, rabbits, ducks and signals drawn in full at 2x and 4x with their shadows (`models/life/`, `render/life.js`); at 1x as before. Rabbits keep off fields and farms. "+£" at most 4 screen pixels a dot. Smoke billows. The land isn't drawn again when an animal moves. New pictures for the install dialog. Test `life.test.js`, scene `lifelook`. No save change.
+- V12d was split: embankment sides, walls, bridges, buffer stops, the time a chunk takes and the benchmark at the end of phase V went to V12e.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -488,14 +488,15 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Land, water, rocks, land shadows and the ground of yards, finer at 2x and 4x; the direction chosen from samples.
 - *Done when:* before and after pictures of the same six views; the direction chosen as in PLAN §62.7; the benchmark doesn't drop by more than 10 %.
 
-**V12d What stands and moves on it.** (second half of V12) Refs: §61.6, §88
-- Carried over from V12c: at 4x the sides of embankments beside the track (coarse brown and green squares), stone walls and bridges are still one pixel a unit beside the new land (`render/track.js`, `walls.js`, `bridges.js`, `finetrack.js`); buffer stops too. A chunk takes about 15 % longer in the workers at 1x than before V12c, 9 % at 1/2: win some back if it is easy.
-- Carried over from V10: sheep and rabbits are enlarged 1x pixels beside the fields at 2x and 4x, and rabbits sit in standing corn (keep them off farms' fields, `render/animals.js`); swans on ponds the same.
-- Carried over from V9d: the rising "+£" texts are far too large at 4x (`render/people.js`).
-- Carried over from V9b: people on platforms and signals are enlarged 1x pixels beside the new stations at 2x and 4x.
-- Steam and smoke: a look beside the new land, better where it falls behind.
-- Carried over from V2: take the pictures of the install dialog again (`node tools/appshots.js`).
-- *Done when:* before and after pictures of the same six views; the benchmark doesn't drop by more than 10 %; end of phase V: benchmark compared with the last one.
+**V12d What lives beside the track.** ✅ done 24 Dec 2026 (second part of V12). Refs: §61.6, §89
+- People on platforms, sheep, rabbits, ducks and signals in detail at 2x and 4x; rabbits off the fields; a smaller "+£"; steam beside the new land; the pictures of the install dialog.
+- *Done when:* before and after pictures of the same six views; the benchmark doesn't drop by more than 10 %.
+
+**V12e Banks, walls and bridges.** (last part of V12) Refs: §61.6, §88
+- Carried over from V12c: at 4x the sides of embankments beside the track (coarse brown and green squares), stone walls and bridges are still one pixel a unit beside the new land (`render/track.js`, `walls.js`, `bridges.js`, `finetrack.js`); buffer stops too. At 2x the track itself as well, if it can be had cheaply. A chunk takes about 15 % longer in the workers at 1x than before V12c, 9 % at 1/2: win some back if it is easy.
+- Seen in V12d: a hill's shadow on a field is a chequered pattern at 4x (`render/farms/patch.js`).
+- Seen in V12d: in one full check of two the scenes `signals` and `guide` each lost a tap on "Build" or "Milestones" while three browsers ran side by side; alone and in threes they pass. If it comes back, find out what holds the page up.
+- *Done when:* before and after pictures of the same views; the benchmark doesn't drop by more than 10 %; end of phase V: benchmark compared with the last one.
 
 ## Phase R: Building rails without a fight (3 steps, added 23 Dec 2026, the player's report; before V12b)
 What the player ran into (PLAN §82.1, with the causes found so far): "That turn isn't possible from here: lay a straight first" comes up very often; turns go to one side only; a straight part is forced before anything else can be built; rails won't go up or down, above all in turns; many problems near water, and no bridges there; stations can't be put on the rails.
