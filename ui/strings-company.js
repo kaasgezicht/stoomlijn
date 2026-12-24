@@ -37,7 +37,7 @@ export const COMPANY = {
     levels: ['hamlet', 'village', 'town', 'city'], info: (l, n) => `A ${l} with ${n} homes.`,
     next: (l, p) => `${p}% of the way to a ${l}`, top: 'It has grown as far as it can.',
     how: 'It grows with every passenger on or off here, faster when its stations are rated well, and with goods brought to a wood workshop or factory nearby.', none: 'No station serves it yet. It grows once passengers come and go.',
-    more: n => `(and ${n} more)`, newsTitle: 'News', newsTip: 'News', noNews: 'Nothing yet. Bring a train to a village.',
+    more: n => `(and ${n} more)`, newsTip: 'News and messages (N)', noNews: 'Nothing yet. Bring a train to a village.',
     news: { first: n => `The first train serves ${n}!`, grew: (n, l) => `${n} has grown into a ${l}!` },
   },
   // a depot, its store and the track office (PLAN §48)

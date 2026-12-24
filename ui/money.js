@@ -91,6 +91,8 @@ export function createMoney({ getWorld, notice, openOne = () => {} }) {
     /** Open it at one of its tabs. */
     show(t) { open = true; tab = t; show(); },
     toggle() { open = !open; show(); },
+    /** Escape: true if it was open and is closed now. */
+    cancel() { if (!open) return false; open = false; show(); return true; },
     get open() { return open; },
     /** Per frame: keep the numbers fresh (4 times a second). */
     update(now) { if (open && now - last > 250) { last = now; show(); } else if (!open && !el.hidden) show(); },

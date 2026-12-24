@@ -8,7 +8,7 @@ import { toScreen } from './ghost.js';
 import { pieceLine } from './wearline.js';
 
 const LEFT = 6.4;                                          // world units from the track's middle (models/signals.js)
-export const BLOCK_COLOURS = ['#4ab4ff', '#ffd94a', '#b78cff', '#5fe0b0'], BUSY = '#ff4a3a';
+export const BLOCK_COLOURS = ['#3a9cf5', '#ffd94a', '#5a34c8', '#a8f5da'], BUSY = '#ff4a3a';
 
 const spot = (w, g) => [(g.x + MID[g.s][0]) * TILE, (g.y + MID[g.s][1]) * TILE, w.track.sideZ(g.x, g.y, g.s, PIECES[g.p].layer) * 2];
 /** The unit vector a train at signal g runs along. */

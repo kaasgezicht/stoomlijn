@@ -41,6 +41,7 @@ import { Birds } from './render/birds.js';
 import { Hearths } from './render/hearths.js';
 import { TrainAudio } from './core/audio.js';
 import { Ambience } from './core/ambience.js';
+import { Messages } from './ui/messages.js';
 
 const q = new URLSearchParams(location.search);
 const settings = loadSettings();
@@ -59,7 +60,9 @@ function setSpeed(s) { if (s > 0) lastSpeed = s; loop.setSpeed(s); hud.setSpeed(
 function pauseFor(why) { if (loop.speed > 0 && !pausedBy) { pausedBy = why; setSpeed(0); } }
 function resumeFrom(why) { if (pausedBy === why) { pausedBy = null; setSpeed(lastSpeed); } }
 
-const hud = createHud({ onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle(), onNews: () => { if (!session.backdrop) trains.open(trains.state.mode === 'news' ? null : 'news'); } });
+const messages = new Messages();          // every line shown at the bottom, for the panel's Messages
+const hud = createHud({ onNote: (t, tap, good) => { if (session.world && !session.backdrop && !good) messages.add(session.world, t, tap); },
+  onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle(), onNews: () => { if (!session.backdrop) trains.toggle('news'); } });
 const menu = createMenu({
   session, settings,
   onOpen: () => pauseFor('menu'),
@@ -73,7 +76,7 @@ const build = createBuild({ getWorld: () => (session.backdrop ? null : session.w
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
 const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), openOne: (mode, id) => trains.open(mode, id) });
 const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: (t, ms = 3500) => hud.notice(t, ms),
-  alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); }, onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals') });
+  alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); }, onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals'), messages });
 const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, trains, notice: (t, ms = 3500) => hud.notice(t, ms), onTake: () => { while (build.cancel()); }, onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); } });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
@@ -82,7 +85,7 @@ build.guided(guide.spot, guide.via);
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
 const audio = new TrainAudio(settings, VERSION), ambience = new Ambience(audio, settings);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
-const market = createMarket({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500) });
+const market = createMarket({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), onFind: () => trains.toggle('find') });
 const railOverlay = new RailOverlay(), skyfall = new Skyfall(), birds = new Birds(), hearths = new Hearths(), mapLegend = createMapLegend();
 
 // ---- the camera follows whichever game is running ----
@@ -96,16 +99,19 @@ function zoomButton(z) {
   if (z === 'map') c.step(c.isMap ? 1 - c.zoom : 99); else c.step(Number(z));
 }
 
+const PANEL_KEYS = { f: () => trains.toggle('find'), n: () => trains.toggle('news'), v: () => trains.toggle('list'), p: () => moneyPanel.toggle() };
 addEventListener('keydown', e => {
   if (e.target.closest?.('input,textarea,select')) return;
   if (!menu.isOpen && cab.key(e)) { e.preventDefault(); return; }
-  if (e.key === 'Escape') { if (menu.isOpen || !(build.cancel() || trains.cancel())) menu.toggle(); e.preventDefault(); return; }
+  if (e.key === 'Escape') { if (menu.isOpen || !(build.cancel() || trains.cancel() || moneyPanel.cancel())) menu.toggle(); e.preventDefault(); return; }
+  if ((e.key === '?' || e.key === 'F1') && !menu.busy) { menu.open('help'); e.preventDefault(); return; }
   if (menu.isOpen) return;
   if (build.key(e)) { e.preventDefault(); return; }
   if (e.code === 'Space') { setSpeed(loop.speed === 0 ? lastSpeed : 0); e.preventDefault(); }
   else if (e.key === '1') setSpeed(1);
   else if (e.key === '2') setSpeed(2);
   else if (e.key === '3') setSpeed(4);
+  else if (!session.backdrop && !e.ctrlKey && !e.metaKey && !e.altKey && PANEL_KEYS[e.key.toLowerCase()]) { PANEL_KEYS[e.key.toLowerCase()](); e.preventDefault(); }
   else if (e.key === 'F3') { settings.debug = !settings.debug; hud.showDebug(settings.debug); e.preventDefault(); }
 });
 
@@ -191,7 +197,7 @@ function frame(now) {
     if (w && !build.state.tool) { if (!trains.tracks.plan) trains.ends.draw(screen.ctx); trains.tracks.draw(screen.ctx, wv.cam); }
     build.draw(screen.ctx); if (!menu.isOpen) guide.draw(screen.ctx, now);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
-    mapLegend.update(mapped ? wv.map : null); market.update(performance.now(), mapped);
+    document.body.classList.toggle('onmap', mapped); mapLegend.update(mapped ? wv.map : null); market.update(performance.now(), mapped);
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
     ambience.update(session.backdrop ? null : w, () => ({ cam: wv.cam, hour: wv.hour ?? 12, stage: wv.year, weather: wv.weather, t: wv.clock(), herd: wv.animals.inEar(wv.cam), paused: loop.speed === 0 }));
   }
@@ -230,7 +236,7 @@ window.game = { cab,
   get world() { return session.world; },
   get view() { return session.wv; },
   get genMs() { return genMs; },
-  build, trains, guide, audio, ambience, hud, rail: railOverlay,
+  build, trains, messages, guide, audio, ambience, hud, rail: railOverlay,
   // track for tests: game.track.lay(x, y, h, 'S S R 2S', z?) from a tile and heading; z in quarter levels
   get track() {
     const w = session.world;

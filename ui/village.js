@@ -1,12 +1,11 @@
 // The village panel (a tap on a village: how far it has grown, what it needs for more, its stations) and the
-// news (a tap on the date), both shown in the trains panel (ui/trains.js). Rules: sim/villages.js, sim/news.js (PLAN §38).
+// words of the news (its list: ui/messages.js), shown in the trains panel (ui/trains.js). Rules: sim/villages.js, sim/news.js (PLAN §38).
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { goalText } from './upgrades.js';
 import { CITY, villageLevel } from '../sim/villages.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { isYard } from '../sim/rail/yardplan.js';
-import { dateOf } from '../sim/clock.js';
 
 const V = T.village, ROOFS = 3;                    // tiles a tall building hides behind it
 const safe = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -25,10 +24,6 @@ export function villageHtml(w, v) {
 }
 
 export const newsText = (e, w) => (e.kind === 'goal' ? goalText(e.name, w) : V.news[e.kind](e.name, V.levels[e.level]));
-export function newsHtml(w) {
-  const rows = [...w.news.list].reverse().map(e => { const d = dateOf(e.tick); return `<button class="row pict" data-place="${e.at}" title="${T.trainList.showTip}">${ICONS[{ grew: 'house', goal: 'good' }[e.kind] || 'trains']}<span><small>${d.day + 1} ${T.months[d.month]} ${d.year}</small><br>${safe(newsText(e, w))}</span></button>`; });
-  return `<h3>${V.newsTitle}</h3>${rows.join('') || `<p>${V.noNews}</p>`}`;
-}
 /** Tells each piece of news once: what is new since the last look, the newest of it. */
 export class NewsWatch {
   constructor() { this.w = null; this.seen = 0; }

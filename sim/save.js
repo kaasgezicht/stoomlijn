@@ -38,13 +38,15 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 36;
+export const SAVE_VERSION = 37;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v36 -> v37 (§97): no places of the player's own yet (game.places = Bookmarks.export(): [[name, x, y]])
+  36: s => ({ ...s, v: 37, game: { ...s.game, places: [] } }),
   // v35 -> v36: the driver was not turning or passing a signal
   35: s => ({ ...s, v: 36, game: { ...s.game, rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, drive: t.drive ? { ...t.drive, turn: false, pass: 0, sight: false } : null })) } } } }),
   // v34 -> v35: no train is driven by hand
@@ -154,7 +156,7 @@ export function readSave(s) {
   if (!g.rng || !Array.isArray(g.rng.s) || g.rng.s.length !== 4) throw new SaveError('its random state is damaged');
   if (!g.edits || !Array.isArray(g.edits.corners) || !Array.isArray(g.edits.ground) || !Array.isArray(g.edits.flags)) throw new SaveError('its terrain edits are damaged');
   if (!Array.isArray(g.track)) throw new SaveError('its track is damaged');
-  if (!g.villages || !Array.isArray(g.villages.list) || !Array.isArray(g.villages.points) || !Array.isArray(g.news) || !g.books || !['months', 'stations', 'trains'].every(k => Array.isArray(g.books[k]))) throw new SaveError('its villages are damaged');
+  if (!g.villages || !Array.isArray(g.villages.list) || !Array.isArray(g.villages.points) || !Array.isArray(g.news) || !Array.isArray(g.places) || !g.books || !['months', 'stations', 'trains'].every(k => Array.isArray(g.books[k]))) throw new SaveError('its villages are damaged');
   if (!Array.isArray(g.spans)) throw new SaveError('its bridges and tunnels are damaged');
   if (!g.rail || !g.rail.stations || !g.rail.trains) throw new SaveError('its stations and trains are damaged');
   if (!g.wood || !Array.isArray(g.wood.industries) || !g.wood.gantry || !Array.isArray(g.wood.gantry.cranes) || !Array.isArray(g.wood.bulk) || !g.wood.stores) throw new SaveError('its industries are damaged');

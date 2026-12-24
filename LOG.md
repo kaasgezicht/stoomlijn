@@ -109,3 +109,4 @@
 - 2026-12-24 L2a: weather: fair, dull, rain, snow and fog in spells from the map's seed; cloud shadows, fog by height, wind in smoke and trees, steam at the whistle, a switch in Settings (PLAN §94). L2 split into a and b.
 - 2026-12-24 L2b: wildlife and village life: cows, deer, hens, ducks on the ice, birds, people in the lanes, chimney smoke, animals at every zoom (PLAN §95). Sound split off as L2c.
 - 2026-12-24 L2c: the sound of the land (weather, water, birds, animals, villages, works, signals, bells) and piano music, all made by the game; a volume per kind (PLAN §96). Phase L done.
+- 2026-12-24 M1: Find, own places (save v37), message log, How to play and keys, finds on the map, colours and shapes checked for colour-blind eyes (PLAN §97).

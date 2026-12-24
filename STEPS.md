@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 57 of 61 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (done), then M.
+**Progress (24 Dec 2026):** 58 of 61 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (done), then M.
 
 ## Next up
-**M1** (phase M below).
+**M2** (phase M below), the last step.
 
-Handover from L2c Sound (24 Dec 2026, PLAN §96, §28), with which phase L is done:
-- Done: rain, wind, water, birds, animals, villages, stations, works, cranes, signals, thunder, bells and piano music, all made by the game; a volume each for trains, surroundings and music (no save change). Tests `soundscape.test.js`, scene `sound`.
-- Open: does it sound good, and should recordings take the place of some (PLAN §28)? In M1: how it sounds and runs on a real phone.
+Handover from M1 Usability (24 Dec 2026, PLAN §97, §28):
+- Done: Find (trains, stations, villages, works, own places), finds on the map, the message log, How to play with all keys, new keys, colour-blind check, menu panels that scroll, a test that all words stand in the strings files. Save v37. Tests `usability.test.js`, scene `finding`.
+- Open, only the player can tell: does a session of 30 minutes go by without having to ask how something works? This and all checks on a real phone went to M2, in one list.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -575,20 +575,17 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 
 ## Phase M: Finishing (2 steps)
 
-**M1 Usability.** Refs: §9.3, §9.5
-- Carried over (V11): on a real phone: is the game smooth with "Improved lighting" on (F3 shows fps), at 1x, 2x and 4x, and how warm does the phone get?
-- Carried over (V10): measure many farms in view on a real phone.
-- Carried over (L2a): on a real phone: does the game stay smooth in fog and rain, and do trees in the wind at 2x and 4x cost much? (L2b) And a grown village with its people, smoke and birds?
-- Carried over (L2c): on a real phone: do the sounds of the land and the music please, are they in balance with the trains, and does making them (some seconds after the first tap) slow the start?
-- Carried over (locos and sound): chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
-- Carried over (L1c): on a real phone: does the picture stumble when snow falls or melts (1 December to 1 March, each half month)?
-- Carried over (L1a): on a real phone: are nights light enough to build in, and as smooth as days (lighting a frame costs 0.8 ms on the test machine)?
-- Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
-- Carried over (U, C5), for the player: do the pixel letters read well on your phone, and how long do Route searches take there (F3 shows it)?
-- Carried over (L1b): do you like the length of the seasons (15 minutes each at 1x), and how much of the woods is evergreen?
-- *Done when:* you play a 30-minute session without needing to ask how something works.
+**M1 Usability.** ✅ done 24 Dec 2026 (PLAN §97). Refs: §9.3, §9.5
+- Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one place, colour-blind check.
+- *Done when:* you play a 30-minute session without needing to ask how something works (yours to say; the questions for you and your phone are in M2).
 
 **M2 Big-map and quality pass.** Refs: §6, §9.3–9.5
+- Carried over (M1), for the player, on a real phone:
+  - Is the game smooth (F3 shows fps): with "Improved lighting" on at 1x, 2x and 4x (V11), with many farms (V10) or a grown village in view (L2b), in fog, rain and wind (L2a), at night (L1a), when snow comes or goes (L1c)? Does it get warm?
+  - Do the sounds and the music please, are they in balance with the trains, and does making them slow the start (L2c)?
+  - Are nights light enough to build in (L1a)? Do the pixel letters read well (U)? How long do Route searches take (C5)? Do you like seasons of 15 minutes, and how much of the woods is evergreen (L1b)?
+  - Does a session of 30 minutes go by without having to ask how something works (M1)?
+- Carried over (locos and sound), only if it bothers: chuffs keep time with the drawn wheels, which are big for the model's size (about 4 beats a second at 100 km/h); change the wheel size in `data/stock.json` only together with the models.
 - Carried over from V12d: in one full check of two the scenes `signals` and `guide` each lost a tap on "Build" or "Milestones" while three browsers ran side by side; alone and in threes they pass. For `guide` it was the scene (L2c): it read the card once, 0.3 s after a press, before a busy machine had drawn it anew; it now waits up to 5 s for the same words. If `signals` does it again, look for the same.
 - Carried over from V12e: a chunk of land takes one and a half to two times as long to make as at the end of phase C, so land comes later when the view moves fast (at 1x in 29 % of the frames of the benchmark, it was 6 %); win it back, first in `shadeAt` in `render/terrain.js` (PLAN §90).
 - Carried over (end of phase L, 24 Dec 2026): the benchmark holds 60 frames a second at 1x, 1/2 and 1/4, but at 1/2 the slowest twentieth of the pictures takes 6 to 10 ms to draw (3.1 in the saved baseline; it was 6 already before L2b): find out what grew.

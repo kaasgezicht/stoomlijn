@@ -6,7 +6,7 @@ import { ICONS } from './icons.js';
 
 const $ = (sel) => document.querySelector(sel), FAST = SPEEDS.filter(s => s > 0);
 
-export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
+export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews, onNote = () => {} }) {
   const bar = $('#hud'); let speed = 1, pace = 1;              // now, and when it runs
   bar.innerHTML = `
     <button class="menu" data-menu title="${T.menu}">${ICONS.menu}</button>
@@ -65,6 +65,7 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews }) {
     },
     /** A line at the bottom for a while; onTap: what a tap on it does; good: news, not a warning. A short note doesn't push away one that can be tapped. */
     notice(text, ms = 2500, onTap = null, good = false) {
+      onNote(text, onTap, good);
       if (!onTap && noteTap && !note.hidden && performance.now() < noteUntil - 3000) return;
       noteTap = onTap; note.classList.toggle('tap', !!onTap); note.classList.toggle('good', good);
       note.textContent = text;

@@ -882,6 +882,10 @@ U3a, menus, Money and Market:
 - L2c: all sounds besides the trains' are made by the game with arithmetic; no recordings were added. Reason: the loop says never to copy files into the game, which is newer than the answer in §16 (7) "real recordings only". The two disagree, so this one is for the player to decide: a recording can take the place of any sound by its name.
 - L2c: music is on from the start at half volume, one piano, a piece of one or two minutes and then a rest of one or two. Reason: it should not tire, and it has its own slider.
 - L2c: four volumes: all, trains, surroundings (with the weather), music. Reason: these are what one wants louder or softer apart.
+- (M1) Find and Messages are tabs beside the list of trains, not buttons of their own: a phone's screen has no room for more buttons.
+- (M1) Of the messages only the news is saved: the others are about the moment ("not enough money") and would be out of date in the next session.
+- (M1) Track lightly worn is now nearly white instead of green, and worn out is dark red: green and yellow look the same to the most common colour-blind eyes.
+- (M1) Escape closes an open panel first, and opens the menu only when none is open.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1626,3 +1630,22 @@ So all the work since then cost no frames, but a chunk of land takes one and a h
 **Not settled by a test:** whether it is pleasant. Spectrograms were compared by eye with how such sounds should look; nobody has listened yet.
 
 **Tests** `soundscape.test.js` (a context that counts what plays); scene `sound` (touch, a real browser).
+
+## 97. Finding things, messages, how to play (24 Dec 2026, step M1)
+**One place for lists.** The panel top right has three tabs: Trains (as it was), Find and Messages. No new button on the screen of a phone, where there is no room for one; the map view has a Find button under the Market.
+
+**Find** (`ui/find.js`) lists the player's own places, trains, stations, villages and works, by kind or by what is typed: every word must be in the name or kind, accents don't matter, names that begin with it come first. A works is found by its kind and the village near it ("coal mine elderby"). A tap goes there; Enter goes to the first. On the map view the finds are ringed, and named while there are 12 or fewer; on a phone they come to the part of the map that the panel leaves free.
+
+**Own places** (`sim/bookmarks.js`, save v37): "Save this place" keeps the middle of the view under a name, 20 at most. The game itself does nothing with them.
+
+**Messages** (`ui/messages.js`): every line shown at the bottom, with its date, together with the news. One that comes back within the last six is counted, not repeated. Trouble leads to where it is, as the line itself did. The news is saved; the other messages (the last 60) last as long as the game is open.
+
+**How to play** (`T.help`, in the menu and under ?): six short parts and all keys. New keys: F find, N messages, V trains, P money. Escape now closes an open panel before it opens the menu.
+
+**Touch.** In the new panels every button is at least 40 px. Menu panels taller than the screen used to run off it at the top; they scroll now. On a phone's map the legend and the Market make way for an open panel.
+
+**Colour-blind check**, by numbers (red, green or blue cones missing, by Machado, Oliveira and Fernandes 2009; distance in OKLab x 100) and by eye in the browser's simulation. To eyes without green cones track lightly worn and track at 30 km/h were 3 apart, two block colours 1, and five of the six marks on the map were the same square. Now all lines that differ only by colour are at least 12 apart to every eye: wear goes from nearly white by way of yellow and orange to dark red, each darker than the one before; the blocks are blue, yellow, violet and pale green. Every kind of place has a shape of its own. Good and bad elsewhere never hang on colour alone: signals have their arm, sums their minus sign, a plan its words, ratings their number.
+
+**All words** stand in `ui/strings.js`, `strings-company.js` and `strings-help.js` (one `T`); a test looks through the rest of the code for others.
+
+**Tests** `usability.test.js`; scene `finding` (phone upright and on its side, desk, keys, colour-blind view).

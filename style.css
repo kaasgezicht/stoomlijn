@@ -75,7 +75,7 @@ button { font: inherit; color: inherit;
 /* menu overlay */
 #menu { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
   padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
-#menu .panel { width: min(380px, 100%); max-height: calc(100% - 24px); overflow-y: auto; touch-action: pan-y;
+#menu .panel { box-sizing: border-box; width: min(436px, 100%); max-height: calc(100% - 4px); overflow-y: auto; touch-action: pan-y;
   padding: 18px 18px 14px;
   display: flex; flex-direction: column; gap: 8px; }
 #menu h1 { margin: 4px 0 10px; text-align: center; }
@@ -111,7 +111,7 @@ body:has(#menu:not([hidden])) #zoom { display: none; }
 #menu .slider input[type=range] { width: 100%; min-width: 0; padding: 0; height: 28px; touch-action: pan-x; }
 #menu progress { width: 100%; height: 14px; }
 /* New game: the settings and the map preview side by side; on narrow screens the preview stays on top */
-#menu.wide .panel { width: min(760px, 100%); }
+#menu.wide .panel { width: min(816px, 100%); }
 #menu .ng { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 #menu .ngform { display: flex; flex-direction: column; gap: 8px; }
 #menu .preview { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 6px; }
@@ -177,7 +177,6 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #trains .acts { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
 #trains .acts.wrap { flex-wrap: wrap; justify-content: flex-start; }
 #trains .acts button { min-height: 38px; }
-#trains .tabs { margin-top: 14px; }
 #trains .acts button:disabled { opacity: .45; }
 #trains small { opacity: .85; }
 #trains .adds { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }

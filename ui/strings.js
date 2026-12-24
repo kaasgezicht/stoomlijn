@@ -1,9 +1,10 @@
 // All text the player sees, in one place, so a Dutch version can follow.
 const days = d => (d < 1.5 ? 'day' : `${Math.round(d)} days`);
 import { COMPANY } from './strings-company.js';
+import { HELP } from './strings-help.js';
 
 export const T = {
-  ...COMPANY,
+  ...COMPANY, ...HELP,
   title: 'Stoomlijn',
   months: ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb'],      // a year of the company begins with spring
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },

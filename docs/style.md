@@ -20,6 +20,7 @@ Everything in the world is a **voxel model** rendered to pixel sprites by `rende
 - Brightness is mapped onto the material's **ramp** (3–6 colours, dark → light) with a 4×4 **Bayer dither**, so shading stays in the palette.
 - **Edges**: a pixel one ramp step darker wherever depth jumps by more than 2.5 behind a neighbour.
 - **Outline**: a 1 px rim around every sprite in the material's darkest colour × (0.6, 0.6, 0.66).
+- **Never colour alone** (PLAN §97): lines that differ only by colour stay 12 apart in OKLab to every kind of colour-blind eye (`usability.test.js`), and anything more has a shape, a sign or a word as well.
 - **After dark** (PLAN §58) `glass`, `lamp`, `fire`, `siglit` and `siggreen` shine by themselves: use them for what should be lit, and never put one of their colours in another ramp.
 
 With "Improved lighting" on (PLAN §80) shadows and lamps come from the depth of every pixel. So give a model its true depth, close it at the back, and let it stand on the ground: a part that floats throws a shadow that floats. Look at new art with the switch on and off.

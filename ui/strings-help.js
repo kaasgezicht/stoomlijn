@@ -1,0 +1,31 @@
+// What the player reads in Find, the message log and "How to play" (PLAN §97): part of T (ui/strings.js).
+export const HELP = {
+  // the tabs of the panel top right
+  lists: { list: 'Trains', find: 'Find', news: 'Messages', tip: 'Trains, find a place, messages' },
+  find: {
+    type: 'Name or kind', open: 'Find', openTip: 'Find a train, station or place (F)',
+    groups: { all: 'All', trains: 'Trains', stations: 'Stations', villages: 'Villages', works: 'Works', own: 'My places' },
+    kinds: { own: 'My place', works: 'Works' }, works: { sawmill: 'Sawmill', workshop: 'Wood workshop', coalmine: 'Coal mine', ironmine: 'Iron mine', factory: 'Factory' },
+    near: v => `Near ${v}`, place: 'My place', keep: 'Save this place', nameIt: 'Name of this place', kept: n => `Saved: ${n}.`, notKept: 'Give the place a name first.',
+    full: n => `${n} places saved: that is all that fit`, offMap: 'The middle of the view is outside the map.', drop: 'Forget this place', dropped: n => `Forgotten: ${n}.`,
+    more: n => `Show ${n} more`, none: t => `Nothing found for “${t}”.`,
+    empty: { all: 'Nothing here yet.', trains: 'No trains yet.', stations: 'No stations yet.', own: 'No places saved yet. Move the view to one and press Save this place.' },
+  },
+  messages: { kinds: { all: 'All', news: 'News', trouble: 'Trouble' }, times: n => `(${n} times)`, noTrouble: 'No trouble since you opened this game.' },
+  help: {
+    title: 'How to play', keysTitle: 'Keys',
+    sections: [
+      ['map', 'Looking around', ['Drag to move. Pinch, turn the mouse wheel or use + and − to zoom.', 'The map button shows the whole land; tap the map to go there.', 'Find, beside the list of trains, takes you to anything by name and saves places of your own.']],
+      ['route', 'A first line', ['Route: tap where the line starts, then where it goes. Press the green button to build it.', 'Station: drag along straight track beside a village. Put one at both ends.', 'Depot: tap a gold circle where a line ends.']],
+      ['trains', 'Trains', ['Tap the depot, then Store: choose an engine, add wagons and buy.', 'Tap a train for its panel. Route sets where it stops: tap the stations in turn. Without a route it stops everywhere.', 'Drive lets you take the controls yourself.']],
+      ['signals', 'More than one train', ['Signals keep trains apart: only one train at a time between two signals.', 'On a single line, give trains a passing loop (Junctions) with a signal at both ends.', 'A red number on the Trains button means that trains are stuck. The list says why, and what helps.']],
+      ['wrench', 'Upkeep', ['Trains burn coal and need water: their depot has both, and so do water towers and coal stages.', 'Track wears and slows trains. A train with a works wagon mends it: open its Repair and drag over the track.', 'Iron, wood and coal are in the Market, on the map.']],
+      ['good', 'Growing', ['Good service makes villages grow. Milestones (tap your money) open new stations and works.', 'Wood goes from sawmills to workshops, coal and iron from mines to factories.', 'You can\'t lose. Short of money? Borrow in the Money panel.']],
+    ],
+    keys: [
+      ['Space', 'Pause or go on'], ['1 2 3', 'Speed 1×, 2×, 4×'], ['W A S D', 'Move (arrows too)'], ['+ −', 'Zoom'], ['M', 'Map'], ['F', 'Find'], ['N', 'Messages'], ['V', 'List of trains'], ['P', 'Money'], ['?', 'This page'],
+      ['Esc', 'Put away, close, menu'], ['T R O', 'Track, Draw, Route'], ['J I L', 'Junctions, Signals, Land'], ['X', 'Demolish'], ['Enter', 'Build'], ['Ctrl Z', 'Undo'], ['W A D', 'Track: straight, left, right'], ['Q E', 'Turn it'], ['G', 'Track: slope'], ['B U', 'Track: bridge, tunnel'],
+      ['W S', 'Driving: steam, brake'], ['A D', 'Driving: way at a switch'], ['R H', 'Driving: reverse, whistle'],
+    ],
+  },
+};

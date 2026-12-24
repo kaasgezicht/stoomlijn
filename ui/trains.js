@@ -17,8 +17,9 @@ import { act, lackOf } from './shopparts.js';
 import { stockArt } from './portrait.js';
 import { placeHtml, yardHtml, goodsHtml, gauge, conditionHtml, overhaulHtml, ailState } from './goods.js';
 import { stationGoing, trainGoing } from './going.js';
-import { villageAt, villageHtml, newsHtml, NewsWatch } from './village.js';
+import { villageAt, villageHtml, NewsWatch } from './village.js';
 import { listHtml, riskHtml, Watch } from './trainlist.js';
+import { createFinder } from './find.js';
 import { runningOf } from '../sim/money.js';
 import { seatsOf, crowdCap } from '../sim/rail/passengers.js';
 import { keepStrip, consistClick } from './consist.js';
@@ -47,12 +48,13 @@ const R = T.rail, money = T.build.money;
 
 /** Is it in trouble (an alert), or held at a red signal for a while? */
 const jammed = (w, tr) => !tr.drive && (tr.atRed && tr.blocked > 300 || w.stuck.list.some(a => a.kind !== 'failed' && (a.ids.includes(tr.id) || a.behind.includes(tr.id))));
-export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {}, onDrive = () => {}, onGoals = () => {} }) {
+export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {}, onDrive = () => {}, onGoals = () => {}, messages }) {
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
-  const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '', sort: 'number', tab: 'trains', down: false };
+  const st = { mode: null, id: 0, loco: 'tank', ed: { loco: 'tank', wagons: ['coach', 'coach'], sel: -1 }, follow: 0, shown: '', sort: 'number', kind: 'all', tab: 'trains', down: false };
   turnDrags(panel);
+  const TABS = ['list', 'find', 'news'], tabs = () => `<div class="tabs">${TABS.map(k => `<button data-tab="${k}" class="${k === st.mode ? 'on' : ''}">${T.lists[k]}</button>`).join('')}</div>`, withTabs = (title, rest) => `<h3>${title}</h3>${tabs()}${rest}`;
   const watch = new Watch(), newsWatch = new NewsWatch();
   const world = () => getWorld();
   const picker = new RepairPick(world, getCam, () => world()?.trains.list.get(st.id));
@@ -79,7 +81,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   function html() {
     const w = world(); if (!w) return '';
     if (st.mode === 'list') {
-      return listHtml(w, stateOf, st.sort) + wornHtml(w);
+      return (listHtml(w, stateOf, st.sort) + wornHtml(w)).replace('</h3>', `</h3>${tabs()}`);
     }
     if (['depot', 'store', 'office'].includes(st.mode) && !w.stations.depots.has(st.id)) { st.mode = null; return ''; }
     if (st.mode === 'depot') return depotHtml(w, st.id, stateOf);
@@ -106,7 +108,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'repair') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
     if (st.mode === 'signal') { if (![...w.signals.list.values()].includes(st.id)) { st.mode = null; return ''; } return signalHtml(w, st.id); }
     if (st.mode === 'place') { const o = w.lineside.list.get(st.id); if (!o) { st.mode = null; return ''; } return placeHtml(w, o); }
-    if (st.mode === 'news') return newsHtml(w);
+    if (st.mode === 'news') return withTabs(T.lists.news, messages.html(w, st.kind));
+    if (st.mode === 'find') return withTabs(T.lists.find, finder.html());
     if (st.mode === 'village') { const v = w.map.sites.villages.find(q => q.id === st.id); if (!v) { st.mode = null; return ''; } return villageHtml(w, v); }
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
@@ -129,9 +132,10 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     // the title and the × stay in view while the rest scrolls
     const h = st.mode ? html().replace(/^\s*(<h3[^]*?<\/h3>|<form[^]*?<\/form>)?/, (_, t = '') => `<header>${t}<button class="close" data-act="close" title="${R.close}">${ICONS.cancel}</button></header>`) : '';
     if (h !== st.shown && !(st.down && st.shown && h)) { keepStrip(panel, () => { panel.innerHTML = h; }); st.shown = h; turnTick(panel, performance.now()); }
-    panel.classList.toggle('shop', st.mode === 'store' || st.mode === 'edit');
+    if (st.mode === 'find') finder.fill(panel);
+    panel.classList.toggle('finding', st.mode === 'find'); panel.classList.toggle('shop', st.mode === 'store' || st.mode === 'edit');
     panel.hidden = !st.mode;
-    el.querySelector('.toggle').classList.toggle('on', st.mode === 'list');
+    el.querySelector('.toggle').classList.toggle('on', TABS.includes(st.mode));
     el.hidden = !world();
     const w = world(), n = w ? w.stuck.list.length : 0, b = el.querySelector('.badge'); if (b.textContent !== String(n)) b.textContent = n; b.hidden = !n;
   }
@@ -148,7 +152,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   let mine = true; addEventListener('pointerdown', e => { mine = el.contains(e.target); }, true);
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setTimeout(() => { st.down = false; }, 0));
   /** Show a tile, closer when zoomed far out. */
-  const place = at => { st.follow = 0; if (innerWidth < 600 && (st.mode === 'list' || st.mode === 'news')) open(null); goTo(...at); };       // on a phone the list would hide it
+  const place = at => { st.follow = 0; if (innerWidth < 600 && TABS.includes(st.mode)) open(null); goTo(...at); };       // on a phone the list would hide it
   const show1 = id => { const tr = world().trains.list.get(id), h = tr?.path.at(-1); if (h) place([h.x, h.y]); };
 
   el.addEventListener('click', e => {
@@ -157,6 +161,9 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     const w = world(); if (!w) return;
     if (b.dataset.goto) { return show1(Number(b.dataset.goto)); }
     if (b.dataset.place) return place(b.dataset.place.split(',').map(Number));
+    if (b.dataset.tab && TABS.includes(b.dataset.tab)) return open(b.dataset.tab);
+    if (b.dataset.kind) { st.kind = b.dataset.kind; return show(); }
+    if (b.dataset.log) return messages.tap(Number(b.dataset.log));
     if (b.dataset.sort) { st.sort = b.dataset.sort; return show(); }
     if (b.dataset.driveout) { const o = w.trains.list.get(Number(b.dataset.driveout)); if (o && !o.drive) onDrive(o); return; }
     if (b.dataset.train) return open('train', Number(b.dataset.train));
@@ -209,6 +216,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     }
   });
 
+  const finder = createFinder({ getWorld: world, getCam, place: at => place(at), notice });
   /** With a train's Route open, a station tapped is its next stop. */
   function addStop(s) {
     const w = world(), tr = w.trains.list.get(st.id); if (!tr) return;
@@ -223,6 +231,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   function mapTap(px, py) { const w = world(); if (w && st.mode === 'orders' && st.via) return addVia(px, py); const s = w && st.mode === 'orders' && stationNear(w, getCam(), px, py); if (s) addStop(s); return !!s; }
   /** The open Route, or the track's wear, over the world or the map. */
   function drawOrders(ctx) {
+    if (st.mode === 'find') return finder.draw(ctx);
     if (st.mode === 'repair' && world() && getCam()) return drawWear(ctx, world(), getCam());
     const w = world(), cam = getCam(), tr = w && st.mode === 'orders' && w.trains.list.get(st.id); if (!tr || !cam) return;
     const at = new Map(); tr.orders.forEach((o, i) => { const k = o.via ? o.via.join() : o.id; at.set(k, [...(at.get(k) || []), i + 1]); });
@@ -255,8 +264,10 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   let lastLive = 0;
   return {
     el, tap, open, mapTap, drawOrders, ends, tracks,
-    /** Escape: throw a planned length away. True if there was one. */
-    cancel() { if (!planned()) return false; unplan(); show(); return true; },
+    /** Escape: throw a planned length away, or close the panel. True if there was one. */
+    cancel() { if (!planned()) { if (!st.mode) return false; open(null); return true; } unplan(); show(); return true; },
+    /** A key's panel: open it, or close it if it is open. */
+    toggle(mode) { open(st.mode === mode ? null : mode); if (st.mode === 'find' && matchMedia('(hover: hover)').matches) panel.querySelector('[data-find]')?.select(); },
     /** A drag over the world: true if it is a station end's, or selects track to repair. */
     toolDrag(px, py, phase) { if (st.mode === 'station') { if (tracks.plan) return false; const mine = ends.drag(px, py, phase); if (mine) show(); return mine; } if (st.mode !== 'repair' || !world()) return false; picker.drag(px, py, phase); show(); return true; },
     get state() { return st; },

@@ -1,5 +1,5 @@
-// The track's wear as coloured lines over the world and the map view (PLAN §26.6): green (light) by
-// way of yellow and orange to red (worn out), and white-edged blue for what a repair train is to mend.
+// The track's wear as coloured lines over the world and the map view (PLAN §26.6): pale blue (light) by
+// way of yellow and orange to dark red (worn out), each darker than the one before so that every eye can order them, and white-edged blue for what a repair train is to mend.
 // Shown while a repair train's Repair panel is open.
 import { pxLine, pxEdge } from './marks.js';
 import { PIECES, MID } from '../sim/track/bits.js';
@@ -8,7 +8,7 @@ import { Wear } from '../sim/track/wear.js';
 import { TRACK } from '../sim/data.js';
 import { toScreen } from './ghost.js';
 
-export const WEAR_COLOURS = ['#7fd35a', '#ffe05a', '#ff9b3a', '#ff4a3a'];
+export const WEAR_COLOURS = ['#eefaff', '#ffd94a', '#ff8a2a', '#c01830'];
 const PICKED = '#4ab4ff';
 
 /** A piece's ends on the screen: [[x, y], [x, y]]. */
