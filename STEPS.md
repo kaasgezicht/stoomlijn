@@ -2,14 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** all steps up to phase M are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) is open (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (24 Dec 2026):** all steps up to phase M are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) is open from N2 on (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**N1** (phase N below): engine in front, by loops. Asked for as the first of the new wishes. What is known and left from before is in "Remaining, after the last step".
+**N2** (phase N below): the Route tool connects, and depots are easy to tap.
 
-Handover from M2b Big-map and quality pass (24 Dec 2026, PLAN §99, §28):
-- Mended: trains that stood nose to nose for years, shallow lakes that stayed dry (world generator 4; older worlds keep their land), tunnel mouths with earth and wing walls, stale pixels in a field behind a machine.
-- New tests: a real save of every version from 2 on (`oldsaves.test.js`), long companies (`long1`, `long2`), platforms, mouths, lakes; scenes `portals`, `dugouts`. No save change (v37).
+Handover from N1 Engine in front (24 Dec 2026, PLAN §101, §28):
+- Trains keep the engine in front where there are loops at both ends, however they were built; drawn loops close; depots with a loop behind them work; riders no longer stay on for ever. No save change (v37).
+- The guided start has a sixth step, turning loops. New tests: `facing.test.js`, `loopcases.js`; scenes guide, guidephone, turnloop.
+- For N2: Draw joins its own line now (`loopPath` in `sim/build/draw.js`); the Route tool has no such thing yet, see there.
 - Before raising SAVE_VERSION again: `node tools/oldsave.js` keeps a save of the version that ends.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
@@ -595,7 +596,7 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 ## Phase N: Wishes after the last step (4 steps)
 Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §100. N1 first, by the player's wish; the others in this order unless told otherwise.
 
-**N1 Engine in front.** ⚠ Refs: §100.1, §66, §26.5, §57, §27, §31
+**N1 Engine in front.** ✅ Done 24 Dec 2026 (PLAN §101). Refs: §100.1, §66, §26.5, §57, §27, §31
 - Trains try to run with the engine in front. The search for a way (`sim/rail/wayfind.js`) knows which way the train faces (`tr.flip`): running tender first costs extra, so a train that faces the wrong way puts itself right, and a loop is taken for that where one is in reach. It looks past the next stop: how it leaves there counts too.
 - A loop is one switch: the train sets that switch itself for the way in and for the way out, whatever the player set it to, with a route and without one; loops the player built from single pieces or with Draw count as much as those of the Junctions tool, with or without signals, also beside the line.
 - Trains without a route go into a loop by themselves when it helps; today they follow the switch, and pass a loop beside the line.
@@ -611,6 +612,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - When the tapped place can't be joined, it tries the neighbouring tiles of the same track, the other side and the other end before giving up.
 - The status line says "joins the line" or "ends on open ground".
 - Depot: a tap area that covers the whole building as drawn, and at least 44 px on a phone at every zoom; the same rule for stations, trains, signals and works, with the nearest one winning, so a bigger depot doesn't steal taps meant for a train or a switch.
+- Carried over from N1: a route whose goal is its own line (a loop with the Route tool): try it, and say why if it can't be.
 - New cases for the rail survey: ends 1 to 3 tiles beside track, on hills, in stations, beside curves.
 - *Done when:* in those cases the share that really joins is counted before and after, and what does not join has a reason the player can read; the older counts of the survey don't get worse; a tap anywhere on a depot's picture opens it at every zoom, by touch and by mouse.
 

@@ -23,13 +23,14 @@ export class TemplateTool {
     this.at = null;                   // the tile { x, y, near } it lies on
     this.fixed = false;               // tapped there (or only shown under the mouse)
     this.plan = null; this.err = null;
+    this.guided = false; this.near = () => null;           // the guided start's loop near a point (sim/guide.js loops)
   }
 
   /** The bar's buttons; btn(attrs, icon, label, tip) makes one. */
   bar(btn) { return NAMES.map(k => btn(`data-tpl="${k}"`, k, B.templates[k], B.templateTips[k])).join('') + btn('data-tact="flip"', 'flip', B.flip, B.flipTip) + LOOP_SIZES.map(k => btn(`data-size="${k}"`, `loop_${k}`, B.loopSizes[k], B.loopSizeTips[k])).join(''); }
 
   sync(el) {
-    el.querySelectorAll('[data-tpl]').forEach(b => { b.classList.toggle('on', b.dataset.tpl === this.name); b.hidden = !!this.end; });       // on a line's end only the loop fits: room for the map
+    el.querySelectorAll('[data-tpl]').forEach(b => { b.classList.toggle('on', b.dataset.tpl === this.name); b.hidden = !!this.end || this.guided; });       // on a line's end, or where the guided start wants one, only the loop fits: room for the map
     el.querySelector('[data-tact="flip"]').disabled = !this.fixed;
     el.querySelectorAll('[data-size]').forEach(b => { b.hidden = this.name !== LOOP; b.classList.toggle('on', b.dataset.size === this.size); });
   }
@@ -42,6 +43,8 @@ export class TemplateTool {
   }
 
   tap(px, py) {
+    const own = this.near(px, py); if (own) { Object.assign(this, { name: LOOP, end: own.end, size: own.size, variant: own.variant, at: { x: own.x, y: own.y }, fixed: true, show: true, guided: true }); this.replan(); return; }
+    this.guided = false;
     const w = this.world(), ring = w && this.ringAt(px, py), hit = w && pick(w.map, this.cam(), px, py);
     if (ring) { this.name = LOOP; this.end = ring; this.at = { x: ring.x, y: ring.y }; this.fixed = true; this.fit(); return; }
     if (!hit) return;
@@ -117,5 +120,5 @@ export class TemplateTool {
     return `<div>${long ? `<b class="red">${B.loopShort(long.name)}</b>` : B.loopRoom(n)}</div>`;
   }
 
-  forget() { this.at = this.end = null; this.fixed = false; this.plan = null; this.err = null; }
+  forget() { this.guided = false; this.at = this.end = null; this.fixed = false; this.plan = null; this.err = null; }
 }

@@ -3,7 +3,7 @@
 // keyed by tile and piece, so the setting does not depend on which side of the point the graph lists
 // first. A train's route sets a switch once it has claimed the track (claims.js); by hand it can be
 // set while no train stands on it or has claimed it.
-import { PIECES } from '../track/bits.js';
+import { PIECES, otherSide } from '../track/bits.js';
 import { wallsOf } from './wayfind.js';
 
 export class Switches {
@@ -26,6 +26,8 @@ export class Switches {
   }
   /** The end a train leaving through end i of point pt runs into (null at a track end). */
   way(pt, i) { const bs = this.branches(pt, i); return bs.length ? bs[bs.length > 1 ? this.setIndex(pt, i) : 0] : null; }
+  /** The same for train tr: without a route it goes round a loop rather than to an empty end of the line (facing.js). */
+  wayOf(tr, pt, i) { const set = this.way(pt, i); return (tr && pt.partners[i].length > 1 && !tr.drive && !this.world.orders.routed(tr) && this.world.facing.instead(tr, pt, i, set)) || set; }
   /** Set switch (node, facing end i) to its next way. Refused while a train stands on it or is coming over it. */
   flip(node, i) {
     if (node.ends.some(e => this.world.claims.owner(e, 0))) return false;
@@ -42,9 +44,12 @@ export class Switches {
     }
     return out;
   }
-  /** A routed train has claimed n, coming from q: set the switch between them its way. */
+  /** A train has claimed n, coming from q: set the switch between them its way, if it chose that way itself. */
   setFor(tr, q, n) {
     const k = Switches.endKey(q), to = Switches.endKey(n);
-    if (tr.plan?.turns.has(k)) this.switches.set(k, to);
+    if (tr.plan?.turns.has(k)) return void this.switches.set(k, to);
+    if (tr.drive || this.world.orders.routed(tr)) return;
+    const pt = this.world.graph.point(q.x, q.y, otherSide(q.p, q.s), q.p), i = pt.partners.length > 2 ? pt.ends.findIndex(e => Switches.endKey(e) === k) : -1;
+    if (i >= 0 && pt.partners[i].length > 1 && Switches.endKey(this.way(pt, i)) !== to) this.switches.set(k, to);
   }
 }

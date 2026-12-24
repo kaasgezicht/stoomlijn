@@ -294,10 +294,10 @@ export function createBuild({ getWorld, getCam }) {
     setTool,
     get state() { return st; },
     get route() { return route; },
-    /** The guided start (ui/guide.js): near(px, py) is its ring there, between(start, x, y) its waypoints. */
-    guided(near, between) { route.near = stn.near = near; route.between = between; },
+    /** The guided start (ui/guide.js): near(px, py) is its ring there, between(start, x, y) its waypoints, loop(px, py) the loop it proposes there. */
+    guided(near, between, loop) { route.near = stn.near = near; route.between = between; tpl.near = loop; },
     /** Is something chosen that Build would put down? */
-    get fixed() { return !!own()?.fixed; },
+    get fixed() { return !!(st.tool === 'template' ? tpl : own())?.fixed; },
     terraResult: () => terra.result && { status: terra.result.status, why: terra.result.why, at: terra.result.at, tiles: terra.tiles?.length },
     /** Before the world view draws: hand it the ghost as track (full-size pixels only). */
     prepare(wv) {
@@ -316,6 +316,7 @@ export function createBuild({ getWorld, getCam }) {
       const w = world(), cam = getCam();
       if (w !== st.world) { st.world = w; st.tool = null; clearPlan(); recompute(); }
       if (!w || !cam || cam.isMap || !st.tool) { st.rings = []; return; }
+      if (st.check?.reasons?.some(r => r.code === 'train') && Math.abs(w.tick - (st.looked || 0)) >= 5) { st.looked = w.tick; recompute(); }      // green as soon as the train has gone
       drawTunnels(ctx, cam, [...w.track.spans.values()], '#ffffff');            // hidden track shows while building
       if (planning() && st.plan?.spans.length) drawTunnels(ctx, cam, st.plan.spans.map(q => q.span), STATUS_LINE[st.check ? st.check.status : 'red']);
       if (planning() || st.tool === 'template') {

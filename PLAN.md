@@ -893,6 +893,12 @@ U3a, menus, Money and Market:
 - M2b: a platform with any train on it counts as taken for the choice of platform, and a moving train that plans anew keeps the way it has claimed. Reason: two trains stood nose to nose for years in a long test game.
 - M2b: a tunnel mouth gets earth over it and wing walls by itself, at no price. Reason: it is only how it looks; nothing may be built on or refused because of it.
 - M2b: a real save of every version is kept with the tests (188 KB, not part of the download). Reason: made by the game as it then was, not by hand.
+- N1: turning on the spot costs a train with a route the same as before; what is new is that arriving backwards has a price, worked out over all the rounds to come. Reason: with a cheap turn trains left a loop at one end unused.
+- N1: a train without a route takes a loop beside the line rather than run on to the end of the line or the depot there, but not when a station lies further on. This turns round the wish of V3 that such trains pass a loop by.
+- N1: a train without a route goes to a depot by itself when an overhaul is due. Reason: with loops at both ends it would never come to one again.
+- N1: a drawn line that ends on itself becomes a loop, at one height. Reason: before, its end stopped beside its own track without a word.
+- N1: the guided start takes two villages with room for a loop at both ends if it finds them, else the best it has with one loop or none.
+- N1: loops cost time: on short lines one train alone earns up to about a quarter less with two loops than when it turns on the spot. Left so: the player wants the engine in front, and loops let two trains share the line.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1725,3 +1731,28 @@ The player's words, shortened: no made music but a music player with free fantas
 **100.5 Music.** Now: first download 4.89 MB, sounds 0.5 MB. A piece of three minutes is 2 to 3 MB at 96 to 128 kbit a second, so 10 to 14 pieces fit well in the repo if they are not part of the first download (`files.json` lists all files for the service worker: music must be left out there). "Royalty free" alone is not enough: the licence must allow passing the file on, as the repo does.
 
 **Defaults, to confirm:** N1 loops at both ends in the guided start, skippable; tank engines prefer chimney first too; N3 settings kept on the device; N4 at most 40 MB, CC0 or CC BY only.
+
+## 101. The engine in front (24 Dec 2026, step N1)
+**What failed.** Each way of building a loop, tried with a train that starts forwards or backwards, with a route or without (`tests/sim/loopcases.js`):
+
+| Loops | Before | Now |
+|---|---|---|
+| both ends, starting backwards (10 kinds: on the ends, beside the line, from single pieces, left or right, with or without signals, far off, long train) | backwards for ever (4 of the kinds tried before) | in front within a round, and stays so (all) |
+| beside the line, line goes on 12 tiles, no route | passed by, 48 % backwards | goes round, 0 % |
+| drawn in one go with Draw (120 wobbly strokes, all directions, flat and rolling land) | 0 closed: the end stopped beside its own line | 118 closed |
+| drawn from a line's end back to the line | with one of five sizes it joined the wrong way, and the train went round for ever | all go round and back |
+| a loop behind a depot | a train sent to the depot never stopped there | stops in it, goes on |
+| one end only | 51 to 56 % | the same, through the loop |
+
+The drawn loop is most likely the one the player meant.
+
+**How.**
+- `sim/rail/facing.js` (`world.facing`). `late(tr, at)`: for each order the ways to the next one are searched four times (engine in front or at the back, at the start and at the end) on empty track; from these follows what arriving backwards costs over all rounds to come, each leg counting for 0.9 of the one before. An arrival backwards counts for 60 tiles, 30 for an engine without a tender. Trains alike share the result; it is used only by a train that stands. `wayfind.js` knows the engine's side in every node, and the lower speed backwards.
+- Without a route: `instead` (a loop rather than the end of the line), `leave` (turn at a station if the train would go round backwards for ever), and the train sets the switch it takes.
+- `draw.js` `loopPath`: the stroke is cut just past the place where it comes back, the first part laid as a plan, the rest joins it. A join that would lead round for ever costs so much that the other one is taken.
+- Riders of a train without a route who want to go two stops get off when the next station is the one they came from: with loops they stayed on for ever and kept half the seats, which more than halved the income.
+
+**Seen by the player.** Guided start, step 6: a ring at both ends, the Junctions tool lit; it waits when the train is in the way, and Build turns green when it has gone. Train panel: "Engine at the back", with what helps (loops at both ends, or a larger one). A line in How to play. The Junctions tool says "one train at a time" for a loop with no room for two.
+
+**Income** (guided first lines of three worlds, tank engine and two coaches, 14,000 steps, without a route): no loop 16,120 / 27,832 / 11,503; two loops 14,489 / 21,422 / 10,819. With a route 18 to 25 % less with two loops.
+

@@ -6,7 +6,7 @@
 // is shorter and pay for each ride. Where no route leads to another village, and in a train without a
 // route (which takes everyone), they go anywhere: riders travel in groups: half of those who
 // board get off at the next station, the other half one station later; at the end of a line (the
-// track ends before another station, so the train will turn round) everyone gets off. Each pays at the station where they get
+// track ends before another station, so the train will turn round) everyone gets off, and at one before a loop those who would only ride back. Each pays at the station where they get
 // off: fare × the distance as the crow flies from where they boarded (riding back home pays
 // nothing, and nobody gets off where they got on) × a speed factor (average speed against refKmh) × 2 in first class, × the pace.
 // Seats in first class are filled in proportion to their share of the train's seats.
@@ -15,7 +15,7 @@
 // settled when the train stops; `boarding` holds what is still going on, for the wait, panels and pictures.
 import { MONEY, STOCK, STATION_CLASSES } from '../data.js';
 import { TICKS_PER_DAY, RUN_DT } from '../clock.js';
-import { pointBack } from './path.js';
+import { nextPiece, plen, pointBack } from './path.js';
 import { TILE } from '../map.js';
 import { catchment, stationRect } from './stationnames.js';
 import { Journeys, demand } from './journeys.js';
@@ -163,14 +163,14 @@ export class Passengers {
   call(tr, id, { board = true, next = undefined } = {}) {
     const w = this.world, s = w.stations.list.get(id);
     if (!s) return { off: 0, on: 0, paid: 0, time: 0 };
-    const end = next === undefined ? this.lineEnds(tr, id) : !next || next === id;                     // the train turns round next: everyone gets off
+    const then = next === undefined ? this.nextOn(tr, id) : next, end = !then || then === id;             // the train turns round next: everyone gets off
     if (seatsOf(tr.wagons).all) w.ratings.call(id);
     const J = this.journeys, net = J.now(), own = this.servesNow().get(id) || [], good = v => J.good(tr, tr.at, id, v, net);
     let off = 0, paid = 0, keep = [], change = [];
     for (const g of this.riders.get(tr.id) || []) {
       if (g.from === id && (g.to === null || good(g.to))) { keep.push(g); continue; }      // back where they got on (after turning round): not a stop for them
       const there = g.to !== null && own.some(v => v.id === g.to), on = g.to !== null && !there && J.reach(id, g.to, net);
-      if (g.to !== null ? !there && good(g.to) : g.stops > 1 && !end && next !== g.from) { keep.push({ ...g, stops: g.stops - 1 }); continue; }
+      if (g.to !== null ? !there && good(g.to) : g.stops > 1 && !end && then !== g.from) { keep.push({ ...g, stops: g.stops - 1 }); continue; }
       off += g.n; if (on) change.push(g); else this.carried += g.n;               // they change here, or have arrived (or no train goes on)
       const from = w.stations.list.get(g.from);
       if (!from) continue;
@@ -199,11 +199,11 @@ export class Passengers {
     return { off, on, paid: Math.round(paid), time: doors.length ? Math.ceil((off + on) * P.door / doors.length) : 0 };
   }
 
-  /** Does the track end ahead of a train standing at station id before it reaches another station? */
-  lineEnds(tr, id) {
-    const w = this.world, { pieces, end } = w.claims.ahead(tr, LOOK);
-    if (end === Infinity) return false;
-    return !pieces.some(({ q }) => { const s = w.stations.stationAt(q.x, q.y); return s && s.id !== id; });
+  /** The next other station ahead of a train without a route that stands at station id (round a loop it may be the one it came from), or 0 if the track ends first. */
+  nextOn(tr, id) {
+    const w = this.world; let q = tr.path[tr.path.length - 1];
+    for (let d = 0; d < LOOK; d += plen(q)) { q = nextPiece(w, q, tr); if (!q || (w.signals.size && w.signals.barred(q))) return 0; const s = w.stations.stationAt(q.x, q.y); if (s && s.id !== id) return s.id; }
+    return 0;
   }
 
   /** A train got other wagons: riders over the seats get off (unpaid). */

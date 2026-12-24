@@ -6,10 +6,16 @@
 // the map and the train, not from edge ids, so a loaded game finds the same ways.
 import { PIECES, otherSide } from '../track/bits.js';
 import { along, flipPiece, plen } from './path.js';
+import { STOCK } from '../data.js';
 
 // Turning round costs so much that a turning loop within some 60 tiles is taken instead (PLAN §66).
-const TURN_COST = 135, BUSY_COST = 40, ONCOMING = 300, FAST = 60;          // tiles; km/h that counts as full speed
+const TURN_COST = 135;
+/** The top speed with the engine at the back (km/h). */
+const backSpeed = tr => STOCK.locos[tr.loco].tenderFirst || Infinity;
+const BUSY_COST = 40, ONCOMING = 300, FAST = 60;          // tiles; km/h that counts as full speed
 export const endKey = e => `${e.x},${e.y},${e.p}`;
+
+const NOBODY = { busy: new Map(), oncoming: new Map() };
 
 /** A small binary heap of [cost, serial, node], cheapest first, ties in order of adding. */
 class Heap {
@@ -31,7 +37,7 @@ const keyOf = (g, q) => g.pieceKey(q.x, q.y, q.p);
 const edgeOf = (g, q) => g.at.get(keyOf(g, q))?.e;
 
 /** Piece q (entered through q.s) on its edge: { e, dir (0: as the edge lists its pieces), off (tiles from where that direction starts to the piece) }. */
-function place(g, q) {
+export function place(g, q) {
   const at = g.at.get(keyOf(g, q)); if (!at) return null;
   const { e, k, off } = at, dir = e.pieces[k][3] === q.s ? 0 : 1;
   return { e, dir, off: dir === 0 ? off : e.len - off - PIECES[q.p].len };
@@ -78,14 +84,16 @@ function trafficOf(world) {
  * on from there), on (with from: without turning round there), keep (Map facing end -> the end to take: a train
  * under way keeps to what it has claimed, or it could not stop in time; left out if that leads nowhere). A goal
  * marked `whole` is a tile of a platform: with a train anywhere on it, it is taken.
+ * The engine in front (PLAN §100.1, facing.js): late (what arriving with the engine at the back costs, or below 0: with it in
+ * front), want (only ways that arrive with it at the back: true, or in front: false), free (as if there were no other trains).
  * Returns null, or { turns: Map (facing end -> the end to take) up to where it first turns round,
  * cut (it turns round on the way), turnNow, cost, node (its last node), edges: [[edge, dir] on the whole way] }.
  */
-export function findWay(world, tr, goals, { turn = false, avoid = false, from = null, on = false, keep = null } = {}) {
-  if (keep) { const way = search(world, tr, goals, { turn, avoid, from, on, keep }); if (way) return way; }
-  return search(world, tr, goals, { turn, avoid, from, on, keep: null });
+export function findWay(world, tr, goals, { turn = false, avoid = false, from = null, on = false, keep = null, late = 0, want = null, free = false } = {}) {
+  if (keep) { const way = search(world, tr, goals, { turn, avoid, from, on, keep, late, want, free }); if (way) return way; }
+  return search(world, tr, goals, { turn, avoid, from, on, keep: null, late, want, free });
 }
-function search(world, tr, goals, { turn, avoid, from, on, keep }) {
+function search(world, tr, goals, { turn, avoid, from, on, keep, late, want, free }) {
   const g = world.graph, trains = world.trains, heap = new Heap(), seen = new Set(), goalOn = new Map();
   let gx = 0, gy = 0, spread = 0;
   for (const q of goals) {                                   // where the goals lie on their edges
@@ -103,32 +111,32 @@ function search(world, tr, goals, { turn, avoid, from, on, keep }) {
   if (!goalOn.size) return null;
   gx /= goals.length; gy /= goals.length;
   for (const q of goals) spread = Math.max(spread, Math.hypot(q.x - gx, q.y - gy));
-  const walls = wallsOf(world), { busy, oncoming } = trafficOf(world), me = tr.id;
+  const walls = wallsOf(world), { busy, oncoming } = free ? NOBODY : trafficOf(world), me = tr.id;
   const wallAt = (e, dir, off) => { let m = Infinity; for (const [d, at] of walls.get(e.id) || []) if (d === dir && at >= off - 1e-6) m = Math.min(m, at); return m; };
   /** What a train coming the other way on this edge, beyond `off`, adds. */
   const meets = (e, dir, off) => (oncoming.get(e.id)?.some(([d, at, id]) => id !== me && d === dir && (dir === 0 ? at : e.len - at) > off + 1e-6) ? ONCOMING : 0);
   /** Tiles into the edge where another train stands in the way (Infinity: none). */
   const blockAt = (e, dir, off) => { let m = Infinity; const l = busy.get(e.id); if (l) for (const [o, id] of l) if (id !== me) { const at = dir === 0 ? o : e.len - o - 1; if (at >= off - 1e-6) m = Math.min(m, at); } return m; };
   const exit = n => { const [x, y, p, s] = n.dir === 0 ? n.e.pieces[n.e.pieces.length - 1] : n.e.pieces[0]; return { x, y, p, out: n.dir === 0 ? otherSide(p, s) : s }; };
-  const rate = e => Math.max(1, FAST / Math.min(FAST, e.vmax));
-  const push = (e, dir, off, cost, prev, rev) => {
+  const slow = backSpeed(tr), rate = (e, flip) => Math.max(1, FAST / Math.min(FAST, e.vmax, flip ? slow : FAST));
+  const push = (e, dir, off, cost, prev, rev, flip) => {      // flip: the engine is at the back
     cost += meets(e, dir, off);
-    const n = { e, dir, off, g: cost, prev, rev, goal: false }, x = exit(n), wall = Math.min(avoid ? blockAt(e, dir, off) : Infinity, wallAt(e, dir, off));
+    const n = { e, dir, off, g: cost, prev, rev, flip, goal: false }, x = exit(n), wall = Math.min(avoid ? blockAt(e, dir, off) : Infinity, wallAt(e, dir, off));
     // a goal on this edge, ahead of where the train comes onto it
-    for (const [o, L, a, b] of goalOn.get(e.id) || []) {
+    if (want === null || want === flip) for (const [o, L, a, b] of goalOn.get(e.id) || []) {
       const at = dir === 0 ? o : e.len - o - L, to = !b ? at + L : dir === 0 ? b : e.len - a, block = blockAt(e, dir, off);
       if (at + L <= off + 1e-6 || at >= wall || (avoid && b && block < to - 1e-6)) continue;
-      const c = cost + Math.max(0, at - off) * rate(e) + (block < to - (b ? 1e-6 : 0) ? BUSY_COST * 2 : 0);      // a free platform rather than one with a train
+      const c = cost + Math.max(0, at - off) * rate(e, flip) + (flip ? Math.max(0, late) : Math.max(0, -late)) + (block < to - (b ? 1e-6 : 0) ? BUSY_COST * 2 : 0);      // a free platform rather than one with a train
       heap.push(c, { ...n, goal: true, at: at + L, g: c });
     }
     if (wall < Infinity) return;
-    const out = cost + (e.len - off) * rate(e) + (busy.get(e.id)?.some(([, id]) => id !== me) ? BUSY_COST : 0);
+    const out = cost + (e.len - off) * rate(e, flip) + (busy.get(e.id)?.some(([, id]) => id !== me) ? BUSY_COST : 0);
     heap.push(out + Math.max(0, Math.hypot(x.x - gx, x.y - gy) - spread - 2), { ...n, exit: x, out });
   };
-  const start = (q, d, cost, rev) => { const at = place(g, q); if (at) push(at.e, at.dir, at.off + d, cost, null, rev); };
+  const start = (q, d, cost, rev) => { const at = place(g, q); if (at) push(at.e, at.dir, at.off + d, cost, null, rev, rev ? !tr.flip : tr.flip); };
   if (from) {
-    push(from.e, from.dir, from.at, 0, null, false);
-    if (!on) back(from, tr.len, (e, dir, off) => push(e, dir, off, TURN_COST, null, true));
+    push(from.e, from.dir, from.at, 0, null, false, from.flip);
+    if (!on) back(from, tr.len, (e, dir, off) => push(e, dir, off, TURN_COST, null, true, !from.flip));
   } else {
     const head = tr.path[tr.path.length - 1];
     start(head, tr.d, 0, false);
@@ -138,18 +146,18 @@ function search(world, tr, goals, { turn, avoid, from, on, keep }) {
     const n = heap.pop();
     if (!n) return null;
     if (n.goal) return result(n);
-    const key = `${n.e.id},${n.dir},${n.off > 0 ? n.off.toFixed(2) : 0}`;
+    const key = `${n.e.id},${n.dir},${n.off > 0 ? n.off.toFixed(2) : 0},${n.flip ? 1 : 0}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const { x, y, p, out } = n.exit, pt = g.point(x, y, out, p), i = pt.ends.findIndex(e => e.x === x && e.y === y && e.p === p);
     const ways = i < 0 ? [] : pt.partners[i].map(j => pt.ends[j]);
     n.pt = pt.id; if (ways.length && bites(n, tr.len)) continue;
-    if (!ways.length) { back({ ...n, at: n.e.len }, tr.len, (e, dir, off) => push(e, dir, off, n.out + TURN_COST + tr.len, n, true)); continue; }
+    if (!ways.length) { back({ ...n, at: n.e.len }, tr.len, (e, dir, off) => push(e, dir, off, n.out + TURN_COST + tr.len, n, true, !n.flip)); continue; }
     const kept = keep?.get(endKey(n.exit)), only = kept && ways.some(w => endKey(w) === kept);
     for (const w of ways) {
       const e = edgeOf(g, w); if (!e || (only && endKey(w) !== kept)) continue;
       const f = e.pieces[0], dir = f[0] === w.x && f[1] === w.y && f[2] === w.p && f[3] === w.s ? 0 : 1;
-      push(e, dir, 0, n.out, { ...n, to: w, choice: ways.length > 1 }, false);
+      push(e, dir, 0, n.out, { ...n, to: w, choice: ways.length > 1 }, false, n.flip);
     }
   }
 }

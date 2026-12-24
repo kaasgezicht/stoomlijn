@@ -1,5 +1,5 @@
 // The guided start (PLAN §57), played to the end with the mouse; scene guidephone: on a phone by touch, and skipped. Main picture: the
-// first step with its rings. -end, -stations, -depot, -buy, -run, -done: later steps.
+// first step with its rings. -end, -stations, -depot, -buy, -run, -done: later steps; -loop, -loop1, -loop2: the turning loops.
 export const query = '?seed=c&map=256&speed=0&guide=1';
 export const device = { viewport: { width: 1200, height: 860 }, deviceScaleFactor: 1, hasTouch: true };
 
@@ -26,6 +26,14 @@ export async function play(page, tap, { shot, expect }, pre) {
   await says(/Tap the depot/); await shot(`${pre}-depot`); await go(); await says(/Press Store/); await press('#trains [data-act="store"]'); await says(/Press Buy/); await middle(page, '#trains [data-act="buy"]'); await shot(`${pre}-buy`); await press('#trains [data-act="buy"]');
   await says(/Off it goes/); await shot(`${pre}-run`); const cash = await page.evaluate(() => game.world.money.cash); expect(cash > 20000, `money is left without a loan (${cash})`);
   for (let k = 0; k < 40 && !(await page.evaluate(() => { const w = game.world; for (let i = 0; i < 200 && !w.goals.places.size; i++) w.step(); return w.goals.places.size; })); k++);
+  await wait(page, 500); await says(/Turning loops.*A loop at both ends/); expect(await shines() === 'template', 'the Junctions tool shines'); await shot(`${pre}-loop`);
+  await press('#build [data-tool="template"]');
+  for (let k = 0; k < 2; k++) {
+    await says(/Tap the ring/); await go(k ? -9 : 9); await wait(page, 400); await shot(`${pre}-loop${k + 1}`);
+    if (await page.evaluate(() => game.build.state.check?.status === 'red')) { await says(/train is in the way/); for (let n = 0; n < 40 && await page.evaluate(() => game.build.state.check?.status === 'red'); n++) { await page.evaluate(() => { for (let i = 0; i < 100; i++) game.world.step(); }); await wait(page, 60); } }
+    await says(/green button/); await press('#build [data-act="build"]');
+  }
+  expect(await page.evaluate(() => { const w = game.world, T = [...w.trains.list.values()][0]; for (let i = 0; i < 4000; i++) w.step(); let back = 0; for (let i = 0; i < 3000; i++) { w.step(); if (T.v > 0 && T.flip) back++; } return back; }) === 0, 'the engine stays in front from now on');
   await wait(page, 500); await says(/Your railway runs/); await shot(`${pre}-done`); await press('#build [data-guide="goals"]');
   expect(await page.evaluate(() => /Carry 50 passengers/.test(document.getElementById('money').innerText) && document.querySelector('#build .guide').hidden && !game.world.guide.on), 'it ends with the milestones');
 }

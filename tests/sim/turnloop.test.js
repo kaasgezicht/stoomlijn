@@ -36,7 +36,7 @@ test('all sizes, both sides, all eight headings: it closes, is green, has one sw
   }
 });
 
-test('beside a line that goes on, along the grid and diagonal: trains without a route pass it by', () => {
+test('beside a line that goes on, along the grid and diagonal: its switch stays set for the line', () => {
   for (const diag of [false, true]) for (const mirror of [false, true]) {
     const w = rich(flatWorld('beside', 160, 160)); layPath(w.track, diag ? { x: 40, y: 40, side: 3, h: 1, z: 16 } : { x: 40, y: 80, side: 2, h: 0, z: 16 }, diag ? '100S' : '70S');
     const a = diag ? anchorAt(w.track, 55, 55) || anchorAt(w.track, 55, 56) : anchorAt(w.track, 60, 80), p = planLoop(w.track, headAt(a), 'small', mirror);

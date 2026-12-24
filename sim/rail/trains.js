@@ -204,6 +204,7 @@ export class Trains extends Switches {
       else if (s && s.id !== tr.station && (!route || s.id === goal)) { stn = s; stnEnd = at + plen(q); }
     }
     if (stn && (closed || end < Infinity)) out.push({ at: Math.min(stnEnd, end) - 0.05, v: 0, kind: 'station', id: stn.id });
+    if (tr.depotRun && !tr.drive) { const k = pieces.findIndex(({ q, at }) => at + plen(q) >= 0.05 && at + plen(q) < end - 0.01 && this.wanted(tr, q)); if (k >= 0) out.push({ at: pieces[k].at + plen(pieces[k].q) - 0.05, v: 0, kind: 'depot' }); }      // a depot with track behind it: a loop, say
     const block = w.claims.take(tr, pieces, Math.min(...out.map(t => t.at), Infinity), was, had);
     if (block) out.push(block);
     for (let i = 1; i < pieces.length; i++) {
@@ -225,6 +226,7 @@ export class Trains extends Switches {
       tr.v = 0; tr.lastMove = 0;
       if (--tr.wait === 0) tr.work = '';
       if (tr.wait === 0 && tr.turn) { tr.turn = false; reverse(tr); w.orders.turned(tr); this.refreshOcc(); }
+      else if (tr.wait === 0 && !tr.hold && !tr.drive && !(tr.pull > 0) && !routed(tr) && tr.station && w.facing.leave(tr)) { tr.wait = TURN_WAIT; tr.turn = true; }      // engine at the back, and nothing but a loop ahead
       return;
     }
     if (tr.broke > 0 && tr.v === 0) { tr.lastMove = 0; w.upkeep.mend(tr); return; }
@@ -270,6 +272,8 @@ export class Trains extends Switches {
   /** Steps a train stands at station s at least: longer when it is longer than the platform. */
   dwell(tr, s) { return Math.round(DWELL * Math.min(3, Math.max(1, s ? carsLen(tr.loco, tr.wagons) / s.len : 1))); }
 
+  /** Is piece q in a depot train tr is on its way to? */
+  wanted(tr, q) { const d = this.world.stations.depotAt(q.x, q.y); return !!d && (tr.depotRun !== 'shed' || d.shed); }
   /** Standing still: call at the station, turn round at a track end, or wait for the train ahead. */
   arrive(tr, stop, end) {
     if (stop && stop.at > 0.02 && !end) return;              // still pulling away
@@ -280,8 +284,8 @@ export class Trains extends Switches {
       tr.wait = this.dwell(tr, s); tr.calling = routed(tr);
       if (s) this.callAt(tr, s);
     } else if (kind === 'fill') this.world.lineside.call(tr, stop.id);
-    else if (kind === 'end') {
-      tr.wait = TURN_WAIT; tr.turn = true; tr.blocked = 0;
+    else if (kind === 'end' || kind === 'depot') {
+      tr.wait = TURN_WAIT; tr.turn = kind === 'end'; tr.blocked = 0;
       if (!this.inDepot(tr)) return;
       if (tr.depotRun === 'stay') tr.hold = true;
       tr.depotRun = '';

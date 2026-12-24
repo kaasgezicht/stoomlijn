@@ -7,10 +7,11 @@
 // (heights.js: level, or following the land, with bridges and tunnels where needed). The result is
 // steps for planPieces (pieces.js), so the ghost, the price and the reasons come as for Pieces.
 import { FLAG } from '../map.js';
-import { PIECES, DX, DY, MID, opposite, otherSide, pointId } from '../track/bits.js';
+import { PIECES, DX, DY, HEAD, MID, opposite, otherSide, pointId } from '../track/bits.js';
 import { pieceFor } from '../track/lay.js';
 import { SIDE_FOR, headOnGround } from './pieces.js';
 import { settleHeights } from './settle.js';
+import { overlay } from './plan.js';
 import { crossesWell } from './heights.js';
 import { razable } from './bridges.js';
 
@@ -20,6 +21,9 @@ const MAX_NODES = 60000;      // search budget
 const TURN = 2.5, TIGHT = 4, WIGGLE = 1.5;   // costs of a turn, a second turn the same way at once, a turn back at once
 const RIM = 2;                 // tiles from the edge of the map where a stroke ends
 const HOUSE = 15;              // a village house: round it if that is near, else it comes down
+const BACK = 60;               // a join by which a loop would run into itself: a train could never leave it
+const ROUND = 12, MEET = 2, ON = [3, 5, 2, 7];      // a loop drawn at once: at least this long, ending this near its own line, which is laid this far past that place first (the first that works)
+const NEAR = 15;               // tiles behind its start where a stroke that joins the line makes a loop
 const AROUND = 2000;             // a tile where no track can lie so: the line goes round it if it can
 
 /** Resample a stroke [[x, y] tiles] to points STEP apart: { pts: [[x, y, s]], len }. */
@@ -81,12 +85,16 @@ function joinsAt(track, x, y, s, h) {
   return [h, (h + 1) % 8, (h + 7) % 8].some(h2 => { const p = pieceFor(o, h2); return p >= 0 && bits & PIECES[p].bit; });
 }
 
+const along = (h, x, y) => HEAD[h][0] * x + HEAD[h][1] * y;
+/** Does joining tile (x, y) at heading h lead back to where the stroke began, the same way? (Behind its start, running towards it.) */
+const intoItself = start => (x, y, h) => !!start && Math.hypot(x - start.x, y - start.y) < NEAR && along(start.h, x - start.x, y - start.y) < 0.1 && along(start.h, ...HEAD[h]) > -0.1;
+
 /**
  * The run of pieces along a stroke. start: a head { x, y, side, h, z } (a ring or a line's point),
  * or null (open ground: any heading from the stroke's first tile). Returns { moves: [{ tok (-1 L,
  * 0 S, 1 R), x, y, p, sIn, sOut, h }], head (where it starts), joined (ends on track), error }.
  */
-export function strokePath(track, stroke, start = null) {
+export function strokePath(track, stroke, start = null, trap = intoItself(start)) {
   const map = track.map, off = stroke.findIndex(([x, y]) => x < RIM || y < RIM || x > map.w - RIM || y > map.h - RIM);
   if (off >= 0) stroke = stroke.slice(0, off);                             // over the edge of the map: as far as track can go
   if (off >= 0 && stroke.length < 2) return { moves: [], head: start, joined: false, error: 'edge' };
@@ -129,7 +137,7 @@ export function strokePath(track, stroke, start = null) {
       const child = { g, f: g + st.len - near.s, x: nx, y: ny, side: opposite(out), h: h2, last: tok, wet, s: near.s, pt: pt(n.x, n.y, out), prev: n, move, head: n.head };
       const end = !wantJoin && near.s >= st.len - 0.75 && near.d <= 1;
       const joined = near.s >= st.len - 3 && n.prev && joinsAt(track, n.x, n.y, out, h2) && !(track.bitsAt(n.x, n.y) & PIECES[p].bit);
-      if ((end || joined) && !(loops && !clearOfItself(child, -1))) { child.done = true; child.joined = !!joined; child.f = g - (joined ? 1 : 0); }
+      if ((end || joined) && !(loops && !clearOfItself(child, -1))) { child.done = true; child.joined = !!joined; child.f = g - (joined ? 1 : 0) + (joined && trap(nx, ny, h2) ? BACK : 0); }
       open.push(child);
     }
   }
@@ -142,11 +150,39 @@ export function strokePath(track, stroke, start = null) {
   return { moves, head, joined: goal.joined, error: null };
 }
 
+/** Where on its own line (tiles along it) a stroke ends that comes back to it: a turning loop drawn in one go. 0: it doesn't. */
+function closes({ pts, len }) {
+  const [ex, ey] = pts[pts.length - 1]; let best = MEET, at = 0;
+  for (const [x, y, s] of pts) { if (s < 1.5 || s > len - ROUND) continue; const d = Math.hypot(x - ex, y - ey); if (d < best) { best = d; at = s; } }
+  if (!at) return 0;
+  if (best > 1 && pts.some(([x, y, s]) => s > len - 3 && pts.some(([u, v, q]) => Math.abs(q - at) < 3 && Math.hypot(x - u, y - v) < 0.3))) return 0;      // more than a tile past its own line: it crosses it
+  const way = s => { const k = Math.min(pts.length - 1, Math.max(8, Math.round(s / STEP))), [x, y] = pts[k], [u, v] = pts[k - 8], l = Math.hypot(x - u, y - v) || 1; return [(x - u) / l, (y - v) / l]; }, [a, b] = way(at), [c, d] = way(len);
+  return a * c + b * d > 0.85 ? 0 : at;                    // running on the way it began it is a ring or an eight
+}
+/** The run of a stroke that ends on its own line: first the line to just past that place, then the rest, which joins it (PLAN §101). Null if that can't be. */
+function loopPath(track, stroke, start) {
+  const st = resample(stroke), at = closes(st); if (at) for (const on of ON) { const r = loopFrom(track, st, start, at + on); if (r) return r; }
+  return null;
+}
+function loopFrom(track, st, start, cut) {
+  const k = st.pts.findIndex(q => q[2] >= cut), xy = q => [q[0], q[1]], a = strokePath(track, st.pts.slice(0, k + 1).map(xy), start); if (a.error || a.joined) return null;
+  const o = overlay(track), end = a.moves[a.moves.length - 1]; for (const m of a.moves) o.add(m.x, m.y, m.p, 0, 0);
+  const b = strokePath(o, st.pts.slice(k).map(xy), { x: end.x + DX[end.sOut], y: end.y + DY[end.sOut], side: opposite(end.sOut), h: end.h, z: a.head.z }, (x, y, h) => a.moves.some(m => m.x === x && m.y === y && along(m.h, ...HEAD[h]) > -0.1));
+  if (b.error || !b.joined) return null;
+  const l = b.moves[b.moves.length - 1], nx = l.x + DX[l.sOut], ny = l.y + DY[l.sOut];
+  return a.moves.some(m => m.x === nx && m.y === ny) ? { moves: [...a.moves, ...b.moves], head: a.head } : null;
+}
+
 /**
  * The Draw tool's steps for a stroke. mode: 'level' | 'follow'. Returns { head, steps (for
  * planPieces), joined, error, profile (see heights.js) }.
  */
 export function drawSteps(track, stroke, start = null, mode = 'follow') {
+  const loop = loopPath(track, stroke, start);
+  if (loop) {                                              // all of it at one height, or its ends would not meet
+    if (!start) loop.head.ground = true;
+    const hz = settleHeights(track, loop.moves, loop.head, 'level', false); if (!hz.error && !hz.eased) return { head: loop.head, steps: hz.steps, joined: true, error: null, profile: hz.profile, eased: false };
+  }
   const r = strokePath(track, stroke, start);
   if (r.error) return { head: r.head, steps: [], joined: false, error: r.error, profile: null };
   if (!start) r.head.ground = true;

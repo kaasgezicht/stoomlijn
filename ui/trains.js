@@ -97,7 +97,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const inside = !!w.trains.inDepot(tr), home = tr.depotRun === 'stay', seats = seatsOf(tr.wagons).all, riding = w.passengers.inside(tr.id), clone = w.trains.price(tr.loco, tr.wagons), lack = lackOf(w, clone, w.trains.bill(tr.loco, tr.wagons));
       if (st.selling && !inside) st.selling = false;
       return `<h3>${R.train(tr.name)}</h3><div class="scene strip" title="${consist(tr)}">${[tr.loco, ...tr.wagons].map(k => stockArt(k)).join('')}</div>
-        <p class="live state">${stateOf(tr)} · <b>${R.kmh(w.trains.speedKmh(tr))}</b></p>
+        <p class="live state">${stateOf(tr)} · <b>${R.kmh(w.trains.speedKmh(tr))}</b></p>${tr.flip ? `<p class="back"><b>${R.backwards}</b> <small>${w.facing.short(tr) ? R.backShort : R.backTip}</small></p>` : ''}
         <div class="gauges">${goodsHtml(w, tr)}${seats ? gauge(R.riders(riding, seats) + doorsText(w, tr), riding / seats) : ''}${conditionHtml(tr)}</div>
         <p><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>${trainGoing(w, tr)}
         <div class="acts wrap">${act('orders', 'route', T.orders.title + (tr.orders.length ? ` (${tr.orders.length})` : ''), { cls: 'go', tip: T.orders.tip })}${inside ? '' : act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : '', tip: T.orders.depotTip })}${canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: 'go', tip: T.repair.tip }) : ''}

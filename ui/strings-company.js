@@ -3,7 +3,7 @@ export const COMPANY = {
   guide: {
     offer: 'Guided start', offerTip: 'Shows you step by step how to build your first line', stepOf: (n, of) => `Step ${n} of ${of}`,
     show: 'Show me', showTip: 'Go to the place', skip: 'Skip', skipTip: 'End the guided start', goals: 'Milestones',
-    titles: { line: 'Build a line', stations: 'Two stations', depot: 'A depot', train: 'Your first train', run: 'Off it goes', end: 'Your railway runs!' },
+    titles: { line: 'Build a line', stations: 'Two stations', depot: 'A depot', train: 'Your first train', run: 'Off it goes', loop: 'Turning loops', end: 'Your railway runs!' },
     looking: 'Looking for two villages that are easy to join…', wait: 'Finding the best way…', build: 'Press the green button to build it.',
     line: (a, b) => `Join ${a} and ${b}. Press the Route tool.`, lineStart: a => `Tap the ring at ${a}.`, lineEnd: b => `Now the ring at ${b}. “Show me” takes you there.`,
     anyLine: 'Join two villages with track. Press the Route tool.', anyStart: 'Tap beside a village.', anyEnd: 'Now tap beside another village.',
@@ -12,7 +12,10 @@ export const COMPANY = {
     depot: 'Trains are bought at a depot, at the end of a line. Press the Depot tool.', depotPut: 'Tap a gold ring at an end of the track.',
     toolOff: 'Put the tool away first.', train: 'Tap the depot.', store: 'Press Store.', buy: 'A tank engine and two coaches will do. Press Buy.',
     run: 'It stops at every station by itself. Play faster with 4× until people get on.',
-    end: 'The first passengers are on board. The milestones show what to aim for next.',
+    loop: 'Half the time the engine is at the back. A loop at both ends of the line keeps it in front. Press the Junctions tool.',
+    loop2: v => `One more, at ${v}: then the engine stays in front. Press the Junctions tool.`,
+    loopWait: 'The train is in the way. Let the time run until it has gone.', loopPut: v => `Tap the ring at ${v}: the loop goes there.`,
+    end: 'The first passengers have been on board. The milestones show what to aim for next.',
   },
   fin: {
     title: 'Money', tip: 'Money: cash, loan and the books', cash: 'Cash', loan: 'Loan', of: m => `of ${m}`,

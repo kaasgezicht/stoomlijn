@@ -35,6 +35,7 @@ import { TrackOffice } from './rail/trackoffice.js';
 import { Wear } from './track/wear.js';
 import { Signals } from './track/signals.js';
 import { Claims } from './rail/claims.js';
+import { Facing } from './rail/facing.js';
 import { Stuck } from './rail/stuck.js';
 
 export const TILE_M = 16;                     // one tile is 16 m
@@ -59,6 +60,7 @@ export class World {
     this.graph = new TrackGraph(this.track);
     this.builder = new Builder(this);       // build, demolish, undo (one pipeline for every tool)
     this.stations = new Stations(this);    // stations and depots (D1)
+    this.facing = new Facing(this);        // loops for trains without a route (§100.1)
     this.claims = new Claims(this);        // what keeps trains apart (§27)
     this.signals = new Signals(this);
     this.trains = new Trains(this);        // trains and switch settings (D2)

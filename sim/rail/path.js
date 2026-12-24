@@ -2,7 +2,7 @@
 // { x, y, p, s } with s the side it entered the piece through; `d` is how far the head is into the
 // last piece (tiles). Moving forward picks the next piece at each point: plain track has one way
 // on, a switch's facing end goes the way the train's route takes (tr.plan, orders.js), else the way
-// the switch is set (world.trains.way); a trailing end has one way. A point with no way on is a track end. All lengths in tiles along the track.
+// the switch is set (world.trains.way; rather a loop than an empty end: wayOf); a trailing end has one way. A point with no way on is a track end. All lengths in tiles along the track.
 import { PIECES, MID, otherSide } from '../track/bits.js';
 import { TILE } from '../map.js';
 
@@ -17,7 +17,7 @@ export function nextPiece(world, q, tr = null) {
   if (i < 0) return null;
   if (pt.partners[i].length === 1) { const e = pt.ends[pt.partners[i][0]]; return { x: e.x, y: e.y, p: e.p, s: e.s }; }      // plain track
   const k = tr?.plan?.turns.get(`${q.x},${q.y},${q.p}`), j = k ? pt.partners[i].find(j => `${pt.ends[j].x},${pt.ends[j].y},${pt.ends[j].p}` === k) : undefined;
-  const e = j === undefined ? world.trains.way(pt, i) : pt.ends[j];
+  const e = j === undefined ? world.trains.wayOf(tr, pt, i) : pt.ends[j];
   return e && { x: e.x, y: e.y, p: e.p, s: e.s };
 }
 

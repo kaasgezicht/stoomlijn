@@ -26,6 +26,8 @@ export const routed = tr => !tr.drive && (tr.orders.some(stops) || tr.depotRun !
 export class Orders {
   /** @param {import('../world.js').World} world */
   constructor(world) { this.world = world; }
+  /** Does train tr find its own way? */
+  routed(tr) { return routed(tr); }
 
   // ---- the list ----
   /** Give a train a new list of orders. */
@@ -102,7 +104,8 @@ export class Orders {
     for (let n = 0; n < tr.orders.length; n++, at = (at + 1) % tr.orders.length) {
       const o = tr.orders[at], goals = this.goalsOf(tr, o, any);
       if (!goals.length && !stops(o)) continue;              // its track is gone: on to the next
-      const leg = findWay(w, tr, goals, way ? { from: way.node, on: true, avoid: opts.avoid } : opts);
+      const late = opts.turn ? w.facing.late(tr, at) : 0;    // which end leads is settled standing still
+      const leg = findWay(w, tr, goals, { ...(way ? { from: way.node, on: true, avoid: opts.avoid } : opts), late });
       if (!leg) return way && { ...way, cut: true };
       if (!way) way = leg; else {
         way = { ...leg, turns: way.turns, turnNow: way.turnNow, cut: way.cut };

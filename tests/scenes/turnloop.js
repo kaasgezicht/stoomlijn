@@ -45,6 +45,10 @@ export async function run(page, { shot, expect }) {
   expect(await go('y > 24 && x > 38'), 'the train goes into the loop'); await settle(page); await shot('-train');
   expect(await go('y === 20 && x < 24') && await page.evaluate(() => !T.flip && game.world.trains.speedKmh(T) > 30), 'and comes out, engine in front');
 
+  // its panel says so when the engine is at the back, and why; in the loop it is still right
+  await page.evaluate(() => { const w = game.world; for (let i = 0; i < 3000 && !(T.flip && T.v > 0.5); i++) w.step(); game.trains.open('train', T.id); }); await frames(page); await page.waitForTimeout(300); await shot('-back');
+  expect(await page.evaluate(() => /Engine at the back.*both ends/s.test(document.querySelector('#trains').innerText)), 'the panel tells how to keep the engine in front'); await page.evaluate(() => game.trains.open(null));
+
   // on a computer, by mouse: beside a line that goes on, and a diagonal line's end; red against the depot's line
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.evaluate(async () => { const { layPath } = await import('./sim/track/lay.js'), t = game.world.track, [x, y] = P; layPath(t, { x: x + 4, y: y + 44, side: 2, h: 0, z: 32 }, '40S'); layPath(t, { x: x + 40, y: y + 40, side: 3, h: 1, z: 32 }, '12S'); look(x + 30, y + 44, 1); });
@@ -53,6 +57,10 @@ export async function run(page, { shot, expect }) {
   const ring = await page.evaluate(async () => { const { openEnds } = await import('./sim/build/pieces.js'), e = openEnds(game.world.track, game.world.graph).find(e => e.h === 1); const m = [[1, 0.5], [0.5, 1], [0, 0.5], [0.5, 0]][e.side]; return [e.x + m[0] - P[0], e.y + m[1] - P[1]]; });
   await page.mouse.click(...await at(...ring)); await frames(page); s = await state(); expect(s.status === 'green', `at a diagonal line's end (${JSON.stringify(s)})`); await page.keyboard.press('Enter'); await frames(page); expect(await page.evaluate(() => game.world.signals.size) === 6, 'three loops with their signals');
   await page.evaluate(() => { const w = game.world, d = w.stations.addDepot(P[0] + 4, P[1] + 44); w.trains.buy(d.id, 'tank', ['coach']); }); await page.click('[data-tool="template"]'); await settle(page); await shot('');
+  // drawn in one go with the mouse: its end meets its own line
+  await page.click('[data-tool="draw"]'); await page.evaluate(() => look(P[0] + 18, P[1] + 8, 1)); await settle(page); const n0 = (await page.evaluate(() => game.world.graph.nodes.size));
+  await page.mouse.move(...await at(6, 8.5)); await page.mouse.down(); for (let x = 7; x < 20; x++) await page.mouse.move(...await at(x, 8.5)); for (let i = 1; i <= 24; i++) { const a = Math.PI + i / 24 * Math.PI * 2; await page.mouse.move(...await at(25.5 + 6 * Math.cos(a), 8.5 + 6 * Math.sin(a))); } await page.mouse.up(); await frames(page); await page.waitForTimeout(300); await shot('-drawn');
+  await page.click('#build [data-act="build"]'); await frames(page); expect(await page.evaluate(() => game.world.graph.nodes.size) === n0 + 2 && await page.evaluate(() => [...game.world.graph.edges.values()].some(e => e.a === e.b && e.pieces.every(q => q[1] < P[1] + 17))), 'a drawn loop closes with one switch'); await page.click('[data-tool="draw"]');
   await page.click('[data-tool="template"]'); await page.evaluate(() => { for (const y0 of [34, 49]) for (let y = 0; y < 5; y++) for (let x = 0; x < 64; x++) if (!game.world.track.bitsAt(P[0] + x, P[1] + y0 + y)) game.world.map.setFlags(P[0] + x, P[1] + y0 + y, 1); });
   await page.click('[data-tpl="turnloop"]'); await page.click('[data-size="large"]'); await page.evaluate(() => look(P[0] + 40, P[1] + 44, 1)); await settle(page);
   await page.mouse.click(...await at(43.5, 44.5)); await frames(page); s = await state(); await shot('-red');

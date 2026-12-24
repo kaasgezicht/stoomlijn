@@ -9,7 +9,7 @@ import { toScreen, landAt } from '../render/ghost.js';
 import { pxPlate, pxRing, pxArrow, RIM, GOLD } from '../render/marks.js';
 import { stampedInit } from '../workers/load.js';
 
-const G = T.guide, ICON = { line: 'route', stations: 'station', depot: 'depot', train: 'trains', run: 'play', end: 'good' }, SNAP_PX = 30;
+const G = T.guide, ICON = { line: 'route', stations: 'station', depot: 'depot', train: 'trains', run: 'play', loop: 'turnloop', end: 'good' }, SNAP_PX = 30;
 
 export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, onDone }) {
   const el = document.createElement('div'); el.className = 'guide'; el.hidden = true; build.el.prepend(el);
@@ -63,6 +63,12 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
         return m === 'store' ? one(G.buy, 'buy') : m === 'depot' ? one(G.store, 'store') : one(tool ? G.toolOff : G.train, tool ? 'cancel' : '', at, at ? [mark(at, null)] : []);
       }
       case 'run': return one(G.run, 'speed');
+      case 'loop': {
+        const marks = s.loops.map(q => mark([q.x, q.y], g.village(q.v))), at = [marks[0].x, marks[0].y];
+        if (tool !== 'template') return one(marks.length > 1 ? G.loop : G.loop2(marks[0].name), 'template', at, marks);
+        const c = build.fixed && build.state.check; if (c && c.status === 'red' && c.reasons.every(r => r.code === 'train')) return one(G.loopWait, 'speed', null, marks);
+        return c && c.status !== 'red' ? one(G.build, 'build', null, marks) : one(G.loopPut(marks[0].name), '', at, marks);
+      }
       default: return one(G.end, 'goals');
     }
   }
@@ -81,7 +87,7 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
   }
   el.addEventListener('click', e => {
     const b = e.target.closest('button'), w = getWorld(); if (!b || !w) return; e.stopPropagation();
-    if (b.dataset.guide === 'show' && cur?.at) return show(cur.at);
+    if (b.dataset.guide === 'show' && cur?.at) { if (cur.step === 'loop' && innerWidth < 640) trains.open(null); return show(cur.at); }      // a phone has no room for the train's panel beside it
     if (b.dataset.guide === 'goals') { end(w); return onGoals(); }
     if (b.dataset.guide === 'skip') end(w);
   });
@@ -93,6 +99,8 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
     let best = null, near = SNAP_PX; for (const m of cur.marks) if (m.ring) { const [x, y] = scr(w, m.x, m.y), d = Math.hypot(x - px, y - py); if (d < near) { near = d; best = m; } }
     return best && { x: best.x, y: best.y };
   }
+  /** The turning loop proposed near canvas point (px, py), or null. */
+  function loop(px, py) { const q = spot(px, py), s = q && getWorld().guide.state(); return (s?.step === 'loop' && s.loops.find(l => l.x === q.x && l.y === q.y)) || null; }
   /** The waypoints between the proposed start and end, if (gx, gy) is that end: they keep both ends straight for the stations. */
   function via(start, gx, gy) {
     const g = getWorld()?.guide, p = g?.on && g.state().step === 'line' && g.plan; if (!p || gx !== p.goal[0] || gy !== p.goal[1]) return [];
@@ -109,5 +117,5 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
     }
     ctx.restore();
   }
-  return { el, update, draw, spot, via, get now() { return cur; } };
+  return { el, update, draw, spot, via, loop, get now() { return cur; } };
 }

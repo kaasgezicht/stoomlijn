@@ -1,18 +1,21 @@
-// The guided start (PLAN §57): a first line between two villages in five steps: the track, a station at each end, a
-// depot, a train, the first passengers. Where it stands follows from the world itself, so the player may do things in
+// The guided start (PLAN §57): a first line between two villages in six steps: the track, a station at each end, a
+// depot, a train, the first passengers, and a turning loop at both ends, which keeps the engine in front (§100.1). Where it stands follows from the world itself, so the player may do things in
 // another order, somewhere else, or undo them. For the first line it looks for two villages that are easy to join and
 // tries the very line the Route tool will find there (route), so that what it proposes can be built and paid for:
 // both ends run straight past the village, with room for a platform and a depot. It changes nothing in the world.
 // Saved: whether it is on, and the proposal.
-import { planPieces } from './build/pieces.js';
 import { RouteMap, cutRoute, routeArea, routeStarts, routeLegs, routeTooFar, finishRoute, shunAround, RETRIES } from './build/routesteps.js';
 import { catchment } from './rail/stationnames.js';
 import { STATION_CLASSES } from './data.js';
 import { FLAG } from './map.js';
 import { placeBill } from './stores.js';
+import { SIDE_FOR, openEnds, planPieces } from './build/pieces.js';
+import { anchorAt } from './build/templates.js';
+import { planLoop, headAt } from './build/turnloop.js';
 
-export const GUIDE_STEPS = ['line', 'stations', 'depot', 'train', 'run'];
+export const GUIDE_STEPS = ['line', 'stations', 'depot', 'train', 'run', 'loop'];
 const END = 9, NEAR = 20, FAR = 330;                         // tiles: a straight end; villages this far apart
+const ROOM = 14;                                             // tiles from a station where its loop may begin
 const KEEP = 25000, TRIES = 8, FIRST = ['tank', ['coach', 'coach']];      // money left for the rest; pairs tried; the first train
 const SHORT = ['money', 'wood', 'iron'];                   // a place is right, it only can't be paid now
 
@@ -29,10 +32,12 @@ export class Guide {
    * given their legs (routesteps.js routeLegs): the page has a worker do them, find() does them here.
    */
   *search() {
+    let best = null;                                       // rather one with room for a loop at both ends
     for (const { a, b } of this.pairs(...(this.near || [this.world.map.w / 2, this.world.map.h / 2])).slice(0, TRIES)) {
       const p = yield* this.tryPair(a, b); if (!this.on) return;
-      if (p) { this.plan = p; break; }
+      if (p && p.room > (best?.room ?? -1)) best = p; if (best?.room === 2) break;
     }
+    if (best) { const { room, ...plan } = best; this.plan = plan; }
     this.looking = false;
   }
   find() { const it = this.search(); let r = it.next(); while (!r.done) { const j = r.value; r = it.next(routeLegs(new RouteMap(j.cut), j.starts, j.points, 'cheapest', null, j.shun)); } return this.plan; }
@@ -60,9 +65,9 @@ export class Guide {
     return out.sort((p, q) => p.bad - q.bad).slice(0, 2);
   }
 
-  /** The line the Route tool finds from village a to b, if it is easy, affordable and has room for both stations; else null. */
+  /** The line the Route tool finds from village a to b, if it is easy, affordable and has room for both stations; else null. room: at how many ends a loop fits too. */
   *tryPair(a, b) {
-    const w = this.world, xy = ([x, y]) => ({ x, y }), m = w.money, spare = w.trains.bill(...FIRST).iron + 2 * placeBill('station', m.costs).iron + placeBill('depot', m.costs).iron;
+    let best = null; const w = this.world, xy = ([x, y]) => ({ x, y }), m = w.money, spare = w.trains.bill(...FIRST).iron + 2 * placeBill('station', m.costs).iron + placeBill('depot', m.costs).iron;
     for (const A of this.rows(a, b)) for (const B of this.rows(b, a)) {
       const start = { ...xy(A.far), ground: true }, points = [xy(A.near), xy(B.near), { ...xy(B.far), track: false }], shun = new Map(); let r = null;
       if (routeTooFar(start, points)) continue;
@@ -73,15 +78,16 @@ export class Guide {
       if (r.error || r.bad) continue;
       const p = planPieces(w.track, r.head, r.steps), c = !p.error && w.builder.check(p.pieces, p.spans);
       if (!c || c.status === 'red' || c.houses?.length || c.cost.total > m.cash - m.cost(KEEP) || w.stores.have.iron - (c.bill.iron || 0) < spare) continue;
-      if ([A, B].every(e => level(p.pieces, e))) return { a: a.id, b: b.id, start: A.far, goal: B.far, via: [A.near, B.near] };
+      if (![A, B].every(e => level(p.pieces, e))) continue;
+      const room = [A, B].filter(e => this.roomFor(p.pieces, e)).length; if (room > (best?.room ?? -1)) best = { a: a.id, b: b.id, start: A.far, goal: B.far, via: [A.near, B.near], room }; if (room === 2) break;
     }
-    return null;
+    return best;
   }
 
   village(id) { return this.world.map.sites.villages.find(v => v.id === id) || null; }
 
   /**
-   * Where the player is: { step (GUIDE_STEPS or 'end'), villages: [the two], places: [{ x, y, v }] to put stations }.
+   * Where the player is: { step (GUIDE_STEPS or 'end'), villages: [the two], places: [{ x, y, v }] to put stations, loops: see loops() }.
    * Worked out again only when the track, the stations or the trains change.
    */
   state() {
@@ -100,10 +106,50 @@ export class Guide {
       const score = (near.length > 1 ? 1 : 0) + (served.length > 1 ? 2 : 0) + (depot ? 1 : 0) + near.filter(id => want.includes(id)).length * 0.1;
       if (near.length > 1 && (!best || score > best.score)) best = { n, served, near, depot, score };
     }
-    const step = !best ? 'line' : best.served.length < 2 ? 'stations' : !best.depot ? 'depot' : !w.trains.list.size ? 'train' : w.goals.places.size ? 'end' : 'run';
+    const step = !best ? 'line' : best.served.length < 2 ? 'stations' : !best.depot ? 'depot' : !w.trains.list.size ? 'train' : !w.goals.places.size ? 'run' : 'loop', loops = step === 'loop' ? this.loops(best.n) : [];
     const ids = !best ? want : [...best.served, ...best.near.filter(id => want.includes(id)), ...best.near].filter((id, i, l) => l.indexOf(id) === i).slice(0, 2), villages = ids.map(id => this.village(id)).filter(Boolean);
     const places = step === 'stations' ? villages.filter(v => !best.served.includes(v.id)).map(v => this.place(best.n, v)).filter(Boolean) : [];
-    return { step, villages, places, served: best ? best.served.length : 0 };
+    return { step: step === 'loop' && !loops.length ? 'end' : step, villages, places, loops, served: best ? best.served.length : 0 };
+  }
+
+  /**
+   * Where the line still wants a turning loop: [{ x, y (the tile to tap), v (the village), size, variant, end (the line's end it goes on, or null) }], as the
+   * Junctions tool takes them: at each of the two stations furthest apart, on the side away from the other one. None where there is one, or no room.
+   */
+  loops(n) {
+    const w = this.world, st = w.stations, on = [...st.list.values()].filter(s => s.cls !== 'halt' && n.has(s.y * w.map.w + s.x)), mid = s => { const t = st.tiles(s), [a, b] = [t[0], t.at(-1)]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+    const dist = ([a, b], [c, d]) => Math.hypot(a - c, b - d); let pair = null;
+    for (const a of on) for (const b of on) { const d = dist(mid(a), mid(b)); if (a.id < b.id && d > (pair?.d || 0)) pair = { a, b, d }; }
+    if (!pair) return [];
+    const out = [], away = (s, o) => { const [x, y] = mid(s), [ox, oy] = mid(o); return s.axis ? [0, Math.sign(y - oy) || 1] : [Math.sign(x - ox) || 1, 0]; };
+    for (const [s, o] of [[pair.a, pair.b], [pair.b, pair.a]]) {
+      const [dx, dy] = away(o, s).map(d => -d), [x, y] = st.tiles(o)[0];      // from the other station towards this one: does a train come back?
+      if (w.facing.loop({ x, y, p: o.axis ? 1 : 0, s: dx > 0 ? 2 : dx < 0 ? 0 : dy > 0 ? 3 : 1 }) < Infinity) continue;
+      const p = this.loopAt(s, away(s, o)); if (p) out.push({ ...p, v: catchment(w, s).villages[0]?.id });
+    }
+    return out;
+  }
+  /** lead: pieces of the line before it that are not there yet. */
+  fits(head, variant, lead = []) {
+    const w = this.world, p = planLoop(w.track, head, 'small', !!(variant & 2)); if (p.error) return false;
+    const c = w.builder.check([...lead, ...p.pieces], p.spans, p.signals); return !c.houses?.length && c.reasons.every(r => r.code === 'train' || SHORT.includes(r.code));
+  }
+  /** Will there be room for a loop on the straight end from `near` to `far` (tiles) of a line still to be built? */
+  roomFor(pieces, { far, near }) {
+    const [dx, dy] = [Math.sign(far[0] - near[0]), Math.sign(far[1] - near[1])], h = dx > 0 ? 0 : dx < 0 ? 4 : dy > 0 ? 2 : 6;
+    for (let k = 2; k <= END; k++) { const x = near[0] + dx * k, y = near[1] + dy * k, q = pieces.find(q => q.x === x && q.y === y), lead = pieces.filter(a => a.x === x - dx && a.y === y - dy); if (q && q.za === q.zb && [0, 2].every(v => this.fits({ x, y, side: SIDE_FOR[h], h, z: q.za }, v, lead))) return true; }
+    return false;
+  }
+  /** Room for a small loop at station s for trains that run in direction (dx, dy): on the line's end, else beside the line. */
+  loopAt(s, [dx, dy]) {
+    const w = this.world, t = w.stations.tiles(s), k = ([x, y]) => x * dx + y * dy, first = t.reduce((a, b) => (k(b) < k(a) ? b : a)), last = t.reduce((a, b) => (k(b) > k(a) ? b : a)), h = dx > 0 ? 0 : dx < 0 ? 4 : dy > 0 ? 2 : 6;
+    for (const e of openEnds(w.track, w.graph)) if (e.h === h && !e.g && k([e.x, e.y]) > k(last) && k([e.x, e.y]) - k(last) < ROOM && Math.abs((e.x - last[0]) * dy) + Math.abs((e.y - last[1]) * dx) < 3)
+      for (const variant of [0, 2]) if (this.fits(e, variant)) return { x: e.x, y: e.y, size: 'small', variant, end: e };
+    for (let i = -ROOM; i < ROOM; i++) {
+      const x = first[0] + dx * i, y = first[1] + dy * i; if (!w.map.inside(x, y)) continue;
+      for (let variant = 0; variant < 4; variant++) { const a = anchorAt(w.track, x, y, variant & 1); if (a?.h === h && a.x === x && a.y === y && this.fits(headAt(a), variant)) return { x, y, size: 'small', variant, end: null }; }
+    }
+    return null;
   }
 
   /** The best tile of track network n for a station at village v (a tap there), or null. */

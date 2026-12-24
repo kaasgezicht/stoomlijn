@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { World } from '../../sim/world.js';
 import { routeSteps } from '../../sim/build/routesteps.js';
 import { planPieces } from '../../sim/build/pieces.js';
+import { planLoop, headAt } from '../../sim/build/turnloop.js';
+import { anchorAt } from '../../sim/build/templates.js';
 import { GEN_VERSION, PRESETS } from '../../sim/gen/params.js';
 
 const make = (seed, preset = 'continent') => new World(seed, { size: 256, gen: { v: GEN_VERSION, ...PRESETS[preset] } });
@@ -13,15 +15,24 @@ function layLine(w) {
   return w.builder.build(q.pieces, q.spans);
 }
 
-for (const [seed, preset] of [['c', 'continent'], ['e', 'archipelago'], ['a', 'continent']]) test(`the first line can be built and paid for without a loan (${preset} ${seed})`, () => {
+const layLoop = (w, l) => w.builder.loop(planLoop(w.track, l.end || headAt(anchorAt(w.track, l.x, l.y, l.variant & 1)), l.size, !!(l.variant & 2)));
+
+for (const [seed, preset, ends] of [['c', 'continent', 2], ['e', 'archipelago', 1], ['a', 'continent', 2]]) test(`the first line can be built and paid for without a loan, and gets its turning loops (${preset} ${seed})`, () => {
   const w = make(seed, preset), g = w.guide, before = w.hash(); g.start(); assert.ok(g.find(), 'a proposal'); assert.equal(w.hash(), before, 'looking changes nothing'); assert.equal(g.looking, false);
   const steps = [g.state().step]; assert.deepEqual(g.state().villages.map(v => v.id), [g.plan.a, g.plan.b]);
   assert.notEqual(layLine(w).status, 'red'); steps.push(g.state().step); assert.equal(g.state().places.length, 2, 'a place at both villages');
   for (let k = 0; k < 2; k++) { const { x, y } = g.state().places[0], s = w.builder.station(w.stations.plan({ x, y, cls: 'station' })); assert.ok(!s.why && s.len === 4, s.why); }
   steps.push(g.state().step); const d = w.builder.depot(...w.stations.depotEnds()[0].from); assert.ok(d.id, d.why); steps.push(g.state().step);
-  assert.ok(w.trains.buy(d.id, 'tank', ['coach', 'coach']).id, 'enough iron and money are left'); steps.push(g.state().step); assert.equal(w.money.loan, 0);
+  const tr = w.trains.buy(d.id, 'tank', ['coach', 'coach']); assert.ok(tr.id, 'enough iron and money are left'); steps.push(g.state().step); assert.equal(w.money.loan, 0);
   for (let i = 0; i < 5000 && g.state().step === 'run'; i++) w.step(); steps.push(g.state().step);
-  assert.deepEqual(steps, ['line', 'stations', 'depot', 'train', 'run', 'end']);
+  let loops = 0; for (; g.state().loops.length; loops++) {
+    assert.ok(loops < 2); const l = g.state().loops[0]; let r = layLoop(w, l); for (let i = 0; i < 3000 && r.status === 'red'; i++) { assert.ok(r.reasons.every(q => q.code === 'train'), JSON.stringify(r.reasons)); w.step(); r = layLoop(w, l); }
+    assert.notEqual(r.status, 'red', 'as soon as the train is out of the way');
+  }
+  assert.equal(loops, ends); steps.push(g.state().step); assert.equal(w.money.loan, 0); assert.ok(w.money.cash > 0);
+  assert.deepEqual(steps, ['line', 'stations', 'depot', 'train', 'run', 'loop', 'end']);
+  for (let i = 0; i < 4000; i++) w.step(); let back = 0; for (let i = 0; i < 4000; i++) { w.step(); if (tr.v > 0 && tr.flip) back++; }
+  if (ends === 2) assert.equal(back, 0, 'the engine stays in front');
 });
 
 test('undo goes a step back; a depot first is fine; a line elsewhere counts too', () => {

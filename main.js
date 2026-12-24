@@ -81,7 +81,7 @@ const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
 const guide = createGuide({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, build, trains, goTo: (x, y) => showTile(x, y), onGoals: () => moneyPanel.show('goals'), onDone: () => { settings.guide = false; storeSettings(settings); } });
-build.guided(guide.spot, guide.via);
+build.guided(guide.spot, guide.via, guide.loop);
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
 const audio = new TrainAudio(settings, VERSION), ambience = new Ambience(audio, settings);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
