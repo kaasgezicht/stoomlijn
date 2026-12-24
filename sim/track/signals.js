@@ -6,6 +6,7 @@
 // don't touch pass each other in one block; 'oneway' is a path signal that nothing passes from behind.
 // The others are not seen from behind (the train goes by sight). sim/rail/claims.js applies them.
 import { PIECES, otherSide } from './bits.js';
+import { nextPiece } from '../rail/path.js';
 
 export const SIGNALS = ['block', 'path', 'oneway'];
 
@@ -26,6 +27,16 @@ export class Signals {
 
   /** Does a one-way signal keep trains from running onto path piece q (they would pass it from behind)? */
   barred(q) { return this.list.get(this.end(q.x, q.y, q.p, q.s))?.kind === 'oneway'; }
+
+  /** The keys of the signal met on leaving path piece q, and of the one passed from behind on running onto it. */
+  frontOf(q) { return this.end(q.x, q.y, q.p, otherSide(q.p, q.s)); }
+  backOf(q) { return this.end(q.x, q.y, q.p, q.s); }
+  /** The train that keeps tr from passing the signal it meets on leaving q (its id), or 0; for a train that already stands past it: from its way on to the next signal. */
+  holds(tr, q, kind = this.at(q)?.kind) {
+    let n = nextPiece(this.world, q, tr); if (!n) return 0; if (kind === 'block') return this.taken(n, tr.id);
+    for (let i = 0; i < 4000 && n; i++) { const o = this.world.claims.owner(n, tr.id); if (o) return o; if (this.at(n) || this.barred(n)) return 0; n = nextPiece(this.world, n, tr); if (n && tr.path.includes(n)) return 0; }
+    return 0;
+  }
 
   /** Why no signal can stand there, or null. */
   whyNot(x, y, p, s) {

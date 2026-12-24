@@ -856,7 +856,12 @@ U3a, menus, Money and Market:
 - L1b: some trees keep dead or evergreen leaves (bramble, reed, bracken, conifers), and a wood turns over a few weeks, not in a day. Reason: it looks like a wood.
 - L1b: grass comes back over moved earth from the edges in, March to November, in a season or two; not under track or on stone-faced slopes. It costs nothing and says nothing.
 - L1b: the map view and gardens stay in summer colours until L1c.
-- The player, 24 Dec 2026: a clear Reverse button when driving, and passing red signals by hand to solve jams. Planned as V13, the next step.
+- The player, 24 Dec 2026: a clear Reverse button when driving, and passing red signals by hand to solve jams. Done as V13 (§92).
+- V13: "Pass this signal" passes one signal and gives the first notch of steam by itself. Reason: one tap in a jam is enough, and at 15 km/h it is safe.
+- V13: on sight ends at the next signal that lets the train by, or as soon as no other train is in the block. Reason: without the second, a train on a line with no further signal would crawl for ever.
+- V13: a one-way signal may be passed from behind in the same way. Reason: some jams have no other way out.
+- V13: Reverse on the move brakes fully; a second tap, or steam, calls it off. Direction is shown as "Going forwards" or "Going backwards" on the button.
+- V13: "Drive it out" takes the train that can reach a depot, or else the first of the jam; not offered for a failed engine, which cannot move.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1528,3 +1533,16 @@ So all the work since then cost no frames, but a chunk of land takes one and a h
 **Grass over moved earth** (`sim/regrow.js`): once a day from March to November a tile of bare earth turns green with a chance of 1 in 14 beside grass and 1 in 70 elsewhere, by a number made from place and day, so a loaded game goes on the same way and nothing new is saved. A tile whose ground was wild goes back to exactly that, and its edit leaves the save.
 
 **Cost.** Benchmark of the new and the old version by turns, twice each: 60 frames a second in both at 1x, 1/2 and 1/4; a chunk at 1x 27, 27 ms against 29, 26; at 1/2 20, 21 against 23, 21; at 1/4 16, 16 against 16, 16. (At first a chunk took 44 ms at 1x: the workers made summer's trees at their start and then the season's, and looked for fallen leaves tree by tree without a table.)
+
+## 92. Out of a jam by hand (24 Dec 2026, step V13)
+**Reverse** (`Driving.reverse`): standing ready it turns at once, whatever is before it. On the move, or with its doors open, the wish is kept (`drive.turn`): regulator shut, full brake, and it turns when it stands and is ready. Asked again, or given steam, it goes on after all. The levers are at rest after turning.
+
+**Passing a signal.** `Driving.heldBy` says which signal holds the train: a red one, or a one-way signal seen from behind, within braking distance (at least 3 tiles). `Driving.pass` writes that signal's key into `drive.pass`. In `claims.js` that one signal then counts as not there, so the train claims piece by piece, as on track without signals; nothing else is relaxed. That is why it still stops behind a train, never claims a piece another train has, throws no switch under a train and stops at the end of the track. Once past it, `pass` is 0 and `drive.sight` holds: 15 km/h (`SIGHT_KMH`) until a signal that lets it by, or until no other train is in its block. Turning or handing back ends the permission.
+
+**The other trains** need no new rule: a block counts any train standing in it, however it got there, and path signals ask for the claimed pieces. Handed back, the train plans its route again and claims as usual.
+
+**The cab** has a row with Reverse (with the direction) and, only while a signal holds the train, a red "Pass this signal" (P). Alerts in the list of trains have "Drive it out"; the Drive button in the panel of a train in trouble says so too.
+
+**Save** v36: `drive` has `turn`, `pass`, `sight`. **Tests** `jams.test.js`: the known layouts that lock (one loop with path signals and 3 or 4 trains, one-way signals and 4) are cleared by a driver who only turns, passes and gives steam; six random layouts with all kinds of signal and a driver who passes at random, checked for touching trains twice a second, with a twin from a save. Changed with the wish: the test that Reverse is refused on the move now says it stops first and then turns.
+
+**Cost.** Benchmark of the new and the old version by turns, three times each: 60 frames a second in both at 1x, 1/2 and 1/4; a chunk at 1x 32, 32, 36 ms against 29, 33, 35: level. Nothing about drawing changed.

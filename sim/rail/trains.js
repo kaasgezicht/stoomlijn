@@ -31,6 +31,7 @@ export { TURN_WAIT };
 export const DWELL = 40, GIVE_UP = 40;   // steps: station stop, blocked before running back (TURN_WAIT: wait before that)
 const G = 9.81, ROLL = 0.002, GRADE_PER_Q = 0.0125;        // a quarter level per tile reads as a 1.25 % grade
 const KMH = 1 / 3.6, TILE_M = 16, CREEP = 8 * KMH;
+export const SIGHT_KMH = 15, SIGHT = SIGHT_KMH * KMH;      // on sight, past a signal at red (driving.js)
 
 /** The cars of a consist, front to back: [{ model, len, loco }]. */
 export function partsOf(loco, wagons) {
@@ -167,7 +168,7 @@ export class Trains extends Switches {
   limitHere(tr) {
     let v = this.topSpeed(tr);
     tr.path.forEach((q, i) => { v = Math.min(v, this.trackLimit(q)); if (i) v = Math.min(v, this.turnLimit(tr.path[i - 1], q)); });
-    return v;
+    return tr.drive && (tr.drive.sight || tr.drive.pass) ? Math.min(v, SIGHT) : v;
   }
   /** Going from piece q into piece n through a point where more than two ends meet, off the straight: 40 km/h. */
   turnLimit(q, n) {
@@ -187,10 +188,10 @@ export class Trains extends Switches {
   /** What the train must slow for ahead: [{ at (tiles from the head), v (m/s), kind, id }]; claims the track up to there. */
   targets(tr, brake, was) {
     const w = this.world, had = new Set(was), max = (tr.v * tr.v) / (2 * brake) / TILE_M + 3 + (tr.job.size ? tr.len : 0);
-    let { pieces, end } = w.claims.ahead(tr, max, had); const out = [];
+    let { pieces, end, back } = w.claims.ahead(tr, max, had); const out = [];
     if (tr.plan && !tr.drive && !(tr.pull > 0) && (tr.v > 0 || w.tick % 10 === tr.id % 10) && pieces.some((a, i) => i && !had.has(w.claims.key(a.q)) && tr.plan.turns.has(Trains.endKey(pieces[i - 1].q)))
       && w.orders.choose(tr)) ({ pieces, end } = w.claims.ahead(tr, max, had));
-    if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: 'end' });
+    if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: back && tr.drive ? 'back' : 'end' });
     const work = tr.drive ? Infinity : w.repair.target(tr, pieces, brake); if (work < Infinity) out.push({ at: Math.min(work, end), v: 0, kind: 'work' });
     const fill = tr.pull > 0 || tr.drive ? null : w.lineside.target(tr, pieces); if (fill) out.push({ at: Math.max(0, Math.min(fill.at, end - 0.06)), v: 0, kind: 'fill', id: fill.id });
     if (tr.pull > 0) out.push({ at: tr.pull, v: 0, kind: 'pull' });           // drawing forward (drawup.js)
@@ -233,7 +234,7 @@ export class Trains extends Switches {
     const stay = !tr.hold && !(tr.pull > 0) && routed(tr) && w.orders.hold(tr);
     if (stay && tr.v === 0) { tr.lastMove = 0; return; }
     const mass = this.massOf(tr), ts = this.targets(tr, brake, had);
-    let allowed = tr.hold || stay ? 0 : tr.pull > 0 ? Math.min(DRAW_MS, this.limitHere(tr)) : this.limitHere(tr), stop = null, why = 'limit';
+    let allowed = tr.hold || stay ? 0 : tr.pull > 0 ? Math.min(DRAW_MS, this.limitHere(tr)) : this.limitHere(tr), stop = null, why = tr.drive?.sight || tr.drive?.pass ? 'sight' : 'limit';
     for (const t of ts) {
       const a = Math.sqrt(t.v * t.v + 2 * brake * Math.max(0, t.at - tr.v * RUN_DT / TILE_M) * TILE_M);   // where it will be after this step
       if (a < allowed) { allowed = a; why = t.kind; }
@@ -258,7 +259,7 @@ export class Trains extends Switches {
     const was = tr.path[tr.path.length - 1], r = dist > 0 ? advance(w, tr, dist) : { moved: 0, end: false };
     for (let i = tr.path.length - 1; tr.path[i] !== was; i--) w.wear.pass(tr.path[i], mass / 1000 / PACE);
     tr.lastMove = r.moved; if (tr.pull > 0) tr.pull = Math.max(1e-9, tr.pull - r.moved);
-    if (tr.drive) tr.drive.since += r.moved;
+    if (tr.drive) { tr.drive.since += r.moved; w.driving.passed(tr, was); }
     tr.odo += tr.flip ? -r.moved : r.moved;                  // tiles the loco has rolled, + = chimney first (wheels, chuffs)
     w.upkeep.ran(tr, force, r.moved / PACE);
     if (r.end) tr.v = 0;

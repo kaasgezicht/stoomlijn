@@ -104,3 +104,4 @@
 - 2026-12-24 V12d: passengers, sheep, rabbits, ducks and signals in full detail at 2x and 4x, with shadows; rabbits keep off the fields; a smaller "+£", smoke that billows; new install pictures (PLAN §89).
 - 2026-12-24 V12e: walls, bridges, tunnel mouths and buffer stops in full detail at 2x and 4x, grassy embankments, finer track at 2x, ballast between kerbs on bridges; end of phase V with its benchmark (PLAN §90).
 - 2026-12-24 L1b: the year's colours: grass, banks and fields by half months; trees turn, thin out, stand bare, bloom and bear; fallen leaves; the year begins in March; grass grows back over moved earth (PLAN §91). Planned: V13, reverse and passing red signals by hand.
+- 2026-12-24 V13: out of a jam by hand: a Reverse button that stops and turns by itself, passing one red signal and going on sight, "Drive it out" from an alert; save v36 (PLAN §92).

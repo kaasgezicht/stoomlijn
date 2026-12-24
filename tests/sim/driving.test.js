@@ -43,11 +43,13 @@ test('stop at a platform: people get off and on, the fares are paid; off the pla
   steps(w, 500, () => tr.wait === 0); D.set(tr, 'brake', 0); D.set(tr, 'reg', 4); steps(w, 40, () => head(tr).x > 72); D.set(tr, 'reg', 0); D.set(tr, 'brake', 3); steps(w, 120); assert.equal(tr.v, 0); assert.equal(tr.wait, 0, 'out on the line: no doors');
 });
 
-test('backwards only standing still; the end of the track is not passed', () => {
-  const { w, tr, D } = line(); D.take(tr); D.set(tr, 'reg', 4); steps(w, 20); assert.equal(D.reverse(tr), false, 'not on the move');
+test('backwards: standing at once, on the move it stops first and then turns; the end of the track is not passed', () => {
+  const { w, tr, D } = line(); D.take(tr); D.set(tr, 'reg', 4); steps(w, 60); assert.ok(tr.v > 3);
+  const x = head(tr).x; assert.equal(D.reverse(tr), 'soon'); assert.equal(tr.flip, false, 'not on the move'); assert.deepEqual([tr.drive.reg, tr.drive.brake], [0, 3]); steps(w, 200, () => tr.flip); assert.ok(tr.flip && tr.v === 0 && head(tr).x < x + 8, 'it stops and turns'); assert.deepEqual([tr.drive.reg, tr.drive.brake, tr.drive.turn], [0, 0, false]);
+  assert.equal(D.reverse(tr), 'now'); assert.equal(tr.flip, false); D.set(tr, 'reg', 4); steps(w, 30); assert.equal(D.reverse(tr), 'soon'); assert.equal(D.reverse(tr), 'off'); D.reverse(tr); D.set(tr, 'reg', 4); assert.equal(tr.drive.turn, false, 'steam again: not after all'); D.set(tr, 'brake', 0);
   steps(w, 2000, () => tr.v === 0); assert.equal(head(tr).x, 94, 'at the very end'); assert.equal(tr.drive.guard, 'end'); assert.equal(tr.turn, false, 'it does not turn by itself');
-  assert.equal(D.reverse(tr), true); assert.equal(tr.flip, true); D.set(tr, 'brake', 0); steps(w, 100); assert.ok(head(tr).x < 90 && w.trains.speedKmh(tr) <= 45.01, 'back, tender first');
-  assert.equal(D.reverse(tr), false);
+  assert.equal(D.reverse(tr), 'now'); assert.equal(tr.flip, true); D.set(tr, 'reg', 4); D.set(tr, 'brake', 0); steps(w, 100); assert.ok(head(tr).x < 90 && w.trains.speedKmh(tr) <= 45.01, 'back, tender first');
+  D.set(tr, 'reg', 0); D.set(tr, 'brake', 3); steps(w, 200, () => tr.v === 0); tr.wait = 20; assert.equal(D.reverse(tr), 'soon', 'with the doors open'); steps(w, 30); assert.equal(tr.flip, false, 'turned once they are shut');
 });
 
 test('the way at the next switch: chosen in time, refused when it is too late', () => {

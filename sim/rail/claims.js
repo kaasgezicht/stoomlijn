@@ -4,7 +4,8 @@
 // tile). Over a switch or a crossing it claims all the way across or waits before it. A signal is
 // passed only when no other train is in the block behind it, a path signal when its own way to the
 // next signal is free (track/signals.js). A standing train
-// claims nothing but the track under it. Per train: res (claimed piece keys, saved).
+// claims nothing but the track under it. A driver may pass one signal at red (driving.js: tr.drive.pass, its key): then it counts as
+// not there, and the train claims piece by piece like on track without signals. Per train: res (claimed piece keys, saved).
 import { PIECES, LAYER } from '../track/bits.js';
 import { nextPiece, plen } from './path.js';
 
@@ -44,7 +45,7 @@ export class Claims {
 
   /** Does tr stand at a station with a path signal for its way under it (it is longer than the platform)? Then it needs the way that signal guards before it leaves. */
   astride(tr) {
-    const sig = this.world.signals; if (!sig.size || tr.v > 0 || !tr.station) return false;
+    const sig = this.world.signals; if (!sig.size || tr.v > 0 || !tr.station || tr.drive?.sight) return false;
     let back = tr.d;                                       // from the head to where piece i + 1 starts
     for (let i = tr.path.length - 2; i >= 0 && back < tr.len - 0.05; i--) { const g = sig.at(tr.path[i]); if (g) return g.kind !== 'block'; back += plen(tr.path[i]); }
     return false;
@@ -54,17 +55,18 @@ export class Claims {
    * The track ahead of the head: [{ q, at (where it starts, tiles from the head) }], the head's own
    * piece first, as far as `max` tiles, then on until it is over any switch or crossing, and past a
    * path signal it hasn't cleared yet (had: claimed keys) to the next signal; end: the distance to a
-   * track end or a one-way signal seen from behind (or Infinity).
+   * track end or a one-way signal seen from behind (or Infinity); back: it is such a signal.
    */
   ahead(tr, max, had = NONE) {
-    const sig = this.world.signals;
+    const sig = this.world.signals, pass = tr.drive?.pass;
     let q = tr.path[tr.path.length - 1], at = -tr.d, way = this.astride(tr);
     const out = [{ q, at }];
     for (let n = 0; n < 4000; n++) {
       at += plen(q);
       const next = nextPiece(this.world, q, tr);
-      if (!next || (sig.size && sig.barred(next)) || this.tail(tr, next, at)) return { pieces: out, end: at };
-      const g = sig.size ? sig.at(q) : null;
+      const back = !!next && sig.size > 0 && sig.barred(next) && sig.backOf(next) !== pass;
+      if (!next || back || this.tail(tr, next, at)) return { pieces: out, end: at, back };
+      const g = sig.size && sig.frontOf(q) !== pass ? sig.at(q) : null;
       if (g) { if (at > max) break; way = g.kind !== 'block' && !had.has(this.key(next)); }
       else if (at > max && !way && !(at > 0 && this.crossing(next).length)) break;
       q = next; out.push({ q, at });
@@ -83,7 +85,7 @@ export class Claims {
     const held = this.astride(tr);
     let i = 1, stop = null, gate = held ? 1 : 0;                      // gate: the first piece past a path signal not cleared yet
     for (; i < pieces.length && pieces[i].at < limit; i++) {
-      const { q, at } = pieces[i], fresh = !had.has(this.key(q)), g = sig.size ? sig.at(pieces[i - 1].q) : null;
+      const { q, at } = pieces[i], fresh = !had.has(this.key(q)), g = sig.size && sig.frontOf(pieces[i - 1].q) !== tr.drive?.pass ? sig.at(pieces[i - 1].q) : null;
       if (g) gate = g.kind !== 'block' && fresh ? i : 0;
       const red = g && fresh && g.kind === 'block' ? sig.taken(q, tr.id) : 0, o = red || this.owner(q, tr.id);
       if (!o) continue;

@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, all done but the new V13) (the player's wishes, not in that count), then L (L1a and L1b done) and M.
+**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (L1a and L1b done) and M.
 
 ## Next up
-**V13 Out of a jam by hand** (end of phase V below, PLAN §67, §27, §31): the player's wish of 24 Dec 2026, to come first. After it L1c Snow and ice, then L2.
+**L1c Snow and ice** (phase L below, PLAN §58, §91). After it L2.
 
-Handover from L1b The year's colours (24 Dec 2026, PLAN §91, §28):
-- Done: 24 steps of colour a year for grass, embankments and green fields (`render/season.js`); trees that turn, thin out, stand bare with twigs, bloom and bear (`models/scenery/year.js`); fallen leaves; flowers by month; the calendar begins in March; grass grows back over moved earth (`sim/regrow.js`). Tests `seasons.test.js`, scene `seasons`; `?month=7.6` shows a time of the year. No save change.
-- Open, all in L1c: snow on land, fields, roofs, trees, walls and decks; lake ice; the map view's colours; snow under the improved lighting.
+Handover from V13 Out of a jam by hand (24 Dec 2026, PLAN §92, §28):
+- Done: a named Reverse button that brakes, stops and turns by itself; "Pass this signal" for one red signal (or a one-way signal from behind), then on sight at 15 km/h; "Drive it out" at alerts and in the panel of a train in trouble. Save v36. Tests `jams.test.js`, scene `jam`.
+- Open from L1b, all in L1c: snow on land, fields, roofs, trees, walls and decks; lake ice; the map view's colours; snow under the improved lighting.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -497,7 +497,7 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - Seen in V12d: a hill's shadow on a field is a chequered pattern at 4x (`render/farms/patch.js`).
 - *Done when:* before and after pictures of the same views; the benchmark doesn't drop by more than 10 %; end of phase V: benchmark compared with the last one.
 
-**V13 Out of a jam by hand.** Refs: §67 (driving), §27 (signals, claims), §31 (stuck trains) · the player's wish of 24 Dec 2026
+**V13 Out of a jam by hand.** ✅ done 24 Dec 2026 (PLAN §92). Refs: §67 (driving), §27 (signals, claims), §31 (stuck trains) · the player's wish of 24 Dec 2026
 - **Reverse:** a button in the cab that is easy to find, with its name on it. A small round key (R) does it today, without a name, and only when the train stands still with its doors shut. Pressed on the move it should brake, stop and then change direction by itself; standing in a jam, before a red signal or behind another train it must always work. Show which way the train goes now.
 - **Pass a signal at danger:** driving by hand, the player may override a red signal, to solve jams. A button that appears when a signal holds the train ("Pass this signal"), for that one signal, once; then on sight, slowly (say 15 km/h) until the next signal that shows clear.
 - What still holds: no driving into another train (the train ahead stops it, close up), no switch thrown under a train, no end of the track. Backwards past a signal seen from behind works too.

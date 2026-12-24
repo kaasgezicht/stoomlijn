@@ -44,7 +44,9 @@ svg.px { display: block; flex: none; image-rendering: pixelated; }
 
 /* ---- the driver's cab ---- */
 #cab { border: 10px solid transparent; border-image: var(--panel) 40 / 10px; background: var(--boards) padding-box; }
-#cab .lever { --at: 0; } #cab [data-cab=reverse].on svg { filter: brightness(.35); } #cab .gold { color: var(--gold); } #cab .red { color: #ff9a8c; } #cab p b { font-weight: 600; } #cab .ahead span, #cab .lever small { font: 400 var(--px-small)/1 var(--px-font); }
+#cab .lever { --at: 0; } #cab .gold { color: var(--gold); } #cab .red { color: #ff9a8c; } #cab p b { font-weight: 600; } #cab .ahead span, #cab .lever small { font: 400 var(--px-small)/1 var(--px-font); }
+#cab .big b { font: 400 var(--px)/1 var(--px-font); } #cab .big small { font: 400 var(--px-small)/1.1 var(--px-font); opacity: .85; } #cab .big .on { --face: var(--go); --down: var(--go-down); color: var(--go-ink); } #cab .big [data-cab=pass] { --face: var(--bad); --down: var(--bad-down); color: var(--bad-ink); }
+#trains .jam { margin-bottom: 6px; } #trains .jam button.go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; }
 #cab .dial canvas { image-rendering: pixelated; } #cab .dial b { font: 400 var(--px)/1 var(--px-font); color: #26140c; }
 #cab .slot { border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; } #cab .slot i { height: 2px; margin: 0 6px; background: #80601f; }
 #cab .slot::before { content: ''; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 4px; margin-left: -2px; background: #0a0504; }

@@ -136,17 +136,18 @@ body:has(#build:not([hidden])) #ver { display: none; }
 #cab { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(372px, calc(100vw - 12px)); box-sizing: border-box; padding: 4px 2px; z-index: 2; touch-action: none; }
 #cab p { margin: 0 4px; min-height: 20px; } #cab .say { font-size: 14px; } #cab .ahead { display: flex; gap: 4px 12px; overflow: hidden; height: 20px; }
 #cab .ahead span { display: flex; align-items: center; gap: 4px; white-space: nowrap; } #cab .ahead span:last-child { min-width: 0; overflow: hidden; } #cab .ahead svg { width: 16px; height: 16px; }
+#cab .big { display: flex; gap: 6px; margin: 6px 4px 0; } #cab .big button { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left; } #cab .big [hidden] { display: none; } #cab .big span { display: grid; }
 #cab .desk { display: flex; justify-content: space-between; align-items: stretch; margin-top: 6px; gap: 4px; }
 #cab .dial { position: relative; width: 104px; height: 104px; align-self: center; } #cab .dial canvas { display: block; width: 104px; height: 104px; } #cab .dial b { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; }
-#cab .keys { display: grid; grid-template-columns: repeat(3, 44px); grid-auto-rows: 1fr; gap: 6px 4px; } #cab .keys button { min-width: 0; min-height: 48px; display: grid; place-items: center; }
+#cab .keys { display: grid; grid-template-columns: repeat(6, 20px); grid-auto-rows: 1fr; gap: 6px 4px; } #cab .keys button { grid-column: span 2; padding: 0; } #cab .keys button:nth-child(n+4) { grid-column: span 3; } #cab .keys button { min-width: 0; min-height: 48px; display: grid; place-items: center; }
 #cab .lever { width: 46px; display: flex; flex-direction: column; align-items: center; cursor: ns-resize; touch-action: none; } #cab .slot { position: relative; box-sizing: border-box; flex: 1; width: 44px; min-height: 100px; display: flex; flex-direction: column; justify-content: space-between; padding: 7px 0; }
 #cab .slot b { position: absolute; left: -4px; right: -4px; height: 20px; bottom: calc(-2px + var(--at, 0) * (100% - 16px)); }
 .driving #build { display: none !important; } .driving #note:not(.tap) { bottom: calc(var(--cab) + 22px + env(safe-area-inset-bottom)); }
 .driving #trains { max-height: max(150px, calc(var(--vh) - var(--hud) - var(--cab) - 28px)); }
-@media (max-width: 383px) { #cab .keys { grid-template-columns: repeat(3, 40px); } #cab .lever { width: 40px; } #cab .slot { width: 38px; } }
+@media (max-width: 383px) { #cab .keys { grid-template-columns: repeat(6, 18px); } #cab .lever { width: 40px; } #cab .slot { width: 38px; } }
 @media (max-width: 520px) { .driving #note:not(.tap) { left: 8px; transform: none; width: max-content; max-width: calc(100vw - 96px); box-sizing: border-box; }
   .driving #zoom { bottom: calc(var(--cab) + 20px + env(safe-area-inset-bottom)); } }
-@media (max-height: 480px) { #cab { width: min(560px, calc(100vw - 130px)); display: flex; gap: 8px; align-items: center; } #cab .say { position: absolute; left: 10px; top: 6px; width: 150px; } #cab .ahead { flex-direction: column; width: 154px; height: 84px; margin-top: 46px; } #cab .desk { flex: 1; margin: 0; } }
+@media (max-height: 480px) { #cab { width: min(700px, calc(100vw - 130px)); display: flex; gap: 8px; align-items: center; } #cab .say { position: absolute; left: 10px; top: 6px; width: 150px; } #cab .ahead { flex-direction: column; width: 154px; height: 84px; margin-top: 46px; } #cab .desk { flex: 1; margin: 0; } #cab .big { flex-direction: column; margin: 0; width: 136px; } }
 
 /* the trains panel (ui/trains.js): its button stands in the top bar, right; the panel hangs under the bar and reaches down to the build bar */
 #trains { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(var(--hud) + 6px); z-index: 2;

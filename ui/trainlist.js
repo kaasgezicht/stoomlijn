@@ -22,10 +22,13 @@ function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.
 
 /** Which train to send away, looked up again every few seconds of game time. */
 const outs = new Map();
-function cure(w, a) {
+function wayOut(w, a) {
   const key = a.ids.join(), old = outs.get(key);
   if (!old || old.w !== w || Math.abs(w.tick - old.tick) > 50) { if (outs.size > 200) outs.clear(); outs.set(key, { w, tick: w.tick, id: w.stuck.wayOut(a) }); }
-  const id = outs.get(key).id; return id ? L.out(w.trains.list.get(id)?.name) : L.noOut;
+  return outs.get(key).id;
+}
+function cure(w, a) {
+  const id = wayOut(w, a); return id ? L.out(w.trains.list.get(id)?.name) : L.noOut;
 }
 
 /** An alert (stuck.js) in words. */
@@ -38,6 +41,8 @@ export function alertText(w, a) {
   const o = tr?.orders[tr.at];
   return (tr?.depotRun ? L.lostDepot(tr.name) : tr?.job.size ? L.lostJob(tr.name) : L.lost(tr?.name, w.stations.list.get(o?.id)?.name ?? L.via)) + behind;
 }
+/** "Drive it out": the train of an alert that can get to a depot, or else its first. */
+const driveOut = (w, a) => { const id = wayOut(w, a) || a.ids[0], tr = w.trains.list.get(id); return tr ? `<button class="go" data-driveout="${id}" title="${T.drive.outTip}">${ICONS.drive}<span>${T.drive.out} (${tr.name})</span></button>` : ''; };
 export const riskText = (w, r) => L.risk(names(w, r.trains), r.most);
 
 let last = { w: null, key: '', list: [] };
@@ -60,7 +65,7 @@ export function listHtml(w, stateOf, sort) {
     const p = profitOf(w, tr.id), run = runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs;
     return `<div class="train"><button class="row ${bad.get(tr.id) === 2 ? 'bad' : ''}" data-train="${tr.id}"><span class="scene pic">${stockArt(tr.loco)}</span><b>${R.train(tr.name)}</b><b class="sum ${p < 0 ? 'red' : 'green'}">${money(p)}</b><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small><small class="sum">${L.running(money(run))}</small></button><button class="goto" data-goto="${tr.id}" title="${L.goto(tr.name)}" aria-label="${L.goto(tr.name)}">${ICONS.goto}</button></div>`;
   }).join('');
-  return `<h3>${R.trains} (${list.length})</h3>${alerts.map(a => place('red', alertText(w, a), a.at)).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
+  return `<h3>${R.trains} (${list.length})</h3>${alerts.map(a => `<div class="jam">${place('red', alertText(w, a), a.at)}${a.kind === 'failed' ? '' : driveOut(w, a)}</div>`).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
     ${list.length > 1 ? `<div class="sorts"><small>${L.sort}</small>${SORTS.map(s => `<button data-sort="${s}" class="${s === sort ? 'on' : ''}">${L.sorts[s]}</button>`).join('')}</div>` : ''}${rows}<p><small>${L.year}</small></p>`;
 }
 

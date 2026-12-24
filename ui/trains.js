@@ -45,6 +45,8 @@ const doorsText = (w, tr) => { const e = w.passengers.exchange(tr.id); return e 
 
 const R = T.rail, money = T.build.money;
 
+/** Is it in trouble (an alert), or held at a red signal for a while? */
+const jammed = (w, tr) => !tr.drive && (tr.atRed && tr.blocked > 300 || w.stuck.list.some(a => a.kind !== 'failed' && (a.ids.includes(tr.id) || a.behind.includes(tr.id))));
 export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {}, onDrive = () => {}, onGoals = () => {} }) {
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
@@ -97,7 +99,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
         <div class="gauges">${goodsHtml(w, tr)}${seats ? gauge(R.riders(riding, seats) + doorsText(w, tr), riding / seats) : ''}${conditionHtml(tr)}</div>
         <p><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>${trainGoing(w, tr)}
         <div class="acts wrap">${act('orders', 'route', T.orders.title + (tr.orders.length ? ` (${tr.orders.length})` : ''), { cls: 'go', tip: T.orders.tip })}${inside ? '' : act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : '', tip: T.orders.depotTip })}${canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: 'go', tip: T.repair.tip }) : ''}
-        ${act('drive', 'drive', T.drive.button, { tip: T.drive.tip, cls: tr.drive ? 'on' : 'go' })}${tr.drive ? '' : act('hold', tr.hold ? 'play' : 'pause', tr.hold ? R.go : R.stop, { cls: tr.hold ? 'go' : '' }) + act('turn', 'round', R.turn, { tip: R.turnTip, off: tr.v > 0.05 })}${act('follow', 'eye', st.follow === tr.id ? R.unfollow : R.follow, { cls: st.follow === tr.id ? 'on' : '' })}${act('whistle', 'whistle', R.whistle)}${act('clone', 'clone', R.clone, { tip: lack || money(clone), dear: !!lack })}${inside ? act('change', 'seats', R.change, { tip: R.changeTip }) + act('sell', 'coin', R.sell) : ''}${overhaulHtml(w, tr)}</div>
+        ${act('drive', 'drive', jammed(w, tr) ? T.drive.out : T.drive.button, { tip: jammed(w, tr) ? T.drive.outTip : T.drive.tip, cls: tr.drive ? 'on' : 'go' })}${tr.drive ? '' : act('hold', tr.hold ? 'play' : 'pause', tr.hold ? R.go : R.stop, { cls: tr.hold ? 'go' : '' }) + act('turn', 'round', R.turn, { tip: R.turnTip, off: tr.v > 0.05 })}${act('follow', 'eye', st.follow === tr.id ? R.unfollow : R.follow, { cls: st.follow === tr.id ? 'on' : '' })}${act('whistle', 'whistle', R.whistle)}${act('clone', 'clone', R.clone, { tip: lack || money(clone), dear: !!lack })}${inside ? act('change', 'seats', R.change, { tip: R.changeTip }) + act('sell', 'coin', R.sell) : ''}${overhaulHtml(w, tr)}</div>
         ${st.selling ? `<div class="sure"><span>${R.confirmSell(money(w.trains.valueOf(tr)))}</span><button class="bad" data-act="sellYes">${R.sell}</button><button data-act="sellNo">${R.keep}</button></div>` : ''}`;
     }
     if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via, riskHtml(w, tr)); }
@@ -156,6 +158,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (b.dataset.goto) { return show1(Number(b.dataset.goto)); }
     if (b.dataset.place) return place(b.dataset.place.split(',').map(Number));
     if (b.dataset.sort) { st.sort = b.dataset.sort; return show(); }
+    if (b.dataset.driveout) { const o = w.trains.list.get(Number(b.dataset.driveout)); if (o && !o.drive) onDrive(o); return; }
     if (b.dataset.train) return open('train', Number(b.dataset.train));
     if (b.dataset.station) return open('station', Number(b.dataset.station));
     if (b.dataset.loco) { st.loco = b.dataset.loco; return show(); }

@@ -77,13 +77,14 @@ export const COMPANY = {
   // driving a train by hand (PLAN §67)
   drive: {
     button: 'Drive', tip: 'Drive this train yourself', steam: 'Steam', brake: 'Brake', steamTip: 'Regulator: more steam (W, up)', brakeTip: 'Brake (S, down)',
-    left: 'Left at the next switch (A)', ahead: 'Straight on at the next switch', right: 'Right at the next switch (D)', reverseTip: 'Forwards or backwards, standing still (R)', whistle: 'Whistle (H)', giveBack: 'Hand back: the train goes on by itself (Esc)',
+    left: 'Left at the next switch (A)', ahead: 'Straight on at the next switch', right: 'Right at the next switch (D)', reverseTip: 'Change direction: the train stops first if it has to (R)', reverse: 'Reverse', turning: 'Stopping to reverse', heading: flip => (flip ? 'Going backwards' : 'Going forwards'), keep: 'Tap: go on after all', shutting: 'It reverses when it is ready to leave',
+    pass: 'Pass this signal', passTip: 'Go past this signal although it shows stop, slowly (P)', passSub: v => `Slowly, ${v} km/h`, passing: v => `Passing the signal: ${v} km/h at most`, sight: v => `On sight: ${v} km/h at most until the line is clear`, held: 'Held by a signal: pass it, reverse or wait', out: 'Drive it out', outTip: 'Drive this train yourself, to clear the jam: reverse it, or pass a red signal', whistle: 'Whistle (H)', giveBack: 'Hand back: the train goes on by itself (Esc)',
     hint: 'W gives steam, S brakes, A and D choose the way. Stop at a platform and people get on and off.', hintTouch: 'Pull up Steam to go and Brake to stop. Stop at a platform and people get on and off.',
     given: n => `Train ${n} goes on by itself.`, tiles: n => `${Math.round(n * 1.6) * 10} m`,
-    why: { none: 'No switch ahead with that way.', late: 'Too late: the train can no longer stop before this switch.', moving: 'Stop first, then change direction.', doors: 'Wait until the train is ready.' },
-    limit: (v, at) => `${v} km/h in ${at}`, signal: (go, at) => `${go ? 'Clear' : 'Stop'} ${at}`, end: at => `Track ends in ${at}`, clear: 'Clear track ahead',
+    why: { none: 'No switch ahead with that way.', late: 'Too late: the train can no longer stop before this switch.' },
+    limit: (v, at) => `${v} km/h in ${at}`, signal: (go, at) => `${go ? 'Clear' : 'Stop'} ${at}`, oneWay: at => `One-way signal ${at}`, end: at => `Track ends in ${at}`, clear: 'Clear track ahead',
     doors: (s, e) => `At ${s}${e ? `: ${e.off} getting off, ${e.on} getting on` : ': the doors are open'}`, loading: s => `At ${s}: loading or unloading`, filling: 'Taking on supplies', broke: 'The engine has broken down.',
-    guard: { limit: 'Too fast here: the safety brake is on', signal: 'Red signal: the safety brake is on', train: 'Train ahead: the safety brake is on', end: 'End of the track: the safety brake is on' },
+    guard: { limit: 'Too fast here: the safety brake is on', signal: 'Red signal: the safety brake is on', train: 'Train ahead: the safety brake is on', back: 'A one-way signal faces the other way: the safety brake is on', end: 'End of the track: the safety brake is on' },
     ready: 'Ready to leave: give steam', standing: 'Standing: give steam', creep: s => `A little further to ${s}`, past: s => `Too fast to stop at ${s}`, stopNow: s => `Brake now for ${s}`, forwards: 'Running', backwards: 'Running backwards',
   },
 };

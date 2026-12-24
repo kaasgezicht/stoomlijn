@@ -1,15 +1,16 @@
 // The driver's cab (V4, PLAN §67): shown instead of the build bar while the player drives a train (sim/rail/driving.js). A
 // speedometer with the limit in red, two levers (steam, brake: tap or drag), the way at the next switch, forwards and
-// backwards, the whistle, "Hand back", and what comes: the limit, the signal, the station. The view follows the train;
+// backwards, past a red signal that holds the train (PLAN §92), the whistle, "Hand back", and what comes: the limit, the signal, the station. The view follows the train;
 // dragging the map looks round, the next touch of a lever brings the view back.
-// Keys: W/S or up/down steam and brake on one line, A/D or left/right the way, R backwards, H whistle, Escape hands back.
+// Keys: W/S or up/down steam and brake on one line, A/D or left/right the way, R backwards, P past the signal, H whistle, Escape hands back.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { REG, BRAKE } from '../sim/rail/driving.js';
+import { SIGHT_KMH } from '../sim/rail/trains.js';
 import { STOCK } from '../sim/data.js';
 import { pixels } from './pixelart.js';
 
-const D = T.drive, KEYS = { w: 'up', ArrowUp: 'up', s: 'down', ArrowDown: 'down', a: 'left', ArrowLeft: 'left', d: 'right', ArrowRight: 'right', r: 'reverse', h: 'whistle', Escape: 'giveBack' };
+const D = T.drive, KEYS = { w: 'up', ArrowUp: 'up', s: 'down', ArrowDown: 'down', a: 'left', ArrowLeft: 'left', d: 'right', ArrowRight: 'right', r: 'reverse', p: 'pass', h: 'whistle', Escape: 'giveBack' };
 const WAYS = [['left', 'wayLeft', -1], ['ahead', 'wayAhead', 0], ['right', 'wayRight', 1]];
 
 /** The speedometer as a grid of colours, 52 x 52: 0 to max over three quarters of a turn, red from the limit on. */
@@ -32,8 +33,9 @@ export function createCab({ getWorld, getCam, trains, notice, onTake = () => {},
   const el = document.createElement('div'); el.id = 'cab'; el.hidden = true;
   const lever = (k, n, name, tip) => `<div class="lever ${k}" data-lever="${k}" role="slider" tabindex="0" aria-label="${name}" aria-valuemin="0" aria-valuemax="${n}" title="${tip}"><span class="slot">${'<i></i>'.repeat(n + 1)}<b></b></span><small>${name}</small></div>`;
   const key = (k, icon, tip, label = '') => `<button data-cab="${k}" title="${tip}" aria-label="${tip}">${ICONS[icon]}${label ? `<span>${label}</span>` : ''}</button>`;
-  el.innerHTML = `<p class="say"></p><p class="ahead"></p><div class="desk"><div class="dial"><canvas width="52" height="52"></canvas><b></b></div>
-    <div class="keys">${WAYS.map(([k, icon]) => key(k, icon, D[k])).join('')}${key('reverse', 'round', D.reverseTip)}${key('whistle', 'whistle', D.whistle)}${key('giveBack', 'handBack', D.giveBack)}</div>
+  const big = (k, icon, tip, name, sub = '') => `<button data-cab="${k}" title="${tip}">${ICONS[icon]}<span><b>${name}</b><small>${sub}</small></span></button>`;
+  el.innerHTML = `<p class="say"></p><p class="ahead"></p><div class="big">${big('reverse', 'round', D.reverseTip, D.reverse)}${big('pass', 'sigStop', D.passTip, D.pass, D.passSub(SIGHT_KMH))}</div><div class="desk"><div class="dial"><canvas width="52" height="52"></canvas><b></b></div>
+    <div class="keys">${WAYS.map(([k, icon]) => key(k, icon, D[k])).join('')}${key('whistle', 'whistle', D.whistle)}${key('giveBack', 'handBack', D.giveBack)}</div>
     ${lever('reg', REG, D.steam, D.steamTip)}${lever('brake', BRAKE, D.brake, D.brakeTip)}</div>`;
   document.body.append(el);
   new ResizeObserver(() => document.documentElement.style.setProperty('--cab', `${el.offsetHeight}px`)).observe(el);
@@ -56,7 +58,8 @@ export function createCab({ getWorld, getCam, trains, notice, onTake = () => {},
     if (way) { const why = w.driving.choose(tr, way[2]); if (why) notice(D.why[why]); back(); }
     else if (k === 'up') { if (d.brake) set(tr, 'brake', d.brake - 1); else set(tr, 'reg', d.reg + 1); }
     else if (k === 'down') { if (d.reg) set(tr, 'reg', d.reg - 1); else set(tr, 'brake', d.brake + 1); }
-    else if (k === 'reverse') { if (!w.driving.reverse(tr)) notice(tr.v > 0 ? D.why.moving : D.why.doors); back(); }
+    else if (k === 'reverse') { w.driving.reverse(tr); back(); }
+    else if (k === 'pass') { if (w.driving.pass(tr) && !d.reg) set(tr, 'reg', 1); back(); }
     else if (k === 'whistle') onWhistle(tr.id);
     else if (k === 'giveBack') giveBack();
     update(performance.now(), true);
@@ -74,9 +77,12 @@ export function createCab({ getWorld, getCam, trains, notice, onTake = () => {},
   /** What is going on, in a few words. */
   function saying(w, tr, see) {
     const d = tr.drive, st = i => w.stations.list.get(i)?.name ?? '', need = w.driving.brakingTiles(tr);
+    if (d.turn && !(tr.v > 0)) return D.shutting; if (d.turn) return `<b class="gold">${D.turning}</b>`;
     if (tr.load) return D.loading(st(tr.load));
     if (tr.wait > 0) return tr.station ? D.doors(st(tr.station), w.passengers.exchange(tr.id)) : D.filling;
     if (tr.broke > 0) return D.broke;
+    if ((d.pass || d.sight) && (!d.guard || d.guard === 'sight')) return `<b class="gold">${(d.pass ? D.passing : D.sight)(SIGHT_KMH)}</b>`;
+    if (!(tr.v > 0) && w.driving.heldBy(tr, see)) return `<b class="red">${D.held}</b>`;
     if (d.guard && (tr.v > 0 || d.reg)) return `<b class="red">${D.guard[d.guard] || D.guard.limit}</b>`;
     if (tr.v === 0) return tr.station && d.since < 1 ? D.ready : see.station && see.station.at < tr.len + 6 ? D.creep(st(see.station.id)) : D.standing;
     if (see.station && see.station.at < need + 5) return see.station.at < need - 1 ? D.past(st(see.station.id)) : `<b class="gold">${D.stopNow(st(see.station.id))}</b>`;
@@ -91,9 +97,9 @@ export function createCab({ getWorld, getCam, trains, notice, onTake = () => {},
       last = now; view = w.driving.look(tr); const t = n => D.tiles(Math.max(0, Math.round(n)));
       put(say, saying(w, tr, view));
       put(ahead, [[view.limit, 'limit', () => D.limit(Math.round(view.limit.kmh), t(view.limit.at))], [view.signal, view.signal?.go ? 'sigGo' : 'sigStop', () => D.signal(view.signal.go, t(view.signal.at))],
-        [view.station, 'station', () => `${w.stations.list.get(view.station.id)?.name ?? ''} ${t(view.station.at)}`], [!(view.limit && view.station) && view.end, 'buffer', () => D.end(t(view.end.at))]].filter(o => o[0]).slice(0, 3).map(([, icon, text]) => `<span>${ICONS[icon]}${text()}</span>`).join('') || `<span>${D.clear}</span>`);
+        [view.station, 'station', () => `${w.stations.list.get(view.station.id)?.name ?? ''} ${t(view.station.at)}`], [!(view.limit && view.station) && view.end, view.end?.back ? 'sigStop' : 'buffer', () => (view.end.back ? D.oneWay : D.end)(t(view.end.at))]].filter(o => o[0]).slice(0, 3).map(([, icon, text]) => `<span>${ICONS[icon]}${text()}</span>`).join('') || `<span>${D.clear}</span>`);
       for (const [k, , dir] of WAYS) { const b = $(`[data-cab="${k}"]`), can = !!view.sw?.ways.some(o => o.dir === dir); b.disabled = !can; b.classList.toggle('on', can && view.sw.dir === dir); }
-      $('[data-cab="reverse"]').disabled = tr.v > 0 || tr.wait > 0 || !!tr.load; $('[data-cab="reverse"]').classList.toggle('on', tr.flip);
+      const rev = $('[data-cab="reverse"]'), held = !!w.driving.heldBy(tr, view); rev.classList.toggle('on', tr.drive.turn); put(rev.querySelector('small'), tr.drive.turn ? D.keep : D.heading(tr.flip)); el.classList.toggle('held', held); $('[data-cab="pass"]').hidden = !held;
     }
     const kmh = Math.round(w.trains.speedKmh(tr)), limit = Math.round(view.here), max = Math.ceil(STOCK.locos[tr.loco].vmax / 20) * 20 + (STOCK.locos[tr.loco].vmax % 20 ? 0 : 20), k = [kmh, limit, max].join();
     if (k !== drawn) { drawn = k; pixels(ctx, dial(kmh, limit, max)); num.textContent = kmh; }
