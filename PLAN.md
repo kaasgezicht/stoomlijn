@@ -879,6 +879,9 @@ U3a, menus, Money and Market:
 - L2b: a pasture has cows (a little under half of them) or sheep; cows stay in while snow lies, hens go in by night, deer leave ground a railway crosses. Reason: as on real farms, and no animal stands on the rails.
 - L2b: ducks stay on a frozen pond and walk on the ice. Reason: of the two ways in the step this is the one to look at.
 - L2b: deer only where they can be seen: open grass before a wood, away from villages.
+- L2c: all sounds besides the trains' are made by the game with arithmetic; no recordings were added. Reason: the loop says never to copy files into the game, which is newer than the answer in §16 (7) "real recordings only". The two disagree, so this one is for the player to decide: a recording can take the place of any sound by its name.
+- L2c: music is on from the start at half volume, one piano, a piece of one or two minutes and then a rest of one or two. Reason: it should not tire, and it has its own slider.
+- L2c: four volumes: all, trains, surroundings (with the weather), music. Reason: these are what one wants louder or softer apart.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1608,3 +1611,18 @@ So all the work since then cost no frames, but a chunk of land takes one and a h
 **Cost** (test machine). A frame of the scene's farm or village takes 0.8 to 3.1 ms, the birds 0.2 to 0.3 of their own. The benchmark on 2048 x 2048 tiles: 60 frames a second at 1x, 1/2 and 1/4, as before. Going through all deer every frame made the slowest frames at 1/2 take 10 ms instead of 6; looking them up by cell put that right.
 
 **Tests** `wildlife.test.js`; scene `wildlife`. `objects.test.js` now expects cows and sheep, as pastures have either.
+
+## 96. Sound of the land, and music (24 Dec 2026, step L2c)
+**Made, not recorded.** `core/synth.js` makes 36 sounds from filtered noise, gliding tones, struck partials and a throat with formants: 13 loops (rain, wind, stream, lake, crickets, voices, circular saw, hand saw, furnace, winding engine, crane, pouring coal, traction engine), 18 single ones (seven songs and calls of birds in the trees and the night, rook, gull, goose, cow, sheep and so on, bell, hammer, signal, thud, thunder) and five piano strings. A worker makes them from four seconds after the first tap, resting as long as it works, so the start stays smooth: 1.3 s of work in Node, 10 MB of memory, nothing to download.
+
+**What is heard** (`core/soundscape.js`, pure). Four times a second: the water and woods around the middle of the view, the weather, birds by hour and season, the animals and flocks in earshot, village voices with a dog and a hammer, crowds on platforms, and works only while they really work: the saw while it cuts, the crane while it moves, coal while it pours. A church rings at eight, twelve and six; a signal clanks when its arm moves. Loudness and side as for trains (§16).
+
+**How much at once** (`core/ambience.js`). At most 6 loops, 8 single sounds and 24 piano strings, beside the 6 trains with 3 loops each and 18 of their single sounds (the last limit is new). A hidden tab is silent, and nothing is looked at in it; so is a volume of 0.
+
+**Music** (`core/tune.js`) is composed by rule from a number: strains of eight bars, A A' B A', in three or four time, a figure that comes back, chords of the time, home at the end; slower and softer by night.
+
+**Cost.** Looking around takes 0.1 ms, four times a second. End of phase L, the benchmark: 60.6, 60 and 60.3 frames a second at 1x, 1/2 and 1/4 (60.6, 60.3, 60.3 in the saved baseline).
+
+**Not settled by a test:** whether it is pleasant. Spectrograms were compared by eye with how such sounds should look; nobody has listened yet.
+
+**Tests** `soundscape.test.js` (a context that counts what plays); scene `sound` (touch, a real browser).

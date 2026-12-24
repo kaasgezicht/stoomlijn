@@ -13,7 +13,8 @@ const place = page => page.evaluate(() => { const [x, y] = game.guide.now.at, c 
 export async function play(page, tap, { shot, expect }, pre) {
   const press = async (sel, what = sel) => { const p = await middle(page, sel); expect(p.free, `${what} can be pressed`); await tap(p.x, p.y); await wait(page); };
   const go = async (dx = 0) => { await press('#build [data-guide="show"]'); await wait(page, 500); await settle(page); const p = await place(page); expect(p.free, `the place is in view (${await text(page)})`); await tap(p.x + dx, p.y); await wait(page); };
-  const says = async re => { const t = await text(page); expect(re.test(t), `${re}: ${t}`); }, shines = () => page.evaluate(() => document.body.dataset.guide);
+  // the card is made anew five times a second at most, later when the machine is busy: it gets time, but must come to say this
+  const says = async re => { for (let k = 0; k < 50 && !re.test(await text(page)); k++) await wait(page, 100); const t = await text(page); expect(re.test(t), `${re}: ${t}`); }, shines = () => page.evaluate(() => document.body.dataset.guide);
   await page.waitForFunction(() => game.guide.now && !game.world.guide.looking, null, { timeout: 60000 }); await wait(page, 700); await settle(page);
   await says(/Build a line.*Join \w+/); expect(await shines() === 'route', 'the Route tool shines'); await shot(pre);
   await press('#build [data-tool="route"]'); await says(/Tap the ring/); await go(9);                       // beside the ring: it counts

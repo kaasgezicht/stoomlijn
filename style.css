@@ -98,7 +98,7 @@ button { font: inherit; color: inherit;
 #menu .save img { width: 64px; height: 36px; object-fit: cover; }
 #menu .save span { display: flex; flex-direction: column; }
 #menu .small { font-size: 12px; color: #d9c9a0; text-align: center; margin-top: 4px; }
-#menu .credits { font-size: 11px; line-height: 1.35; opacity: .75; margin: 6px 0; }
+#menu .credits { font-size: 11px; line-height: 1.35; opacity: .75; margin: 0; }
 #menu input[type=range] { flex: 1; max-width: 200px; }
 #hud .menu { font-size: 16px; }
 #crash .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }

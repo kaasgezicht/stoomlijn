@@ -10,17 +10,21 @@
 <link rel="icon" href="icons/tab-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/maskable-192.png">
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="a628083059">
+<meta name="version" content="7b1ef9eda4">
 <script type="importmap">
 {
  "imports": {
-  "./core/audio.js": "./core/audio.js?v=8ab4c8ce",
+  "./core/ambience.js": "./core/ambience.js?v=9acb5f86",
+  "./core/audio.js": "./core/audio.js?v=e8e2a713",
   "./core/compress.js": "./core/compress.js?v=ac851924",
   "./core/install.js": "./core/install.js?v=0fb5e85a",
   "./core/loop.js": "./core/loop.js?v=3f3f14c2",
   "./core/session.js": "./core/session.js?v=7319f98e",
-  "./core/soundmix.js": "./core/soundmix.js?v=a89bf6dd",
+  "./core/soundmix.js": "./core/soundmix.js?v=d21b54de",
+  "./core/soundscape.js": "./core/soundscape.js?v=b5e613cf",
   "./core/storage.js": "./core/storage.js?v=6ba739c3",
+  "./core/synth.js": "./core/synth.js?v=db89fe4f",
+  "./core/tune.js": "./core/tune.js?v=a0e519e2",
   "./core/version.js": "./core/version.js?v=5293fc6d",
   "./core/worldgen.js": "./core/worldgen.js?v=b1106584",
   "./data/cargo.json": "./data/cargo.json?v=a85ceb11",
@@ -35,7 +39,7 @@
   "./data/track.json": "./data/track.json?v=7a80cfe6",
   "./data/upkeep.json": "./data/upkeep.json?v=86ca4189",
   "./data/villages.json": "./data/villages.json?v=3af06d99",
-  "./main.js": "./main.js?v=c4bcd79a",
+  "./main.js": "./main.js?v=da44d63c",
   "./models/bulk/furnace.js": "./models/bulk/furnace.js?v=9d6610ee",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=91571c7e",
   "./models/bulk/loading.js": "./models/bulk/loading.js?v=60160895",
@@ -123,9 +127,9 @@
   "./models/wood/mill.js": "./models/wood/mill.js?v=d18db829",
   "./models/wood/pit.js": "./models/wood/pit.js?v=56d09190",
   "./render/alerts.js": "./render/alerts.js?v=a5e83b59",
-  "./render/animals.js": "./render/animals.js?v=4dba9ce7",
+  "./render/animals.js": "./render/animals.js?v=28b4dc1d",
   "./render/atlas.js": "./render/atlas.js?v=ffe103eb",
-  "./render/birds.js": "./render/birds.js?v=f45a80c8",
+  "./render/birds.js": "./render/birds.js?v=143851b7",
   "./render/boulder.js": "./render/boulder.js?v=84e51cae",
   "./render/bridges.js": "./render/bridges.js?v=d142af2f",
   "./render/bufferstop.js": "./render/bufferstop.js?v=b12eba56",
@@ -325,7 +329,7 @@
   "./ui/rating.js": "./ui/rating.js?v=68cc52ad",
   "./ui/repair.js": "./ui/repair.js?v=1fe0d204",
   "./ui/route.js": "./ui/route.js?v=263c2cb7",
-  "./ui/settings.js": "./ui/settings.js?v=e77c3339",
+  "./ui/settings.js": "./ui/settings.js?v=b735f0c2",
   "./ui/shopparts.js": "./ui/shopparts.js?v=24dafb55",
   "./ui/signaltool.js": "./ui/signaltool.js?v=b68b5101",
   "./ui/skin.js": "./ui/skin.js?v=2508bdd3",
@@ -335,7 +339,7 @@
   "./ui/stationtracks.js": "./ui/stationtracks.js?v=74fcc8a5",
   "./ui/store.js": "./ui/store.js?v=f770ecb8",
   "./ui/strings-company.js": "./ui/strings-company.js?v=fe4f7d65",
-  "./ui/strings.js": "./ui/strings.js?v=eec389ba",
+  "./ui/strings.js": "./ui/strings.js?v=9c998629",
   "./ui/templates.js": "./ui/templates.js?v=1b4f2e60",
   "./ui/terraform.js": "./ui/terraform.js?v=04984a7c",
   "./ui/trainlist.js": "./ui/trainlist.js?v=5a6146f3",
@@ -347,14 +351,15 @@
   "./workers/gen.worker.js": "./workers/gen.worker.js?v=452ee247",
   "./workers/load.js": "./workers/load.js?v=725238d2",
   "./workers/route.worker.js": "./workers/route.worker.js?v=c68655ff",
+  "./workers/sound.worker.js": "./workers/sound.worker.js?v=d4b61603",
   "./workers/sprite.worker.js": "./workers/sprite.worker.js?v=13c223ca"
  }
 }
 </script>
 <!-- stamp:end -->
-<link rel="stylesheet" href="style.css?v=263dc9ee">
+<link rel="stylesheet" href="style.css?v=03ef274b">
 <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ui/skin.css?v=a2e8b6e9">
+<link rel="stylesheet" href="ui/skin.css?v=a4ecb36c">
 </head>
 <body>
 <div id="hud"></div>

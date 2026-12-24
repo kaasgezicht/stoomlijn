@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§95)
+## Decided (PLAN §9.1, §10–§96)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -55,6 +55,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - track wear (PLAN §26.6): `sim/track/wear.js` (`world.wear`) · `sim/rail/repair.js` repair trains (`world.repair`) · `data/track.json` · `ui/repair.js` Repair panel, drag to select · `render/wearline.js` · `models/wagons/works.js`
 - coal, iron, upkeep (FT2, PLAN §25): `sim/rail/bulk.js` chute and pit (`world.bulk`) · `sim/rail/drawup.js` longer trains draw forward at yard stations (PLAN §44) · `sim/rail/upkeep.js` fuel, engine wear, overhauls (`world.upkeep`) · `data/upkeep.json` · `sim/rail/lineside.js` water towers and coal stages beside the track (`world.lineside`, PLAN §47), `ui/linesidetool.js` (choices in the Depot tool), `render/lineside.js`, `models/lineside/` · `sim/rail/rescue.js` failed engines, the crew's trolley, `sim/rail/trackoffice.js` repair trains by themselves (`world.office`), `ui/store.js` depot panel, its store, automatic repairs (PLAN §48) · `models/bulk/` (`layout.js` shared positions) · `render/bulk.js` · `ui/goods.js` their panel texts
 - farms (PLAN §79): `render/farms/index.js` the farms in sight, their machines and smoke (`view.farms`) · `plan.js` jobs, trips, days, from map and tick alone · `ground.js` fields, stands, ways, turns · `cover.js` what a cell looks like by month and job · `patch.js` a field drawn from cells with heights · `models/farm/` `engine.js`, `combine.js`, `tools.js` (plough, drill, mower, waggon), `wheels.js` live parts · scene farms
+- the sound of the land and music (PLAN §96): `core/synth.js` all of it made by arithmetic, by name · `workers/sound.worker.js` · `core/soundscape.js` what is heard where (pure) · `core/tune.js` piano pieces from a number · `core/ambience.js` plays them, limits `MOST` (`game.ambience`) · volumes per kind: `buses` in `core/audio.js` · scene sound
 - `core/audio.js` train sounds (Web Audio, unlocked by the first tap) · `core/soundmix.js` loudness, pan, chuff beat, events (pure, tested) · `sounds/` CC0 recordings (sources in its README)
 - `ui/hud.js` top bar (one row at every width, PLAN §64), debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
 - the look (PLAN §50): `ui/pixelart.js` strokes → grid → SVG · `ui/icons.js` 16 x 16 icons · `ui/skin.js` plates and frames as CSS variables · `ui/skin.css` how everything looks, `style.css` where it stands · `ui/parts.js` page of all parts (`?view=parts`) · `fonts/` Jersey 10 (OFL)

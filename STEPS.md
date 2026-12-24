@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 56 of 61 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (L1a, L1b, L1c, L2a and L2b done) and M.
+**Progress (24 Dec 2026):** 57 of 61 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (done), then M.
 
 ## Next up
-**L2c Sound** (phase L below, PLAN §9.5, §94, §95). After it phase M.
+**M1** (phase M below).
 
-Handover from L2b Wildlife and village life (24 Dec 2026, PLAN §95, §28):
-- Done: cows, deer and hens beside the sheep, rabbits and ducks, ducks on the ice, all animals at 1/2 and 1/4, birds, people in the village lanes, chimney smoke (no save change). Tests `wildlife.test.js`, scene `wildlife`. `tools/check.sh`: the three groups of scenes share one queue, and it fails if a scene was left out.
-- Open: all sound, now L2c. In M1: how fog, rain and many villagers run on a real phone.
+Handover from L2c Sound (24 Dec 2026, PLAN §96, §28), with which phase L is done:
+- Done: rain, wind, water, birds, animals, villages, stations, works, cranes, signals, thunder, bells and piano music, all made by the game; a volume each for trains, surroundings and music (no save change). Tests `soundscape.test.js`, scene `sound`.
+- Open: does it sound good, and should recordings take the place of some (PLAN §28)? In M1: how it sounds and runs on a real phone.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -570,10 +570,8 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 **L2b Wildlife and village life.** ✅ done 24 Dec 2026 (PLAN §95). Refs: §9.5, §89, §94
 - Ducks walk on the ice; animals at 1/2 and 1/4; cows, deer, hens, birds, people in the lanes, chimney smoke.
 
-**L2c Sound.** Refs: §9.5, §94, §95
-- Carried over (locos and sound): train sounds are in (`core/audio.js`, at most 6 trains heard, silent in a hidden tab); the rest of the sound engine is open: ambience (birds, water, villages), music, a volume per kind. The chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
-- Sound beyond trains (cranes, the saw, mines, signals, villages, animals, birds, water) on the same engine; music and ambience. The weather is heard too: rain, wind, distant thunder (`view.weather`; no lightning, PLAN §28).
-- *Done when:* at most N sounds at once, silence in a hidden tab.
+**L2c Sound.** ✅ done 24 Dec 2026 (PLAN §96). Refs: §9.5, §94, §95
+- The land, weather, animals, villages, works and yards are heard; piano music; a volume per kind; at most 6 loops, 8 single sounds and 24 strings beside the trains; silence in a hidden tab.
 
 ## Phase M: Finishing (2 steps)
 
@@ -581,6 +579,8 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - Carried over (V11): on a real phone: is the game smooth with "Improved lighting" on (F3 shows fps), at 1x, 2x and 4x, and how warm does the phone get?
 - Carried over (V10): measure many farms in view on a real phone.
 - Carried over (L2a): on a real phone: does the game stay smooth in fog and rain, and do trees in the wind at 2x and 4x cost much? (L2b) And a grown village with its people, smoke and birds?
+- Carried over (L2c): on a real phone: do the sounds of the land and the music please, are they in balance with the trains, and does making them (some seconds after the first tap) slow the start?
+- Carried over (locos and sound): chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
 - Carried over (L1c): on a real phone: does the picture stumble when snow falls or melts (1 December to 1 March, each half month)?
 - Carried over (L1a): on a real phone: are nights light enough to build in, and as smooth as days (lighting a frame costs 0.8 ms on the test machine)?
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
@@ -589,8 +589,9 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - *Done when:* you play a 30-minute session without needing to ask how something works.
 
 **M2 Big-map and quality pass.** Refs: §6, §9.3–9.5
-- Carried over from V12d: in one full check of two the scenes `signals` and `guide` each lost a tap on "Build" or "Milestones" while three browsers ran side by side; alone and in threes they pass. If it comes back, find out what holds the page up.
+- Carried over from V12d: in one full check of two the scenes `signals` and `guide` each lost a tap on "Build" or "Milestones" while three browsers ran side by side; alone and in threes they pass. For `guide` it was the scene (L2c): it read the card once, 0.3 s after a press, before a busy machine had drawn it anew; it now waits up to 5 s for the same words. If `signals` does it again, look for the same.
 - Carried over from V12e: a chunk of land takes one and a half to two times as long to make as at the end of phase C, so land comes later when the view moves fast (at 1x in 29 % of the frames of the benchmark, it was 6 %); win it back, first in `shadeAt` in `render/terrain.js` (PLAN §90).
+- Carried over (end of phase L, 24 Dec 2026): the benchmark holds 60 frames a second at 1x, 1/2 and 1/4, but at 1/2 the slowest twentieth of the pictures takes 6 to 10 ms to draw (3.1 in the saved baseline; it was 6 already before L2b): find out what grew.
 - Carried over from V12e: a farm's dirt track stays light in a hill's shadow at 4x (`render/farms/patch.js` knows shade only on field ground).
 - Carried over (V11): split scene `machines` in two; it can stall at 120 s when the machine is slow.
 - Carried over (V6b, V11): at 4x at night four engines with tenders take 17 ms a frame on the test machine; the light is 1.2 ms of it, so look at the live gear and the bodies.

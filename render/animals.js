@@ -117,6 +117,9 @@ export class Animals {
     for (let y = cell(t - r / 2, m.h), y1 = cell(b - l / 2, m.h); y <= y1; y++) for (let x = cell(t + l / 2, m.w), x1 = cell(b + r / 2, m.w); x <= x1; x++) { const at = y * 4096 + x; let d = this.wild.get(at); if (!d) this.wild.set(at, d = deerIn(m, x, y)); yield* d; }
   }
 
+  /** The animals about where one looks. */
+  inEar(cam) { return cam.isMap ? [] : [...this.around(cam.x - 320, cam.y - 260, 640, 260)].filter(a => this.there(a)); }
+
   /** Is it there now? Not if it is in its barn, nor where the player has laid a railway through its ground. */
   there(a) {
     if (!isOut(a.kind, this.stage, this.hour)) return false; if (a.kind !== 'deer' && a.kind !== 'rabbit') return true;

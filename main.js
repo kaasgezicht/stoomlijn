@@ -40,6 +40,7 @@ import { Skyfall } from './render/skyfall.js';
 import { Birds } from './render/birds.js';
 import { Hearths } from './render/hearths.js';
 import { TrainAudio } from './core/audio.js';
+import { Ambience } from './core/ambience.js';
 
 const q = new URLSearchParams(location.search);
 const settings = loadSettings();
@@ -63,7 +64,7 @@ const menu = createMenu({
   session, settings,
   onOpen: () => pauseFor('menu'),
   onClose: () => { resumeFrom('menu'); if (session.backdrop) menu.open('main'); },
-  onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); if (k === 'sunlight' && settings.sunlight && session.wv) { session.wv.better = true; session.wv.prepare(); if (!session.wv.sunny) hud.notice(T.noSunlight, 8000); } if (k === 'sound' || k === 'volume') audio.setVolume(); },
+  onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); if (k === 'sunlight' && settings.sunlight && session.wv) { session.wv.better = true; session.wv.prepare(); if (!session.wv.sunny) hud.notice(T.noSunlight, 8000); } if (k === 'sound' || k.startsWith('vol')) audio.setVolume(); },
   onNotice: t => hud.notice(t, 7000), onNewGame: o => { if (o.guide) session.world.guide.start(); },
 });
 
@@ -79,7 +80,7 @@ function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = s
 const guide = createGuide({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, build, trains, goTo: (x, y) => showTile(x, y), onGoals: () => moneyPanel.show('goals'), onDone: () => { settings.guide = false; storeSettings(settings); } });
 build.guided(guide.spot, guide.via);
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
-const audio = new TrainAudio(settings, VERSION);
+const audio = new TrainAudio(settings, VERSION), ambience = new Ambience(audio, settings);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
 const market = createMarket({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500) });
 const railOverlay = new RailOverlay(), skyfall = new Skyfall(), birds = new Birds(), hearths = new Hearths(), mapLegend = createMapLegend();
@@ -192,6 +193,7 @@ function frame(now) {
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
     mapLegend.update(mapped ? wv.map : null); market.update(performance.now(), mapped);
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
+    ambience.update(session.backdrop ? null : w, () => ({ cam: wv.cam, hour: wv.hour ?? 12, stage: wv.year, weather: wv.weather, t: wv.clock(), herd: wv.animals.inEar(wv.cam), paused: loop.speed === 0 }));
   }
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world, !session.backdrop);
@@ -228,7 +230,7 @@ window.game = { cab,
   get world() { return session.world; },
   get view() { return session.wv; },
   get genMs() { return genMs; },
-  build, trains, guide, audio, hud, rail: railOverlay,
+  build, trains, guide, audio, ambience, hud, rail: railOverlay,
   // track for tests: game.track.lay(x, y, h, 'S S R 2S', z?) from a tile and heading; z in quarter levels
   get track() {
     const w = session.world;

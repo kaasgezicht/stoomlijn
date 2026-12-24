@@ -12,13 +12,15 @@ const TILE = 16, NEAR = 260;                       // world units: about 16 tile
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
+/** How much of a sound is left at a zoom. */
+export const zoomOf = cam => (cam.isMap ? 0.03 : clamp(cam.vis, 0.05, 1) ** 0.6);
+
 /** Loudness 0..1 and stereo pan -1..1 of world point (X, Y, Z) for the camera. */
 export function hearing(cam, X, Y, Z) {
   const sx = (X - Y - cam.x) * cam.vis, sy = ((X + Y) / 2 - Z - cam.y) * cam.vis;    // from the screen's middle
   const d = Math.hypot(sx, sy * 1.3) / cam.vis;                                       // world units
   const near = 1 / (1 + (d / NEAR) ** 2);
-  const zoom = cam.isMap ? 0.03 : clamp(cam.vis, 0.05, 1) ** 0.6;
-  return { gain: near * zoom, pan: clamp(sx / (cam.W * 0.6), -1, 1) * 0.8 };
+  return { gain: near * zoomOf(cam), pan: clamp(sx / (cam.W * 0.6), -1, 1) * 0.8 };
 }
 
 /** Driving-wheel turns rolled so far (+ = chimney first). */

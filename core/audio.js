@@ -10,7 +10,7 @@ import { carsOf } from '../render/trains.js';
 const CHUFFS = ['chuff1', 'chuff2', 'chuff3', 'chuff4', 'chuff5', 'chuff6'];
 const LOOPS = ['idle', 'roll', 'brake'];
 const FILES = [...CHUFFS, ...LOOPS, 'whistle', 'whistle2', 'pip', 'hiss'];
-const VOICES = 6;                                  // the nearest trains only
+export const VOICES = 6, SHOTS = 18;                // the nearest trains only; chuffs, whistles and the like at once
 const LEVEL = { idle: 0.35, roll: 0.5, brake: 0.3, chuff: 0.8, whistle: 0.7, pip: 0.6, hiss: 0.35 };
 // each engine's voice: its whistle, and how its exhaust is pitched (the small tank engine barks higher)
 const ENGINE = { tank: { whistle: 'whistle2', pitch: 1.12 }, terrier: { whistle: 'whistle2', pitch: 1.24, tone: 1.12 }, mixed: { whistle: 'whistle', pitch: 0.94 }, stirling: { whistle: 'whistle', pitch: 0.86, tone: 1.1 },
@@ -30,7 +30,7 @@ export class TrainAudio {
   /** settings: { sound: bool, volume: 0..100 }; base: where sounds/ is; version: cache stamp. */
   constructor(settings, version = '') {
     this.s = settings; this.version = version;
-    this.ctx = null; this.buf = {}; this.loaded = 0; this.voices = new Map(); this.played = [];
+    this.ctx = null; this.buf = {}; this.loaded = 0; this.voices = new Map(); this.played = []; this.shots = 0;
     this.world = null; this.seen = new Set();
   }
 
@@ -44,6 +44,7 @@ export class TrainAudio {
     const comp = ctx.createDynamicsCompressor();                       // many trains at once stay clean
     comp.threshold.value = -14; comp.ratio.value = 4;
     this.master.connect(comp).connect(ctx.destination);
+    this.buses = {}; for (const k of ['trains', 'world', 'music']) { this.buses[k] = ctx.createGain(); this.buses[k].connect(this.master); }
     this.setVolume();
     this.loading = Promise.all(FILES.map(async name => {
       try {
@@ -61,6 +62,7 @@ export class TrainAudio {
     if (!this.ctx) return;
     const v = this.s.sound === false ? 0 : (this.s.volume ?? 70) / 100;
     this.master.gain.setTargetAtTime(v * v, this.ctx.currentTime, 0.05);
+    for (const [k, of, usual] of [['trains', 'volTrains', 100], ['world', 'volWorld', 80], ['music', 'volMusic', 50]]) this.buses[k].gain.setTargetAtTime(((this.s[of] ?? usual) / 100) ** 2, this.ctx.currentTime, 0.05);
   }
 
   /** Once a frame: every train's mix, onto its voice (made or dropped as trains come in and out of earshot). */
@@ -95,7 +97,7 @@ export class TrainAudio {
   voice() {
     const ctx = this.ctx, out = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     out.gain.value = 0;
-    if (pan) out.connect(pan).connect(this.master); else out.connect(this.master);
+    if (pan) out.connect(pan).connect(this.buses.trains); else out.connect(this.buses.trains);
     const loops = {};
     for (const name of LOOPS) {
       const src = ctx.createBufferSource(), g = ctx.createGain();
@@ -135,11 +137,11 @@ export class TrainAudio {
   /** One sound on a train's voice. len cuts it short (chuffs at speed run into each other). */
   shot(v, name, gain, rate, when, len = 0) {
     const ctx = this.ctx, b = this.buf[name];
-    if (!b) return;
+    if (!b || this.shots >= SHOTS) return;
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = b; src.playbackRate.value = rate; g.gain.value = gain;
     if (len) { g.gain.setValueAtTime(gain, when + len * 0.55); g.gain.linearRampToValueAtTime(0, when + len); }
-    src.connect(g).connect(v.out);
+    src.connect(g).connect(v.out); this.shots++; src.onended = () => { this.shots--; g.disconnect(); };
     src.start(when); src.stop(when + (len || b.duration / rate) + 0.05);
     this.played.push(name); if (this.played.length > 50) this.played.shift();
   }
@@ -150,5 +152,5 @@ export class TrainAudio {
     const e = ENGINE[tr?.loco] || ENGINE.mixed; if (v && tr) this.shot(v, e.whistle, LEVEL.whistle, e.tone || 1, this.ctx.currentTime + 0.02);
   }
 
-  info() { return { state: this.ctx?.state ?? 'none', loaded: this.loaded, of: FILES.length, voices: this.voices.size, played: [...this.played] }; }
+  info() { return { state: this.ctx?.state ?? 'none', loaded: this.loaded, of: FILES.length, voices: this.voices.size, shots: this.shots, played: [...this.played] }; }
 }

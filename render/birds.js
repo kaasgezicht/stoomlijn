@@ -6,7 +6,8 @@ import { toScreen, landAt } from './ghost.js';
 import { lightAt } from './light.js';
 import { TILE } from '../sim/map.js';
 
-const CELL = 36, SPAN = { rook: 3.8, gull: 4.4, goose: 5 }, HIGH = { rook: 58, gull: 50, goose: 84 };      // tiles; half a wing span and height over the land, in units
+export const CELL = 36;
+const SPAN = { rook: 3.8, gull: 4.4, goose: 5 }, HIGH = { rook: 58, gull: 50, goose: 84 };      // tiles; half a wing span and height over the land, in units
 const INK = { rook: [[34, 32, 42], [56, 53, 68], [74, 70, 90]], gull: [[78, 82, 96], [240, 243, 248], [190, 198, 212]], goose: [[74, 62, 54], [158, 142, 122], [122, 105, 90]] };      // wing tips, body, wings
 
 /** The flock of a cell, or null: { kind, n, X, Y (middle), R, ph, id }. stage: the step of the year. */
