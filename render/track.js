@@ -5,14 +5,15 @@
 // with the depth test; only samples above this chunk's own tiles are kept, so chunks join cleanly.
 // Pure JS: runs in the chunk workers and in Node tests.
 import { SNOW, coverAt, snowy } from './snow.js';
-import { greenAt } from './season.js';
+import { greenAt, grassAt } from './season.js';
 import { C, hash, bay } from './voxel.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
 import { PIECES, MID, HEAD, piecesOf, endsAt, partnersAt } from '../sim/track/bits.js';
 import { NONE } from '../sim/track/track.js';
 import { spanPieces } from '../sim/track/spans.js';
 import { waterOf, wallStrip, sidesAt } from './walls.js';
-import { drawSpans } from './bridges.js';
+import { drawSpans, tunnelEarth } from './bridges.js';
+import { takenOf } from './mouth.js';
 import { bufferStop } from './bufferstop.js';
 import { ChunkPen } from './pen.js';
 import { MEASURE } from './measures.js';
@@ -191,14 +192,15 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
   const v = view(d), { x0, y0, n } = d, w = b.w, h = b.h;
   const X0 = x0 * TILE, Y0 = y0 * TILE, X1 = X0 + n * TILE, Y1 = Y0 + n * TILE;
   const pen = new ChunkPen(b, col, dep, wat, [X0, Y0, X1, Y1], inShade), { lit } = pen, TOP = lit(0, 0, 1);
-  const landZ = landOf(d), wetAt = waterOf(d), edge = smoothAt(4.5, 3.5);
+  const landZ = landOf(d), wetAt = waterOf(d), edge = smoothAt(4.5, 3.5), patch = smoothAt(29, 15);
   const soil = d.bare ? BANK : greenAt(BANK, d.season), cover = pen.cover = coverAt(d.season);
   const pad = 2, top = d.track.bits.some(b => jointIn(b)) ? new Float32Array(w * h).fill(-Infinity) : null;
   // first what lies on top at each pixel where tracks share a tile, past the chunk's edge too: all chunks must agree on it
   if (top) eachPiece((x, y, p) => { if (nearJoint(v, x, y)) drawPiece(x, y, p, true); });
   eachPiece((x, y, p) => drawPiece(x, y, p, false));
   // bridges and tunnels under and around their pieces (only those being drawn, for the ghost)
-  if (!d.bare) drawSpans(only ? v.spans.filter(sp => spanPieces(sp)?.pieces.some(q => only(q.x, q.y, q.p))) : v.spans, pen, landZ, wetAt);
+  if (!d.bare) drawSpans(only ? v.spans.filter(sp => spanPieces(sp)?.pieces.some(q => only(q.x, q.y, q.p))) : v.spans, pen, landZ, wetAt, takenOf(d, v));
+  if (!only && v.spans.length) tunnelEarth(v.spans, landZ, takenOf(d, v), wetAt, pen.box, STEP, lit, (X, Y, Z, li) => bank(X, Y, Z, li, 0, d.bare ? grassAt() : grassAt(d.season)));
 
   function eachPiece(fn) {
     for (let y = y0 - pad; y < y0 + n + pad; y++) for (let x = x0 - pad; x < x0 + n + pad; x++) {
@@ -208,11 +210,11 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
   }
 
   // a bank's pixel is ground like any other: its light goes into `wat` for the closer zooms
-  function bank(X, Y, Z, li, up) {
+  function bank(X, Y, Z, li, up, turf = null) {
     const over = Z - landZ(X, Y); if (over <= -1 || (over < 2 && over < edge(X, Y) * 2.6 - 0.6) || !bankAt(X, Y, Z, up)) return;      // grass creeps up its foot
-    const { px, py, k } = pen; if (pen.dark) li = 0.3 + (li - 0.3) * 0.4; li += (hash(px >> 3, py >> 1) - 0.5) * 0.06;
+    const { px, py, k } = pen; if (turf) li += (patch(px, py) - 0.5) * 0.22; if (pen.dark) li = 0.3 + (li - 0.3) * 0.4; li += (hash(px >> 3, py >> 1) - 0.5) * 0.06;
     const pure = (li - 0.28) / 0.86 * BANK.length - 1.2, i = Math.floor(pure + (hash(px >> 1, py) - 0.5) * 0.9 + (bay(px, py) - 0.5) * 0.5);
-    col[k] = (cover && snowy(cover, X, Y, Z, 0.1) ? SNOW : soil)[i < 0 ? 0 : i >= BANK.length ? BANK.length - 1 : i]; wat[k] = 1 + Math.round(Math.max(0, Math.min(5.9, pure)) * 10);
+    col[k] = (cover && snowy(cover, X, Y, Z, 0.1) ? SNOW : turf || soil)[i < 0 ? 0 : i >= BANK.length ? BANK.length - 1 : i]; wat[k] = 1 + Math.round(Math.max(0, Math.min(5.9, pure)) * 10);
   }
   function bankAt(X, Y, Z, up) {
     if (up) { const ix = Math.floor(X - Y) - b.x, iy = Math.floor((X + Y) / 2 - Z) - b.y; if (ix < 0 || iy < 0 || ix >= w || iy >= h || X + Y + Z + up < top[iy * w + ix]) return false; }

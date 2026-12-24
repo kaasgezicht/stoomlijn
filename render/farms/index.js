@@ -44,7 +44,7 @@ class Field {
       for (const [k, v] of Object.entries(w.did)) {
         const n = this.count(k, v), o = orderOf(this.sw[k]); if (n <= (this.seen[k] || 0)) continue; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
         for (let i = this.seen[k] || 0; i < n; i++) { const c = o[i], [x, y] = this.place(c); P.set(y * P.nx + x, x, y, onCell(cellOf(c, x, y, w.did, this.sw, this.s), P.X + x / 2, P.Y + y / 2, this.snow)); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-        this.seen[k] = n; for (const q of P.pics.values()) if (q === p) P.repaint(q, x0, y0, Math.min(P.nx - 1, x1 + 4), y1); else q.row = 0; changed = true;
+        this.seen[k] = n; for (const q of P.pics.values()) if (q === p) P.repaint(q, x0, Math.max(0, y0 - 1), Math.min(P.nx - 1, x1 + 4), y1); else q.row = 0; changed = true;
       }
     }
     if (p.row < p.h) { const was = p.row; do { P.paint(p, 0, p.row, p.w, p.row + 8); p.row += 8; } while (p.row < p.h && now() < until); changed = p.row > was; if (changed) this.version++; }

@@ -2,7 +2,7 @@
 // finger draws them, routes from tap to tap, and the yard stations, on hills, banks, coast, woods,
 // beside villages and industries, from open ground and from track already there. All from seeds.
 import { generate } from '../../sim/gen/index.js';
-import { PRESETS, GEN_VERSION } from '../../sim/gen/params.js';
+import { PRESETS } from '../../sim/gen/params.js';
 import { World } from '../../sim/world.js';
 import { Rng } from '../../sim/rng.js';
 import { FLAG } from '../../sim/map.js';
@@ -12,11 +12,14 @@ import { yardLevel } from '../../sim/build/plan.js';
 import { RailPlayer, TRACK, SLOPES, WAY } from './railplayer.js';
 import { sunken, judgeTrack, longestBridge, waterAhead, built, right, wrong } from './railjudge.js';
 
+/** The generator the counts in railrecord.json were taken on: the same land, so they stay comparable. */
+const LAND = 3;
+
 const row = (what, r, j) => ({ what, ...j, codes: r.codes.join('+'), says: r.says });
 const made = new Map();
 /** A world of a preset (256 tiles), as the game makes it; each is made once. */
 export function world(preset, seed = 'r1') {
-  const map = generate(256, seed, { v: GEN_VERSION, ...PRESETS[preset] }), w = new World(seed, { map }); setUnlimited(w, true); return w;
+  const map = generate(256, seed, { v: LAND, ...PRESETS[preset] }), w = new World(seed, { map }); setUnlimited(w, true); return w;
 }
 const shared = preset => { if (!made.has(preset)) made.set(preset, world(preset)); return made.get(preset); };
 

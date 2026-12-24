@@ -1,6 +1,6 @@
 // Terrain chunk images: requested from a pool of workers, kept in an LRU cache
 // within a memory budget, and composited into the frame with depth.
-import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL, GROUND } from '../sim/map.js';
+import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL, GROUND, TRACK_PAD } from '../sim/map.js';
 import { SKIRT, ABOVE, SIDE, BARE, WORKS2, WORKS4 } from './terrain.js';
 import { shapeAt } from './season.js';
 import { snowStep } from './snow.js';
@@ -139,7 +139,7 @@ export class ChunkCache {
   /** Does anything in this chunk carry track, or hold up a slope? Then its finer pieces are asked for. */
   carriesTrack(cx, cy) {
     const key = `${cx},${cy}`; let is = this.carries.get(key); if (is !== undefined) return is;
-    const m = this.map, x0 = cx * CHUNK, y0 = cy * CHUNK, T = m.track?.area(x0, y0, CHUNK, 1); is = !!T && (T.bits.some(b => b) || !!T.spans?.length);
+    const m = this.map, x0 = cx * CHUNK, y0 = cy * CHUNK, T = m.track?.area(x0, y0, CHUNK, 1); is = !!T && (T.bits.some(b => b) || !!T.spans?.length) || !!m.track?.area(x0, y0, CHUNK, TRACK_PAD)?.spans.some(s => s.kind === 'tunnel');      // the walls beside a tunnel's mouth reach far
     for (let y = y0; y < y0 + CHUNK && !is; y++) for (let x = x0; x < x0 + CHUNK && !is; x++) if (m.inside(x, y) && m.groundAt(x, y) === GROUND.earth) { const c = m.tileCorners(x, y); is = Math.max(...c) - Math.min(...c) > 1; }
     this.carries.set(key, is); return is;
   }

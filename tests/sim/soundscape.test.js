@@ -48,7 +48,7 @@ test('hours, seasons and weather: birds by day, owls and crickets by night, no c
 
 test('animals call from their ground, the church rings at eight, twelve and six, a signal clanks when its arm moves', () => {
   for (const k of ['cow', 'hen']) { const a = beasts.find(b => b.kind === k); assert.ok(scapeOf(world, view(at((a.zone[0] + a.zone[2]) / 32, (a.zone[1] + a.zone[3]) / 32))).calls.some(c => c.name === k && c.gain > 0.1), k); }
-  const w = new World('wild', { size: 256 }), was = w.map.objectsIn.bind(w.map); w.map.objectsIn = (...a) => [...was(...a), { kind: 'church' }]; const eleven = scapeOf(w, view(village, { hour: 11.98 })), noon = scapeOf(w, view(village, { hour: 12.01 }), eleven);
+  const w = new World('wild', { size: 256 }), was = w.map.objectsIn.bind(w.map); w.map.objectsIn = (x, y, ...a) => [...was(x, y, ...a).filter(o => o.kind !== 'church'), ...(x === v.x && y === v.y ? [{ kind: 'church' }] : [])]; const eleven = scapeOf(w, view(village, { hour: 11.98 })), noon = scapeOf(w, view(village, { hour: 12.01 }), eleven);
   assert.equal(noon.now.filter(c => c.name === 'bell').length, 6); assert.equal(scapeOf(w, view(village, { hour: 12.05 }), noon).now.length, 0, 'once');
   let go = false; w.signals.list.set('s', { x: Math.floor(v.cx), y: Math.floor(v.cy) }); w.signals.shows = () => ({ go }); const red = scapeOf(w, view(village)); go = true; const green = scapeOf(w, view(village), red); assert.ok(green.now.some(c => c.name === 'clank')); assert.ok(!scapeOf(w, view(village), green).now.length); w.signals.list.delete('s');
 });

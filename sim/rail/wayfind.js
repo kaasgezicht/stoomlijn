@@ -75,19 +75,30 @@ function trafficOf(world) {
 /**
  * The best way for train `tr` to any piece of `goals` ([{ x, y, p }]). opts: turn (may turn round where
  * it stands), avoid (true: never over track another train stands on), from (a node this returned: go
- * on from there), on (with from: without turning round there).
+ * on from there), on (with from: without turning round there), keep (Map facing end -> the end to take: a train
+ * under way keeps to what it has claimed, or it could not stop in time; left out if that leads nowhere). A goal
+ * marked `whole` is a tile of a platform: with a train anywhere on it, it is taken.
  * Returns null, or { turns: Map (facing end -> the end to take) up to where it first turns round,
  * cut (it turns round on the way), turnNow, cost, node (its last node), edges: [[edge, dir] on the whole way] }.
  */
-export function findWay(world, tr, goals, { turn = false, avoid = false, from = null, on = false } = {}) {
+export function findWay(world, tr, goals, { turn = false, avoid = false, from = null, on = false, keep = null } = {}) {
+  if (keep) { const way = search(world, tr, goals, { turn, avoid, from, on, keep }); if (way) return way; }
+  return search(world, tr, goals, { turn, avoid, from, on, keep: null });
+}
+function search(world, tr, goals, { turn, avoid, from, on, keep }) {
   const g = world.graph, trains = world.trains, heap = new Heap(), seen = new Set(), goalOn = new Map();
   let gx = 0, gy = 0, spread = 0;
   for (const q of goals) {                                   // where the goals lie on their edges
     const at = place(g, { ...q, s: PIECES[q.p].sides[0] }); if (!at) continue;
     const L = plen(q), off = at.dir === 0 ? at.off : at.e.len - at.off - L;
     if (!goalOn.has(at.e.id)) goalOn.set(at.e.id, []);
-    goalOn.get(at.e.id).push([off, L]);
+    goalOn.get(at.e.id).push([off, L, off, q.whole ? off + L : 0]);
     gx += q.x; gy += q.y;
+  }
+  for (const l of goalOn.values()) {                         // a platform is reached only if all of it is free: each tile knows the run it is in, [.., from, to]
+    const run = l.filter(q => q[3]).sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < run.length; i++) if (run[i][0] <= run[i - 1][3] + 1e-6) run[i][2] = run[i - 1][2];
+    for (let i = run.length - 2; i >= 0; i--) if (run[i + 1][2] === run[i][2]) run[i][3] = run[i + 1][3];
   }
   if (!goalOn.size) return null;
   gx /= goals.length; gy /= goals.length;
@@ -104,10 +115,10 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
     cost += meets(e, dir, off);
     const n = { e, dir, off, g: cost, prev, rev, goal: false }, x = exit(n), wall = Math.min(avoid ? blockAt(e, dir, off) : Infinity, wallAt(e, dir, off));
     // a goal on this edge, ahead of where the train comes onto it
-    for (const [o, L] of goalOn.get(e.id) || []) {
-      const at = dir === 0 ? o : e.len - o - L;
-      if (at + L <= off + 1e-6 || at >= wall) continue;
-      const c = cost + Math.max(0, at - off) * rate(e) + (blockAt(e, dir, off) < at + L ? BUSY_COST * 2 : 0);      // a free platform rather than one with a train
+    for (const [o, L, a, b] of goalOn.get(e.id) || []) {
+      const at = dir === 0 ? o : e.len - o - L, to = !b ? at + L : dir === 0 ? b : e.len - a, block = blockAt(e, dir, off);
+      if (at + L <= off + 1e-6 || at >= wall || (avoid && b && block < to - 1e-6)) continue;
+      const c = cost + Math.max(0, at - off) * rate(e) + (block < to - (b ? 1e-6 : 0) ? BUSY_COST * 2 : 0);      // a free platform rather than one with a train
       heap.push(c, { ...n, goal: true, at: at + L, g: c });
     }
     if (wall < Infinity) return;
@@ -134,8 +145,9 @@ export function findWay(world, tr, goals, { turn = false, avoid = false, from = 
     const ways = i < 0 ? [] : pt.partners[i].map(j => pt.ends[j]);
     n.pt = pt.id; if (ways.length && bites(n, tr.len)) continue;
     if (!ways.length) { back({ ...n, at: n.e.len }, tr.len, (e, dir, off) => push(e, dir, off, n.out + TURN_COST + tr.len, n, true)); continue; }
+    const kept = keep?.get(endKey(n.exit)), only = kept && ways.some(w => endKey(w) === kept);
     for (const w of ways) {
-      const e = edgeOf(g, w); if (!e) continue;
+      const e = edgeOf(g, w); if (!e || (only && endKey(w) !== kept)) continue;
       const f = e.pieces[0], dir = f[0] === w.x && f[1] === w.y && f[2] === w.p && f[3] === w.s ? 0 : 1;
       push(e, dir, 0, n.out, { ...n, to: w, choice: ways.length > 1 }, false);
     }

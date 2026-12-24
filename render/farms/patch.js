@@ -11,6 +11,7 @@ import { greenAt } from '../season.js';
 
 const TALL = 6, IN_SHADE = 0xfe, DIM = 128;                                               // no cell stands higher; how a chunk marks a field's pixel in shadow (render/terrain.js); how a patch marks its own
 const BIAS = 1.3;                                                              // a pixel's depth is right to a step of its ray; so much in front of the land under it
+const UNDER = 1.5;                                                             // so far below a cell's ground is inside the hill, not a step of the ray
 const STEPS = 1.3;                                                             // and the land has one depth for a whole pixel of its own: on a slope that much too near
 const darker = l => l.map(r => r && r.map(c => mul(c, 0.6, 0.64, 0.76)));
 let LIGHT = RAMPS, DARK = darker(RAMPS), year;
@@ -58,10 +59,11 @@ export class Patch {
   paint(p, ax, ay, bx, by) {
     const { S, x0, y0, w } = p, { nx, ny, top, z, m, l } = this, step = S > 1 ? 0.25 : 0.5, zt = this.hi + TALL, far = S < 1;
     for (let y = Math.max(0, ay); y < Math.min(p.h, by); y++) for (let x = Math.max(p.rows[2 * y], ax), e = Math.min(p.rows[2 * y + 1], bx); x < e; x++) {
-      const u = (x0 + x + 0.5) / S, v = (y0 + y + 0.5) / S, q = y * w + x; let t = Math.min(zt, this.w - v - u / 2, this.h - v + u / 2), low = Math.max(this.lo - 0.5, -v - u / 2, -v + u / 2), hit = 0;
+      const u = (x0 + x + 0.5) / S, v = (y0 + y + 0.5) / S, q = y * w + x; let t = Math.min(zt, this.w - v - u / 2, this.h - v + u / 2), low = Math.max(this.lo - 0.5, -v - u / 2, -v + u / 2), hit = 0, out = true;
       for (let first = true; t > low; t -= step, first = false) {
         const X = Math.floor((v + t + u / 2) * 2), Y = Math.floor((v + t - u / 2) * 2); if (X < 0 || Y < 0 || X >= nx || Y >= ny) continue;
-        const k = Y * nx + X; if (top[k] < t || !m[k]) { if (!m[k] && t <= z[k]) break; continue; }
+        const k = Y * nx + X; if (out) { out = false; if (t < z[k] - UNDER) break; }                  // it comes in at the edge below the ground: the land in front hides that
+        if (top[k] < t || !m[k]) { if (!m[k] && t <= z[k]) break; continue; }
         // the sun comes from -x and a little +y: what stands there takes it away; a face below a top is darker
         const over = top[k] - t, sun = X > 2 && Y < ny - 1 ? top[k + nx - 3 + (X > 3 ? 0 : 1)] - z[k + nx - 3 + (X > 3 ? 0 : 1)] - (top[k] - z[k]) : 0;
         let c = l[k]; if (far) c = 2.6 + (c - 2.6) * 0.55; else { const lean = over > step * 1.6 ? Math.abs(z[Math.min(k + 1, z.length - 1)] - z[k]) + Math.abs(z[Math.min(k + nx, z.length - 1)] - z[k]) : 0; if (over > step * 1.6 + (lean < 2 ? lean : 0) || (first && over > 0.3)) c -= 1.1 + Math.min(1, over * 0.35) - ((X * 7 + Y * 3) % 5 === 0 ? 0.7 : 0); if (sun > 0.7) c -= Math.min(1.5, sun * 0.6); }
@@ -73,8 +75,9 @@ export class Patch {
   /** Draw anew where cells [i0, i1] x [j0, j1] may show. */
   repaint(p, i0, j0, i1, j1) {
     const { S } = p, a = i0 / 2, b = (i1 + 1) / 2, c = j0 / 2, d = (j1 + 1) / 2; let lo = Infinity, hi = -Infinity;
-    for (const j of [j0, j1]) for (const i of [i0, i1]) { const v = this.z[Math.min(this.ny - 1, j) * this.nx + Math.min(this.nx - 1, i)]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
-    this.paint(p, Math.floor((a - d) * S) - p.x0 - 1, Math.floor(((a + c) / 2 - hi - TALL) * S) - p.y0 - 1, Math.ceil((b - c) * S) - p.x0 + 1, Math.ceil(((b + d) / 2 - lo) * S) - p.y0 + 1);
+    const T = TILE * 2, along = (a, b) => { const l = [a, b]; for (let v = Math.ceil(a / T) * T; v <= b; v += T) l.push(v - 1, v); return l.filter(v => v >= a); };      // the land bends at the edges of tiles: a hill in the middle counts too
+    for (const j of along(j0, Math.min(this.ny - 1, j1))) for (const i of along(i0, Math.min(this.nx - 1, i1))) { const v = this.z[j * this.nx + i]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    this.paint(p, Math.floor((a - d) * S) - p.x0 - 1, Math.floor(((a + c) / 2 - hi - TALL) * S) - p.y0 - 1, Math.ceil((b - c) * S) - p.x0 + 1, Math.ceil(((b + d) / 2 - lo + UNDER) * S) - p.y0 + 1);
   }
   /** Lay a picture into a frame whose left top corner is pixel (ox, oy) of the world at its scale; done: the shadows of buildings already there.
    *  At the edge of a field the land below is another tile's, without a mark: then the pixels a little further in say it (near). */

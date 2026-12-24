@@ -4,7 +4,7 @@ import { regrow } from './regrow.js';
 import { Rng } from './rng.js';
 import { RUN_DT, TICKS_PER_DAY } from './clock.js';
 import { generate } from './gen/index.js';
-import { normGen, defaultGen, GEN_VERSION } from './gen/params.js';
+import { normGen, defaultGen, OLDEST } from './gen/params.js';
 import { FORMAT, SAVE_VERSION, readSave, SaveError } from './save.js';
 import { Track } from './track/track.js';
 import { TrackGraph } from './track/graph.js';
@@ -103,7 +103,7 @@ export class World {
   /** A save: seed + changes. meta is the shell's (name, camera, ...). */
   toSave(meta = {}) {
     return { format: FORMAT, v: SAVE_VERSION,
-      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: GEN_VERSION }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave(), villages: this.villages.export(), news: this.news.export(), books: this.books.export(), goals: this.goals.export(), upgrades: this.upgrades.export(), guide: this.guide.export(), places: this.bookmarks.export() }, meta };
+      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: Math.max(OLDEST, this.gen.v) }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave(), villages: this.villages.export(), news: this.news.export(), books: this.books.export(), goals: this.goals.export(), upgrades: this.upgrades.export(), guide: this.guide.export(), places: this.bookmarks.export() }, meta };
   }
 
   /** Industries, their stations' machinery, goods on trains, the stores (save v12). */
@@ -117,12 +117,12 @@ export class World {
   /**
    * Rebuild a world from a save (any supported version). Throws SaveError with a clear reason.
    * map: optional, the map already generated for the save's seed, size and gen (see mapNeeds).
-   * A save from an older world generator loads on today's land: w.oldGenerator says so.
+   * A save from a world generator before OLDEST loads on today's land: w.oldGenerator says so.
    */
   static fromSave(data, map = null) {
     const s = readSave(data), g = s.game;
     const w = new World(g.seed, { size: g.size, gen: g.gen, map });
-    w.oldGenerator = g.gen.v !== GEN_VERSION;
+    w.oldGenerator = g.gen.v < OLDEST;
     w.tick = g.tick;
     w.rng = Rng.from(g.rng);
     try { w.map.applyEdits(g.edits); } catch (e) { throw new SaveError(e.message); }

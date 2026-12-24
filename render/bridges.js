@@ -10,6 +10,7 @@ import { MID, HEAD } from '../sim/track/bits.js';
 import { spanPieces } from '../sim/track/spans.js';
 import { ashlar, bricks, grain, rivets, mod } from './surfaces.js';
 import { portal } from './portal.js';
+import { heapEarth } from './mouth.js';
 
 const Q = 2;
 const ramp = a => a.map(C);
@@ -67,13 +68,17 @@ export function spanShadows(spans, landZ, mark, near) {
   }
 }
 
-/** Draw the structures of the spans with a pen (render/pen.js). wet(X, Y): is there water? */
-export function drawSpans(spans, pen, landZ, wet = () => false) {
+/** The earth over the mouths of the tunnels among them (render/mouth.js). */
+export function tunnelEarth(spans, landZ, ...rest) { for (const sp of spans) if (sp.kind === 'tunnel') { const g = frameOf(sp, landZ); if (g) heapEarth(g, landZ, ...rest); } }
+
+/** Draw the structures of the spans with a pen (render/pen.js). wet(X, Y): is there water? taken(x, y): does other track or a building stand on that tile? */
+export function drawSpans(spans, pen, landZ, wet = () => false, taken = () => false) {
+  pen.land = landZ;
   for (const sp of spans) {
     const g = frameOf(sp, landZ);
     if (!g) continue;
     const P = solids(g, pen, wet), L = g.L;
-    if (sp.kind === 'tunnel') { portal(g, P, 0, -1); portal(g, P, L, 1); continue; }
+    if (sp.kind === 'tunnel') { portal(g, P, 0, -1, taken); portal(g, P, L, 1, taken); continue; }
     ({ trestle, girder, viaduct, steel })[sp.type]?.(g, P);
     abutment(g, P, 0, 1); abutment(g, P, L, -1);
   }

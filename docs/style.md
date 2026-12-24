@@ -111,3 +111,4 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - Draw a beam as flat sides along its length, light on the upper edge and dark on the lower; never as a row of cubes.
 - Something that carries must be seen to: caps on piers, plates where beams meet, kerbs beside the ballast. An end is closed: a wall, a slope or a buffer stop.
 - What lies in shadow keeps half its contrast, or it is a flat patch.
+- A tunnel's mouth stands in the hill, never before it: earth lies over it up to the coping, rounded, running out on the land in the land's own green, and wing walls come down at both sides to an end pier (`render/mouth.js`).

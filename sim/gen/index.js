@@ -48,7 +48,7 @@ export function generate(size, seed, gen = defaultGen(), progress = () => {}) {
   const m = new TileMap(size, size);
   for (let k = 0; k < H.length; k++) m.heights[k] = toLevel(H[k]);
 
-  const lakeTiles = fillLakes(m, dr, toLevel, rv.river);
+  const lakeTiles = fillLakes(m, dr, toLevel, rv.river, g.v >= 4 ? H : null);
 
   // ground types and water flags
   let riverTiles = 0, lakeCount = 0, lakeTileCount = 0;

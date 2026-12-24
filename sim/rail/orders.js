@@ -79,7 +79,7 @@ export class Orders {
     if (to === 'depot') return [...st.depots.values()].filter(d => { if (tr.depotRun === 'shed' && !d.shed) return false; const o = trains.occ.get(trains.key(d.x, d.y, d.p)); return !o || o === tr.id; }).map(d => ({ x: d.x, y: d.y, p: d.p }));
     const s = st.list.get(to), out = [];
     if (s && lane !== null && !this.lanes(s).includes(lane)) lane = null;       // that platform is gone
-    if (s) for (const [x, y] of st.tiles(s)) if (lane === null || (s.axis ? x : y) === lane) { const p = s.axis ? 1 : 0; if (track.bitsAt(x, y) & (1 << p)) out.push({ x, y, p }); }
+    if (s) for (const [x, y] of st.tiles(s)) if (lane === null || (s.axis ? x : y) === lane) { const p = s.axis ? 1 : 0; if (track.bitsAt(x, y) & (1 << p)) out.push({ x, y, p, whole: true }); }
     return out;
   }
   /** The pieces an order leads to; any: whatever platform it names. */
@@ -96,7 +96,7 @@ export class Orders {
 
   /** The way for order number `at` (or to the depot or its job): through its via points to the next stop. opts as findWay's. */
   way(tr, opts = {}, at = tr.at, any = tr.any) {
-    const w = this.world;
+    const w = this.world; if (tr.v > 0) opts = { ...opts, keep: w.claims.kept(tr) };
     if (tr.depotRun || tr.job.size) return findWay(w, tr, this.goals(tr, this.dest(tr)), opts);
     let way = null;
     for (let n = 0; n < tr.orders.length; n++, at = (at + 1) % tr.orders.length) {

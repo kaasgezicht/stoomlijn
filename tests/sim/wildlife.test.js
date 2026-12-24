@@ -9,6 +9,7 @@ const { ANIMAL_ART } = await import('../../models/scenery/animals.js');
 const { makeSprite } = await import('../../render/finemake.js');
 const { Animals, animalAt, herds, isOut, toSprite } = await import('../../render/animals.js');
 const { flockOf, birdAt, airy } = await import('../../render/birds.js');
+const { generate } = await import('../../sim/gen/index.js');
 const { lanesOf, wayOf, along, busy, villagerSprites } = await import('../../render/villagers.js');
 const { potOf, lit } = await import('../../render/hearths.js');
 const { smaller } = await import('../../render/lod.js');
@@ -28,7 +29,7 @@ test('a whole map has every kind, deer on open grass away from villages, hens be
 
 test('every pose an animal takes has a sprite at each size, in its zone, with ice or without', () => {
   const seen = new Set();
-  for (const a of list.filter((a, i) => i % 2 === 0 || ['deer', 'duck', 'hen'].includes(a.kind))) for (const ice of [0, 0.45, 1]) for (let t = 0; t < 90; t += 0.37) {
+  for (const a of [...list.filter((a, i) => i % 2 === 0 || ['deer', 'duck', 'hen'].includes(a.kind)), ...herds(generate(256, '7')).filter(a => a.kind === 'cow')]) for (const ice of [0, 0.45, 1]) for (let t = 0; t < 90; t += 0.37) {
     const p = animalAt(a, t, ice), [x0, y0, x1, y1] = a.zone; assert.ok(LIFE[p.name] && p.spr, `${p.name}`); assert.ok(p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1); seen.add(p.name);
   }
   for (const n of ['cow0.lie', 'cow1.graze', 'stag.stand', 'doe.graze', 'hen0.peck', 'hen1.walk0', 'duck.walk1', 'duck.dip', 'duck.stand']) assert.ok(seen.has(n), n);

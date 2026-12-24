@@ -889,6 +889,10 @@ U3a, menus, Money and Market:
 - (M2a) A chunk worker makes the map's buildings ahead only when no land was asked for in 1.2 seconds. Reason: made at once, they took time from the land in the first flight.
 - (M2a) No detail was lowered for speed: every speed-up gives the same picture. Reason: 60 frames a second hold without it.
 - (M2a) A farm's track finds out for itself where a hill's shadow falls, with a dithered edge. Reason: marking all shaded land for it would have hardened every shadow in the game (V12e).
+- M2b: world generator 4: shallow lake basins are dug one level deeper and hold water. A world begun before keeps its land, also when saved again. Reason: a third of the planned lakes were missing and rivers began at nothing; nobody's railway may end up under water.
+- M2b: a platform with any train on it counts as taken for the choice of platform, and a moving train that plans anew keeps the way it has claimed. Reason: two trains stood nose to nose for years in a long test game.
+- M2b: a tunnel mouth gets earth over it and wing walls by itself, at no price. Reason: it is only how it looks; nothing may be built on or refused because of it.
+- M2b: a real save of every version is kept with the tests (188 KB, not part of the download). Reason: made by the game as it then was, not by hand.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1669,3 +1673,29 @@ M2 was too big for one round: M2a is speed and the small leftovers, M2b the test
 **A farm's tracks in the shadow of a hill** are dark now, and the light line along the upper edge of a shaded field is gone (scene farmshade).
 
 **Scenes**: `machines` split in two (45 and 36 s). Tests `speed.test.js`.
+
+## 99. Large maps, long games, old saves (24 Dec 2026, step M2b)
+**Old saves.** The game was run as it was at the commit of each save version from 2 on, and saved (`tests/sim/saves/`, v2 to v37). All 36 load, play on and save again (`oldsaves.test.js`). `tools/oldsave.js` keeps one more before the version is raised.
+
+**Long games.** The automatic player now runs a whole company, with all trades (`company` in `autoplayer.js`; `long1`, `long2`: five years each, normal and long pace; by hand up to seven years on five seeds). They found trains that stood nose to nose for years, by three faults together:
+- a platform counted as free when a train stood on another part of it (`whole` goals in `wayfind.js`);
+- anything built made a moving train plan anew and give up track it could no longer stop before (`keep`, `claims.kept`);
+- a train with nowhere to go "arrived" at the free tile under its own nose.
+
+That company made £388k in six years instead of £272k. A saved game that is jammed so frees itself.
+
+**Shallow lakes** (`sim/gen/lakes.js`). In six worlds of 512² 31 of 94 planned lakes had no water: heights are whole levels, and a shallow bowl's floor came out as high as its rim. Such a bowl is now dug one level deeper, inside its contour from before rounding, never at a river, the sea or another lake, never with a cliff for a shore: 8 of 94 stay dry. On a 2048² map 475 lakes instead of 349, for 0.1 s more. This is generator 4; `OLDEST` (3) and later worlds are made by the version they were begun with. The rail survey's counts stay on generator 3, the land they were taken on.
+
+**Tunnel mouths** (`render/mouth.js`). The front stood as a slab before the hill, with the dark mouth above thin land. Now earth lies over it, rounded and running out on the land, and wing walls with a sloping coping come down at both sides; both keep off other track and buildings, and two lines side by side share a pier. A chunk within three tiles of a tunnel is given its finer pieces too, or a wall ends at the chunk's border. A chunk with a mouth takes 13 ms instead of 8 to 14, once.
+
+**Fields.** Behind a machine a strip of old pixels could stay, below the front edge of a field on a slope, where the land hides it: those are no longer drawn at all. The test now compares every farm of a map, not one.
+
+**The guided start** moved the view to its first line even when the player had just opened the map: from the middle of the land that changes the zoom but not the place, and only the place was looked at. Seen because a lake moved that line (scene preview).
+
+**Audit.** First download 4.89 MB: pictures 3.43, code 0.88 packed, sounds 0.49. Every large sprite in the atlas is in use (four of the old demo are 1.6 % of it). The atlas takes 60 MB unpacked, chunk images at most 160 MB, fine sprites at most 48.
+
+**Benchmark** at the end of phase M (2048²): 60.4, 60.3 and 60.3 frames a second at 1x, 1/2 and 1/4, draw p95 6.7, 3.9 and 7.9 ms, 391 MB, as after M2a. With 19,589 tiles of track, 200 trains and 4483 signals: 56, 59 and 60 frames a second, 58 to 60 at four times the speed, a step of the game 1.6 ms (p95 2.3), 441 MB.
+
+**Remaining**: STEPS.md, "Remaining, after the last step".
+
+**Tests** oldsaves, long1, long2, platforms, bridgedraw (mouths), gen (lakes), farms; scenes `portals`, `dugouts`.

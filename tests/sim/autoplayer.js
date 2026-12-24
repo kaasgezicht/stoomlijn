@@ -150,7 +150,7 @@ export class AutoPlayer {
       if (own.some(k => w.wear.stage(k))) for (const k of own) if (w.wear.of(k) >= 0.2) w.repair.add(tr, k);
     }
     while (m.loan && m.cash > this.reserve + MONEY.loanStep) m.repay();
-    if (this.grow) for (const l of this.lines) if (!l.grown && !m.loan && m.cash > this.reserve + 12000) this.widen(l);
+    if (this.grow) for (const l of this.lines) if (l.villages.length && !l.grown && !m.loan && m.cash > this.reserve + 12000) this.widen(l);
     if (this.lines.length < this.max && !m.loan && m.cash > this.reserve + 40000) this.expand();
     this.log.push({ cash: m.cash, loan: m.loan, lines: this.lines.length });
   }
@@ -188,4 +188,24 @@ export function play(seed, years, { pace = 'normal', rules = {}, map = null, ...
     for (const tr of w.trains.list.values()) assert.equal(tr.lost, false);
   }
   return { w, a, cash, gain: cash.at(-1) - cash[0] };
+}
+
+/** Play a company of all trades for some years: villages, wood, coal and iron, as they unlock and there is money. Checks that no train stands still for good and that running it pays, every year. */
+export function company(seed, years, { pace = 'normal', lines = 3, fair = false } = {}) {
+  const w = new World(seed, { size: 256, pace }), a = new AutoPlayer(w, { lines, grow: true }), still = new Map(), cash = []; let wood = null, works = 0, ran = 0;
+  assert.ok(a.expand(), 'a first line');
+  // what the trains bring in less what running them costs (the market is left out: it sells what is built with)
+  const run = () => ['fares', 'freight', 'running', 'upkeep', 'interest'].reduce((s, k) => s + w.money.total[k], 0);
+  for (let m = 1; m <= years * 12; m++) {
+    for (let k = 0; k < TICKS_PER_MONTH; k += 50) {
+      a.play(50);
+      for (const t of w.trains.list.values()) { const q = t.path.at(-1), at = `${q.x},${q.y}`, o = still.get(t.id); if (o?.at !== at) still.set(t.id, { at, since: w.tick }); else assert.ok(w.tick - o.since < TICKS_PER_MONTH * 9, `${seed}: train ${t.id} stands at ${at} since tick ${o.since}`); }
+    }
+    if (!wood && w.passengers.carried >= 200 && w.money.cash > 30000) wood = a.wood();
+    else if (wood && works < 2 && w.industries.wood >= 200 && w.money.cash > 80000 && m % 3 === 1 && a.works()) works++;
+    if (m % 12 === 0) { const now = run(); assert.ok(now > ran, `${seed}: year ${m / 12} at a loss: ${now - ran}`); ran = now; cash.push(w.money.cash - w.money.loan); }
+  }
+  assert.ok(wood && (!fair || works === 2), 'wood, coal and iron'); assert.equal(w.stuck.list.length, 0); for (const t of w.trains.list.values()) assert.ok(!t.lost);
+  assert.equal(w.money.cash, MONEY.start + w.money.loan + books(w.money)); if (fair) assert.ok(cash.at(-1) > cash[1], `${cash}`);
+  return { w, a, cash };
 }

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generate } from '../../sim/gen/index.js';
-import { PRESETS, GEN_VERSION, SLIDERS, normGen, presetOf, defaultGen } from '../../sim/gen/params.js';
+import { PRESETS, OLDEST, GEN_VERSION, SLIDERS, normGen, presetOf, defaultGen } from '../../sim/gen/params.js';
 import { FLAG, GROUND, MAX_LEVEL } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
 import { readSave } from '../../sim/save.js';
@@ -79,6 +79,20 @@ test('saves carry the settings; old saves load on today\'s land with a warning',
   assert.equal(readSave(JSON.parse(JSON.stringify(v2))).game.gen.v, 1);
   const old = World.fromSave(v2);
   assert.equal(old.oldGenerator, true);
-  assert.equal(old.toSave().game.gen.v, GEN_VERSION, 'saved again, it records today\'s generator');
+  assert.equal(old.toSave().game.gen.v, OLDEST, 'saved again, it records the generator whose land it lies on');
   assert.throws(() => World.fromSave({ ...w.toSave(), game: { ...w.toSave().game, gen: { v: 2, shape: 'x' } } }), /shape/);
+});
+
+test('shallow lake basins hold water; a world begun before that keeps its land, saved and loaded', () => {
+  let now = 0, then = 0;
+  for (const [seed, size] of [['1', 512], ['7', 256]]) {
+    const a = generate(size, seed), b = generate(size, seed, { ...defaultGen(), v: 3 }); now += a.genInfo.lakes; then += b.genInfo.lakes;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (a.flagsAt(x, y) & FLAG.lake) {
+      const [lo, hi] = a.tileRange(x, y); assert.equal(lo, hi, `the lake at ${x},${y} is level`); assert.ok(lo > 0);
+      for (const [i, j] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (a.inside(x + i, y + j)) assert.ok(a.tileRange(x + i, y + j)[1] <= lo + 4, `no cliff at ${x},${y}`);
+    }
+  }
+  assert.ok(now > then, `${now} lakes, was ${then}`);
+  const w = new World('7', { size: 256, gen: { ...defaultGen(), v: 3 } }), back = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+  assert.equal(back.gen.v, 3); assert.equal(back.oldGenerator, false); assert.equal(back.hash(), w.hash()); assert.deepEqual(back.map.heights, w.map.heights); assert.notDeepEqual(back.map.heights, new World('7', { size: 256 }).map.heights);
 });

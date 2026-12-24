@@ -1,6 +1,8 @@
 // World generator settings: map shape, thirteen sliders (0..10) and presets that set them.
 // They are stored in the save next to the seed, with the generator version.
-export const GEN_VERSION = 3;                   // 1 = the A3 test map (sim/gen/testmap.js)
+export const GEN_VERSION = 4;                   // 1 = the A3 test map (sim/gen/testmap.js), 4 = shallow lake basins hold water (lakes.js); a 3 is still made as it was
+/** Settings of worlds from before this version give other land today; from it on a world is made by the version it was started with. */
+export const OLDEST = 3;
 export const SHAPES = ['continent', 'islands', 'inland'];
 export const SLIDERS = ['water', 'mountains', 'hills', 'rivers', 'lakes', 'canyons', 'forests', 'villages', 'industries', 'workshops', 'coalmines', 'ironmines', 'factories'];
 const ADDED = { forests: 5, villages: 5, industries: 5 };                 // sliders added later: their value in older settings

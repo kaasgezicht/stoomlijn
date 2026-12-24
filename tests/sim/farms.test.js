@@ -46,10 +46,14 @@ test('farms: what is done on a field only grows, and is whole after the harvest'
   assert.notEqual(workOn(plan, q, Y + 100).corn, true, 'the fields change places each year'); assert.equal(JOBS.length, 6);
 });
 
-test('farms: a field drawn bit by bit equals one drawn at once', () => {
-  const r = tripsOf(plan, plan.id & 1).find(t => t.job.kind === 'reap'), end = r.t1 + (r.t2 - r.t1) * 0.7, all = [-1e7, -1e7, 1e7, 1e7], run = ticks => { const F = new Farms(map); F.inView = () => [farm]; for (const t of ticks) { do F.update(t, all, 1); while (F.waiting); } return F; };
-  const month = Math.floor(end / M * 6) / 6 * M, a = run(Array.from({ length: 60 }, (_, i) => Math.max(r.t0, month) + (end - Math.max(r.t0, month)) * i / 59)), b = run([end]);
-  for (const i of [0, 1]) { const p = a.shown[0].fields[i].patch, q = b.shown[0].fields[i].patch; assert.deepEqual(p.m, q.m); assert.deepEqual(p.pic(1).m, q.pic(1).m); }
+test('farms: a field drawn bit by bit equals one drawn at once, on every farm', () => {
+  const all = [-1e7, -1e7, 1e7, 1e7]; let n = 0;
+  for (const f of map.sites.farms) {
+    const plan = planFarm(map, f), r = tripsOf(plan, plan.id & 1).find(t => t.job.kind === 'reap'), end = r.t1 + (r.t2 - r.t1) * 0.7, run = ticks => { const F = new Farms(map); F.inView = () => [f]; for (const t of ticks) { do F.update(t, all, 1); while (F.waiting); } return F; };
+    const month = Math.floor(end / M * 6) / 6 * M, a = run(Array.from({ length: 60 }, (_, i) => Math.max(r.t0, month) + (end - Math.max(r.t0, month)) * i / 59)), b = run([end]);
+    for (const i of plan.fields.keys()) { const p = a.shown[0].fields[i].patch, q = b.shown[0].fields[i].patch; assert.deepEqual(p.m, q.m); assert.deepEqual(p.pic(1).m, q.pic(1).m, `farm ${f.id}, field ${i}`); n++; }
+  }
+  assert.ok(n >= 8);
 });
 
 test('farms: a track across a field takes that ground from it', () => {

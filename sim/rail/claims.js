@@ -31,7 +31,13 @@ export class Claims {
     return 0;
   }
   /** Let go of what train tr has claimed ahead. */
-  release(tr) { for (const k of tr.res) if (this.res.get(k) === tr.id) this.res.delete(k); tr.res = []; }
+  release(tr) { this.was = { id: tr.id, res: tr.res }; for (const k of tr.res) if (this.res.get(k) === tr.id) this.res.delete(k); tr.res = []; }
+  /** The ways over switches in what a train under way has claimed (or had, a moment ago in this step): Map facing end -> the end it takes. */
+  kept(tr) {
+    const res = tr.res.length || this.was?.id !== tr.id ? tr.res : this.was.res, w = this.world.map.w, end = k => { const t = Math.floor(k / 12); return `${t % w},${Math.floor(t / w)},${k % 12}`; }, out = new Map();
+    let last = this.key(tr.path[tr.path.length - 1]); for (const k of res) { out.set(end(last), end(k)); last = k; }
+    return out;
+  }
   hold(tr, k) { this.res.set(k, tr.id); tr.res.push(k); const s = this.world.signals; if (s.use && this.world.trains.stepping) s.uses(tr, k); }
 
   /** Will the train's own tail still be on piece q (or one it crosses) when its head gets there, `at` tiles on? Then the loop is too short for it, and this is the end of its way. */

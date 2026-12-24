@@ -17,7 +17,7 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
 
   /** Look for the first line in a worker, then show where it starts. */
   async function look(w) {
-    const mine = job = { world: w, worker: null }, g = w.guide, over = () => job !== mine || getWorld() !== w || !g.on, c = getCam(), from = c && [c.x, c.y], still = () => from && c === getCam() && c.x === from[0] && c.y === from[1];
+    const mine = job = { world: w, worker: null }, g = w.guide, over = () => job !== mine || getWorld() !== w || !g.on, c = getCam(), from = c && [c.x, c.y, c.zoom], still = () => from && c === getCam() && c.x === from[0] && c.y === from[1] && c.zoom === from[2];
     try {
       const init = stampedInit('./sim/build/routesteps.js'), wk = mine.worker = new Worker(new URL(init.map['./workers/route.worker.js'] || './workers/route.worker.js', init.base), { type: 'module' });
       const ask = (m, is) => new Promise((res, rej) => { wk.onerror = rej; wk.onmessage = e => { if (e.data.error) rej(new Error(e.data.error)); else if (e.data[is]) res(e.data[is]); }; wk.postMessage(m); });

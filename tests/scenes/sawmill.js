@@ -2,7 +2,7 @@
 // down on the wagon, let go, up again) with the mill sawing behind it. Then the saw close up (-saw), an industry turned the other way
 // (-turned) when the map has one, and on a phone by touch the panel of a mill with a full yard (-full). The same train is loaded once
 // in view and once out of view: the same tonnes at the same moment.
-export const query = '?seed=f6&map=1024&speed=0';
+export const query = '?seed=f1&map=1024&speed=0';
 export const device = { viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
 
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

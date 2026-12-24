@@ -8,6 +8,7 @@ import { MEASURE } from './measures.js';
 import { landOf } from './terrainfx.js';
 import { waterOf, wallStrip, sidesAt, faced, faceTile } from './walls.js';
 import { drawSpans } from './bridges.js';
+import { takenOf } from './mouth.js';
 import { bufferStop } from './bufferstop.js';
 import { view, courseOf, curveOf, deadEnd, trackLook } from './track.js';
 
@@ -31,7 +32,7 @@ export function structures(d, S, inShade, cover = 0) {
       if (p < LAYER) walls(pen, landZ, wet, q, x * TILE, y * TILE);
       ends(pen, landZ, wet, v, q, x, y, p);
     }
-    drawSpans(v.spans, pen, landZ, wet);
+    drawSpans(v.spans, pen, landZ, wet, takenOf(d, v));
   }
   for (const t of pen.squares.values()) t.rows = rowsIn(t.dep, SIDE, SIDE); return [...pen.squares.values()];
 }
