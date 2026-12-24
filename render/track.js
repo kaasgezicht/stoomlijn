@@ -4,6 +4,7 @@
 // into, so bends come out smooth. The curve is sampled in world space and every sample is splatted
 // with the depth test; only samples above this chunk's own tiles are kept, so chunks join cleanly.
 // Pure JS: runs in the chunk workers and in Node tests.
+import { SNOW, coverAt, snowy } from './snow.js';
 import { greenAt } from './season.js';
 import { C, hash, bay } from './voxel.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
@@ -191,7 +192,7 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
   const X0 = x0 * TILE, Y0 = y0 * TILE, X1 = X0 + n * TILE, Y1 = Y0 + n * TILE;
   const pen = new ChunkPen(b, col, dep, wat, [X0, Y0, X1, Y1], inShade), { lit } = pen, TOP = lit(0, 0, 1);
   const landZ = landOf(d), wetAt = waterOf(d), edge = smoothAt(4.5, 3.5);
-  const soil = d.bare ? BANK : greenAt(BANK, d.season);
+  const soil = d.bare ? BANK : greenAt(BANK, d.season), cover = pen.cover = coverAt(d.season);
   const pad = 2, top = d.track.bits.some(b => jointIn(b)) ? new Float32Array(w * h).fill(-Infinity) : null;
   // first what lies on top at each pixel where tracks share a tile, past the chunk's edge too: all chunks must agree on it
   if (top) eachPiece((x, y, p) => { if (nearJoint(v, x, y)) drawPiece(x, y, p, true); });
@@ -211,7 +212,7 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
     const over = Z - landZ(X, Y); if (over <= -1 || (over < 2 && over < edge(X, Y) * 2.6 - 0.6) || !bankAt(X, Y, Z, up)) return;      // grass creeps up its foot
     const { px, py, k } = pen; if (pen.dark) li = 0.3 + (li - 0.3) * 0.4; li += (hash(px >> 3, py >> 1) - 0.5) * 0.06;
     const pure = (li - 0.28) / 0.86 * BANK.length - 1.2, i = Math.floor(pure + (hash(px >> 1, py) - 0.5) * 0.9 + (bay(px, py) - 0.5) * 0.5);
-    col[k] = soil[i < 0 ? 0 : i >= BANK.length ? BANK.length - 1 : i]; wat[k] = 1 + Math.round(Math.max(0, Math.min(5.9, pure)) * 10);
+    col[k] = (cover && snowy(cover, X, Y, Z, 0.1) ? SNOW : soil)[i < 0 ? 0 : i >= BANK.length ? BANK.length - 1 : i]; wat[k] = 1 + Math.round(Math.max(0, Math.min(5.9, pure)) * 10);
   }
   function bankAt(X, Y, Z, up) {
     if (up) { const ix = Math.floor(X - Y) - b.x, iy = Math.floor((X + Y) / 2 - Z) - b.y; if (ix < 0 || iy < 0 || ix >= w || iy >= h || X + Y + Z + up < top[iy * w + ix]) return false; }

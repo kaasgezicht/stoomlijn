@@ -20,9 +20,9 @@ export function facedTile(d, i, j) {
   return faced(GROUND.earth, steep, steep > 1 && (wet(i, j - 1) || wet(i + 1, j) || wet(i, j + 1) || wet(i - 1, j))) ? [a, b, c, e].map(v => v * LEVEL_Z) : null;
 }
 
-/** All of a chunk's: [{ x, y (pixels of the world at S), col, dep }], squares of 64. inShade(X, Y, Z). */
-export function structures(d, S, inShade) {
-  const { x0, y0, n } = d, box = [x0 * TILE, y0 * TILE, (x0 + n) * TILE, (y0 + n) * TILE], pen = new FinePen(S, box, inShade), landZ = landOf(d), wet = waterOf(d);
+/** All of a chunk's: [{ x, y (pixels of the world at S), col, dep }], squares of 64. inShade(X, Y, Z); cover: how much snow lies (render/snow.js). */
+export function structures(d, S, inShade, cover = 0) {
+  const { x0, y0, n } = d, box = [x0 * TILE, y0 * TILE, (x0 + n) * TILE, (y0 + n) * TILE], pen = new FinePen(S, box, inShade), landZ = landOf(d), wet = waterOf(d); pen.cover = cover;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const c = facedTile(d, i, j); if (c) faceTile(pen, (x0 + i) * TILE, (y0 + j) * TILE, c); }
   if (d.track) {
     const v = view(d);

@@ -6,6 +6,8 @@ import { plantsIn, treeLook, treeFoot } from './trees.js';
 import { shapeOf } from './season.js';
 import { sheds } from '../models/scenery/year.js';
 import { hash } from './voxel.js';
+import { white, dimmed, coverAt } from './snow.js';
+import { inShade as dim, shaded } from './light.js';
 import { objectsIn } from './objects.js';
 import { spanShadows } from './bridges.js';
 import { SHADOW_EPS, landOf, smooth } from './terrainfx.js';
@@ -65,12 +67,12 @@ export function shadowAt(SF, n, u, v) {
  * its tiles into the image (b: bounds; col, dep, wat: its buffers). SF: the land's shadow field.
  */
 export function drawProps(d, P, b, col, dep, wat, SF) {
-  const { n, x0, y0 } = d, w = b.w, h = b.h;
+  const { n, x0, y0 } = d, w = b.w, h = b.h, cover = coverAt(d.season);
   const inShade = (X, Y, Z) => SF && shadowAt(SF, n, X / TILE - x0, Y / TILE - y0) - Z / LEVEL_Z > SHADOW_EPS;
   for (let q = P.trees.length - 1; q >= 0; q--) {              // the nearest first
     const t = P.trees[q]; if (t.i < 0 || t.j < 0 || t.i >= n || t.j >= n) continue;
     const night = inShade(t.X, t.Y, t.Z); if (P.plants) { P.plants.push(t.X, t.Y, t.Z, t.id, night ? 1 : 0); if (d.bare) continue; }
-    const look = treeLook(t.id, d.season), s = night ? look.dark : look.spr;
+    const look = white(treeLook(t.id, d.season), cover), s = night ? dimmed(look, dim) : look;
     const sx = Math.round(t.X - t.Y) + s.ox - b.x, sy = Math.round((t.X + t.Y) / 2 - t.Z) + s.oy - b.y, D0 = t.X + t.Y + t.Z;
     for (let y = Math.max(0, -sy), ye = Math.min(s.h, h - sy); y < ye; y++) {
       const x0 = Math.max(s.rows[2 * y], -sx), xe = Math.min(s.rows[2 * y + 1], w - sx);
@@ -78,7 +80,7 @@ export function drawProps(d, P, b, col, dep, wat, SF) {
     }
   }
   for (const o of P.objs) {
-    const L = o.look, s = L.spr, ow = L.w;
+    const L = o.look, s = white(L.spr, cover), ow = L.w, dark = dimmed(s, shaded);
     // which of its footprint tiles are this chunk's, and which of those lie in the land's shadow
     const mine = new Int8Array(L.w * L.h);
     let some = false;
@@ -98,7 +100,7 @@ export function drawProps(d, P, b, col, dep, wat, SF) {
         const px = sx + x;
         if (px < 0 || px >= w) continue;
         const k = py * w + px, D = D0 + s.dep[k0];
-        if (D > dep[k]) { dep[k] = D; col[k] = mine[t] === 2 ? L.dark.col[k0] : s.col[k0]; wat[k] = 0; }
+        if (D > dep[k]) { dep[k] = D; col[k] = mine[t] === 2 ? dark.col[k0] : s.col[k0]; wat[k] = 0; }
       }
     }
   }

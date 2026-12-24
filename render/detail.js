@@ -5,7 +5,10 @@
 //   - flat steps of the material's ramp, without dither; a light upper edge; a chosen outline: dark below, soft on the lit side.
 // Pure JS (no DOM): it runs in Node and in a worker. Sprites as in voxel.js: { w, h, ox, oy, col, dep }.
 import { LG, clamp, mul, hash3, VOXEL } from './voxel.js';
+import { byteOf, drift } from './snow.js';
 
+/** No snow stays on what is warm, wet, always being moved or made of glass. */
+const DRY = new Set(['glass', 'pane', 'lamp', 'fire', 'siglit', 'siggreen', 'dialV', 'stream', 'foam', 'coal', 'ore', 'soot', 'black']);
 /** The three styles of the study; `rich` is the one chosen. */
 export const STYLES = {
   clean: { shadow: 0, corner: 0, bevel: 1, tidy: true, outline: 'dark' },
@@ -65,14 +68,15 @@ function meets({ nx, ny, o, st, soft }, q) {
   return near(o[0] + (i + 0.5) * st, soft.x) || near(o[1] + (j + 0.5) * st, soft.y);
 }
 
-/** Draw a filled grid turned th radians. m.clip [x0, x1]: what lies past them is left out (the next tile shows it); m.soft: { x, y } planes where no outline is drawn. at: the voxel (its place in the grid) each pixel shows, -1 for none. */
-export function draw(m, th, pal, style = STYLES.rich) {
+/** Draw a filled grid turned th radians. m.clip [x0, x1]: what lies past them is left out (the next tile shows it); m.soft: { x, y } planes where no outline is drawn. at: the voxel (its place in the grid) each pixel shows, -1 for none.
+ *  snows: say also where snow lies on it (render/snow.js): on what looks up at the open sky. */
+export function draw(m, th, pal, style = STYLES.rich, snows = false) {
   if (typeof style === 'string') style = STYLES[style];
   const { g, nx, ny, nz, o, st, S } = m, MAT = pal.MAT, c = Math.cos(th), s = Math.sin(th);
   let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, zt = o[2] + nz * st;
   for (const x of [o[0], o[0] + nx * st]) for (const y of [o[1], o[1] + ny * st]) for (const z of [o[2], zt]) { const X = x * c - y * s, Y = x * s + y * c; a0 = Math.min(a0, X - Y); a1 = Math.max(a1, X - Y); b0 = Math.min(b0, (X + Y) / 2 - z); b1 = Math.max(b1, (X + Y) / 2 - z); }
   const ox = Math.floor(a0 * S), oy = Math.floor(b0 * S), w = Math.ceil(a1 * S) - ox, h = Math.ceil(b1 * S) - oy, N = w * h;
-  const dep = new Float32Array(N).fill(-Infinity), at = new Int32Array(N).fill(-1), M = new Uint8Array(N), V = new Float32Array(N), NZ = new Float32Array(N), cut = m.clip && new Uint8Array(N);
+  const dep = new Float32Array(N).fill(-Infinity), at = new Int32Array(N).fill(-1), M = new Uint8Array(N), V = new Float32Array(N), NZ = new Float32Array(N), from = snows ? new Float32Array(N).fill(9) : null, relief = snows ? new Float32Array(N) : null, cut = m.clip && new Uint8Array(N);
   const lx = LG[0] * c + LG[1] * s, ly = -LG[0] * s + LG[1] * c, lz = LG[2];            // the light, turned back into the model
   // a step along the ray, in voxels: towards the viewer is (1, 1, 1) in the world
   const e = 0.5, di = -(c + s) * e, dj = -(c - s) * e, dk = -e;
@@ -92,6 +96,7 @@ export function draw(m, th, pal, style = STYLES.rich) {
       dep[q] = 2 * sy + 3 * Z; M[q] = mt; at[q] = (K * ny + J) * nx + I; NZ[q] = az;
       let li = 0.45 + 0.6 * Math.max(0, NX * LG[0] + NY * LG[1] + az * LG[2]) + FILL * Math.max(0, NY) + 0.05 * Math.max(0, NX);
       const px = o[0] + (I + 0.5 + ax * 1.6) * st, py = o[1] + (J + 0.5 + ay * 1.6) * st, pz = o[2] + (K + 0.5 + az * 1.6) * st;
+      if (from && az > 0.35 && !DRY.has(mat.name) && !blocked(m, px, py, pz, 0, 0, 1, 60)) { from[q] = 0.12 + (1 - az) * 0.8 + drift(px * 5 + pz * 3 + 90, py * 5) * 0.5; relief[q] = drift(px * 4 + 31, py * 4 + pz * 9 + 7); }
       const sun = ax * lx + ay * ly + az * lz; if (style.shadow && sun > 0.02 && blocked(m, px, py, pz, lx, ly, lz, 60)) li -= Math.min(style.shadow * (0.35 + 0.65 * az * az), 0.6 * sun + 0.04);      // no more than the light it had
       if (style.corner) {                                                             // how much of the sky it sees, close by
         let hit = 0, all = 0;
@@ -119,15 +124,15 @@ export function draw(m, th, pal, style = STYLES.rich) {
     if (dep[q - 1] - d > far || dep[q + 1] - d > far || dep[q - w] - d > far || (dep[q + w] - d > far)) E[q] = Math.max(0, L[q] - 1);
     else if (style.bevel && ((M[q - w] && d - dep[q - w] > edge * 1.5 + 0.5) || (NZ[q] < 0.5 && NZ[q - w] > 0.9 && Math.abs(d - dep[q - w]) < edge * 3))) E[q] = Math.min(n - 1, L[q] + 1);
   }
-  const col = new Uint32Array(N), D = dep.slice();
-  for (let q = 0; q < N; q++) if (M[q]) col[q] = MAT[M[q]].r[E[q]];
+  const col = new Uint32Array(N), D = dep.slice(), snow = snows ? new Uint8Array(N) : undefined;
+  for (let q = 0; q < N; q++) if (M[q]) { col[q] = MAT[M[q]].r[E[q]]; if (snows) snow[q] = byteOf(from[q], 1.1 + clamp((V[q] - 0.3) / 0.8, 0, 1) * 2.6 + (relief[q] - 0.5) * 1.5 + (E[q] < L[q] ? -1 : E[q] > L[q] ? 0.8 : 0)); }
   if (style.outline !== 'none') for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const q = y * w + x; if (M[q] || cut?.[q]) continue; let best = -1, bd = -Infinity, soft = false;
     for (const [p, lit] of [[x > 0 ? q - 1 : -1, 0], [x < w - 1 ? q + 1 : -1, 1], [y > 0 ? q - w : -1, 0], [y < h - 1 ? q + w : -1, 1]]) if (p >= 0 && M[p] && dep[p] > bd) { bd = dep[p]; best = p; soft = lit; }
     if (best < 0 || (m.soft && meets(m, at[best]))) continue;
-    const mt = MAT[M[best]]; col[q] = style.outline === 'soft' && soft ? mul(mt.r[Math.max(0, E[best] - 2)], 0.72, 0.72, 0.8) : mt.out; D[q] = bd - 0.05; at[q] = at[best];
+    const mt = MAT[M[best]]; col[q] = style.outline === 'soft' && soft ? mul(mt.r[Math.max(0, E[best] - 2)], 0.72, 0.72, 0.8) : mt.out; D[q] = bd - 0.05; at[q] = at[best]; if (snows && soft) snow[q] = snow[best] && (snow[best] & 0xf8 | 2);
   }
-  return { w, h, ox, oy, col, dep: D, at };
+  return { w, h, ox, oy, col, dep: D, at, snow };
 }
 
 /**

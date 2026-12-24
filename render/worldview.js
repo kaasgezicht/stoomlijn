@@ -16,6 +16,7 @@ import { FineLand } from './fineland.js';
 import { FineTrack } from './finetrack.js';
 import { RailLines } from './raillines.js';
 import { stageOf } from './season.js';
+import { setSnow } from './snow.js';
 import { fieldsAt } from './farms/patch.js';
 import { Greenery } from './greenery.js';
 import { smaller } from './lod.js';
@@ -86,7 +87,7 @@ export class WorldView {
 
   draw() {
     const { ctx, W, H } = this.screen, cam = this.cam; this.prepare();
-    const alpha = cam.frameAlpha, year = stageOf(this.when ?? this.tick); if (year !== this.year) { this.year = year; this.chunks.setSeason(year); this.green.setSeason(year); fieldsAt(year); this.still = null; this.dirty = true; }
+    const alpha = cam.frameAlpha, year = stageOf(this.when ?? this.tick); if (year !== this.year) { this.year = year; this.chunks.setSeason(year); this.green.setSeason(year); fieldsAt(year); setSnow(year); this.mapView.setSeason(year); this.still = null; this.dirty = true; }
     if (alpha <= 0 || (cam.isMap && !cam.zooming)) {   // only the map: no chunks needed, drop pending requests
       this.chunks.queue.clear(); this.last = { visible: 0, missing: 0 };
       this.mapView.draw(ctx, cam); cam.moved = false; this.dirty = true; return;

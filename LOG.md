@@ -105,3 +105,4 @@
 - 2026-12-24 V12e: walls, bridges, tunnel mouths and buffer stops in full detail at 2x and 4x, grassy embankments, finer track at 2x, ballast between kerbs on bridges; end of phase V with its benchmark (PLAN §90).
 - 2026-12-24 L1b: the year's colours: grass, banks and fields by half months; trees turn, thin out, stand bare, bloom and bear; fallen leaves; the year begins in March; grass grows back over moved earth (PLAN §91). Planned: V13, reverse and passing red signals by hand.
 - 2026-12-24 V13: out of a jam by hand: a Reverse button that stops and turns by itself, passing one red signal and going on sight, "Drive it out" from an alert; save v36 (PLAN §92).
+- 2026-12-24 L1c: snow and ice: snow comes in December, lies in January and thaws in February, on land, fields, trees, roofs, works, stations, banks and bridges; lakes freeze; the map view goes with the year (PLAN §93).

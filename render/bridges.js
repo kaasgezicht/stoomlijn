@@ -95,7 +95,7 @@ function solids(g, pen, wet) {
     /** A box s0..s1, d0..d1, z from lo(s, d) to hi(s). damp: stands in water, perhaps; roof: can its top be seen? (not under the ballast) */
     box(s0, s1, d0, d1, lo, hi, r, rough = 0.1, tex = null, shadeEnds = 1, damp = false, roof = true) {
       const [a, b] = near(s0, s1, 1); if (a > b) return;
-      if (roof) along(s0, s1, a, b, s => range(d0, d1, d => { const z = hi(s), [X, Y] = g.at(s, d); if (pen.at(X, Y, z)) pen.ink(pen.pick(r, LIT.top + (tex ? tex(s, d, 0, s, d) : 0), rough)); }));
+      if (roof) along(s0, s1, a, b, s => range(d0, d1, d => { const z = hi(s), [X, Y] = g.at(s, d); if (pen.at(X, Y, z)) pen.top(X, Y, pen.pick(r, LIT.top + (tex ? tex(s, d, 0, s, d) : 0), rough)); }));
       const side = (s, d, li, u0, face, moss) => { const [X, Y] = g.at(s, d), z0 = lo(s, d), z1 = hi(s), w = moss && wet(X, Y); for (let z = z0; z < z1; z += STEP) if (pen.at(X, Y, z)) pen.ink(pen.pick(w && z < moss + 1.4 + mod(Math.floor(u0 / 2) * 1.7, 1) ? LOOK.moss : r, li + (tex ? tex(u0, z, face, s, d) : 0), rough)); };
       for (const [d, sg] of [[d0, 0], [d1, 1]]) if (vis((sg * 2 - 1) * nv[0], (sg * 2 - 1) * nv[1])) along(s0, s1, a, b, s => side(s, d, LIT.d[sg], s, 1, damp && g.ground(s, d)));
       for (const [s, sg] of [[s0, 0], [s1, 1]]) if (s >= a && s <= b && vis((sg * 2 - 1) * u[0], (sg * 2 - 1) * u[1])) range(d0, d1, d => side(s, d, LIT.s[sg] + AMB * shadeEnds, d, 2, damp && g.ground(s, d)));

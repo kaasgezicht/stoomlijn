@@ -5,6 +5,7 @@
 import { rowsOf } from './buildings.js';
 import { BARE } from './terrain.js';
 import { inShade } from './light.js';
+import { white, dimmed, snowNow } from './snow.js';
 import { ROCK } from './boulder.js';
 import { stepOf } from '../models/scenery/year.js';
 
@@ -88,7 +89,7 @@ export class Greenery {
     }
     list.sort((a, b) => b.d - a.d); this.drawn += list.length;
     for (const { d, x, y, m, night } of list) {
-      const s = night ? m.night ||= { ...m.spr, col: m.spr.col.map(c => (c ? inShade(c) : 0)) } : m.spr, { w, h, dep, col } = s, u = S / m.S, bx = x + s.ox * u, by = y + s.oy * u, rows = m.rows ||= rowsOf(m.spr);
+      const g = white(m.spr, snowNow()), s = night ? dimmed(g, inShade) : g, { w, h, dep, col } = s, u = S / m.S, bx = x + s.ox * u, by = y + s.oy * u, rows = m.rows ||= rowsOf(m.spr);
       for (let v = Math.max(y0, by), end = Math.min(y1, by + h * u); v < end; v++) {
         const r = Math.floor((v - by) / u), a = Math.max(x0, bx + rows[2 * r] * u), b = Math.min(x1, bx + rows[2 * r + 1] * u);
         if (u === 1) for (let k = r * w + a - bx, q = v * W + a, e = v * W + b; q < e; k++, q++) { const D = dep[k] + d; if (D > FD[q]) { FD[q] = D; FB[q] = col[k]; } }

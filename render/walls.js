@@ -42,7 +42,7 @@ export function sidesAt(landZ, wetAt, x, y, nx, ny, bed) {
 /** One upright strip of a wall at the point (x, y) of the bed's edge, facing (nx, ny), from its top (which runs in under the ballast) down to the land. pen: render/pen.js; cap: only its coping, past a corner. */
 export function wallStrip(pen, landZ, x, y, nx, ny, top, wet, cap = false) {
   const { S, step, lit } = pen, u = -ny * x + nx * y, T = 1.6, cop = lit(0, 0, 1) + 0.05, face = lit(nx, ny, 0) * 0.75 + 0.36, cut = mod(u, BLOCK) < (S > 2 ? 0.3 : S > 1 ? 0.5 : 1) ? -0.2 : S > 1 ? (hash(Math.floor(u / BLOCK), 3) - 0.5) * 0.1 : 0;
-  for (let t = -1.7; t <= T; t += step) if (pen.at(x + nx * t, y + ny * t, top + 0.7)) pen.ink(pen.stone(WALL, cop + cut + (S > 1 && t > T - 1 / S ? 0.1 : 0)));
+  for (let t = -1.7; t <= T; t += step) if (pen.at(x + nx * t, y + ny * t, top + 0.7)) pen.top(x + nx * t, y + ny * t, pen.stone(WALL, cop + cut + (S > 1 && t > T - 1 / S ? 0.1 : 0)));
   if (cap || nx + ny < -0.01) return;                   // turned away: only its coping shows
   const X = x + nx * T, Y = y + ny * T, foot = landZ(X, Y), high = foot + 3.2 + hash(Math.floor(u / 3), 7) * 1.6;
   for (let z = foot - 1; z < top + 0.7; z += step) {

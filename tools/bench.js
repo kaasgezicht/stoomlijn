@@ -29,7 +29,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-await page.goto(`http://127.0.0.1:${PORT}/index.html?map=2048&seed=bench&speed=${process.env.SPEED ?? 1}${process.env.HOUR ? `&hour=${process.env.HOUR}` : ''}`);
+await page.goto(`http://127.0.0.1:${PORT}/index.html?map=2048&seed=bench&speed=${process.env.SPEED ?? 1}${process.env.HOUR ? `&hour=${process.env.HOUR}` : ''}${process.env.MONTH ? `&month=${process.env.MONTH}` : ''}`);
 await page.waitForFunction(() => window.game?.view);
 
 const NO_TRACK = process.argv.includes('--no-track');   // the same flight over bare land, to compare

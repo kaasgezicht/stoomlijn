@@ -862,6 +862,11 @@ U3a, menus, Money and Market:
 - V13: a one-way signal may be passed from behind in the same way. Reason: some jams have no other way out.
 - V13: Reverse on the move brakes fully; a second tap, or steam, calls it off. Direction is shown as "Going forwards" or "Going backwards" on the button.
 - V13: "Drive it out" takes the train that can reach a depot, or else the first of the jam; not offered for a failed engine, which cannot move.
+- L1c: snow lies from December to February: patches at first, everything white in January, thawing in February; lakes freeze from the middle of December. The same every year. Reason: L2 brings weather; this is the calendar's part.
+- L1c: track, platforms and moving things stay clear; lanes, streets and yards are half trodden bare. Reason: rails must stay readable, and trains and feet keep them clear.
+- L1c: rivers and the sea stay open, lakes and village ponds freeze (the animals on them stay as they are). Snow and ice only look different: they change no speed, cost or load. Reason: no rules asked for, and saves stay the same.
+- L1c: coal, ore, chimneys and glass carry no snow. Reason: they are warm or always being moved, and a white heap no longer reads as coal.
+- L1c: steam engines go on ploughing in January where the farm's plan says so, through the snow. Reason: the farm's year (§79) stays as it is.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1546,3 +1551,18 @@ So all the work since then cost no frames, but a chunk of land takes one and a h
 **Save** v36: `drive` has `turn`, `pass`, `sight`. **Tests** `jams.test.js`: the known layouts that lock (one loop with path signals and 3 or 4 trains, one-way signals and 4) are cleared by a driver who only turns, passes and gives steam; six random layouts with all kinds of signal and a driver who passes at random, checked for touching trains twice a second, with a twin from a save. Changed with the wish: the test that Reverse is refused on the move now says it stops first and then turns.
 
 **Cost.** Benchmark of the new and the old version by turns, three times each: 60 frames a second in both at 1x, 1/2 and 1/4; a chunk at 1x 32, 32, 36 ms against 29, 33, 35: level. Nothing about drawing changed.
+
+## 93. Snow and ice (24 Dec 2026, step L1c)
+**How much.** `render/snow.js` has two short tables by step of the year: how much snow lies (0.4, 0.85, 1, 1, 0.75, 0.3 from the first of December) and how much of the lakes is frozen (from the middle of December). `snowStep` makes one number of both; it is part of `shapeAt`, so bare images and the works at 2x and 4x are drawn anew only when it changes.
+
+**Where.** `drift` is soft noise from a table, spread evenly over 0..1, so a cover of 0.4 whitens 40 % of the land. `depthAt` takes off what is trodden (lanes, streets, yards) or steep and adds for high land. The terrain picks the ground `snow` for such a pixel, which the closer zooms already know by its colours; ice is a ground of its own (13) with cracks. Banks, copings, bridge tops and fields ask the same function; in fields the furrows fill first and tall corn looks out.
+
+**On what stands there.** Trees, rocks, houses, works, stations and depots are drawn once. Beside each pixel goes a byte: from how much snow it is white, and how light the snow is there (`byteOf`; from the way the surface faces, and whether it sees the sky). `white` colours a copy when snow falls or melts, so no sprite is ever made again for it.
+
+**Map view.** Grass, woods, snow and ice go with the year. A new picture takes 0.4 to 0.7 s on the largest map, so it is made in slices of 4 ms while the last one shows: 1.9 s, no frame longer than 26 ms. The New game preview stays in summer.
+
+**Light.** No colour of snow or ice is one that shines (test). At night it is blue and dark, with the pools of windows and fires on it; the improved lighting casts its shadows over it.
+
+**Cost.** Benchmark in January of the old and the new version by turns, twice each: 59 to 61 frames a second in all, at 1x, 1/2 and 1/4. A chunk at 1x took 42 and 33 ms before, 44 and 47 after; its arithmetic was then cut, and a chunk by itself (three turns) takes 10, 10, 10 ms before and 11, 19, 10 after, on a machine that varies by as much. When snow falls or melts no land goes missing, the slowest frame of each of sixteen changes took 6 to 30 ms (half of them under 10), and the land in view is new within about half a second. Sprites keep one byte more a pixel, and a coloured copy while they are in use in winter. No save change.
+
+**Tests** `snow.test.js`; scene `snow`. `seasons.test.js` now looks for fallen leaves at the end of November instead of in December, when snow covers them.

@@ -4,6 +4,7 @@
 // A recipe (models/scenery/) is a list of: limb(from, to, radius, radius, ramp) and clump(x, y, z, r, ramp, { ... }).
 // Pure JS. Sprites as in voxel.js: { w, h, ox, oy, col, dep }.
 import { LG, hash, mul } from './voxel.js';
+import { byteOf } from './snow.js';
 
 const SX = -LG[0] / LG[2], SY = -LG[1] / LG[2];           // where a shadow falls on level ground, per unit of height
 
@@ -28,7 +29,7 @@ export function drawPlant(plant, S, th = 0, seed = 1) {
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const grow = (x, y, z, r, hang = 1) => { const u = x - y, v = (x + y) / 2 - z; x0 = Math.min(x0, u - 1.45 * r); x1 = Math.max(x1, u + 1.45 * r); y0 = Math.min(y0, v - 1.3 * r * Math.max(1, hang)); y1 = Math.max(y1, v + 1.3 * r * Math.max(1, hang)); };
   for (const p of list) if (p.limb) { grow(...p.a, p.ra); grow(...p.b, p.rb); } else grow(p.x, p.y, p.z, p.r, p.hang);
   const ox = Math.floor(x0 * S) - 2, oy = Math.floor(y0 * S) - 2, w = Math.ceil(x1 * S) + 2 - ox, h = Math.ceil(y1 * S) + 2 - oy, N = w * h;
-  const dep = new Float32Array(N).fill(-Infinity), ramp = new Uint8Array(N), lev = new Float32Array(N), fine = new Uint8Array(N), ramps = [null], idOf = r => { let i = ramps.indexOf(r); if (i < 0) i = ramps.push(r) - 1; return i; };
+  const dep = new Float32Array(N).fill(-Infinity), ramp = new Uint8Array(N), lev = new Float32Array(N), fine = new Uint8Array(N), from = new Float32Array(N), ramps = [null], idOf = r => { let i = ramps.indexOf(r); if (i < 0) i = ramps.push(r) - 1; return i; };
 
   // how much stands between a clump and the light: big shapes of light and dark over the crown
   const leaves = list.filter(p => !p.limb), [lx, ly, lz] = LG;
@@ -45,7 +46,7 @@ export function drawPlant(plant, S, th = 0, seed = 1) {
       for (let Y = Math.max(0, Math.ceil(v - R * 1.25 - 0.5)); Y < Math.min(h, v + R * 1.25); Y++) for (let X = Math.max(0, Math.ceil(u - R * 1.42 - 0.5)); X < Math.min(w, u + R * 1.42); X++) {
         const du = (X + 0.5 - u) / S, dv = (Y + 0.5 - v) / S, m = du * du / 2 + dv * dv - r * r, q = dv * dv - 3 * m; if (q < 0) continue;
         const e = (dv + Math.sqrt(q)) / 3, D = x + y + z + 3 * e - dv, o = Y * w + X; if (D <= dep[o]) continue;
-        const nx = (du / 2 + e) / r, ny = (e - du / 2) / r, nz = (e - dv) / r; dep[o] = D; ramp[o] = id; fine[o] = p.twig ? 1 : 0;
+        const nx = (du / 2 + e) / r, ny = (e - du / 2) / r, nz = (e - dv) / r; dep[o] = D; ramp[o] = id; fine[o] = p.twig ? 1 : 0; from[o] = nz < 0.25 ? 9 : p.twig ? (S === 1 ? 0.85 : 0.62) + hash(Math.floor(X / S / 1.5), Math.floor(Y / S / 1.5) + seed) * 0.9 : 1.25 - nz * 0.6;
         let l = 0.18 + 0.62 * Math.max(0, nx * lx + ny * ly + nz * lz) + 0.12 * Math.max(0, ny); if (p.mark) l -= p.mark(t, (nx - ny) * 0.707, z) / k; if (z > crown.z - crown.h * 0.8) l -= p.pale ? 0.02 : 0.14;
         lev[o] = l;
       }
@@ -62,7 +63,7 @@ export function drawPlant(plant, S, th = 0, seed = 1) {
       if (rim > 1 - p.loose * (0.35 + 0.65 * g) || (p.thin && hash((cell >> 1) * 7 + own, (row >> 1) * 5 + 3) < p.thin)) continue;
       const e = (dv + Math.sqrt(q)) / 3, D = x + y + z + 3 * e - dv + (g - 0.5) * 0.5, o = Y * w + X; if (D <= dep[o]) continue;
       const nx = (du / 2 + e) / r, ny = (e - du / 2) / r, nz = (e - dv) / r, self = nx * lx + ny * ly + nz * lz;
-      dep[o] = D; fine[o] = 0; const blossom = dot && g > 1 - p.many; ramp[o] = blossom ? dot : id;
+      dep[o] = D; fine[o] = 0; from[o] = 1.22 - 0.95 * nz + (g - 0.5) * 0.5 + 0.3 * p.shut; const blossom = dot && g > 1 - p.many; ramp[o] = blossom ? dot : id;
       lev[o] = 0.43 + 0.17 * whole + 0.32 * self + 0.07 * Math.max(0, ny) - 0.25 * p.shut + p.lift + (g > 0.86 ? 1.05 : g < 0.12 ? -1.05 : 0) / k * (S > 1 ? 0.8 : 0.5) + (blossom ? 0.12 : 0);
     }
   }
@@ -75,14 +76,14 @@ export function drawPlant(plant, S, th = 0, seed = 1) {
     if (over > gap) E[q] = Math.max(0, L[q] - (over > gap * 3 ? 2 : 1));
     else { let same = 0, near = -1; for (const p of [q - 1, q + 1, q - w, q + w]) if (ramp[p] === ramp[q]) { if (L[p] === L[q]) same++; else near = L[p]; } if (!same && near >= 0) E[q] = near; }
   }
-  const col = new Uint32Array(N), D = dep.slice(); for (let q = 0; q < N; q++) if (ramp[q]) col[q] = ramps[ramp[q]][E[q]];
+  const col = new Uint32Array(N), D = dep.slice(), snow = new Uint8Array(N); for (let q = 0; q < N; q++) if (ramp[q]) { const r = ramps[ramp[q]]; col[q] = r[E[q]]; snow[q] = byteOf(from[q], fine[q] ? (S === 1 ? 1.6 : 2.2) : 1.7 + E[q] / (r.length - 1) * 4); }
   // a dark rim below and to the right, a soft one on the lit side
   for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
     const q = Y * w + X; if (ramp[q]) continue; let best = -1, bd = -Infinity, lit = false;
     for (const [p, on] of [[X > 0 ? q - 1 : -1, 0], [X < w - 1 ? q + 1 : -1, 1], [Y > 0 ? q - w : -1, 0], [Y < h - 1 ? q + w : -1, 1]]) if (p >= 0 && ramp[p] && dep[p] > bd) { bd = dep[p]; best = p; lit = on; }
-    if (best < 0 || fine[best]) continue; const r = ramps[ramp[best]]; col[q] = lit ? mul(r[Math.max(0, E[best] - 2)], 0.8, 0.8, 0.88) : mul(r[0], 0.72, 0.72, 0.8); D[q] = bd - 0.05;
+    if (best < 0 || fine[best]) continue; const r = ramps[ramp[best]]; col[q] = lit ? mul(r[Math.max(0, E[best] - 2)], 0.8, 0.8, 0.88) : mul(r[0], 0.72, 0.72, 0.8); D[q] = bd - 0.05; if (lit) snow[q] = snow[best] && (snow[best] & 0xf8 | 2);
   }
-  return { w, h, ox, oy, col, dep: D, parts: list };
+  return { w, h, ox, oy, col, dep: D, snow, parts: list };
 }
 
 /** The shadow of a drawn plant's parts on level ground: at(x, y) is called for each cell of `cell` units it covers, x and y its number from the origin. */

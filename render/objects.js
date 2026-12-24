@@ -4,7 +4,6 @@
 // exactly once, without seams, and the chunk image only needs room above its own land.
 import { LG } from './voxel.js';
 import { solid, draw } from './detail.js';
-import { shaded } from './light.js';
 import { PALETTE } from '../models/palette.js';
 import { BUILDINGS, DRESSES, SITES, PARTS } from '../models/sites/index.js';
 import { VILLAGES } from '../sim/data.js';
@@ -20,7 +19,7 @@ const SX = -LG[0] / LG[2], SY = -LG[1] / LG[2];
 const looks = new Map(), grids = new Map();
 
 /**
- * The look of a kind (variant v) turned rot quarter turns: { spr, dark, own, w, h, foot }.
+ * The look of a kind (variant v) turned rot quarter turns: { spr, own, w, h, foot }.
  * Sprite origin = footprint middle on the ground; own[k] = footprint tile of pixel k (j * w + i)
  * or -1; foot = shadow cells [dx, dy, ...] (world units from the middle) on flat ground.
  */
@@ -37,13 +36,13 @@ export function objectLook(kind, v, rot, dress = 0) {
 export const dressOf = (x, y) => (x + y) % DRESSES;
 function lookOf(kind, K, v, rot, dress) {
   const gk = `${kind}/${v}/${dress}`, g = grids.get(gk) || grids.set(gk, solid(K.recipe(v, 1, dress), PALETTE, 1)).get(gk);
-  const th = rot * Math.PI / 2, spr = draw(g, th, PALETTE), c = Math.round(Math.cos(th)), s = Math.round(Math.sin(th)), w = rot & 1 ? K.depth : K.len, h = rot & 1 ? K.len : K.depth, { nx, ny, nz, o, st } = g;
+  const th = rot * Math.PI / 2, spr = draw(g, th, PALETTE, undefined, true), c = Math.round(Math.cos(th)), s = Math.round(Math.sin(th)), w = rot & 1 ? K.depth : K.len, h = rot & 1 ? K.len : K.depth, { nx, ny, nz, o, st } = g;
   const own = new Int16Array(spr.w * spr.h).fill(-1), cells = new Set(), foot = [];
   const turned = q => { const x = o[0] + (q % nx + 0.5) * st, y = o[1] + (Math.floor(q / nx) % ny + 0.5) * st; return [x * c - y * s, x * s + y * c]; };
   for (let k = 0; k < own.length; k++) if (spr.at[k] >= 0) { const [X, Y] = turned(spr.at[k]); own[k] = Math.min(h - 1, Math.max(0, Math.floor(Y / TILE + h / 2))) * w + Math.min(w - 1, Math.max(0, Math.floor(X / TILE + w / 2))); }
   for (let q = 0; q < g.g.length; q++) if (g.g[q]) { const z = o[2] + (Math.floor(q / (nx * ny)) + 0.5) * st; if (z < 0.5) continue; const [X, Y] = turned(q); cells.add((Math.floor(X + SX * z) + 512) * 1024 + Math.floor(Y + SY * z) + 512); }
   for (const k of cells) foot.push(Math.floor(k / 1024) - 512, (k % 1024) - 512);
-  delete spr.at; return { spr, dark: { ...spr, col: spr.col.map(cc => (cc ? shaded(cc) : 0)) }, own, w, h, foot };
+  delete spr.at; return { spr, own, w, h, foot };
 }
 
 /** How far (px) a kind's pixels reach above the top corner of the tile they belong to: a chunk

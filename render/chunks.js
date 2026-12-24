@@ -3,6 +3,7 @@
 import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL, GROUND } from '../sim/map.js';
 import { SKIRT, ABOVE, SIDE, BARE, WORKS2, WORKS4 } from './terrain.js';
 import { shapeAt } from './season.js';
+import { snowStep } from './snow.js';
 import { layPieces } from './pen.js';
 import { stampedInit } from '../workers/load.js';
 
@@ -48,12 +49,12 @@ export class ChunkCache {
   setSunless(on) { if (on === this.sunless) return; this.sunless = on; for (const e of this.cache.values()) e.stale = true; this.queue.clear(); }
   /** Another step of the year: the images that look different now are drawn anew, a few at a time after all that is missing; the old ones stay until then. */
   setSeason(stage) {
-    if (stage === this.season) return; const shape = shapeAt(stage) !== shapeAt(this.season), first = this.season === undefined; this.season = stage;
+    if (stage === this.season) return; const shape = shapeAt(stage) !== shapeAt(this.season), snow = snowStep(stage) !== snowStep(this.season), first = this.season === undefined; this.season = stage;
     if (first) for (const s of this.pool) if (s.ready) s.w.postMessage({ warm: stage });      // its trees, before the first chunk needs them
-    for (const [k, e] of this.cache) { const L = +k.split(',')[2]; if ((L < BARE || (L === BARE && shape)) && !e.stale) e.stale = e.old = true; }
+    for (const [k, e] of this.cache) { const L = +k.split(',')[2]; if ((L < BARE || (L === BARE && shape) || (L > BARE && snow)) && !e.stale) e.stale = e.old = true; }
   }
   /** What a chunk's image is made from: changes with every edit, with the light and the season (a bare image only with the shape of the trees: its colours come later, render/fineland.js). */
-  idOf(cx, cy, level) { return `${this.version.get(`${cx},${cy}`) || 0} ${this.sunless} ${level < BARE ? this.season : level === BARE ? shapeAt(this.season) : ''}`; }
+  idOf(cx, cy, level) { return `${this.version.get(`${cx},${cy}`) || 0} ${this.sunless} ${level < BARE ? this.season : level === BARE ? shapeAt(this.season) : snowStep(this.season)}`; }
 
   /** Stop the workers and free the cache (when the game is replaced). */
   dispose() {

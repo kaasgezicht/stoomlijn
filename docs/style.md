@@ -101,6 +101,8 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - A face must show: brims stay narrow and sit back on the head. At 4x eyes are one dark dot; nothing smaller.
 - Coats, wool and feathers get their marks in rows or folds, never as noise.
 
+- **Snow** (L1c, `render/snow.js`): blue-grey in shadow, never grey or black; the brightest white only on edges and lit tops. It lies in soft patches with a thin darker rim, on what faces the sky, and keeps the shape below it; a roof is never one flat white. Twigs get a little, in clumps, or a wood turns to noise. Rails, coal and chimneys stay bare.
+
 ## Walls and bridges at 2x and 4x (PLAN §90)
 - A stone is 4 units high and 6 to 9 long: a joint, a light upper edge, a dark lower one, its own tone; one in three is split. Bricks at 4x are 4 pixels high with their joint, at 2x two courses are one.
 - Draw a beam as flat sides along its length, light on the upper edge and dark on the lower; never as a row of cubes.

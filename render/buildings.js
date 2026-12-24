@@ -6,6 +6,7 @@ import { KINDS, thingsOf } from './objects.js';
 import { FineSprites } from './finesprites.js';
 import { siteName } from './finemake.js';
 import { inShade, shaded } from './light.js';
+import { white, dimmed, snowNow } from './snow.js';
 
 const REACH = [-14, 7];                       // how far below and above a building's foot the land it throws its shadow on may lie
 
@@ -64,7 +65,7 @@ export class Buildings {
     }
     list.sort((a, b) => b[0] - a[0]);          // the nearest first: what they hide is not drawn
     for (const [, t, m, x, y, u] of list) {
-      const s = dark.has(t.id) ? m.night ||= { ...m.spr, col: m.spr.col.map(c => (c ? shaded(c) : 0)) } : m.spr, d = t.X + t.Y + t.Z;
+      const w = white(m.spr, snowNow()), s = dark.has(t.id) ? dimmed(w, shaded) : w, d = t.X + t.Y + t.Z;
       if (u > 1) frame.compUp(s, x, y, d, u); else frame.lay(s, m.rows ||= rowsOf(m.spr), x, y, d);
     }
   }

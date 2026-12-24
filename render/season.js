@@ -2,6 +2,7 @@
 // fields has its own ramp, between those of a few chosen months. Month 0 is the first of spring (sim/clock.js). Without a step (tests,
 // the land under finer sprites) everything has its summer colours, by which render/fineland.js knows the grounds. Pure JS.
 import { C } from './voxel.js';
+import { snowStep } from './snow.js';
 import { TICKS_PER_MONTH, TICKS_PER_YEAR } from '../sim/clock.js';
 
 export const STAGES = 24;
@@ -39,6 +40,8 @@ export function greenAt(ramp, stage, part = 1) {
 
 /** What the shape of things does in a year, in few steps, for each takes drawing the land anew: which step of the year the trees' shadows are taken from, and how thick the fallen leaves lie (0..1). */
 const SHAPES = [{ from: 2, to: 14, as: 8, litter: 0 }, { from: 15, to: 16, as: 16, litter: 0.4 }, { from: 17, to: 20, as: 19, litter: 1 }, { from: 21, to: 25, as: 23, litter: 0.35 }];
-export const shapeAt = stage => (stage === undefined ? -1 : SHAPES.findIndex(q => (stage >= q.from && stage <= q.to) || stage + STAGES <= q.to));
+const shape = stage => (stage === undefined ? -1 : SHAPES.findIndex(q => (stage >= q.from && stage <= q.to) || stage + STAGES <= q.to));
+/** A number for the shape of things then, snow and ice included: the same number, the same picture of the land. */
+export const shapeAt = stage => (stage === undefined ? -1 : shape(stage) + 10 * snowStep(stage));
 export const LITTER = 12, LITTER_RAMP = R(['#373623', '#4b472b', '#635b34', '#7c7140', '#95874e', '#ada162']);      // fallen leaves: a ground of their own, no ground of the map
-export const shapeOf = stage => SHAPES[shapeAt(stage)] || { as: undefined, litter: 0 };
+export const shapeOf = stage => SHAPES[shape(stage)] || { as: undefined, litter: 0 };

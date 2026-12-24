@@ -34,12 +34,12 @@ function gridOf(name, S) {
 }
 
 /** Cut away what is empty all round. */
-export function crop({ w, h, ox, oy, col, dep }) {
+export function crop({ w, h, ox, oy, col, dep, snow }) {
   let x0 = w, x1 = 0, y0 = h, y1 = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (dep[y * w + x] > -Infinity) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; y1 = y + 1; }
-  const W = Math.max(1, x1 - x0), H = Math.max(1, y1 - y0), c = new Uint32Array(W * H), d = new Float32Array(W * H).fill(-Infinity);
-  for (let y = 0; y < H && y0 + y < h; y++) { const a = (y0 + y) * w + x0; c.set(col.subarray(a, a + W), y * W); d.set(dep.subarray(a, a + W), y * W); }
-  return { w: W, h: H, ox: ox + x0, oy: oy + y0, col: c, dep: d };
+  const W = Math.max(1, x1 - x0), H = Math.max(1, y1 - y0), c = new Uint32Array(W * H), d = new Float32Array(W * H).fill(-Infinity), s = snow && new Uint8Array(W * H);
+  for (let y = 0; y < H && y0 + y < h; y++) { const a = (y0 + y) * w + x0; c.set(col.subarray(a, a + W), y * W); d.set(dep.subarray(a, a + W), y * W); if (s) s.set(snow.subarray(a, a + W), y * W); }
+  return { w: W, h: H, ox: ox + x0, oy: oy + y0, col: c, dep: d, ...(s ? { snow: s } : {}) };
 }
 
 /** For each side of the engine, where on it (x, z) the body keeps the sun away: { x0, nx, nz, on: Uint8Array } with side 1 (+y) after side 0. */
@@ -64,7 +64,7 @@ export const darkOf = t => (side, x, z) => {
 export function makeSprite(name, k, s = S, n = turnsOf(name, s)) {
   if (name[0] === '~') { const [id, step] = name.slice(1).split('.').map(Number); if (id >= ROCK) return { spr: crop(drawRock(id - ROCK, s)), ground: NOTHING, shade: NONE, th: 0 }; const th = LOOKS[id].th, p = drawPlant(plantAt(id, step), s, th, id); return { spr: crop(p), ground: NOTHING, shade: NONE, th }; }      // a tree: its shadow is in the land's image
   const g = gridOf(name, s), th = k * 2 * Math.PI / n, part = partOf(name);
-  return { spr: crop(draw(g, th, PALETTE, part?.style)), ground: part?.glass ? NOTHING : shadowOf(g, th, part?.floor), shade: part || name[0] === '@' ? NONE : shadeOf(g, th), th };
+  return { spr: crop(draw(g, th, PALETTE, part?.style, name[0] === '@' || (!!part && !part.glass))), ground: part?.glass ? NOTHING : shadowOf(g, th, part?.floor), shade: part || name[0] === '@' ? NONE : shadeOf(g, th), th };
 }
-export const bytesOf = m => m.spr.w * m.spr.h * 8 + m.ground.on.length + m.shade.on.length;
-export const buffersOf = m => [m.spr.col.buffer, m.spr.dep.buffer, ...(m.ground.on.length ? [m.ground.on.buffer] : []), ...(m.shade.on.length ? [m.shade.on.buffer] : [])];
+export const bytesOf = m => m.spr.w * m.spr.h * (m.spr.snow ? 9 : 8) + m.ground.on.length + m.shade.on.length;
+export const buffersOf = m => [m.spr.col.buffer, m.spr.dep.buffer, ...(m.spr.snow ? [m.spr.snow.buffer] : []), ...(m.ground.on.length ? [m.ground.on.buffer] : []), ...(m.shade.on.length ? [m.shade.on.buffer] : [])];

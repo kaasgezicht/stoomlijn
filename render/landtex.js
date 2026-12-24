@@ -5,6 +5,7 @@ import { hash, C } from './voxel.js';
 import { GROUND } from '../sim/map.js';
 import { BANK_GROUND } from './track.js';
 import { LITTER } from './season.js';
+import { ICE_GROUND } from './snow.js';
 
 export const UW = 128, UH = 64, STEP = 640;            // units of a tile; a whole step of a ramp
 export const OWN = 20000;                              // from here on: colour number of OWN_COLOURS
@@ -72,6 +73,7 @@ const PAINT = {
   [GROUND.sand](s) { rough(s, 300, 4, 1.6, 5); strokes(s, 110, 5, [3, 9], 420, [1, 0.12], { p: 0.4 }, -420); pebbles(s, 70, 9, [0.5, 1.1], 5, 500, -900); },
   [GROUND.rock](s) { slabs(s, 7, 3.4, 11, 520, -760); strokes(s, 60, 5, [1, 3], -700, [0.9, 0.42], { p: 0.5, both: true }, 420, 3); pebbles(s, 110, 9, [0.8, 2], 5, 520, -760); },
   [GROUND.snow](s) { rough(s, 260, 5, 2, 6); strokes(s, 60, 5, [4, 10], -330, [1, 0.1], { p: 0.4 }, 260); },
+  [ICE_GROUND](s) { rough(s, 420, 9, 3, 14); rough(s, 160, 1.6, 0.8, 15); slabs(s, 26, 13, 31, 260, 480); strokes(s, 40, 5, [3, 9], 420, [1, 0.35], { p: 0.3, both: true }, -200, 3); },
   [GROUND.earth](s) { rough(s, 700, 2, 1.2, 7); pebbles(s, 240, 9, [0.5, 1.3], 4, 480, -620); strokes(s, 60, 5, [2, 5], -520, [1, 0.3], { p: 0.5, both: true }); },
   [GROUND.lane](s) { rough(s, 620, 3, 1.4, 8); pebbles(s, 190, 9, [0.5, 1.2], 4, 560, -620); strokes(s, 80, 5, [3, 8], -430, [1, 0.5], { p: 0.1, both: true }, 260); },
   [GROUND.yard](s) { rough(s, 700, 5, 2.2, 9); rough(s, 420, 1.1, 0.8, 15); pebbles(s, 260, 9, [0.4, 1], 5, 470, -560); pebbles(s, 60, 41, [0.6, 1.2], 6, -500, -1100); strokes(s, 26, 5, [8, 18], -360, [1, 0.5], { p: 0.05, both: true }, 260, 2); },

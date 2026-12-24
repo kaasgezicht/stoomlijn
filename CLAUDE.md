@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§92)
+## Decided (PLAN §9.1, §10–§93)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -64,6 +64,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - trees (PLAN §81): `render/foliage.js` draws them from clumps and limbs · `models/scenery/plants.js` recipes, `leaves.js` summer's colours, `looks.js` numbered looks, `year.js` a look at a step of the year (PLAN §91) · `render/woods.js` what grows where · `render/greenery.js` their layer at 2x and 4x (`view.green`) · scene trees
 - the land (PLAN §88): `render/landblend.js` bent light, borders between grounds · `render/fineland.js` the land and water at 2x and 4x, from the light codes in a chunk's `wat` (`view.fine`) · `render/landtex.js` a texture for each ground · `render/boulder.js` rocks · scene landlook
 - the seasons (PLAN §91): `render/season.js` 24 steps a year, ramps of grass and other greens, when shapes change · `setSeason` in `chunks.js`, `greenery.js`, `fieldsAt` in `farms/patch.js` · `sim/regrow.js` grass over moved earth · scene seasons
+- snow and ice (PLAN §93): `render/snow.js` how much at each step, where on the land (`depthAt`), a byte a pixel on sprites that says from how much snow it is white (`white`) · the map view follows the year in slices (`mapview.js`) · scene snow
 - what carries the track (PLAN §90): `render/pen.js` world points → chunk image or loose fine squares · `render/structures.js` a chunk's walls, bridges, portals, buffer stops at 2x and 4x (levels `WORKS2`, `WORKS4` in `chunks.js`, left out of bare images) · `surfaces.js` stone, brick, timber, steel close by · `portal.js` · `bufferstop.js` · `measures.js` the track's measures · scene banklook
 - what lives (PLAN §89): `models/life/` `people.js`, `animals.js`, `signal.js` figures for 2x and 4x, by name in `index.js` · `render/life.js` which one shows · 1x: pixel art in `models/scenery/`, `models/signals.js` · scene lifelook
 - improved lighting, a switch (PLAN §80): `render/sunlight/` `index.js` WebGL2, fallback (`view.sun`, `view.sunny`) · `shaders.js` · `sky.js` the sun by the hour · `lamps.js` what shines as lamps in the world, alpha marks · `sunless` in chunks and frames: land without cast shadows · scenes sunlight, sunswitch

@@ -3,15 +3,17 @@
 // the 1x one enlarged (made at once, render/atlas.js). First the platforms, then every shadow, then what stands on them.
 import { inShade } from './light.js';
 import { rowsOf } from './buildings.js';
+import { white, snowNow } from './snow.js';
 import { FLOOR } from '../models/stations/base.js';
 
 const LOW = [-9, 2], TALL = [-12, 5];          // how far below and above its floor the ground a part throws its shadow on may lie
 
 /** A part as the world view takes it: { part: true, S (pixels a unit of its sprite), spr, ground, ... }. vis: the zoom. */
 export function stationPart(atlas, o, vis) {
+  const under = o.low || o.glass ? 0 : snowNow();      // (platforms are swept)
   const S = vis > 2 ? 4 : vis > 1 ? 2 : 1, m = S > 1 ? atlas.close.part(o.name, o.th, S) : null;
-  if (m) return { ...o, part: true, S: m.S, spr: m.spr, ground: m.ground, m };
-  const spr = atlas.sprite(o.name, o.th); return { ...o, part: true, S: 1, spr, ground: spr.ground, m: spr };
+  if (m) return { ...o, part: true, S: m.S, spr: white(m.spr, under), ground: m.ground, m };
+  const spr = atlas.sprite(o.name, o.th); return { ...o, part: true, S: 1, spr: white(spr, under), ground: spr.ground, m: spr };
 }
 
 /** What the still picture shows of them, as a number: it changes when a part comes, goes or gets finer. */

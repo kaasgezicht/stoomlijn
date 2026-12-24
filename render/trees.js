@@ -8,7 +8,6 @@ import { shapeOf } from './season.js';
 import { plantAt, stepOf } from '../models/scenery/year.js';
 import { drawPlant, laid, shade } from './foliage.js';
 import { landAround, treeKind, undergrowth } from './woods.js';
-import { inShade } from './light.js';
 import { TILE, LEVEL_Z, FLAG, GROUND } from '../sim/map.js';
 
 export { ROCK };
@@ -22,18 +21,17 @@ function rowsOf({ w, h, dep }) {
 }
 
 const MANY = 420;                                 // looks kept: those of three or four steps of the year
-/** Sprite + shadow footprint of a look at a step of the year (render/season.js; none: summer): { spr, dark (sprite in land shadow) }. */
+/** The sprite of a look at a step of the year (render/season.js; none: summer). */
 export function treeLook(id, stage) {
-  const step = stage === undefined || id >= ROCK ? undefined : stepOf(id, stage), key = step === undefined ? id : id + (step + 1) * 1000;
-  let t = cache.get(key); if (t) return t; if (cache.size > MANY) for (const k of cache.keys()) { if (k >= 1000) cache.delete(k); if (cache.size < MANY * 0.7) break; }
-  let spr; if (id >= ROCK) spr = drawRock(id - ROCK, 1); else { const { w, h, ox, oy, col, dep } = drawPlant(plantAt(id, step), 1, LOOKS[id].th, id); spr = { w, h, ox, oy, col, dep }; }
-  spr.rows = rowsOf(spr); const dark = { ...spr, col: spr.col.map(c => (c ? inShade(c) : 0)) };
-  t = { spr, dark }; cache.set(key, t); return t;
+  const step = stage === undefined || id >= ROCK ? undefined : stepOf(id, stage), key = step === undefined ? id : id + (step + 2) * 1000;
+  let t = cache.get(key); if (t) return t; if (cache.size > MANY) for (const k of cache.keys()) { if (k >= 2000) cache.delete(k); if (cache.size < MANY * 0.7) break; }
+  let spr; if (id >= ROCK) spr = drawRock(id - ROCK, 1); else { const { w, h, ox, oy, col, dep, snow } = drawPlant(plantAt(id, step), 1, LOOKS[id].th, id); spr = { w, h, ox, oy, col, dep, snow }; }
+  spr.rows = rowsOf(spr); cache.set(key, spr); return spr;
 }
 const feet = new Map();
 /** The ground a look's shadow covers at a step of the year: [dx, dy, ...] on a 1-unit grid. */
 export function treeFoot(id, stage) {
-  const step = stage === undefined || id >= ROCK ? undefined : stepOf(id, stage), key = step === undefined ? id : id + (step + 1) * 1000; let foot = feet.get(key); if (foot) return foot;
+  const step = stage === undefined || id >= ROCK ? undefined : stepOf(id, stage), key = step === undefined ? id : id + (step + 2) * 1000; let foot = feet.get(key); if (foot) return foot;
   const cells = new Uint8Array(G * G), put = (x, y) => { cells[(y + G / 2) * G + x + G / 2] = 1; }; foot = [];
   if (id >= ROCK) rockShade(id - ROCK, put); else shade(laid(plantAt(id, step), 1, LOOKS[id].th), 1, put);
   for (let k = 0; k < G * G; k++) if (cells[k]) foot.push(k % G - G / 2, Math.floor(k / G) - G / 2); feet.set(key, foot); return foot;

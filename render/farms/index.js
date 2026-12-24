@@ -6,6 +6,7 @@ import { planFarm, tripsOf, tripsInPieces, crewsAt, workOn, sweepOf, sizeOf, JOB
 import { along, smoothPath } from './ground.js';
 import { season, cellOf, rutOf, roughOf, STEPS } from './cover.js';
 import { Patch } from './patch.js';
+import { onCell, snowNow } from '../snow.js';
 import { surface } from '../trees.js';
 import { CHIMNEY } from '../../models/farm/engine.js';
 import { STACK } from '../../models/farm/combine.js';
@@ -27,18 +28,18 @@ class Field {
   place(c) { let a = c % this.l, b = Math.floor(c / this.l); const { q } = this; if (q.fa) a = this.l - 1 - a; if (q.fc) b = this.w - 1 - b; return q.along ? [b, a] : [a, b]; }
   /** Bring it to a tick for pictures of S pixels a unit. until: when to stop working on it. */
   update(tick, S, until) {
-    const w = workOn(this.f, this.q, tick), key = `${w.corn} ${Math.floor(tick / 36000)} ${Math.floor(w.month * STEPS)}`, p = this.patch.pic(S), P = this.patch; let changed = false;
+    const w = workOn(this.f, this.q, tick), key = `${w.corn} ${Math.floor(tick / 36000)} ${Math.floor(w.month * STEPS)} ${snowNow()}`, p = this.patch.pic(S), P = this.patch; let changed = false;
     this.busy = Object.values(w.did).some(v => v >= 0 && v < Infinity);
-    if (key !== this.key) { if (now() > until) return false; this.s = season(w.corn, w.month); this.key = key; this.did = w.did; this.fill = 0; }
+    if (key !== this.key) { if (now() > until) return false; this.s = season(w.corn, w.month); this.snow = snowNow(); this.key = key; this.did = w.did; this.fill = 0; }
     if (this.fill >= 0) {                                                        // the season has moved on: every cell anew, as many a frame as there is time for; the picture stays the old one until then
-      const n = this.l * this.w; do for (let c = this.fill, e = this.fill = Math.min(n, c + 1000); c < e; c++) { const [x, y] = this.place(c), k = y * P.nx + x; P.set(k, x, y, cellOf(c, x, y, this.did, this.sw, this.s)); } while (this.fill < n && now() < until);
+      const n = this.l * this.w; do for (let c = this.fill, e = this.fill = Math.min(n, c + 1000); c < e; c++) { const [x, y] = this.place(c), k = y * P.nx + x; P.set(k, x, y, onCell(cellOf(c, x, y, this.did, this.sw, this.s), P.X + x / 2, P.Y + y / 2, this.snow)); } while (this.fill < n && now() < until);
       if (this.fill < n) return false; this.fill = -1; this.seen = {}; for (const [k, v] of Object.entries(this.did)) this.seen[k] = this.count(k, v);
       for (const q of P.pics.values()) q.row = 0; this.version++;
     } else {
       this.did = w.did;
       for (const [k, v] of Object.entries(w.did)) {
         const n = this.count(k, v), o = orderOf(this.sw[k]); if (n <= (this.seen[k] || 0)) continue; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-        for (let i = this.seen[k] || 0; i < n; i++) { const c = o[i], [x, y] = this.place(c); P.set(y * P.nx + x, x, y, cellOf(c, x, y, w.did, this.sw, this.s)); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        for (let i = this.seen[k] || 0; i < n; i++) { const c = o[i], [x, y] = this.place(c); P.set(y * P.nx + x, x, y, onCell(cellOf(c, x, y, w.did, this.sw, this.s), P.X + x / 2, P.Y + y / 2, this.snow)); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
         this.seen[k] = n; for (const q of P.pics.values()) if (q === p) P.repaint(q, x0, y0, Math.min(P.nx - 1, x1 + 4), y1); else q.row = 0; changed = true;
       }
     }

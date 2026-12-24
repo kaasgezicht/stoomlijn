@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (L1a and L1b done) and M.
+**Progress (24 Dec 2026):** 54 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (L1a, L1b and L1c done) and M.
 
 ## Next up
-**L1c Snow and ice** (phase L below, PLAN §58, §91). After it L2.
+**L2 Weather, wildlife and sound** (phase L below, PLAN §1, §9.5, §93). After it phase M.
 
-Handover from V13 Out of a jam by hand (24 Dec 2026, PLAN §92, §28):
-- Done: a named Reverse button that brakes, stops and turns by itself; "Pass this signal" for one red signal (or a one-way signal from behind), then on sight at 15 km/h; "Drive it out" at alerts and in the panel of a train in trouble. Save v36. Tests `jams.test.js`, scene `jam`.
-- Open from L1b, all in L1c: snow on land, fields, roofs, trees, walls and decks; lake ice; the map view's colours; snow under the improved lighting.
+Handover from L1c Snow and ice (24 Dec 2026, PLAN §93, §28):
+- Done: snow from December to February on land, fields, trees, rocks, roofs, works, stations, banks, walls and bridges, in six steps; lakes and ponds freeze, rivers stay open; the map view in the colours of the year. No save change. Tests `snow.test.js`, scene `snow`.
+- Open, written into L2: falling snow that fits the snow on the ground; ducks on a frozen pond.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -554,7 +554,7 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - Grass, embankments, fields, trees, bare twigs, blossom, fruit, fallen leaves, grass over moved earth, the calendar. The snow half went to L1c.
 - *Done when:* one view at 4 times of day × 4 seasons (picture sheet); the benchmark doesn't drop by more than 10 %.
 
-**L1c Snow and ice.** Refs: §1 (seasons), §58, §91
+**L1c Snow and ice.** ✓ Done 24 Dec 2026 (handover above; PLAN §93). Refs: §1 (seasons), §58, §91
 - Snow on the land in the winter months: `GROUND.snow` has a ramp and a texture already, so choose it per pixel by cover, height and slope in `render/terrain.js`; it comes and goes in a few steps (each draws the chunks anew: `SHAPES` in `render/season.js`).
 - Carried over (V10): snow on the worked fields included (`render/farms/patch.js`), or they stay dark squares.
 - Snow on trees (a white cap on clumps and twigs: `models/scenery/year.js`), roofs and gardens (gardens stay in summer colours now), and if it is cheap on walls, decks and copings (`render/surfaces.js`, carried over from V12e).
@@ -563,7 +563,8 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - Carried over (V11): look at snow with "Improved lighting" on, and at night: snow must not glow (`tests/sim/light.test.js`).
 - *Done when:* the sheet of L1b with a snowy winter, 1x to 4x; no hitch when snow falls or melts; the benchmark doesn't drop by more than 10 %.
 
-**L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5
+**L2 Weather, wildlife and sound.** Refs: §1 (seasons), §9.5, §93
+- Carried over (L1c): falling snow only when snow lies or is on its way (`coverAt` in `render/snow.js`); ducks still swim on a frozen pond: let them stand on the ice or stay away.
 - Carried over (locos and sound): train sounds are in (`core/audio.js`, at most 6 trains heard, silent in a hidden tab); the rest of the sound engine is open: ambience (birds, water, villages), music, a volume per kind. The chuffs keep time with the drawn wheels, which are big for the model's size, so at 100 km/h it is about 4 beats a second (a real 4-4-0 is faster): change the wheel size in `data/stock.json` only together with the models.
 - Rain, snow, fog, cloud shadows; more animals and village life; sound beyond trains (cranes, the saw, mines, signals, villages, birds, water) on the same engine; music and ambience.
 - Carried over (V12a): crowns that stir in the wind, if the frame time allows (at 2x and 4x the layer of trees in `render/greenery.js` is kept while the view moves).
@@ -576,6 +577,7 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 **M1 Usability.** Refs: §9.3, §9.5
 - Carried over (V11): on a real phone: is the game smooth with "Improved lighting" on (F3 shows fps), at 1x, 2x and 4x, and how warm does the phone get?
 - Carried over (V10): measure many farms in view on a real phone.
+- Carried over (L1c): on a real phone: does the picture stumble when snow falls or melts (1 December to 1 March, each half month)?
 - Carried over (L1a): on a real phone: are nights light enough to build in, and as smooth as days (lighting a frame costs 0.8 ms on the test machine)?
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one file, colour-blind check.
 - Carried over (U, C5), for the player: do the pixel letters read well on your phone, and how long do Route searches take there (F3 shows it)?

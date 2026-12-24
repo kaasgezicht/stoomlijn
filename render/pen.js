@@ -3,6 +3,7 @@
 // pen.ink(colour) then paints it, pen.pick and pen.stone choose the colour by its light. Pure JS (chunk workers, Node tests).
 import { hash, bay, LG } from './voxel.js';
 import { stoneAt } from './walls.js';
+import { capAt } from './snow.js';
 
 export const lit = (nx, ny, nz) => 0.3 + 0.8 * Math.max(0, nx * LG[0] + ny * LG[1] + nz * LG[2]);
 const STEPS = { 1: 0.35, 2: 0.25, 4: 0.14 };          // units between samples: no holes
@@ -12,7 +13,9 @@ function doubled(r) { let d = twice.get(r); if (!d) { d = r.flatMap((c, i) => [i
 const step = (r, v) => r[v < 0 ? 0 : v >= r.length ? r.length - 1 : Math.floor(v)];
 
 class Pen {
-  constructor(S, box, inShade) { this.S = S; this.step = STEPS[S]; this.lit = lit; this.box = box; this.inShade = inShade; this.px = this.py = this.k = 0; this.dark = false; }
+  constructor(S, box, inShade) { this.S = S; this.step = STEPS[S]; this.lit = lit; this.box = box; this.inShade = inShade; this.px = this.py = this.k = 0; this.dark = false; this.cover = 0; }
+  /** Paint the top at (X, Y): snow (cover, 0..1) where it lies, else colour c. */
+  top(X, Y, c) { this.ink(capAt(this.cover, X, Y, this.dark) || c); }
   pick(r, li, rough) {
     if (this.dark) li = this.S > 1 ? 0.33 + (li - 0.3) * 0.5 : 0.3 + (li - 0.3) * 0.4;
     if (this.S > 1) return step(doubled(r), ((li - 0.28) / 0.86 * r.length - 0.8) * 2);

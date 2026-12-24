@@ -6,6 +6,9 @@
 import { pxLine, GOLD } from './marks.js';
 import { TILE, GROUND, FLAG, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
 import { placesOf, drawPlace } from './places.js';
+import { C } from './voxel.js';
+import { GRASS, grassAt, between, monthOf } from './season.js';
+import { coverAt, iceAt, depthAt, drift } from './snow.js';
 import { toScreen, landAt } from './ghost.js';
 
 const TOP = (MAX_LEVEL + 1) * LEVEL_Z;              // room above level 0 for the highest land (world px)
@@ -18,21 +21,35 @@ const COL = {
 const BUILT = [168, 62, 48];                                                 // roofs: villages show as red dots
 const FOREST = [[44, 98, 44], [30, 72, 46], [92, 120, 52], [56, 104, 46]];   // per tree kind, at 3 trees
 
-/** One pixel per tile, north up, shaded: the flat picture of a map (also the New game preview). */
-export function flatImage(m) {
-  const img = new ImageData(m.w, m.h), d = img.data;
-  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
-    const [n, e, s, w] = m.tileCorners(x, y), g = m.groundAt(x, y);
-    const shade = 1 + ((n + e) - (s + w)) * 0.06 + ((n + w) - (e + s)) * 0.03;   // lit from the north-west
-    const tint = g === GROUND.water ? 1 : 0.85 + Math.min(n, 24) * 0.012;
-    const f = m.flagsAt(x, y), trees = (f & FLAG.treeMask) >> FLAG.treeShift;
-    let c = COL[g];
-    if (trees) { const t = FOREST[(f & FLAG.kindMask) >> FLAG.kindShift], a = trees / 3; c = c.map((v, k) => v + (t[k] - v) * a); }
-    if (f & FLAG.built) c = BUILT;
-    const i = (y * m.w + x) * 4;
-    d[i] = Math.min(255, c[0] * shade * tint); d[i + 1] = Math.min(255, c[1] * shade * tint); d[i + 2] = Math.min(255, c[2] * shade * tint); d[i + 3] = 255;
+// how the leaves turn: broadleaf, bush, birch and the like; pines stay as they are
+const LEAF = '#2c622c', TURN = [[0, ['#5b6440']], [1.4, ['#3f7a35']], [3, [LEAF]], [5.6, [LEAF]], [7.2, ['#a06a2a']], [8.8, ['#5f5344']], [11, ['#5f5344']]].map(([m, r]) => [m, r.map(C)]);
+const rgb = c => [c & 255, c >> 8 & 255, c >> 16 & 255], WHITE = COL[GROUND.snow], ICY = [160, 194, 208];
+/** The colours of a step of the year (none: summer). */
+function coloursAt(stage) {
+  if (stage === undefined) return { grass: COL[GROUND.grass], forest: FOREST, cover: 0, ice: 0 };
+  const g = rgb(grassAt(stage)[3]), g0 = rgb(GRASS[3]), leaf = rgb(between(TURN, monthOf(stage))[0]), l0 = rgb(C(LEAF));
+  return { grass: COL[GROUND.grass].map((v, k) => v + g[k] - g0[k]), forest: FOREST.map((f, i) => (i === 1 ? f : f.map((v, k) => Math.max(0, v + leaf[k] - l0[k])))), cover: coverAt(stage), ice: iceAt(stage) };
+}
+
+/** One pixel per tile, north up, shaded: the flat picture of a map (also the New game preview), at a step of the year. */
+export function flatImage(m, stage) { const img = new ImageData(m.w, m.h), w = flatRows(m, stage, img.data); while (!w.next().done); return img; }
+/** The same into d, a pause after each few rows. */
+function* flatRows(m, stage, d) {
+  const { grass, forest, cover, ice } = coloursAt(stage), cols = Object.entries(COL).reduce((l, [g, c]) => { l[g] = +g === GROUND.grass ? grass : c; return l; }, []);
+  let r = 0, g = 0, b = 0; const to = (t, a) => { r += (t[0] - r) * a; g += (t[1] - g) * a; b += (t[2] - b) * a; };
+  for (let y = 0; y < m.h; y++) {
+    for (let x = 0; x < m.w; x++) {
+      const [n, e, s, w] = m.tileCorners(x, y), k = m.groundAt(x, y), f = m.flagsAt(x, y), wet = k === GROUND.water, trees = (f & FLAG.treeMask) >> FLAG.treeShift;
+      const shade = 1 + ((n + e) - (s + w)) * 0.06 + ((n + w) - (e + s)) * 0.03;   // lit from the north-west
+      const tint = shade * (wet ? 1 : 0.85 + Math.min(n, 24) * 0.012); [r, g, b] = cols[k];
+      const white = cover && !wet ? Math.max(0, Math.min(1, 0.5 + 3 * depthAt(cover, x * 3, y * 3, n * 8, k === GROUND.lane || k === GROUND.street || k === GROUND.yard ? 0.6 : 0))) : 0;      // soft: a tile is a pixel or less here
+      if (white) to(WHITE, white); else if (ice && wet && (f & FLAG.lake) && 0.1 + 0.6 * drift(x * 16 + 600, y * 16 + 200) < ice) to(ICY, 1);
+      if (trees) { const t = forest[(f & FLAG.kindMask) >> FLAG.kindShift]; to(t, trees / 3); if (white) to(WHITE, 0.3 * white * trees / 3); }
+      if (f & FLAG.built) { [r, g, b] = BUILT; if (white) to(WHITE, 0.45 * white); }
+      const i = (y * m.w + x) * 4; d[i] = Math.min(255, r * tint); d[i + 1] = Math.min(255, g * tint); d[i + 2] = Math.min(255, b * tint); d[i + 3] = 255;
+    }
+    if (y % 8 === 7) yield;
   }
-  return img;
 }
 
 export class MapView {
@@ -42,16 +59,20 @@ export class MapView {
     this.places = placesOf(map).sort((a, b) => a.x + a.y - b.x - b.y);   // back to front
   }
 
-  build() {
-    const m = this.map, img = flatImage(m);
-    this.canvas = new OffscreenCanvas(m.w, m.h);
-    this.canvas.getContext('2d').putImageData(img, 0, 0);
-    this.buildIso(img.data);
+  /** The step of the year it shows. */
+  setSeason(stage) { this.stage = stage; }
+
+  build() { this.work = this.steps(); while (this.work) this.more(Infinity); }
+  /** Work on the next picture for some milliseconds; until it is ready the last one shows. */
+  more(ms) { const until = performance.now() + ms; do if (this.work.next().done) { this.work = null; return; } while (performance.now() < until); }
+  *steps() {
+    const m = this.map, stage = this.stage, img = new ImageData(m.w, m.h); yield* flatRows(m, stage, img.data); const iso = yield* this.isoSteps(img.data), canvas = new OffscreenCanvas(m.w, m.h);
+    canvas.getContext('2d').putImageData(img, 0, 0); this.canvas = canvas; this.iso = iso; this.made = stage;
   }
 
   /** The tiles projected like the world (world screen px times q), back to front; cliffs below
    *  a tile get its colour, darker. q: 1/16 (2 px per tile across), 1/32 on the biggest maps. */
-  buildIso(col) {
+  *isoSteps(col) {
     const m = this.map, q = this.q = m.w + m.h > 2048 ? 1 / 32 : 1 / 16;
     this.ox = m.h * TILE; this.oy = TOP;
     const W = Math.ceil((m.w + m.h) * TILE * q) + 2, H = Math.ceil(((m.w + m.h) * TILE / 2 + TOP) * q) + 2;
@@ -59,6 +80,7 @@ export class MapView {
     const c32 = i => (255 << 24 | col[i * 4 + 2] << 16 | col[i * 4 + 1] << 8 | col[i * 4]) >>> 0;
     const dark = c => (255 << 24 | ((c >> 16 & 255) * 0.7) << 16 | ((c >> 8 & 255) * 0.7) << 8 | (c & 255) * 0.7) >>> 0;
     for (let s = 0; s <= m.w + m.h - 2; s++) {
+      if (s % 8 === 7) yield;
       for (let x = Math.max(0, s - m.h + 1); x <= Math.min(m.w - 1, s); x++) {
         const y = s - x, c = c32(y * m.w + x), cz = (z(x, y) + z(x + 1, y) + z(x + 1, y + 1) + z(x, y + 1)) / 4;
         const sx = (x - y) * TILE + this.ox, sy = (x + y + 1) * TILE / 2 - cz + this.oy;
@@ -71,8 +93,7 @@ export class MapView {
         }
       }
     }
-    this.iso = new OffscreenCanvas(W, H);
-    this.iso.getContext('2d').putImageData(img, 0, 0);
+    const iso = new OffscreenCanvas(W, H); iso.getContext('2d').putImageData(img, 0, 0); return iso;
   }
 
   /** Screen px -> tile (fractional), at ground level. */
@@ -94,7 +115,7 @@ export class MapView {
   /** The map image in the camera's view (any scale); bg fills the screen first. With an outline
    *  of the 1x view the camera came from, at rest in the map view. */
   draw(ctx, cam, bg = '#1c2226') {
-    if (!this.canvas) this.build();
+    if (!this.canvas) this.build(); else if (this.made !== this.stage) { this.work ||= this.steps(); this.more(4); }      // the year goes on: in slices
     const k = cam.vis / this.q, [ox, oy] = cam.toScreen(-this.ox, -this.oy);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, cam.W, cam.H);
     ctx.save();

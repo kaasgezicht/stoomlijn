@@ -17,6 +17,7 @@ import { structures } from './structures.js';
 import { WALL, faced, masonry, stoneAt } from './walls.js';
 import { GRASS, grassAt, LITTER, LITTER_RAMP } from './season.js';
 import { landBlend } from './landblend.js';
+import { SNOW, ICE, ICE_GROUND, coverAt, iceAt, depthAt, drift, rough } from './snow.js';
 export { warmTrees } from './trees.js';
 
 const ramp = a => a.map(C);
@@ -24,7 +25,7 @@ export const RAMPS = {
   [GROUND.grass]: GRASS,
   [GROUND.rock]: ramp(['#45403b', '#5d5650', '#736b62', '#8a8176', '#a39a8c', '#bdb4a5']),
   [GROUND.sand]: ramp(['#6e6040', '#8a7a52', '#a8966a', '#c4b083', '#d9c79c', '#e8d9b4']),
-  [GROUND.snow]: ramp(['#6f7d92', '#8e9cb0', '#b4c0d0', '#d4dde8', '#eef2f7', '#ffffff']),
+  [GROUND.snow]: SNOW,
   [GROUND.water]: ramp(['#2e5f8a', '#3b78a6', '#4f92c0', '#5d9dc8', '#79b5dc', '#b8e0f2']),
   [GROUND.earth]: ramp(['#43291d', '#5a3826', '#6e4630', '#80553a', '#93623f', '#a8774f']),
   [GROUND.lane]: ramp(['#4a3a28', '#5f4b33', '#76603f', '#8c744d', '#a1895d', '#b59e70']),
@@ -32,11 +33,12 @@ export const RAMPS = {
   [GROUND.plough]: ramp(['#3a2618', '#4c3220', '#5f3f28', '#714c31', '#835a3a', '#946846']),
   [GROUND.yard]: ramp(['#34363c', '#43464c', '#53565d', '#64686f', '#777b82', '#8b8f96']),   // cinders: cooler than rock
   [GROUND.street]: ramp(['#3f3b38', '#544f4a', '#6a645d', '#807970', '#968e83', '#aba295']),
-  [LITTER]: LITTER_RAMP,
+  [LITTER]: LITTER_RAMP, [ICE_GROUND]: ICE,
   [BANK_GROUND]: BANK,                                                      // no ground of the map: what an embankment is made of
 };
 const TEX = { [GROUND.grass]: 0.1, [GROUND.rock]: 0.16, [GROUND.sand]: 0.08, [GROUND.snow]: 0.05, [GROUND.water]: 0, [GROUND.earth]: 0.2,
   [GROUND.lane]: 0.16, [GROUND.wheat]: 0.12, [GROUND.plough]: 0.14, [GROUND.yard]: 0.14, [GROUND.street]: 0.08 };
+const TRODDEN = { [GROUND.lane]: 0.72, [GROUND.street]: 0.7, [GROUND.yard]: 0.75, [GROUND.rock]: 0.15 };      // how much less snow stays there
 // a town's street: setts 4 by 2.7 units in staggered rows, their joints darker
 const settsAt = (X, Y) => { const r = Math.floor(Y / 2.7), u = X + (r & 1) * 2; return Y / 2.7 - r < 0.3 || ((u % 4) + 4) % 4 < 0.8 ? -0.13 : 0.03; };
 // fields: rows 4 units apart (furrows darker); the FLAG.rowsY bit turns them along y
@@ -77,7 +79,7 @@ export function renderChunk(d, levels = [0]) {
   const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity), wat = new Uint8Array(w * h);
   const { x0, y0, n, heights, ground } = d, vn = n + 1;
   const SF = d.mh && !d.sunless ? shadowField(d) : null;        // shadow height per corner
-  let water = false;
+  let water = false; const cover = coverAt(d.season), ice = iceAt(d.season);
   const own = levels.includes(0) ? null : new Uint16Array(w * h), shaders = [null];      // pixel -> the triangle that is to shade it
   const land = landBlend(d), LC = land.corner;
   const patch = smoothAt(29, 15), clump = smoothAt(7, 4), ripple = smoothAt(40, 3);   // texture noise
@@ -141,14 +143,20 @@ export function renderChunk(d, levels = [0]) {
         if (overAt(X, Y, u0 - x0, v0 - y0, level, mixed, g)) { gg = other; rr = ramps[gg]; tt = TEX[gg]; if (gg === GROUND.water) wt = POOL; } rim = rimNow;
       }
       if (fallen && gg === GROUND.grass && !steepFace && fallen(X, Y)) { gg = LITTER; rr = LITTER_RAMP; tt = 0.22; }
-      const wet = gg === GROUND.water && tile, rock = (gg === GROUND.rock || gg === GROUND.earth) && steepFace;
+      let wet = gg === GROUND.water && tile, frost = false; const plain = li;
+      if (wet && ice && (wt.f & FLAG.lake)) { const w = drift(X + 600, Y + 200); if (0.1 + 0.45 * Math.min(1, rim * 1.4) + 0.42 * w < ice) { wet = false; frost = true; gg = ICE_GROUND; rr = ICE; tt = 0.03; const c = drift(X * 0.7 + 40, Y * 0.7); li += (w - 0.5) * 0.3 + (Math.abs(c - 0.5) < 0.012 ? 0.2 : 0); } }
+      if (cover && tile && !wet && gg !== GROUND.snow) {
+        const worn = frost ? 0.55 : (TRODDEN[gg] || 0) + (nz < 0.78 ? (0.78 - nz) * 1.1 : 0), deep = depthAt(cover, X - Z * 0.6, Y - Z * 0.6, Z, worn);
+        if (deep > 0) { frost = true; gg = GROUND.snow; rr = SNOW; tt = 0.04; li = plain + (rough(X * 0.7 + 300, Y * 0.7) - 0.5) * 0.16 - (deep < 0.05 ? 0.13 : 0); }      // its rim is thin
+      }
+      const rock = (gg === GROUND.rock || gg === GROUND.earth) && steepFace;
       if (gg === GROUND.grass || gg === LITTER) li += (patch(px, py) - 0.5) * 0.22 + (clump(px, py) - 0.5) * 0.08;
       else if (wet) li += (ripple(px, py) - 0.5) * 0.16;
       else if (rock) li += strata(X, Y, Z);
       const pure = (li - 0.28) / 0.86 * rl - SHIFT;      // without its texture: for the closer zooms, which have a finer one (render/fineland.js)
       li += (hash(px >> 1, py) - 0.5) * tt;            // clumps of 2x1 px
-      if (g === GROUND.street) li += settsAt(X, Y);
-      else if (field >= 0) li += rowsAt(g, field, X, Y);
+      if (g === GROUND.street) li += frost ? 0 : settsAt(X, Y);
+      else if (field >= 0) li += rowsAt(g, field, X, Y) * (frost ? 0.5 : 1);
       let shade = Math.floor((li - 0.28) / 0.86 * rl - SHIFT + (wet ? 0 : (bay(px, py) - 0.5) * 0.5));
       shade = shade < 0 ? 0 : shade >= rl ? rl - 1 : shade;
       col[k] = dark && field >= 0 ? (rr[shade] & 0xffffff | IN_SHADE << 24) >>> 0 : rr[shade];      // marked, for what grows there (render/farms/patch.js)
@@ -245,7 +253,7 @@ function shadeOf({ n, x0, y0 }, SF, P) {
 /** What a chunk's bare image leaves out of the track, S pixels a unit: { pieces: loose squares (render/structures.js), S }. */
 export function renderStructures(d, S) {
   let f = null; const shade = (X, Y, Z) => { f ||= shadeOf(d, d.mh && !d.sunless ? shadowField(d) : null, props(d)); return f(X, Y, Z); };
-  return { S, pieces: structures(d, S, shade) };
+  return { S, pieces: structures(d, S, shade, coverAt(d.season)) };
 }
 
 /** Where each row's pixels are: rows[2y] = first x, rows[2y + 1] = last x + 1 (0, 0 if none). */

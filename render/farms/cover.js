@@ -2,6 +2,7 @@
 // has come there and from the time of the year. The field is kept as a grid of such cells for all zooms; render/farms/patch.js draws it.
 import { C, hash } from '../voxel.js';
 import { smooth } from '../terrainfx.js';
+import { SNOW } from '../snow.js';
 
 const R = a => a.map(C);
 /** The colours, dark to light. */
@@ -19,6 +20,7 @@ export const RAMPS = [null,
   R(['#a9a58c', '#c4c1a8', '#dcdac6', '#eceadb', '#f6f5ec', '#ffffff']),       // 11 daisies
   R(['#4b3b27', '#5f4c34', '#756042', '#8b7551', '#a18a64', '#b7a07a']),       // 12 a lane's ruts
   R(['#4a5a1c', '#65732a', '#838c38', '#a3a347', '#bdb65a', '#d5cd78']),       // 13 corn that turns
+  SNOW,                                                                         // 14 snow (render/snow.js)
 ];
 const clamp = v => (v < 0 ? 0 : v > 1 ? 1 : v), frac = v => v - Math.floor(v);
 export const STEPS = 6;                                                        // times a month the growth shows

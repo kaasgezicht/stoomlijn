@@ -44,7 +44,7 @@ test('trees turn, fall bare and bloom; what is evergreen stays; a look has few s
 test('chunks join in every season, leaves on the ground included', () => {
   const m = new TileMap(64, 64); m.heights.fill(4); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if ((x * 7 + y * 3) % 5 < 2) m.flags[y * 64 + x] |= 1 << FLAG.treeShift;
   const plain = m.chunkData.bind(m), area = m.areaData.bind(m); for (const s of [1, 8, 15, 19]) { m.chunkData = (x, y) => ({ ...plain(x, y), season: s }); m.areaData = (...a) => ({ ...area(...a), season: s }); assert.equal(seamCheck(m, 0, 0).diff, 0, `step ${s}`); }
-  const has = (s, bare) => { const o = renderChunk({ ...plain(1, 1), season: s, bare }); return LITTER_RAMP.some(c => o.col.includes(c)); }; assert.ok(has(19) && has(19, true) && !has(8));
+  const has = (s, bare) => { const o = renderChunk({ ...plain(1, 1), season: s, bare }); return LITTER_RAMP.some(c => o.col.includes(c)); }; assert.ok(has(17) && has(17, true) && !has(8));
   const bare = renderChunk({ ...plain(1, 1), season: 2, bare: true }), green = new Set(GRASS); assert.ok(bare.col.some(c => green.has(c)), 'a bare image has the colours of summer: render/fineland.js knows them');
 });
 
