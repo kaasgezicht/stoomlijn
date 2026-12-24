@@ -99,3 +99,9 @@ All engines and wagons are in the detailed style: 2x and the store show the same
 - One figure, one set of clothes at every size: a new person needs its letters in `models/scenery/people.js` and the same colours in the palette.
 - A face must show: brims stay narrow and sit back on the head. At 4x eyes are one dark dot; nothing smaller.
 - Coats, wool and feathers get their marks in rows or folds, never as noise.
+
+## Walls and bridges at 2x and 4x (PLAN §90)
+- A stone is 4 units high and 6 to 9 long: a joint, a light upper edge, a dark lower one, its own tone; one in three is split. Bricks at 4x are 4 pixels high with their joint, at 2x two courses are one.
+- Draw a beam as flat sides along its length, light on the upper edge and dark on the lower; never as a row of cubes.
+- Something that carries must be seen to: caps on piers, plates where beams meet, kerbs beside the ballast. An end is closed: a wall, a slope or a buffer stop.
+- What lies in shadow keeps half its contrast, or it is a flat patch.

@@ -845,6 +845,11 @@ U3a, menus, Money and Market:
 - V12d: rabbits look for another side of the village if there is a field, farm, water, yard or street where they would sit, and stay away if there is none. Reason: they sat in standing corn.
 - V12d: the "+£" is 3 screen pixels a dot at 1x and 2x and 4 at 4x, where it was 5 and 10. Reason: it is a message, not part of the world.
 - V12d: people and animals at 1x stay their pixel art; only 2x and 4x have the new figures, of the same size and colours. Reason: with ten pixels a hand-drawn figure reads better than a small copy.
+- V12e: on a bridge the ballast lies between kerbs and no longer hangs over the edge, at every zoom. Reason: it hid the deck, the parapets and the foot of the trusses.
+- V12e: an embankment is rough grass, darker and drier than the meadow, instead of bare olive earth; its end is round. A line that ends high up gets an end wall or a rounded bank. Reason: that is how old banks look, and the end stood open.
+- V12e: the mouth of a tunnel shows the track running on into the dark (it showed grass). Reason: the hill lay in front of the black.
+- V12e: at 2x the track is now the finer track too. Reason: it was the coarsest thing left at that zoom and costs about 1 ms a frame.
+- V12e: a farm's dirt track stays light in a hill's shadow; left for M2. Reason: marking all shaded land for it would make the edge of every shadow in the game harder.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1478,3 +1483,28 @@ The one slope-joint left: a line that turns sharply back over its own switch, wh
 **Smoke**: first the dark rim of the whole cloud, then puff by puff, so that it billows.
 
 **Cost.** A frame of 1260 x 800 with sheep moving, view at rest: 2x 1.2 to 1.3 ms against 4.9 before, 4x 2.5 to 2.8 against 4.5. A full platform at 4x 1.0 to 1.5 ms at rest against 0.8, 5.5 to 7.3 while the view moves against 6.2 (two runs). A figure takes the worker some 8 ms, a sheep or signal up to 150; the scene's 254 sprites take 8 MB of the 48. The benchmark, one run each: draw p50 1.5/1.7/2.2 ms at 1x, 1/2 and 1/4 against 1.4/1.6/1.9 for the old code, 60 frames a second in both; the zooms it measures draw the same as before, so that is how far two runs differ. The atlas is the same to the byte. No save change.
+
+## 90. Banks, walls and bridges in detail (24 Dec 2026, step V12e; end of phase V)
+**What was wrong** (scene `banklook`: embankment, wall by the water, trestle, girder bridge, viaduct, steel arch, tunnel mouth, faced slope): at 2x and 4x all of it was one pixel a unit; ballast hung over the decks; a tunnel's mouth showed grass; a raised line ended in the air.
+
+**Two ways to be finer.** An embankment is a ground of its own (`BANK_GROUND`), so `fineland.js` does it like the land, with a texture, for nothing. The rest is drawn by the chunk workers at 2 or 4 pixels a unit (`render/structures.js`) by the same code that puts it into a chunk image: a pen (`render/pen.js`) that takes world points and writes either into the chunk or into loose squares of 64 x 64 pixels, so that only squares with something in them take memory. The bare chunk image of those zooms leaves it out. The pieces are asked for before the bare image, so a bridge is never gone for a moment (tested), and one step of zoom ahead while the view rests; until then those of the other size show.
+
+**Materials** (`render/surfaces.js`): blocks with a chiselled edge, some split in two; brick courses with soot; timber with a grain; plates with rivets. At 1x only the courses.
+
+**The structures** (`render/bridges.js`, `portal.js`, `bufferstop.js`, `walls.js`): kerbs, planks and stringers, tied bents, gusset plates, cross girders, piers with caps and a green foot in the water, arches in rings of brick on stone imposts, string course and coping; a portal with wedge stones, pilasters and cornice, and what is seen inside it worked out along the line of sight; buffer stops with two buffers and struts. A beam is now four flat sides along its length instead of a row of small cubes: slanting ones no longer look like rope, and it is cheaper.
+
+**Fields at 4x** (`render/farms/patch.js`): the chequer on slopes was a cell's own slope taken for an edge; rows of the old ground came through because the land has one depth for four rows of pixels.
+
+**Cost.** A chunk full of track takes 14 to 15 ms against 17 to 19 before (Node, by turns), one of plain land the same 8 to 9. The finer pieces of an 8 tile bridge in a chunk take a worker about 15 to 65 ms at 2x and 45 to 180 at 4x. A frame of 1260 x 800 drawn whole, in several runs on a busy machine: 2x 3.9 to 5.5 ms against 2.9 to 4.0, 4x 3.0 to 5.3 against 2.6 to 3.7. Some 34 KB more code before compression. No save change.
+
+**End of phase V, the benchmark** (new, the commit before, new again; same machine, by turns): 1x 60.6/60.6/60.4 frames a second, 1/2 60.3/60.3/60.0, 1/4 60.0/60.3/59.8; drawing p50 2.1/2.0/2.0, 2.5/2.3/2.5 and 2.7/2.7/2.9 ms. Against the end of phase C (`72cffc8`, run on this machine the same day; it, then now):
+
+| zoom | frames a second | drawing p50, ms | drawing p95, ms | a chunk, ms | frames with land missing |
+|---|---|---|---|---|---|
+| 1x | 60.2, 60.4 | 2.2, 2.1 | 4.4, 3.9 | 16, 35 | 6 %, 29 % |
+| 1/2 | 60.3, 60.0 | 2.2, 2.3 | 3.4, 7.0 | 11, 24 | 5 %, 3 % |
+| 1/4 | 60.3, 60.3 | 2.2, 2.5 | 5.5, 8.9 | 11, 17 | 8 %, 22 % |
+
+So all the work since then cost no frames, but a chunk of land takes one and a half to two times as long to make, and when the view moves fast some land comes later. V12e itself added nothing to that (the commit before: 32, 25 and 18 ms). Most of a chunk's time is the light on the land (`shadeAt`, a quarter) and the triangles; carried to M2. The saved baseline is left as it is.
+
+**Seams.** Whatever a chunk draws of a bridge must be sampled at places fixed on the bridge, not from where the chunk begins (`along` in `solids`): otherwise neighbouring chunks differ by a few pixels at their border. Tested for every kind of bridge in both headings.

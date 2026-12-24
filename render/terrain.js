@@ -12,7 +12,8 @@ import { TILE, LEVEL_Z, GROUND, FLAG } from '../sim/map.js';
 import { smoothAt, shadowField, SHADOW_EPS, FAINT, FULL, strata, waterKind, foamAt } from './terrainfx.js';
 import { props, drawProps, shadowAt } from './props.js';
 import { thingsOf, edgeHeight } from './objects.js';
-import { drawTrack, trackTop } from './track.js';
+import { drawTrack, trackTop, BANK, BANK_GROUND } from './track.js';
+import { structures } from './structures.js';
 import { WALL, faced, masonry, stoneAt } from './walls.js';
 import { landBlend } from './landblend.js';
 export { warmTrees } from './trees.js';
@@ -30,6 +31,7 @@ export const RAMPS = {
   [GROUND.plough]: ramp(['#3a2618', '#4c3220', '#5f3f28', '#714c31', '#835a3a', '#946846']),
   [GROUND.yard]: ramp(['#34363c', '#43464c', '#53565d', '#64686f', '#777b82', '#8b8f96']),   // cinders: cooler than rock
   [GROUND.street]: ramp(['#3f3b38', '#544f4a', '#6a645d', '#807970', '#968e83', '#aba295']),
+  [BANK_GROUND]: BANK,                                                      // no ground of the map: what an embankment is made of
 };
 const TEX = { [GROUND.grass]: 0.1, [GROUND.rock]: 0.16, [GROUND.sand]: 0.08, [GROUND.snow]: 0.05, [GROUND.water]: 0, [GROUND.earth]: 0.2,
   [GROUND.lane]: 0.16, [GROUND.wheat]: 0.12, [GROUND.plough]: 0.14, [GROUND.yard]: 0.14, [GROUND.street]: 0.08 };
@@ -41,6 +43,7 @@ const SHIFT = 1.2;                          // flat ground sits mid-ramp, so slo
 export const SKIRT = 2;                     // map edge: earth sides go this many levels below 0
 
 export const BARE = 3;                      // the 'level' of a full-size image without the buildings that have finer sprites (render/buildings.js)
+export const WORKS2 = 4, WORKS4 = 5;        // and of what carries the track at 2 and 4 pixels a unit, left out of it too (render/structures.js)
 export const ABOVE = 72, SIDE = 12;         // px a chunk image reaches above its land (buildings) and to the sides
 const ABOVE_TREES = 40;                     // above its land when no building stands on it
 export const IN_SHADE = 0xfe;                // the alpha of a field's pixel in shadow; nobody can see it
@@ -103,7 +106,7 @@ export function renderChunk(d, levels = [0]) {
     let area = (bx2 - ax) * (cy - ay) - (by2 - ay) * (cx - ax);
     if (area === 0) return;
     if (area < 0) { [bx2, by2, bd, cx, cy, cd, qb, qc] = [cx, cy, cd, bx2, by2, bd, qc, qb]; area = -area; }
-    const stone = tile && steepFace && faced(g, tile.steep, tile.bank), r = RAMPS[g], tex = TEX[g], alongX = Math.abs(nx) < Math.abs(ny);
+    const stone = !d.bare && tile && steepFace && faced(g, tile.steep, tile.bank), r = RAMPS[g], tex = TEX[g], alongX = Math.abs(nx) < Math.abs(ny);
     const minX = Math.max(b.x, Math.floor(Math.min(ax, bx2, cx))), maxX = Math.min(b.x + w - 1, Math.ceil(Math.max(ax, bx2, cx)));
     const minY = Math.max(b.y, Math.floor(Math.min(ay, by2, cy))), maxY = Math.min(b.y + h - 1, Math.ceil(Math.max(ay, by2, cy)));
     // top-left rule: an edge owns its pixels if it is a top or left edge
@@ -215,11 +218,7 @@ export function renderChunk(d, levels = [0]) {
     }
   }
   // track on top of the land (its ballast bed stands proud; the shoulders sink into the ground)
-  if (d.track) {
-    const inShade = (X, Y, Z) => (SF && shadowAt(SF, n, X / TILE - x0, Y / TILE - y0) - Z / LEVEL_Z > SHADOW_EPS)
-      || (tshTile[Math.min(n - 1, Math.max(0, Math.floor(Y / TILE) - y0)) * n + Math.min(n - 1, Math.max(0, Math.floor(X / TILE) - x0))] === 1 && underTree(X, Y, Z));
-    drawTrack(d, b, col, dep, wat, inShade);
-  }
+  if (d.track) drawTrack(d, b, col, dep, wat, shadeOf(d, SF, P));
   if (own) for (const level of levels) {
     const f = 1 << level;
     for (let y = 0; y < h; y += f) for (let x = 0; x < w; x += f) {
@@ -232,6 +231,18 @@ export function renderChunk(d, levels = [0]) {
   // which of the buildings left out of a bare image lie in the land's shadow
   if (d.bare) out.shade = (d.objs || []).flatMap(o => thingsOf(o, (ex, ey, r) => edgeHeight(d, ex, ey, r))).filter(({ X, Y, Z }) => { const u = X / TILE - x0, v = Y / TILE - y0; return SF && u >= 0 && v >= 0 && u < n && v < n && shadowAt(SF, n, u, v) - Z / LEVEL_Z > SHADOW_EPS; }).map(t => `${t.kind},${t.X},${t.Y}`);
   return out;
+}
+
+/** Does a point lie in the shadow of the land, a building, a tree or a bridge? (X, Y, Z) -> bool. */
+function shadeOf({ n, x0, y0 }, SF, P) {
+  const at = v => Math.min(n - 1, Math.max(0, v));
+  return (X, Y, Z) => (SF && shadowAt(SF, n, X / TILE - x0, Y / TILE - y0) - Z / LEVEL_Z > SHADOW_EPS) || (P.tshTile[at(Math.floor(Y / TILE) - y0) * n + at(Math.floor(X / TILE) - x0)] === 1 && P.under(X, Y, Z));
+}
+
+/** What a chunk's bare image leaves out of the track, S pixels a unit: { pieces: loose squares (render/structures.js), S }. */
+export function renderStructures(d, S) {
+  let f = null; const shade = (X, Y, Z) => { f ||= shadeOf(d, d.mh && !d.sunless ? shadowField(d) : null, props(d)); return f(X, Y, Z); };
+  return { S, pieces: structures(d, S, shade) };
 }
 
 /** Where each row's pixels are: rows[2y] = first x, rows[2y + 1] = last x + 1 (0, 0 if none). */

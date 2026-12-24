@@ -3,6 +3,7 @@
 // Marks lie in clumps with plain ground between them, never as noise. Places wrap round, so tiles join. Pure JS.
 import { hash, C } from './voxel.js';
 import { GROUND } from '../sim/map.js';
+import { BANK_GROUND } from './track.js';
 
 export const UW = 128, UH = 64, STEP = 640;            // units of a tile; a whole step of a ramp
 export const OWN = 20000;                              // from here on: colour number of OWN_COLOURS
@@ -61,6 +62,7 @@ function rough(s, amount, su, sv, seed) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / w * nu, v = y / h * nv, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; s.add(x, y, ((L(i, j) * (1 - a) + L(i + 1, j) * a) * (1 - b) + (L(i, j + 1) * (1 - a) + L(i + 1, j + 1) * a) * b - 0.5) * amount); }
 }
 const PAINT = {
+  [BANK_GROUND](s) { rough(s, 620, 3.4, 1.6, 23); rough(s, 380, 1.1, 0.7, 61); grass(s); pebbles(s, 60, 19, [0.5, 1.2], 6, 420, -620); },
   [GROUND.grass](s) { rough(s, 420, 3.2, 1.4, 3); rough(s, 300, 1.2, 0.8, 51); grass(s); },
   [GROUND.sand](s) { rough(s, 300, 4, 1.6, 5); strokes(s, 110, 5, [3, 9], 420, [1, 0.12], { p: 0.4 }, -420); pebbles(s, 70, 9, [0.5, 1.1], 5, 500, -900); },
   [GROUND.rock](s) { slabs(s, 7, 3.4, 11, 520, -760); strokes(s, 60, 5, [1, 3], -700, [0.9, 0.42], { p: 0.5, both: true }, 420, 3); pebbles(s, 110, 9, [0.8, 2], 5, 520, -760); },

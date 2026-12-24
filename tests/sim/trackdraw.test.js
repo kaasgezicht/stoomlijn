@@ -5,7 +5,8 @@ import { TileMap, CHUNK } from '../../sim/map.js';
 import { Track } from '../../sim/track/track.js';
 import { layPath } from '../../sim/track/lay.js';
 import { renderChunk } from '../../render/terrain.js';
-import { trackLook, trackTop } from '../../render/track.js';
+import { trackLook, trackTop, BANK } from '../../render/track.js';
+import { RED } from '../../render/bufferstop.js';
 import { seamCheck } from './chunkcheck.js';
 
 function world() {
@@ -48,7 +49,7 @@ test('track shows: rails, sleepers, ballast and a buffer stop; nothing without t
   assert.ok(count(after, L.rail) > 100, 'rails');
   assert.ok(count(after, L.sleeper) > 100, 'sleepers (and buffer posts)');
   assert.ok(count(after, L.ballast) > 400, 'ballast');
-  assert.ok(count(after, L.buffer) > 10, 'buffer beams at the two dead ends');
+  assert.ok(count(after, RED) > 10, 'buffer beams at the two dead ends');
 });
 
 test('raised track gets a bank down to the land; track on the land does not', () => {
@@ -58,7 +59,7 @@ test('raised track gets a bank down to the land; track on the land does not', ()
   layPath(t, { x: 4, y: 12, side: 2, h: 0, z: 16 }, '4S');       // a level above the land
   const raised = renderChunk(m.chunkData(0, 0));
   assert.equal(trackTop(m.chunkData(0, 0).track), 5, 'the chunk image makes room up to the highest track (level 4) + 1');
-  const bank = new Set(['#3b3a26', '#4d4a2e', '#615c37', '#767040', '#8a834c'].map(h => { const n = parseInt(h.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; }));
+  const bank = new Set([...BANK].map(v => v >>> 0));
   const n = im => { let c = 0; for (const v of im.col) if (bank.has(v)) c++; return c; };
   assert.equal(n(flat), 0);
   assert.ok(n(raised) > 100, `bank pixels ${n(raised)}`);

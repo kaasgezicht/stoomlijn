@@ -1,7 +1,8 @@
 // Terrain chunk images: requested from a pool of workers, kept in an LRU cache
 // within a memory budget, and composited into the frame with depth.
-import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL } from '../sim/map.js';
-import { SKIRT, ABOVE, SIDE, BARE } from './terrain.js';
+import { CHUNK, TILE, LEVEL_Z, MAX_LEVEL, GROUND } from '../sim/map.js';
+import { SKIRT, ABOVE, SIDE, BARE, WORKS2, WORKS4 } from './terrain.js';
+import { layPieces } from './pen.js';
 import { stampedInit } from '../workers/load.js';
 
 const LEAD = 60;                     // frames the ring outside the view looks ahead: chunks the view moves towards come first
@@ -22,6 +23,7 @@ export class ChunkCache {
     this.onArrive = () => {};
     this.sunless = false;            // draw the land without cast shadows (render/sunlight/ adds them)
     this.version = new Map();        // chunk "cx,cy" -> edit count, so old results are not shown as new
+    this.carries = new Map();        // chunk -> has it track or made slopes, drawn finer at 2x and 4x?
     this.pool = [];
     const init = stampedInit('./render/terrain.js'), url = new URL(init.map['./workers/chunk.worker.js'] || './workers/chunk.worker.js', init.base);
     for (let i = 0; i < workers; i++) {
@@ -34,8 +36,8 @@ export class ChunkCache {
     map.onChange((x0, y0, x1, y1) => {
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
         const ck = `${cx},${cy}`;
-        this.version.set(ck, (this.version.get(ck) || 0) + 1);
-        for (let L = 0; L <= BARE; L++) { const e = this.cache.get(`${ck},${L}`); if (e) e.stale = true; }
+        this.version.set(ck, (this.version.get(ck) || 0) + 1); this.carries.delete(ck);
+        for (let L = 0; L <= WORKS4; L++) { const e = this.cache.get(`${ck},${L}`); if (e) e.stale = true; }
       }
     });
   }
@@ -66,7 +68,7 @@ export class ChunkCache {
   }
 
   keep(key, img) {
-    const old = this.cache.get(key), bytes = img.col.byteLength + img.dep.byteLength + img.wat.byteLength + img.rows.byteLength + (img.plants?.byteLength || 0);
+    const old = this.cache.get(key), bytes = img.pieces ? img.pieces.length * 32768 : img.col.byteLength + img.dep.byteLength + img.wat.byteLength + img.rows.byteLength + (img.plants?.byteLength || 0);
     if (old) this.bytes -= old.bytes;
     this.cache.set(key, { img, bytes, used: this.frameNo, stale: false });
     this.bytes += bytes;
@@ -87,7 +89,7 @@ export class ChunkCache {
       this.queue.delete(key);
       this.busy.add(key);
       slot.jobs++;
-      const out = this.cache.get(`${q.cx},${q.cy},${q.level + 1}`), data = this.map.chunkData(q.cx, q.cy); if (this.sunless) data.sunless = true;
+      const out = q.level < 2 ? this.cache.get(`${q.cx},${q.cy},${q.level + 1}`) : null, data = this.map.chunkData(q.cx, q.cy); if (this.sunless) data.sunless = true;
       slot.w.postMessage({ id: this.idOf(q.cx, q.cy), key, next: !out || out.stale, level: q.level, data });
     }
   }
@@ -115,12 +117,32 @@ export class ChunkCache {
     return out;
   }
 
+  /** Does anything in this chunk carry track, or hold up a slope? Then its finer pieces are asked for. */
+  carriesTrack(cx, cy) {
+    const key = `${cx},${cy}`; let is = this.carries.get(key); if (is !== undefined) return is;
+    const m = this.map, x0 = cx * CHUNK, y0 = cy * CHUNK, T = m.track?.area(x0, y0, CHUNK, 1); is = !!T && (T.bits.some(b => b) || !!T.spans?.length);
+    for (let y = y0; y < y0 + CHUNK && !is; y++) for (let x = x0; x < x0 + CHUNK && !is; x++) if (m.inside(x, y) && m.groundAt(x, y) === GROUND.earth) { const c = m.tileCorners(x, y); is = Math.max(...c) - Math.min(...c) > 1; }
+    this.carries.set(key, is); return is;
+  }
+
+  /** The finer pieces of a chunk for S pixels a unit: { img, fresh }, asked for if need be; of the other size while these are not there. */
+  works(cx, cy, S, prio = 0) {
+    const level = S === 4 ? WORKS4 : WORKS2, key = `${cx},${cy},${level}`, e = this.cache.get(key); if ((!e || e.stale) && !this.busy.has(key)) this.queue.set(key, { cx, cy, level, prio });
+    const f = e || this.cache.get(`${cx},${cy},${S === 4 ? WORKS2 : WORKS4}`); if (f) f.used = this.frameNo; return f ? { img: f.img, fresh: !!e && !e.stale } : null;
+  }
+
+  /** The pieces of the chunks shown bare, into a frame of S pixels a unit whose corner is world pixel (ox, oy). Returns how many are to come finer yet. */
+  layWorks(frame, S, ox, oy, bare) {
+    let waiting = 0; for (const key of bare.keys()) { const [cx, cy] = key.split(',').map(Number); if (!this.carriesTrack(cx, cy)) continue; const w = this.works(cx, cy, S); if (!w?.fresh) waiting++; if (w) layPieces(frame, w.img.pieces, w.img.S, S, ox * S, oy * S); }
+    this.pump(); return waiting;
+  }
+
   /**
    * Composite the terrain for a view into frame (in level pixels). ox, oy: frame origin in level px.
    * lut: colours for water codes (render/water.js). bare(cx, cy): is this chunk wanted without its buildings (render/buildings.js)?
-   * Until that image is there the usual one shows. Returns { visible, missing, water, bare: the chunks shown so, "cx,cy" -> img }.
+   * S: the pixels a unit its finer pieces are wanted at. Until that image is there the usual one shows. Returns { visible, missing, water, bare: the chunks shown so, "cx,cy" -> img }.
    */
-  compose(frame, ox, oy, level, lut, bare = null) {
+  compose(frame, ox, oy, level, lut, bare = null, S = 1) {
     this.frameNo++;
     const f = 1 << level, { W, H, FB, FD } = frame;
     const vis = this.visible(ox * f, oy * f, (ox + W) * f, (oy + H) * f);
@@ -131,8 +153,11 @@ export class ChunkCache {
     const want = new Set();
     const usual = level, ask = (cx, cy, far, level = bare && bare(cx, cy) ? BARE : usual) => {
       const key = `${cx},${cy},${level}`;
-      want.add(key);
       const e = this.cache.get(key);
+      if (level === BARE && this.carriesTrack(cx, cy)) {      // what is left out of it comes first, so that no bridge is ever gone for a moment
+        want.add(`${cx},${cy},${S === 4 ? WORKS4 : WORKS2}`); const w = this.works(cx, cy, S, Math.hypot(cx - this.map.cw, cy - this.map.ch) / 1e4 + (far ? 1e7 : 0)); if (!w) return null; if (!w.fresh && e) return e;
+      }
+      want.add(key);
       if ((!e || e.stale) && !this.busy.has(key)) {
         const r = ChunkCache.chunkRect(cx, cy);
         this.queue.set(key, { cx, cy, level, prio: Math.hypot((r[0] + r[2]) / 2 - (far ? acx : ccx), (r[1] + r[3]) / 2 - (far ? acy : ccy)) + (far ? 1e7 : 0) });

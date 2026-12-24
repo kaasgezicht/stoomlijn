@@ -3,13 +3,14 @@
 // smooth borders, two grounds meet in a slanting line instead of steps, and every ground its own fine texture (landtex.js). Water does the same with how
 // bright each pixel is at this moment. What has no code (track, walls, rocks) stays as it is, enlarged.
 import { RAMPS } from './terrain.js';
+import { BANK_GROUND } from './track.js';
 import { WATER_LEVELS, WATER_RAMP } from './water.js';
 import { textureOf, OWN, OWN_COLOURS, STEP, UW, UH } from './landtex.js';
 import { WATER } from './sunlight/lamps.js';
 import { smooth } from './terrainfx.js';
 import { scroll } from './greenery.js';
 
-const HALF = STEP / 2, SHADED = 0xfe, WET = 31, PALE = 16;                // a field's pixel in shadow (terrain.js IN_SHADE); the number of water; colours a ramp may have
+const BANK = BANK_GROUND + 1, HALF = STEP / 2, SHADED = 0xfe, WET = 31, PALE = 16;                // a field's pixel in shadow (terrain.js IN_SHADE); the number of water; colours a ramp may have
 const table = new Uint32Array(4096), of = new Uint8Array(4096), pal = new Uint32Array(32 * PALE), top = new Uint8Array(32); let mul = 0x9e3779b1;
 /** Every colour of the land -> its ground's number, in a table without collisions. */
 function prepare() {
@@ -52,8 +53,18 @@ export class FineLand {
     const dx = ox - L.ox, dy = oy - L.oy;
     if (Math.abs(dx) >= w || Math.abs(dy) >= h) L.r.fill(255); else { shift(L.r, w, h, dx, dy, 255); shift(L.v, w, h, dx, dy, 0); shift(L.FB, W, H, dx * m, dy * m, 0); }
     L.ox = ox; L.oy = oy; read(f, t, L.R, L.V); this.squares(L, w, h, dx || dy);
+    if (marked) this.slopes(out, f, m, L.R);
     [L.R, L.r] = [L.r, L.R]; [L.V, L.v] = [L.v, L.V];
     const A = L.FB, B = out.FB; for (let k = 0, n = A.length; k < n; k++) { const c = A[k]; if (c) B[k] = c; }
+  }
+
+  /** The improved lighting finds which way a bank faces from its depth: between four of its pixels that runs on evenly, not in steps. */
+  slopes(out, f, m, R) {
+    const { W: w, H: h, FD: D } = f, ws = weightsOf(m), half = m / 2;
+    for (let y = 0; y < h - 1; y++) for (let k = y * w, e = k + w - 1, x = 0; k < e; k++, x++) {
+      if (R[k] !== BANK || R[k + 1] !== BANK || R[k + w] !== BANK || R[k + w + 1] !== BANK) continue; const a = D[k], b = D[k + 1], c = D[k + w], d = D[k + w + 1]; if (Math.abs(a - d) + Math.abs(b - c) > 12) continue;
+      for (let j = 0, q = 0; j < m; j++) for (let i = 0, o = (y * m + half + j) * out.W + x * m + half; i < m; i++, q += 4, o++) out.FD[o] = (a * ws[q] + b * ws[q + 1] + c * ws[q + 2] + d * ws[q + 3]) / 64;
+    }
   }
 
   squares(L, w, h, moved) {

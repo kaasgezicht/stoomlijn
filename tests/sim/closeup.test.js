@@ -62,7 +62,7 @@ test('finer track lies where the coarser one does, and only there', () => {
   const m = new TileMap(64, 64); for (let y = 0; y <= 64; y++) for (let x = 0; x <= 64; x++) m.setCorner(x, y, 2);
   m.track = new Track(m); layPath(m.track, { x: 2, y: 8, side: 2, h: 0, z: 8 }, '6S R 3S');
   const im = renderChunk(m.chunkData(0, 0)), a = new Frame(im.w, im.h), f = new Frame(im.w * 4, im.h * 4); a.FB.set(im.col); a.FD.set(im.dep); f.enlarge(a, 4);
-  const was = f.FB.slice(), T = new FineTrack(m); let n = 0; do { f.enlarge(a, 4); n++; } while (T.draw(f, im.x, im.y, [[0, 0]]) && n < 9);
+  const was = f.FB.slice(), T = new FineTrack(m); let n = 0; do { f.enlarge(a, 4); n++; } while (T.draw(f, 4, im.x, im.y, [[0, 0]]) && n < 9);
   let out = 0, left = 0, all = 0; for (let k = 0; k < was.length; k++) { const on = was[k] >>> 24 === TRACK_LIT || was[k] >>> 24 === 0xfd; if (on) { all++; if (f.FB[k] === was[k]) left++; } else if (f.FB[k] !== was[k]) out++; }
   assert.ok(all > 20000 && left < all * 0.05 && out < all * 0.02, JSON.stringify({ all, left, out, n }));
 });

@@ -4,17 +4,19 @@
 // into, so bends come out smooth. The curve is sampled in world space and every sample is splatted
 // with the depth test; only samples above this chunk's own tiles are kept, so chunks join cleanly.
 // Pure JS: runs in the chunk workers and in Node tests.
-import { C, hash, bay, LG } from './voxel.js';
+import { C, hash, bay } from './voxel.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
 import { PIECES, MID, HEAD, piecesOf, endsAt, partnersAt } from '../sim/track/bits.js';
 import { NONE } from '../sim/track/track.js';
 import { spanPieces } from '../sim/track/spans.js';
-import { waterOf, wallStrip } from './walls.js';
+import { waterOf, wallStrip, sidesAt } from './walls.js';
 import { drawSpans } from './bridges.js';
-import { landOf } from './terrainfx.js';
+import { bufferStop } from './bufferstop.js';
+import { ChunkPen } from './pen.js';
+import { MEASURE } from './measures.js';
+import { landOf, smoothAt } from './terrainfx.js';
 
-/** The measures of the track, for the finer one of the closest zoom too (render/finetrack.js). */
-export const MEASURE = { Q: 2, BED: 1.5, HALF: 6.6, SHOULDER: 3, DROP: 2.5, SLEEPER: 4.2, SL_W: 1.9, SL_HALF: 4.9, SL_UP: 0.4, GAUGE: 3, RAIL_W: 1.1, RAIL_UP: 1.4 };
+export { MEASURE };
 /** Track pixels carry this in their alpha byte, which nobody can see: the finer track finds them by it. */
 export const TRACK_LIT = 0xfe, TRACK_DARK = 0xfd;
 /** Where two tracks share a tile and one lies a little lower there, its sleepers and rails still go over the other's stones: by this much depth. */
@@ -29,16 +31,15 @@ const BASE = {
   ballast: ['#3f3e3c', '#52504d', '#64625e', '#787571', '#8d8a85', '#a29f99'],
   sleeper: ['#2c241e', '#3d3128', '#4f4034', '#614f40', '#73604e'],
   rail: ['#22242a', '#363941', '#50545e', '#8e939e', '#c4c8d0'],
-  buffer: ['#3d0d0d', '#6a1717', '#962424', '#bb3a30', '#dd6450'],
 };
-const BANK = ramp(['#3b3a26', '#4d4a2e', '#615c37', '#767040', '#8a834c']);   // an earth bank under raised track
-const BANK_MAX = 20;                        // widest a bank spreads beyond the shoulder (world units)
+/** An earth bank under raised track, overgrown with rough grass: a ground of its own for the closer zooms (render/fineland.js), number BANK_GROUND. */
+export const BANK = ramp(['#2f4b22', '#43622a', '#5a7a35', '#739140', '#8ea74e', '#aabb62']), BANK_GROUND = 11;
 const RUST = ['#3a1a10', '#5e2a17', '#80391e', '#a04d29', '#bf6a3c'], WEED = ramp(['#2f5a2e', '#3e7434', '#52903d']);
 const mix = (a, b, t) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16);
   const ch = s => Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t);
   return '#' + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0'); };
 const LOOKS = [0, 1, 2, 3].map(wr => ({
-  ballast: ramp(BASE.ballast.map(c => mix(c, '#5b4a34', wr * 0.13))), sleeper: ramp(BASE.sleeper.map(c => mix(c, '#2a2420', wr * 0.14))), buffer: ramp(BASE.buffer),
+  ballast: ramp(BASE.ballast.map(c => mix(c, '#5b4a34', wr * 0.13))), sleeper: ramp(BASE.sleeper.map(c => mix(c, '#2a2420', wr * 0.14))),
   rail: ramp(BASE.rail.map((c, i) => mix(c, RUST[i] || RUST[4], wr * 0.3 * (i < 3 ? 1 : 0.85)))),
   weeds: [0, 0.06, 0.17, 0.34][wr],
 }));
@@ -116,8 +117,8 @@ export function curveOf({ A, B, ta, tb }, n = 48) {
 const ROUGH = [0.34, 0.3, 0.12, 0.04, 0.04];         // ballast top, shoulder, sleeper, rail top, rail side
 const SHAPES = new Map(), MAX_SHAPES = 2000;
 
-function shapeOf(p, dz, ta, tb, wear, L, lit, TOP) {
-  const key = `${p},${dz},${ta[0].toFixed(5)},${ta[1].toFixed(5)},${tb[0].toFixed(5)},${tb[1].toFixed(5)},${wear | 0}`;
+function shapeOf(p, dz, ta, tb, wear, L, lit, TOP, flat) {
+  const key = `${p},${dz},${ta[0].toFixed(5)},${ta[1].toFixed(5)},${tb[0].toFixed(5)},${tb[1].toFixed(5)},${wear | 0},${flat ? 1 : 0}`;
   let sh = SHAPES.get(key);
   if (sh) return sh;
   if (SHAPES.size >= MAX_SHAPES) SHAPES.clear();
@@ -144,7 +145,7 @@ function shapeOf(p, dz, ta, tb, wear, L, lit, TOP) {
     const nx = -ty, ny = tx, z = za + (zb - za) * (s / S), top = z + BED;
     const sleeper = ((s % gap) + gap) % gap < SL_W * (gap / SLEEPER);
     centre.push(cx, cy, nx, ny, top);
-    const reach = HALF + SHOULDER;
+    const reach = flat ? HALF : HALF + SHOULDER;      // on a bridge the kerbs hold the stones
     for (let dd = -reach; dd <= reach; dd += STEP) {
       const ad = Math.abs(dd), X = cx + nx * dd, Y = cy + ny * dd;
       if (ad > HALF) {                                   // shoulder, sloping into the land
@@ -172,44 +173,29 @@ function shapeOf(p, dz, ta, tb, wear, L, lit, TOP) {
   return sh;
 }
 
+/** Does the line end at side s of this piece? */
+export function deadEnd(v, x, y, p, s) {
+  const ends = endsAt(v.bitsAt, x, y, s, v.sideZ), i = ends.findIndex(e => e.x === x && e.y === y && e.p === p);
+  return partnersAt(ends)[i].length === 0;
+}
+
 /**
  * Draw the track of chunk data d into the image (b: bounds). inShade(X, Y, Z) -> bool.
  * only(x, y, p) -> bool, optional: draw just those pieces (the others still shape the curves).
+ * d.bare: without its walls, bridges and buffer stops, which are drawn finer (render/structures.js).
  */
 export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
   if (!d.track) return;
-  const v = view(d), L0 = trackLook(0), { x0, y0, n } = d, w = b.w, h = b.h;
+  const v = view(d), { x0, y0, n } = d, w = b.w, h = b.h;
   const X0 = x0 * TILE, Y0 = y0 * TILE, X1 = X0 + n * TILE, Y1 = Y0 + n * TILE;
-  const lit = (nx, ny, nz) => 0.3 + 0.8 * Math.max(0, nx * LG[0] + ny * LG[1] + nz * LG[2]);
-  const TOP = lit(0, 0, 1);
-  const landZ = landOf(d);
-  const bankLit = [-1, 1].map(sg => (nx, ny) => lit(sg * nx * Math.SQRT1_2, sg * ny * Math.SQRT1_2, Math.SQRT1_2));
-  // splat one world point with a colour chooser (called only when it is nearer)
-  const put = (X, Y, Z, colour, up = 0) => {
-    if (X < X0 || Y < Y0 || X >= X1 || Y >= Y1) return;
-    const sx = X - Y, sy = (X + Y) / 2 - Z, px = Math.floor(sx), py = Math.floor(sy);
-    const ix = px - b.x, iy = py - b.y;
-    if (ix < 0 || iy < 0 || ix >= w || iy >= h) return;
-    const k = iy * w + ix, D = X + Y + Z;
-    if (D <= dep[k] || (up && D + up < top[k])) return;
-    dep[k] = D; wat[k] = 0;
-    col[k] = colour(px, py, inShade(X, Y, Z));
-  };
-  const pick = (r, li, px, py, shade, rough) => {
-    if (shade) li = 0.3 + (li - 0.3) * 0.4;
-    li += (hash(px, py) - 0.5) * rough;
-    let i = Math.floor((li - 0.28) / 0.86 * r.length - 0.8 + (bay(px, py) - 0.5) * 0.6);
-    return r[i < 0 ? 0 : i >= r.length ? r.length - 1 : i];
-  };
-
-  const wetAt = waterOf(d), mason = { put, lit, landZ };
+  const pen = new ChunkPen(b, col, dep, wat, [X0, Y0, X1, Y1], inShade), { lit } = pen, TOP = lit(0, 0, 1);
+  const landZ = landOf(d), wetAt = waterOf(d), edge = smoothAt(4.5, 3.5);
   const pad = 2, top = d.track.bits.some(b => jointIn(b)) ? new Float32Array(w * h).fill(-Infinity) : null;
   // first what lies on top at each pixel where tracks share a tile, past the chunk's edge too: all chunks must agree on it
   if (top) eachPiece((x, y, p) => { if (nearJoint(v, x, y)) drawPiece(x, y, p, true); });
   eachPiece((x, y, p) => drawPiece(x, y, p, false));
   // bridges and tunnels under and around their pieces (only those being drawn, for the ghost)
-  const spans = only ? v.spans.filter(sp => spanPieces(sp)?.pieces.some(q => only(q.x, q.y, q.p))) : v.spans;
-  drawSpans({ spans }, put, lit, pick, landZ);
+  if (!d.bare) drawSpans(only ? v.spans.filter(sp => spanPieces(sp)?.pieces.some(q => only(q.x, q.y, q.p))) : v.spans, pen, landZ, wetAt);
 
   function eachPiece(fn) {
     for (let y = y0 - pad; y < y0 + n + pad; y++) for (let x = x0 - pad; x < x0 + n + pad; x++) {
@@ -218,9 +204,21 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
     }
   }
 
+  // a bank's pixel is ground like any other: its light goes into `wat` for the closer zooms
+  function bank(X, Y, Z, li, up) {
+    const over = Z - landZ(X, Y); if (over <= -1 || (over < 2 && over < edge(X, Y) * 2.6 - 0.6) || !bankAt(X, Y, Z, up)) return;      // grass creeps up its foot
+    const { px, py, k } = pen; if (pen.dark) li = 0.3 + (li - 0.3) * 0.4; li += (hash(px >> 3, py >> 1) - 0.5) * 0.06;
+    const pure = (li - 0.28) / 0.86 * BANK.length - 1.2, i = Math.floor(pure + (hash(px >> 1, py) - 0.5) * 0.9 + (bay(px, py) - 0.5) * 0.5);
+    col[k] = BANK[i < 0 ? 0 : i >= BANK.length ? BANK.length - 1 : i]; wat[k] = 1 + Math.round(Math.max(0, Math.min(5.9, pure)) * 10);
+  }
+  function bankAt(X, Y, Z, up) {
+    if (up) { const ix = Math.floor(X - Y) - b.x, iy = Math.floor((X + Y) / 2 - Z) - b.y; if (ix < 0 || iy < 0 || ix >= w || iy >= h || X + Y + Z + up < top[iy * w + ix]) return false; }
+    return pen.at(X, Y, Z);
+  }
+
   function drawPiece(x, y, p, first) {
     const q0 = courseOf(v, x, y, p); if (!q0) return;
-    const { sa, sb, A, B, za, zb, sp, ta, tb, wear } = q0, L = trackLook(wear), sh = shapeOf(p, zb - za, ta, tb, wear, L, lit, TOP);
+    const { sa, sb, A, B, za, zb, sp, ta, tb, wear } = q0, L = trackLook(wear), sh = shapeOf(p, zb - za, ta, tb, wear, L, lit, TOP, !!sp);
     // the stamp, moved to this tile: whole pixels and whole world units, so nothing shifts
     const ox = x * TILE, oy = y * TILE, dpx = (ox - oy) | 0, dpy = ((ox + oy) / 2 - za) | 0, dD = ox + oy + za, I = sh.iv, F = sh.fv;
     // a stamp's samples stay within a tile of its own: pieces further out only bring banks
@@ -236,54 +234,32 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
       if (first) { if (D + up > top[k]) top[k] = D + up; continue; }
       if (D <= dep[k] || (both && Math.fround(D + up) < top[k])) continue;
       dep[k] = D; wat[k] = 0;
-      const shade = inShade(X, Y, F[o + 2] + za);
-      const c = I[q + 3] && L.weeds && hash(px * 7, py * 3) < L.weeds ? WEED[(hash(px, py) * 3) | 0] : pick(sh.ramps[r], F[o + 4], px, py, shade, ROUGH[r]);
+      const shade = pen.dark = inShade(X, Y, F[o + 2] + za); pen.px = px; pen.py = py;
+      const c = I[q + 3] && L.weeds && hash(px * 7, py * 3) < L.weeds ? WEED[(hash(px, py) * 3) | 0] : pen.pick(sh.ramps[r], F[o + 4], ROUGH[r]);
       col[k] = ((c & 0xffffff) | ((shade ? TRACK_DARK : TRACK_LIT) << 24)) >>> 0;
     }
     if (first) return;
-    // a bank down to the land where the track stands above it (1:1 beyond the shoulder)
+    const H = Math.SQRT1_2, E = HALF + SHOULDER, up = both ? BANK_UP : 0;
+    // a bank down to the land where the track stands above it (1:1 beyond the shoulder), or a wall
     if (!sp) {
       const c = sh.c;
       for (let j = 0; j < c.length; j += 5) {
-        const cx = c[j] + ox, cy = c[j + 1] + oy, nx = c[j + 2], ny = c[j + 3], bed = c[j + 4] + za;
-        const extra = Math.min(BANK_MAX, bed - DROP - landZ(cx, cy));
-        if (extra <= 0) continue;
-        const edge = HALF + SHOULDER, wetFrom = (sg, r) => wetAt(cx + sg * nx * r, cy + sg * ny * r);
-        const walls = [-1, 1].map(sg => extra > 1.5 && (extra === BANK_MAX || wetFrom(sg, edge + 3) || wetFrom(sg, edge + extra) || wetFrom(sg, edge + 12)));
-        for (const [i, sg] of [[0, -1], [1, 1]]) if (walls[i]) wallStrip(mason, cx + sg * nx * edge, cy + sg * ny * edge, sg * nx, sg * ny, bed - DROP, STEP, wetFrom(sg, edge + 2));
-        const reach = HALF + SHOULDER + extra, li = [bankLit[0](nx, ny), bankLit[1](nx, ny)];
-        for (let dd = -reach; dd <= reach; dd += STEP) {
-          const ad = Math.abs(dd);
-          if (ad <= HALF + SHOULDER) { dd = HALF + SHOULDER - STEP / 2; continue; }
-          if (walls[dd < 0 ? 0 : 1]) continue;
-          const X = cx + nx * dd, Y = cy + ny * dd, Z = bed - DROP - (ad - HALF - SHOULDER), lb = li[dd < 0 ? 0 : 1];
-          if (Z > landZ(X, Y) - 1) put(X, Y, Z, (px, py, shd) => pick(BANK, lb, px, py, shd, 0.2), both ? BANK_UP : 0);
+        const cx = c[j] + ox, cy = c[j + 1] + oy, nx = c[j + 2], ny = c[j + 3], bed = c[j + 4] + za, on = sidesAt(landZ, wetAt, cx, cy, nx, ny, bed); if (!on) continue;
+        for (const [i, sg] of [[0, -1], [1, 1]]) {
+          if (on.wall[i]) { if (!d.bare) wallStrip(pen, landZ, cx + sg * nx * E, cy + sg * ny * E, sg * nx, sg * ny, bed - DROP, on.wet(sg)); continue; }
+          if (sg * (nx + ny) < -0.9) continue;             // turned away from us
+          const li = lit(sg * nx * H, sg * ny * H, H); for (let r = STEP / 2; r <= on.extra; r += STEP) bank(cx + sg * nx * (E + r), cy + sg * ny * (E + r), bed - DROP - r, li, up);
         }
       }
     }
-    const Aw = [A[0] + ox, A[1] + oy], Bw = [B[0] + ox, B[1] + oy];
-    for (const [s, at, z, t] of [[sa, Aw, za, [-ta[0], -ta[1]]], [sb, Bw, zb, tb]]) if (deadEnd(x, y, p, s)) buffer(at, z + BED, t);
-  }
-
-  function deadEnd(x, y, p, s) {
-    const ends = endsAt(v.bitsAt, x, y, s, v.sideZ), i = ends.findIndex(e => e.x === x && e.y === y && e.p === p);
-    return partnersAt(ends)[i].length === 0;
-  }
-
-  // a buffer stop: two timber posts and a red beam, just short of the end point; t points outwards
-  function buffer(at, top, t) {
-    const nx = -t[1], ny = t[0];
-    const solid = (s0, s1, d0, d1, z0, z1, r) => {
-      for (let s = s0; s <= s1; s += STEP) for (let dd = d0; dd <= d1; dd += STEP) for (let z = z0; z <= z1; z += STEP) {
-        const X = at[0] + t[0] * s + nx * dd, Y = at[1] + t[1] * s + ny * dd;
-        // which face this sample shows: the top, the end faces, or the sides
-        const face = z > z1 - STEP ? [0, 0, 1] : s < s0 + STEP ? [-t[0], -t[1], 0] : s > s1 - STEP ? [t[0], t[1], 0] : dd > 0 ? [nx, ny, 0] : [-nx, -ny, 0];
-        const li = lit(face[0], face[1], face[2]);
-        put(X, Y, z, (px, py, sh) => pick(r, li, px, py, sh, 0.08));
+    for (const [s, at, z, t] of [[sa, A, za, [-ta[0], -ta[1]]], [sb, B, zb, tb]]) if (deadEnd(v, x, y, p, s)) {
+      const X = at[0] + ox, Y = at[1] + oy, on = sidesAt(landZ, wetAt, X - t[0], Y - t[1], -t[1], t[0], z + BED), wall = on && (on.wall[0] || on.wall[1]) ? { wet: on.wet(1) || on.wet(-1) } : null;
+      if (!d.bare) bufferStop(pen, landZ, [X, Y], z + BED, t, wall, L.ballast);
+      // the bank goes round the end
+      if (on && !wall) for (let s = -0.2; s <= SHOULDER + on.extra; s += STEP) for (let q = -E - on.extra; q <= E + on.extra; q += STEP) {
+        const e = Math.max(0, s - SHOULDER), f = Math.max(0, Math.abs(q) - E), r = Math.hypot(e, f); if (r <= 0 || r > on.extra + 1) continue; const g = Math.sign(q) * f / r * H, k = e / r * H; if (t[0] * k - t[1] * g + t[1] * k + t[0] * g < -0.63) continue;      // round the corners
+        bank(X + t[0] * s - t[1] * q, Y + t[1] * s + t[0] * q, z + BED - DROP - r, lit(t[0] * k - t[1] * g, t[1] * k + t[0] * g, H), up);
       }
-    };
-    for (const d0 of [-3.8, 2.2]) solid(-3, -1.8, d0, d0 + 1.6, top, top + 3, L0.sleeper);
-    solid(-2, -0.6, -4.6, 4.6, top + 3, top + 4.4, L0.buffer);
+    }
   }
 }
-

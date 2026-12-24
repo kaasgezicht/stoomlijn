@@ -102,7 +102,7 @@ export class WorldView {
         if (!close) f.frame.code = null; else f.frame.code ||= new Uint8Array(r.fw * r.fh);
         f.frame.clear(alpha < 1 ? 0 : SKY);
         if (close) { const near = this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh); this.built.ask(near, r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2); this.green.ask(near, r.scale); }
-        this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, (sunny ? MARKED_LUTS : WATER_LUTS)[wf], close ? (cx, cy) => this.bareReady(cx, cy) : null);
+        this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, (sunny ? MARKED_LUTS : WATER_LUTS)[wf], close ? (cx, cy) => this.bareReady(cx, cy) : null, r.scale);
         if (!close) this.farms.lay(f.frame, r.ox, r.oy);
         this.last.animals = close ? this.animals.near(r.ox, r.oy, r.fw, r.fh) : r.level === 0 ? this.animals.draw(f.frame, r.ox, r.oy, af / ANIMAL_FPS) : 0;
         r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, signature(this.extra), this.farms.sig].join();
@@ -126,6 +126,7 @@ export class WorldView {
     if (r.level || r.scale > 2 || this.last.missing || this.last.waiting || this.turn++ % 8) return;
     const { x, y, W, H, vis } = this.cam, w = W / vis / 4, h = H / vis / 4, near = this.chunks.visible(x - w, y - h, x + w, y + h);
     if (r.scale === 1) this.built.sprites.frame(); this.green.ahead(near, r.scale * 2); this.built.ahead(near, r.scale * 2, y + x / 2, y - x / 2);
+    for (const [cx, cy] of near) if (this.chunks.carriesTrack(cx, cy)) this.chunks.works(cx, cy, r.scale * 2, 1e6); this.chunks.pump();
   }
 
   /** 1x and further out: everything in the pixels of the chunk images. Returns the frame and its pixels a pixel of `f`. */
@@ -169,33 +170,33 @@ export class WorldView {
   }
 
   /** Can a chunk be shown without its buildings and trees, for their finer sprites? */
-  bareReady(cx, cy) { return this.green.ready(cx, cy) && (!this.built.thingsIn(cx, cy).length || this.built.ready(cx, cy)) && (this.green.any(cx, cy) || this.built.ready(cx, cy)); }
+  bareReady(cx, cy) { return this.green.ready(cx, cy) && (!this.built.thingsIn(cx, cy).length || this.built.ready(cx, cy)) && (this.green.any(cx, cy) || this.built.ready(cx, cy) || this.chunks.carriesTrack(cx, cy)); }
 
   /** An empty mask as large as a frame. */
   blank({ W, H }) { if (this.mask.length !== W * H) this.mask = new Uint8Array(W * H); else this.mask.fill(0); return this.mask; }
 
   /** What stands still at 2x and 4x: land, track, buildings and stations with their shadows; kept from the second picture of the same view on. */
   ground(f, frame, r) {
-    const m = r.scale, S = this.still, fine = m === 4;
-    if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); (fine ? this.track.mask : this.blank(frame)).set(S.mask); return; }
-    frame.enlarge(f.frame, m); this.fine.draw(frame, f.frame, m, r.ox, r.oy, this.waterF, this.sunny); this.last.waiting = this.built.waiting + this.green.waiting;
-    if (fine) this.last.waiting += this.track.draw(frame, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
-    this.built.draw(frame, m, r.ox, r.oy, this.last.bare, fine ? this.track.mask : null); this.green.draw(frame, m, r.ox, r.oy, this.last.bare);
-    drawParts(frame, this.extra, m, r.ox, r.oy, fine ? this.track.mask : this.blank(frame)); this.farms.lay(frame, r.ox * m, r.oy * m, 'still'); this.last.waiting += this.farms.waiting;
+    const m = r.scale, S = this.still, { track } = this;
+    if (r.kept && S.FB) { frame.FB.set(S.FB); frame.FD.set(S.FD); track.mask.set(S.mask); return; }
+    frame.enlarge(f.frame, m); this.fine.draw(frame, f.frame, m, r.ox, r.oy, this.waterF, this.sunny); this.last.waiting = this.built.waiting + this.green.waiting + this.chunks.layWorks(frame, m, r.ox, r.oy, this.last.bare);
+    this.last.waiting += track.draw(frame, m, r.ox, r.oy, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
+    this.built.draw(frame, m, r.ox, r.oy, this.last.bare, track.mask); this.green.draw(frame, m, r.ox, r.oy, this.last.bare);
+    drawParts(frame, this.extra, m, r.ox, r.oy, track.mask); this.farms.lay(frame, r.ox * m, r.oy * m, 'still'); this.last.waiting += this.farms.waiting;
     if (this.lines.on) this.last.waiting += this.lines.find(frame, m, r.ox * m, r.oy * m, this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh));
     if (S?.key !== r.key) { this.still = { key: r.key }; return; }
     if (S.FB?.length === frame.FB.length) { S.FB.set(frame.FB); S.FD.set(frame.FD); } else { S.FB = frame.FB.slice(); S.FD = frame.FD.slice(); }
-    S.mask = (fine ? this.track.mask : this.mask).slice();
+    S.mask = track.mask.slice();
   }
 
   /** 2x and 4x: the land enlarged to the pixels of the screen, then every sprite as fine as there is one, to the pixel
    *  (PLAN §59, §69): engines with their running gear drawn for this very moment; at 4x
-   *  with bodies made by a worker, and finer track. */
+   *  with bodies made by a worker; and finer track. */
   close(f, r, lit) {
     const m = r.scale, out = this.frameFor(r.fw * m, r.fh * m), { frame } = out, ox = r.ox * m, oy = r.oy * m, G = this.ghost;
     const at = s => [(s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - s.Z) * m - oy, s.X + s.Y + s.Z], ghost = () => frame.compUp(G.spr, -ox, -oy, 0, m, G.xray);
     this.ground(f, frame, r); this.farms.lay(frame, ox, oy, 'busy');
-    const done = m === 4 ? this.track.mask : this.mask;         // shadows on the ground: of trains at 4x, of machines at 2x too
+    const done = this.track.mask;         // shadows on the ground: of trains at 4x, of machines at 2x too
     if (this.last.animals) this.animals.draw(frame, r.ox, r.oy, this.animalF / ANIMAL_FPS, m, this.built.sprites, done);
     for (const s of this.extra) if (s.cast) { const g = s.cast; if (g.ground.w) frame.shadow(g.ground, (g.X - g.Y) * m - ox, ((g.X + g.Y) / 2 - g.Z) * m - oy, g.Z, m, r.oy, inShade, done, m / g.S, g.over); }
     if (m === 4) {

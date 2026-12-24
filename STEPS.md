@@ -2,14 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d done) (the player's wishes, not in that count), then L and M.
+**Progress (24 Dec 2026):** 53 of 59 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e: all of phase V done) (the player's wishes, not in that count), then L and M.
 
 ## Next up
-**V12e** (the sides of embankments, stone walls, bridges and buffer stops at 2x and 4x; the last of phase V below, PLAN §61.6, §88, §89). After phase V: L1b Seasons.
+**L1b Seasons** (phase L below, PLAN §1 seasons, §58). Phase V is finished.
 
-Handover from V12d What lives beside the track (24 Dec 2026, PLAN §89, §28):
-- Done: passengers, sheep, rabbits, ducks and signals drawn in full at 2x and 4x with their shadows (`models/life/`, `render/life.js`); at 1x as before. Rabbits keep off fields and farms. "+£" at most 4 screen pixels a dot. Smoke billows. The land isn't drawn again when an animal moves. New pictures for the install dialog. Test `life.test.js`, scene `lifelook`. No save change.
-- V12d was split: embankment sides, walls, bridges, buffer stops, the time a chunk takes and the benchmark at the end of phase V went to V12e.
+Handover from V12e Banks, walls and bridges (24 Dec 2026, PLAN §90, §28):
+- Done: walls, faced slopes, all bridges, tunnel mouths and buffer stops drawn in full at 2x and 4x by the chunk workers (`render/structures.js`, `pen.js`, `surfaces.js`); embankments are a ground of their own; the finer track at 2x too; ballast between kerbs on bridges; no chequer on fields on slopes. Test `structures.test.js`, scene `banklook`. No save change. Benchmark at the end of phase V in PLAN §90.
+- For the seasons: a bank's colours are `BANK` in `render/track.js`, its texture in `landtex.js`; snow on copings and decks would go into `surfaces.js` (carried to L1b).
+- Carried to M2: the time a chunk of land takes (twice that of phase C at 1x, PLAN §90); a farm's dirt track stays light in a hill's shadow; two scenes that once lost a tap on a button.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -492,10 +493,9 @@ Refs for all: PLAN §61, §62. "Ask first" questions: while the player's loop ru
 - People on platforms, sheep, rabbits, ducks and signals in detail at 2x and 4x; rabbits off the fields; a smaller "+£"; steam beside the new land; the pictures of the install dialog.
 - *Done when:* before and after pictures of the same six views; the benchmark doesn't drop by more than 10 %.
 
-**V12e Banks, walls and bridges.** (last part of V12) Refs: §61.6, §88
+**V12e Banks, walls and bridges.** ✅ done 24 Dec 2026 (last part of V12). Refs: §61.6, §88, §90
 - Carried over from V12c: at 4x the sides of embankments beside the track (coarse brown and green squares), stone walls and bridges are still one pixel a unit beside the new land (`render/track.js`, `walls.js`, `bridges.js`, `finetrack.js`); buffer stops too. At 2x the track itself as well, if it can be had cheaply. A chunk takes about 15 % longer in the workers at 1x than before V12c, 9 % at 1/2: win some back if it is easy.
 - Seen in V12d: a hill's shadow on a field is a chequered pattern at 4x (`render/farms/patch.js`).
-- Seen in V12d: in one full check of two the scenes `signals` and `guide` each lost a tap on "Build" or "Milestones" while three browsers ran side by side; alone and in threes they pass. If it comes back, find out what holds the page up.
 - *Done when:* before and after pictures of the same views; the benchmark doesn't drop by more than 10 %; end of phase V: benchmark compared with the last one.
 
 ## Phase R: Building rails without a fight (3 steps, added 23 Dec 2026, the player's report; before V12b)
@@ -543,6 +543,7 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - Light palettes through the day; lit windows, lamps, signal lamps (from E2) and furnace glow; bridge shadows on land and water (from C3b).
 
 **L1b Seasons.** Refs: §1 (seasons), §58
+- Carried over from V12e: embankments follow the seasons too (`BANK` in `render/track.js`); snow on walls, decks and copings if it is cheap (`render/surfaces.js`).
 - Carried over (V12a): leaf colours by season go into `LEAVES` (`models/scenery/leaves.js`; a season without colours keeps the summer ones); bare trees need their twigs; blossom, apples and the yellow birches should follow the month.
 - Carried over (V11): look at the seasons, snow above all, with "Improved lighting" on as well.
 - Season palettes, snow, autumn trees, lake ice.
@@ -571,6 +572,9 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 - *Done when:* you play a 30-minute session without needing to ask how something works.
 
 **M2 Big-map and quality pass.** Refs: §6, §9.3–9.5
+- Carried over from V12d: in one full check of two the scenes `signals` and `guide` each lost a tap on "Build" or "Milestones" while three browsers ran side by side; alone and in threes they pass. If it comes back, find out what holds the page up.
+- Carried over from V12e: a chunk of land takes one and a half to two times as long to make as at the end of phase C, so land comes later when the view moves fast (at 1x in 29 % of the frames of the benchmark, it was 6 %); win it back, first in `shadeAt` in `render/terrain.js` (PLAN §90).
+- Carried over from V12e: a farm's dirt track stays light in a hill's shadow at 4x (`render/farms/patch.js` knows shade only on field ground).
 - Carried over (V11): split scene `machines` in two; it can stall at 120 s when the machine is slow.
 - Carried over (V6b, V11): at 4x at night four engines with tenders take 17 ms a frame on the test machine; the light is 1.2 ms of it, so look at the live gear and the bodies.
 - Carried over (C3b): a tunnel portal at the foot of a sheer cliff can show its dark mouth above thin land, and has no wing walls; add wing walls and a retaining face where the land beside the portal is far above or below the track.

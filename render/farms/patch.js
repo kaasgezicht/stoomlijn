@@ -8,6 +8,7 @@ import { mul, LG } from '../voxel.js';
 
 const TALL = 6, IN_SHADE = 0xfe;                                               // no cell stands higher; how a chunk marks a field's pixel in shadow (render/terrain.js)
 const BIAS = 1.3;                                                              // a pixel's depth is right to a step of its ray; so much in front of the land under it
+const STEPS = 1.3;                                                             // and the land has one depth for a whole pixel of its own: on a slope that much too near
 const DARK = RAMPS.map(r => r && r.map(c => mul(c, 0.6, 0.64, 0.76)));
 
 /** Ground of w x h tiles from tile (tx, ty) of a map. */
@@ -47,7 +48,7 @@ export class Patch {
         const k = Y * nx + X; if (top[k] < t || !m[k]) { if (!m[k] && t <= z[k]) break; continue; }
         // the sun comes from -x and a little +y: what stands there takes it away; a face below a top is darker
         const over = top[k] - t, sun = X > 2 && Y < ny - 1 ? top[k + nx - 3 + (X > 3 ? 0 : 1)] - z[k + nx - 3 + (X > 3 ? 0 : 1)] - (top[k] - z[k]) : 0;
-        let c = l[k]; if (far) c = 2.6 + (c - 2.6) * 0.55; else { if (over > step * 1.6 || (first && over > 0.3)) c -= 1.1 + Math.min(1, over * 0.35) - ((X * 7 + Y * 3) % 5 === 0 ? 0.7 : 0); if (sun > 0.7) c -= Math.min(1.5, sun * 0.6); }
+        let c = l[k]; if (far) c = 2.6 + (c - 2.6) * 0.55; else { const lean = over > step * 1.6 ? Math.abs(z[Math.min(k + 1, z.length - 1)] - z[k]) + Math.abs(z[Math.min(k + nx, z.length - 1)] - z[k]) : 0; if (over > step * 1.6 + (lean < 2 ? lean : 0) || (first && over > 0.3)) c -= 1.1 + Math.min(1, over * 0.35) - ((X * 7 + Y * 3) % 5 === 0 ? 0.7 : 0); if (sun > 0.7) c -= Math.min(1.5, sun * 0.6); }
         hit = 1 + ((m[k] - 1) << 3) + Math.max(0, Math.min(5, Math.round(c))); p.dep[q] = 2 * v + 3 * Math.min(t, top[k]) + BIAS; break;
       }
       p.m[q] = hit; if (!hit) p.dep[q] = -Infinity;
@@ -65,7 +66,7 @@ export class Patch {
     for (let y = Math.max(0, -by), n = Math.min(p.h, H - by); y < n; y++) {
       const a = Math.max(rows[2 * y], -bx), b = Math.min(rows[2 * y + 1], W - bx);
       for (let k = y * w + a, e = y * w + b, q = (by + y) * W + bx + a; k < e; k++, q++) {
-        const v = m[k]; if (!v) continue; const D = dep[k] + off; if (D <= FD[q]) continue;
+        const v = m[k]; if (!v) continue; const D = dep[k] + off; if (D + STEPS <= FD[q]) continue;
         const c = ((FB[q] >>> 24) === IN_SHADE || (done && done[q] & 4) ? DARK : RAMPS)[((v - 1) >> 3) + 1][(v - 1) & 7]; FD[q] = D; FB[q] = c;
       }
     }
