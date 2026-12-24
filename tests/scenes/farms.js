@@ -22,9 +22,10 @@ export async function run(page, { shot, expect }) {
   for (const k of ['sow', 'mow', 'hay', 'reap', 'straw', 'plough']) await show(await page.evaluate(k => day(k, 0.45), k), mid, -1, `-${k}`);
   // one field from start to end, at 2x
   for (let k = 0; k < 6; k++) await show(await page.evaluate(q => day('reap', q), k / 5), mid, 0, `-field${k + 1}`);
+  expect(await page.evaluate(() => game.view.farms.running().length) > 0, 'an engine at work can be heard');
   // home at night
   await page.evaluate(() => { game.hour = 23; }); await show(await page.evaluate(() => Math.floor(day('reap', 0.5) / 3000) * 3000 + 1875), mid, 0, '-night');
-  const home = await page.evaluate(() => game.view.farms.farms.get(A.f.id).crew.every(c => !c.crew.moving)); expect(home, 'all machines stand still at night');
+  const home = await page.evaluate(() => game.view.farms.farms.get(A.f.id).crew.every(c => !c.crew.moving)); expect(home, 'all machines stand still at night'); expect(await page.evaluate(() => game.view.farms.running().length) === 0, 'and are not heard');
   await page.evaluate(() => { game.hour = 12; }); await show(await page.evaluate(() => day('reap', 0.6)), mid, 2, '-far');
   // a phone, zoomed in by a pinch
   await page.setViewportSize({ width: 390, height: 780 }); await page.evaluate(() => { at(day('reap', 0.45)); look(...spot(), 0); }); await settle(page);

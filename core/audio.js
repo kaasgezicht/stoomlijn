@@ -5,11 +5,12 @@
 // it turns round, a hiss of steam as it starts. How loud and from which side: core/soundmix.js.
 // Browsers only allow sound after a tap or key, so unlock() is called from the first one.
 import { hearing, trainMix } from './soundmix.js';
+import { levelOf } from './mixer.js';
 import { carsOf } from '../render/trains.js';
 
 const CHUFFS = ['chuff1', 'chuff2', 'chuff3', 'chuff4', 'chuff5', 'chuff6'];
 const LOOPS = ['idle', 'roll', 'brake'];
-const FILES = [...CHUFFS, ...LOOPS, 'whistle', 'whistle2', 'pip', 'hiss'];
+export const FILES = [...CHUFFS, ...LOOPS, 'whistle', 'whistle2', 'pip', 'hiss'];
 export const VOICES = 6, SHOTS = 18;                // the nearest trains only; chuffs, whistles and the like at once
 const LEVEL = { idle: 0.35, roll: 0.5, brake: 0.3, chuff: 0.8, whistle: 0.7, pip: 0.6, hiss: 0.35 };
 // each engine's voice: its whistle, and how its exhaust is pitched (the small tank engine barks higher)
@@ -98,15 +99,18 @@ export class TrainAudio {
     const ctx = this.ctx, out = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     out.gain.value = 0;
     if (pan) out.connect(pan).connect(this.buses.trains); else out.connect(this.buses.trains);
-    const loops = {};
-    for (const name of LOOPS) {
-      const src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = this.buf[name]; src.loop = true; g.gain.value = 0;
-      src.connect(g).connect(out);
-      src.start(ctx.currentTime, Math.random() * src.buffer.duration);     // trains do not simmer in step
-      loops[name] = { src, g };
-    }
-    return { out, pan, loops, prev: null };
+    return { out, pan, loops: {}, prev: null };
+  }
+  /** One of a voice's loops, started when it is first heard, or stopped where the player's slider is at 0. */
+  loop(v, name, mine) {
+    const ctx = this.ctx, had = v.loops[name];
+    if (!mine) { if (had) { had.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); had.src.stop(ctx.currentTime + 0.3); delete v.loops[name]; } return null; }
+    if (had) return had;
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = this.buf[name]; src.loop = true; g.gain.value = 0;
+    src.connect(g).connect(v.out);
+    src.start(ctx.currentTime, Math.random() * src.buffer.duration);     // trains do not simmer in step
+    return (v.loops[name] = { src, g });
   }
 
   drop(v) {
@@ -119,8 +123,8 @@ export class TrainAudio {
     const t = this.ctx.currentTime, eng = ENGINE[tr.loco] || ENGINE.mixed;
     v.out.gain.setTargetAtTime(h.gain, t, 0.08);
     if (v.pan) v.pan.pan.setTargetAtTime(h.pan, t, 0.08);
-    for (const name of LOOPS) v.loops[name].g.gain.setTargetAtTime(m[name] * LEVEL[name], t, name === 'brake' ? 0.15 : 0.25);
-    v.loops.roll.src.playbackRate.setTargetAtTime(0.75 + 0.5 * Math.min(1, m.v / 25), t, 0.3);
+    for (const name of LOOPS) { const mine = levelOf(this.s, name); this.loop(v, name, mine)?.g.gain.setTargetAtTime(m[name] * LEVEL[name] * mine, t, name === 'brake' ? 0.15 : 0.25); }
+    v.loops.roll?.src.playbackRate.setTargetAtTime(0.75 + 0.5 * Math.min(1, m.v / 25), t, 0.3);
     // chuffs: at most three a frame, spread over it; short and soft when the engine only coasts
     const n = Math.min(3, Math.abs(m.chuffs)), gap = m.rate > 0 ? 1 / m.rate : 0.25;
     for (let i = 0; i < n; i++) {
@@ -136,8 +140,8 @@ export class TrainAudio {
 
   /** One sound on a train's voice. len cuts it short (chuffs at speed run into each other). */
   shot(v, name, gain, rate, when, len = 0) {
-    const ctx = this.ctx, b = this.buf[name];
-    if (!b || this.shots >= SHOTS) return;
+    const ctx = this.ctx, b = this.buf[name], mine = levelOf(this.s, name); gain *= mine;
+    if (!mine || !b || this.shots >= SHOTS) return;
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = b; src.playbackRate.value = rate; g.gain.value = gain;
     if (len) { g.gain.setValueAtTime(gain, when + len * 0.55); g.gain.linearRampToValueAtTime(0, when + len); }

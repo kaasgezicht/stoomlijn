@@ -115,3 +115,4 @@
 - 2026-12-24 Plan: phase N, the player's new wishes: N1 engine in front, N2 Route tool and depots, N3 sound mix, N4 music player (PLAN §100). No code.
 - 2026-12-24 N1: engine in front: trains look at which way they face over all rounds, loops at both ends keep it right, drawn loops close, trains without a route use loops and set the switch, depots with a loop behind them, riders who never got off, guided start step 6 (PLAN §101).
 - 2026-12-24 N2: routes join track on or beside the tap at both ends (1,082 of 6,640 cases before, all now), Join track button, loops back to the own line, reasons; depots and stations open by their whole picture (PLAN §102).
+- 2026-12-24 N3: a slider for every source of sound with samples, in groups that fold; rivers as soft pink noise, people talking only close by, farm engines heard (PLAN §103).

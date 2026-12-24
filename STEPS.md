@@ -2,14 +2,17 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** all steps up to phase M are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) is open from N3 on (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (24 Dec 2026):** all steps up to phase M are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) is open from N4 on (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**N3** (phase N below): a sound mix of your own.
+**N4** (phase N below): the music player, the last step.
 
-Handover from N2 The Route tool connects (24 Dec 2026, PLAN §102, §28):
-- Routes join track on or up to 3 tiles beside the tap, at both ends; button "Join track"; own line gives a loop; the reason when it can't. No save change (v37).
-- Taps on the world go through `ui/worldtap.js`: depots and stations by their whole picture. New tests `routejoin.test.js`, `worldtap.test.js`, survey group `ends`; scenes joins, joinsphone.
+Handover from N3 A mix of your own (24 Dec 2026, PLAN §103, §28):
+- A slider for each source of sound in Settings, folded; samples; "As it was". Which sound belongs where: `core/mixer.js` (a new sound must be put there, a test looks). No save change (v37).
+- Rivers are pink noise, talking only from 1x in, farm engines are heard.
+- Scene `routes` failed once in the full check: it tapped while the map view was still zooming in on a busy machine. It now waits for the zoom to end. If another scene fails only in the full check, look for a fixed wait first.
+- Nobody has judged by ear yet how it sounds: for the player to check.
+- For N4: the piano strings are the only sounds left out of `mixer.js`; `sound.js` expects 36 made sounds and a piece of music, `mixer.test.js` and `soundscape.test.js` name the piano too. `volMusic` stays the volume of the music.
 - `long1.test.js` hangs on a thin margin of iron: a slightly other route of the automatic player can leave it short for a train. If it fails after a change of routes, look there first.
 - Before raising SAVE_VERSION again: `node tools/oldsave.js` keeps a save of the version that ends.
 
@@ -616,7 +619,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - New cases for the rail survey: ends 1 to 3 tiles beside track, on hills, in stations, beside curves.
 - *Done when:* in those cases the share that really joins is counted before and after, and what does not join has a reason the player can read; the older counts of the survey don't get worse; a tap anywhere on a depot's picture opens it at every zoom, by touch and by mouse.
 
-**N3 A mix of your own.** Refs: §100.4, §96
+**N3 A mix of your own.** ✅ Done 24 Dec 2026 (PLAN §103). Refs: §100.4, §96
 - Rivers: the made river sound goes; soft pink noise instead, quiet, slowly rising and falling, to the side where the river is.
 - Talking (villages, platforms) is only heard close by: silent at 1/2 and further out, faint at 1x, full at 2x and 4x.
 - Settings, Sound: a slider for every source, in groups that fold: trains (engine, whistle, wheels, brakes), water (rivers, lakes), weather (rain, wind, thunder), birds, farm animals, people (talking, bells), works (saws, furnace, cranes), signals; above them the volumes there are now. Tapping a source's name plays a sample. "As it was" sets all back.

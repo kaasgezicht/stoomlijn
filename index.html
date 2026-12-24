@@ -10,20 +10,22 @@
 <link rel="icon" href="icons/tab-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/maskable-192.png">
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="68845ea251">
+<meta name="version" content="0a56676739">
 <script type="importmap">
 {
  "imports": {
-  "./core/ambience.js": "./core/ambience.js?v=9acb5f86",
-  "./core/audio.js": "./core/audio.js?v=e8e2a713",
+  "./core/ambience.js": "./core/ambience.js?v=4348e865",
+  "./core/audio.js": "./core/audio.js?v=7d3295c8",
   "./core/compress.js": "./core/compress.js?v=ac851924",
   "./core/install.js": "./core/install.js?v=0fb5e85a",
   "./core/loop.js": "./core/loop.js?v=3f3f14c2",
+  "./core/mixer.js": "./core/mixer.js?v=a91d23e3",
   "./core/session.js": "./core/session.js?v=7319f98e",
-  "./core/soundmix.js": "./core/soundmix.js?v=d21b54de",
-  "./core/soundscape.js": "./core/soundscape.js?v=b5e613cf",
+  "./core/soundmix.js": "./core/soundmix.js?v=6c48d135",
+  "./core/soundscape.js": "./core/soundscape.js?v=a55ad2f7",
   "./core/storage.js": "./core/storage.js?v=6ba739c3",
-  "./core/synth.js": "./core/synth.js?v=db89fe4f",
+  "./core/synth.js": "./core/synth.js?v=6b77fdbf",
+  "./core/tryout.js": "./core/tryout.js?v=57aca734",
   "./core/tune.js": "./core/tune.js?v=a0e519e2",
   "./core/version.js": "./core/version.js?v=5293fc6d",
   "./core/worldgen.js": "./core/worldgen.js?v=b1106584",
@@ -39,7 +41,7 @@
   "./data/track.json": "./data/track.json?v=7a80cfe6",
   "./data/upkeep.json": "./data/upkeep.json?v=86ca4189",
   "./data/villages.json": "./data/villages.json?v=3af06d99",
-  "./main.js": "./main.js?v=ca75d6ab",
+  "./main.js": "./main.js?v=27003e0a",
   "./models/bulk/furnace.js": "./models/bulk/furnace.js?v=9d6610ee",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=91571c7e",
   "./models/bulk/loading.js": "./models/bulk/loading.js?v=60160895",
@@ -140,7 +142,7 @@
   "./render/detail.js": "./render/detail.js?v=59ca4043",
   "./render/farms/cover.js": "./render/farms/cover.js?v=bae93344",
   "./render/farms/ground.js": "./render/farms/ground.js?v=2c35b307",
-  "./render/farms/index.js": "./render/farms/index.js?v=ee97f82b",
+  "./render/farms/index.js": "./render/farms/index.js?v=777280ba",
   "./render/farms/patch.js": "./render/farms/patch.js?v=9d7d44cb",
   "./render/farms/plan.js": "./render/farms/plan.js?v=382dfd7b",
   "./render/fineland.js": "./render/fineland.js?v=5e4374e0",
@@ -323,12 +325,12 @@
   "./ui/linesidetool.js": "./ui/linesidetool.js?v=d11ca1ba",
   "./ui/maplegend.js": "./ui/maplegend.js?v=d75608c0",
   "./ui/market.js": "./ui/market.js?v=f4e6f44a",
-  "./ui/menu.js": "./ui/menu.js?v=f312d5d0",
+  "./ui/menu.js": "./ui/menu.js?v=160f9679",
   "./ui/messages.js": "./ui/messages.js?v=42d1b2b4",
   "./ui/money.js": "./ui/money.js?v=184f6ff0",
   "./ui/newgame.js": "./ui/newgame.js?v=7f09413c",
   "./ui/orders.js": "./ui/orders.js?v=b4f2e8a3",
-  "./ui/parts.js": "./ui/parts.js?v=ac1f8f4e",
+  "./ui/parts.js": "./ui/parts.js?v=389f7fd4",
   "./ui/pixelart.js": "./ui/pixelart.js?v=aeef100f",
   "./ui/portrait.js": "./ui/portrait.js?v=f68f24ab",
   "./ui/preview.js": "./ui/preview.js?v=6cd5f81c",
@@ -336,17 +338,18 @@
   "./ui/rating.js": "./ui/rating.js?v=68cc52ad",
   "./ui/repair.js": "./ui/repair.js?v=1fe0d204",
   "./ui/route.js": "./ui/route.js?v=51e3248d",
-  "./ui/settings.js": "./ui/settings.js?v=b735f0c2",
+  "./ui/settings.js": "./ui/settings.js?v=5bbd0e64",
   "./ui/shopparts.js": "./ui/shopparts.js?v=24dafb55",
   "./ui/signaltool.js": "./ui/signaltool.js?v=b68b5101",
   "./ui/skin.js": "./ui/skin.js?v=2508bdd3",
+  "./ui/soundpanel.js": "./ui/soundpanel.js?v=3ef91a55",
   "./ui/stationends.js": "./ui/stationends.js?v=f581f069",
   "./ui/stationspots.js": "./ui/stationspots.js?v=26c7b39c",
   "./ui/stationtool.js": "./ui/stationtool.js?v=34127b22",
   "./ui/stationtracks.js": "./ui/stationtracks.js?v=74fcc8a5",
   "./ui/store.js": "./ui/store.js?v=f770ecb8",
   "./ui/strings-company.js": "./ui/strings-company.js?v=571e67b2",
-  "./ui/strings-help.js": "./ui/strings-help.js?v=ecddd271",
+  "./ui/strings-help.js": "./ui/strings-help.js?v=bbb8027a",
   "./ui/strings.js": "./ui/strings.js?v=c8a91221",
   "./ui/templates.js": "./ui/templates.js?v=11759383",
   "./ui/terraform.js": "./ui/terraform.js?v=04984a7c",
@@ -368,7 +371,7 @@
 <!-- stamp:end -->
 <link rel="stylesheet" href="style.css?v=c926f034">
 <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ui/skin.css?v=fe4ae787">
+<link rel="stylesheet" href="ui/skin.css?v=eed5fe93">
 </head>
 <body>
 <div id="hud"></div>

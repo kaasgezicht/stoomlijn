@@ -13,6 +13,15 @@ function noise(out, seed, kind, f, q, amp) {
   }
   return out;
 }
+/** Pink noise: 3 dB less for every octave up (Paul Kellet's sum of one-pole filters), nothing below what a speaker can give. */
+export function pink(out, seed) {
+  const R = dice(seed); let a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, low = 0; const cut = TAU * 30 / RATE;
+  for (let i = 0; i < out.length; i++) {
+    const w = R() * 2 - 1; a = 0.99886 * a + w * 0.0555179; b = 0.99332 * b + w * 0.0750759; c = 0.969 * c + w * 0.153852; d = 0.8665 * d + w * 0.3104856; e = 0.55 * e + w * 0.5329522; f = -0.7616 * f - w * 0.016898;
+    const v = a + b + c + d + e + f + g + w * 0.5362; g = w * 0.115926; low += cut * (v - low); out[i] = v - low;
+  }
+  return out;
+}
 /** A gliding tone: f(t) Hz, amp(t), harmonics [strength of the 1st, 2nd, ...]; from, len in seconds. */
 function tone(out, from, len, f, amp, harmonics = [1]) {
   let ph = 0; const a = Math.round(from * RATE), n = Math.min(out.length - a, Math.round(len * RATE));
@@ -47,7 +56,7 @@ const gust = (len, seed) => { const R = dice(seed), w = [1, 2, 3, 5].map(k => [k
 export const LOOPS = {
   rain: () => loop(5, L => { const out = noise(secs(L), 11, 'high', 1400, 0.8, 0.16), R = dice(12); noise(out, 13, 'band', 700, 0.7, 0.12); for (let k = 0; k < L * 60; k++) { const f = 1200 + R() * 2600, a = 0.05 + R() ** 3 * 0.25; tone(out, R() * (L - 0.05), 0.03, t => f * (1 + t * 6), hump(0.03, 0.002, 2), [a]); } return out; }),
   wind: () => loop(10, L => { const g = gust(10, 21); return noise(noise(secs(L), 22, 'band', t => 260 + 420 * g(t), 3.5, t => 0.25 + 0.75 * g(t) ** 1.5), 23, 'low', 190, 0.7, t => 0.3 + 0.4 * g(t)); }),
-  stream: () => loop(6, L => { const out = noise(noise(secs(L), 31, 'band', 900, 0.8, 0.12), 32, 'low', 320, 0.8, 0.1), R = dice(33); for (let k = 0; k < L * 42; k++) { const f = 350 + R() ** 2 * 1300, d = 0.03 + R() * 0.07, up = 2 + R() * 6; tone(out, R() * (L - 0.1), d, t => f * (1 + t * up), hump(d, 0.006, 2), [0.05 + R() * 0.14]); } return out; }),
+  stream: () => loop(14, L => { const g = gust(14, 31), out = pink(secs(L), 32); for (let i = 0; i < out.length; i++) out[i] *= 0.6 + 0.4 * g(i / RATE); return out; }),      // a river: soft pink noise that slowly rises and falls (PLAN §103)
   lake: () => loop(8, L => { const g = t => Math.max(0, Math.sin(TAU * t / 4)) ** 2 * 0.7 + Math.max(0, Math.sin(TAU * t / 8 * 3 + 2)) ** 3 * 0.4; return noise(noise(secs(L), 41, 'band', t => 380 + 300 * g(t), 0.8, t => 0.15 + 0.85 * g(t)), 42, 'high', 2500, 0.7, t => 0.08 * g(t)); }),
   crickets: () => loop(4, L => { const out = secs(L); for (const [f, every, at, a] of [[4300, 0.8, 0.1, 0.5], [4650, 1, 0.43, 0.32], [4080, 1.333333, 0.72, 0.26]]) for (let t0 = at; t0 < L - 0.2; t0 += every) for (let k = 0; k < 4; k++) tone(out, t0 + k * 0.042, 0.03, () => f, hump(0.03, 0.008), [a]); return out; }),
   crowd: () => loop(9, L => {      // many throats at once, none with words

@@ -245,3 +245,13 @@ canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; curso
 @media (max-height: 480px) { #trains:has(.finding) { max-height: calc(var(--vh) - var(--hud) - 14px); z-index: 3; } #trains .panel.finding { width: min(520px, calc(100vw - 20px)); } #trains .find .groups { grid-template-columns: repeat(6, auto); } }
 #menu .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #trains .rename button { min-width: 48px; } #menu .help { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---- parts of a panel that fold, and the sound sliders (PLAN §103) ---- */
+.fold > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 4px; cursor: pointer; list-style: none; font: var(--px)/1 var(--px-font); color: var(--gold); box-shadow: 0 -2px 0 #4d3510; user-select: none; -webkit-user-select: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: ''; flex: none; width: 14px; height: 14px; background: linear-gradient(currentColor, currentColor) center / 14px 4px no-repeat, linear-gradient(currentColor, currentColor) center / 4px 14px no-repeat; }
+.fold[open] > summary::before { background: linear-gradient(currentColor, currentColor) center / 14px 4px no-repeat; }
+.fold > summary:focus-visible { outline: 2px solid var(--gold); } @media (hover: hover) { .fold > summary:hover { color: var(--cream); } }
+.fold .fold > summary { color: var(--cream); } .mixer > button { width: 100%; margin-top: 8px; } #menu .fold p.small { margin: 0 4px 8px; text-align: left; }
+.mix { display: grid; grid-template-columns: 9.4em minmax(0, 1fr) 3em; align-items: center; gap: 10px; min-height: 48px; } .mixer > .mix { padding: 2px 0; box-shadow: 0 -2px 0 #4d3510; } .mix output { font: var(--px-small)/1 var(--px-font); text-align: right; }
+#menu .mix button { min-height: 44px; padding: 1px 6px; display: grid; place-items: center start; text-align: left; } #menu .mix input[type=range] { width: 100%; max-width: none; height: 44px; touch-action: pan-y; }

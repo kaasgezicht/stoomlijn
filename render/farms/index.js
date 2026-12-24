@@ -125,6 +125,8 @@ export class Farms {
     }
     return out;
   }
+  /** The traction engines and combines in sight that are under way, for the ear. */
+  running() { return this.shown.flatMap(f => (f.crew || []).filter(m => m.crew.moving && (m.name === 'farm.engine' || m.name === 'farm.combine'))); }
   groundZ(X, Y) { const m = this.map, x = Math.max(0, Math.min(m.w - 1, Math.floor(X / TILE))), y = Math.max(0, Math.min(m.h - 1, Math.floor(Y / TILE))); return surface(...m.tileCorners(x, y), X / TILE - x, Y / TILE - y) * LEVEL_Z; }
   /** Where a crew's machines are: [{ name, X, Y, Z, th, run (how far it has rolled), load, crew }], the engine first. */
   machines(f) {

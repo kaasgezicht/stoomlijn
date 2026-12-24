@@ -3,7 +3,7 @@
 import { T } from './strings.js';
 import { newGameHTML, readGen, readRules, syncLevel, syncNewGame, makingHTML, showProgress, randomSeed } from './newgame.js';
 import { createPreview } from './preview.js';
-import { settingsHTML, applySetting } from './settings.js';
+import { settingsHTML, applySetting, soundAsMade } from './settings.js';
 import { bugReport } from './bug.js';
 import { ICONS } from './icons.js';
 import { stockArt } from './portrait.js';
@@ -18,7 +18,7 @@ const train = () => ['mixed', 'first', 'coach', 'brake'].map(k => stockArt(k)).j
 const board = () => `<div class="board"><h1>${T.title}</h1></div><div class="scene front">${train()}</div>`;
 const item = (attrs, icon, text, sub = '') => `<button ${attrs}>${ICONS[icon]}<span>${text}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
 
-export function createMenu({ session, settings, onOpen, onClose, onSettings, onNotice = () => {}, onNewGame = () => {} }) {
+export function createMenu({ session, settings, onOpen, onClose, onSettings, onTry, onNotice = () => {}, onNewGame = () => {} }) {
   const el = document.getElementById('menu');
   let view = null, inGame = false, msg = null, doomed = null;      // doomed: the save whose Delete was pressed once
 
@@ -99,6 +99,8 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
       if (act === 'close') close();
       else if (act === 'back') open(home());
       else if (act === 'new' || act === 'loadlist' || act === 'settings' || act === 'help' || act === 'bug') open(act);
+      else if (act === 'try') onTry(b.dataset.id);
+      else if (act === 'soundreset') { soundAsMade(settings, el); onSettings('volume'); }
       else if (act === 'install') await installing.ask();
       else if (act === 'dice') { el.querySelector('[data-f=seed]').value = randomSeed(); redraw(0); }
       else if (act === 'enlarge') preview.enlarge();
@@ -127,7 +129,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
   });
   el.addEventListener('change', async e => {
     const t = e.target;
-    if (t.dataset.set) { onSettings(applySetting(settings, t)); return; }
+    if (t.dataset.set) { onSettings(applySetting(settings, t)); if (t.dataset.set.startsWith('mix-')) onTry(t.dataset.set.slice(4)); return; }
     if (t.dataset.g) { syncNewGame(el, t); redraw(); return; }
     if (t.dataset.f === 'size' || t.dataset.f === 'seed') { redraw(); return; }
     if (t.dataset.act === 'import' && t.files[0] && !busy) {
@@ -136,7 +138,8 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onN
     }
   });
   el.addEventListener('input', e => {
-    if (e.target.dataset.rule || e.target.dataset.f === 'level') syncLevel(el, e.target);
+    if (e.target.dataset.set && e.target.type === 'range') onSettings(applySetting(settings, e.target));      // heard while it is dragged
+    else if (e.target.dataset.rule || e.target.dataset.f === 'level') syncLevel(el, e.target);
     else if (e.target.dataset.g) { syncNewGame(el, e.target); redraw(); }
     else if (e.target.dataset.f === 'seed') redraw();
   });

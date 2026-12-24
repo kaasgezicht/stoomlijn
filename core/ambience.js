@@ -2,6 +2,7 @@
 // core/soundscape.js and core/tune.js, the sounds themselves from core/synth.js in a worker. Never more at once than MOST says.
 import { scapeOf } from './soundscape.js';
 import { compose } from './tune.js';
+import { levelOf } from './mixer.js';
 import { stampedInit } from '../workers/load.js';
 
 export const MOST = { loops: 6, calls: 8, notes: 24 };      // sounds at once: loops, single sounds, piano strings
@@ -13,8 +14,8 @@ export class Ambience {
   constructor(audio, settings) { this.audio = audio; this.s = settings; this.buf = {}; this.loops = new Map(); this.live = { calls: 0, notes: 0 }; this.scape = null; this.at = -1; this.world = null; this.piece = null; this.next = 0; this.rest = 12; this.played = []; this.worker = null; this.random = Math.random; }
 
   /** Have the sounds made, once there is a context. */
-  load() {
-    if (this.worker || this.audio.ctx.currentTime < LATER || typeof Worker === 'undefined') return; const init = stampedInit('./core/synth.js');
+  load(now = false) {
+    if (this.worker || (!now && this.audio.ctx.currentTime < LATER) || typeof Worker === 'undefined') return; const init = stampedInit('./core/synth.js');
     this.worker = new Worker(new URL(init.map['./workers/sound.worker.js'] || './workers/sound.worker.js', init.base), { type: 'module' });
     this.worker.onmessage = ({ data: d }) => { if (d.done) { this.worker.terminate(); this.made = d.ms; return; } this.take(d.name, d.samples, d.rate, d.loop); }; this.worker.postMessage({ init });
   }
@@ -26,8 +27,12 @@ export class Ambience {
     if (world !== this.world) { this.world = world; this.scape = null; this.at = -1; if (!world) this.hush(); }
     if (world && on && (this.s.volMusic ?? 50) > 0) this.music(t, view); else if (this.piece) { this.piece = null; this.rest = t + 5; }
     if (!world || !on || !(this.s.volWorld ?? 80)) { this.hush(); return; } if (t - this.at < EVERY && t >= this.at) return;
-    const dt = this.at < 0 ? EVERY : Math.min(1, t - this.at); this.at = t; const s = this.scape = scapeOf(world, view(), this.scape), keep = new Set();
-    for (const [name, l] of Object.entries(s.loops).filter(([n]) => this.buf[n]).sort((a, b) => b[1].gain - a[1].gain).slice(0, MOST.loops)) { keep.add(name); this.hum(name, l, t); }
+    const dt = this.at < 0 ? EVERY : Math.min(1, t - this.at); this.at = t; this.play(this.scape = scapeOf(world, view(), this.scape), t, dt);
+  }
+  /** Play what is heard now, each sound as loud as its slider makes it; what is at 0 takes no place. */
+  play(s, t, dt) {
+    const keep = new Set();
+    for (const [name, l] of Object.entries(s.loops).map(([n, l]) => [n, { gain: l.gain * levelOf(this.s, n), pan: l.pan }]).filter(([n, l]) => this.buf[n] && l.gain).sort((a, b) => b[1].gain - a[1].gain).slice(0, MOST.loops)) { keep.add(name); this.hum(name, l, t); }
     for (const [name, v] of this.loops) if (!keep.has(name)) this.stop(name, v, t);
     for (const c of s.now) this.call(c, t + (c.after || 0)); for (const c of s.calls) if (this.random() < c.rate / 60 * dt) this.call(c, t + this.random() * EVERY);
   }
@@ -44,7 +49,7 @@ export class Ambience {
   line(bus, gain) { const ctx = this.audio.ctx, g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; g.gain.value = gain; if (p) g.connect(p).connect(bus); else g.connect(bus); return { g, p }; }
   /** One single sound, a little higher or lower each time. */
   call({ name, gain, pan }, when) {
-    if (!this.buf[name] || this.live.calls >= MOST.calls) return false; const src = this.audio.ctx.createBufferSource(), { g, p } = this.line(this.audio.buses.world, gain * (0.7 + 0.3 * this.random()));
+    const mine = levelOf(this.s, name); if (!mine || !this.buf[name] || this.live.calls >= MOST.calls) return false; const src = this.audio.ctx.createBufferSource(), { g, p } = this.line(this.audio.buses.world, gain * mine * (0.7 + 0.3 * this.random()));
     src.buffer = this.buf[name]; src.playbackRate.value = name === 'bell' ? 1 : 0.93 + this.random() * 0.14; if (p) p.pan.value = pan ?? (this.random() * 1.4 - 0.7); src.connect(g); this.live.calls++; src.onended = () => { this.live.calls--; g.disconnect(); }; src.start(when);
     this.played.push(name); if (this.played.length > 60) this.played.shift(); return true;
   }

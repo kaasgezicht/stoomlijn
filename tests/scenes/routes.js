@@ -45,7 +45,7 @@ export async function run(page, { shot, expect }) {
   await page.waitForTimeout(300); await settle(page);
   expect(/Shares track/.test(await page.textContent('#trains .panel')), 'the warning for shared track');
   await shot('-panel');
-  await page.click('#zoom [data-zoom="map"]'); await page.waitForFunction(() => game.view.cam.isMap); await page.waitForTimeout(500);
+  await page.click('#zoom [data-zoom="map"]'); await page.waitForFunction(() => game.view.cam.isMap && !game.view.cam.zooming); await page.waitForTimeout(500);
   await page.mouse.click(...await spot(ids.a)); await frames(page);
   expect((await list()).length === 4, 'a stop added on the map view'); await shot('-map');
   await page.evaluate(({ t }) => { const tr = game.world.trains.list.get(t); game.world.orders.remove(tr, 3); }, ids);

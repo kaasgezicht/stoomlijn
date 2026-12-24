@@ -15,6 +15,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /** How much of a sound is left at a zoom. */
 export const zoomOf = cam => (cam.isMap ? 0.03 : clamp(cam.vis, 0.05, 1) ** 0.6);
 
+/** How much of people talking is left (PLAN §103): nothing from 1/2 and further out, faint at 1x, all of it from 2x. */
+export function talkAt(cam) { if (cam.isMap || cam.vis <= 0.5) return 0; const step = Math.log2(cam.vis); return step < 0 ? 0.3 * (step + 1) : Math.min(1, 0.3 + 0.7 * step); }
+
 /** Loudness 0..1 and stereo pan -1..1 of world point (X, Y, Z) for the camera. */
 export function hearing(cam, X, Y, Z) {
   const sx = (X - Y - cam.x) * cam.vis, sy = ((X + Y) / 2 - Z - cam.y) * cam.vis;    // from the screen's middle

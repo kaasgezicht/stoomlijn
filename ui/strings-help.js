@@ -12,6 +12,11 @@ export const HELP = {
     empty: { all: 'Nothing here yet.', trains: 'No trains yet.', stations: 'No stations yet.', own: 'No places saved yet. Move the view to one and press Save this place.' },
   },
   messages: { kinds: { all: 'All', news: 'News', trouble: 'Trouble' }, times: n => `(${n} times)`, noTrouble: 'No trouble since you opened this game.' },
+  sounds: {
+    title: 'Every sound by itself', how: 'Tap a name to hear it. 100% is how the game was made.', listen: 'Listen', off: 'Off', reset: 'As it was',
+    groups: { trains: 'Trains', water: 'Water', weather: 'Weather', birds: 'Birds', farm: 'On the farm', people: 'People', works: 'Works', signals: 'Signals' },
+    of: { engine: 'Engine', whistle: 'Whistle', wheels: 'Wheels', brakes: 'Brakes', rivers: 'Rivers', lakes: 'Lakes', rain: 'Rain', wind: 'Wind', thunder: 'Thunder', beasts: 'Animals', tractors: 'Machines', talking: 'Talking', bells: 'Church bells', saws: 'Saws', furnace: 'Furnaces', cranes: 'Cranes, mines' },
+  },
   help: {
     title: 'How to play', keysTitle: 'Keys',
     sections: [

@@ -21,6 +21,7 @@ export function openParts() {
     ${row('Warnings', '<button class="bad">Bill the £900</button><button class="caution">Worn track</button>')}
     ${row('Tabs', '<div class="tabs"><button class="on">Trains</button><button>Upgrades</button><button>Stores</button></div>')}
     ${row('Slider', '<input type="range" min="0" max="10" value="6"><input type="range" min="0" max="10" value="0">')}
+    ${row('What folds', '<details class="fold" style="width:160px"><summary>Folded</summary></details><details class="fold" style="width:160px" open><summary>Open</summary><span>What was inside.</span></details>')}
     ${row('Switch', '<label class="sw"><input type="checkbox" checked>On</label><label class="sw"><input type="checkbox">Off</label>')}
     ${row('Fields', '<input value="The Flying Lamb" size="16"><select><option>Continent</option><option>Islands</option></select>')}
     ${row('Bars', [92, 55, 18].map((v, i) => `<span class="bar" style="width:110px"><i style="width:${v}%;background:${['#7dbd5a', '#ddb954', '#dd6450'][i]}"></i></span>`).join('') + '<progress max="100" value="60"></progress>')}

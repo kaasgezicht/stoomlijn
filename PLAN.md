@@ -903,6 +903,12 @@ U3a, menus, Money and Market:
 - N2: beside track an open end within 3 tiles goes before the line itself; a tap exactly on a piece of track means that piece.
 - N2: when nothing can join, the line ends beside the track, and the status line says so in red with the reason; it can still be built.
 - N2: a tap on the world: first small things as drawn (switch, signal, train, water tower), then the pictures of depots and stations, then the nearest within 44 px across (a mouse: 28). A train inside a depot doesn't take the depot's taps.
+- N3: the sliders for single sounds run from off to 150 %, 100 % as made. Reason: with "softer only" a player who wants more birds would have to turn everything else down.
+- N3: "As it was" sets back the four volumes as well as all sliders, not the switch Sound itself.
+- N3: letting go of a slider plays the sample too, at the new loudness; at 0 a sample is silent as well.
+- N3: talking is 30 % at 1x. Dogs, hammers and church bells of villages still sound further out: the wish was about people talking.
+- N3: crickets go with the birds, barking dogs with the farm animals, mines and pouring coal with the cranes. Reason: few sliders, each with a name one understands.
+- N3: traction engines and combines on the fields are heard now. Their sound was made in L2c but never played.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1779,3 +1785,14 @@ On real maps (continent and alpine, a tap up to 3 tiles off a line made at rando
 **Taps.** `ui/worldtap.js` looks at the depot's and stations' own pictures, pixel for pixel. Before, only the ground tile counted: 1,945 of 9,730 sampled pixels of the depot's picture opened it (20 %), now all, at every zoom. Trains count along their real length: with a fixed one a tap on the front of a long engine at a platform opened the station (found by scene trains).
 
 **Seen by the player.** The track a tap would mean lights up in gold under the mouse, or at the tap on a touch screen; the flag stands where the line really ends; the status line says "Joins the line" or "Ends on open ground". Scenes joins, joinsphone.
+
+## 103. A mix of your own (24 Dec 2026, step N3)
+**Rivers.** The made river sound (bubbles over noise) is gone. In its place 14 seconds of pink noise (`pink` in `core/synth.js`: white noise through Paul Kellet's sum of one-pole filters), rising and falling slowly, at most 0.18 loud where the old one went to 0.55, on the side where the river is; a lake nearby no longer pulls it over. Measured as it leaves the game in a browser: -3.1 dB an octave from 125 Hz to 4 kHz (pink noise: -3).
+
+**Talking.** `talkAt` in `core/soundmix.js`: nothing at 1/2 and further out, 0.3 at 1x, all of it from 2x, smooth between. For villages and platforms.
+
+**The sliders.** `core/mixer.js` (pure): 18 sources in 8 groups, each of the 44 sounds besides the music under exactly one; the settings `mix-engine` and so on, in percent, 0 to 150; loudness goes with the square, as for the volumes. `core/ambience.js`, `core/audio.js` and `core/tryout.js` (the samples) multiply by `levelOf`. A sound at 0 is not started at all, and gives up its place among the loudest six loops. Settings of the device: no save change (v37), and older settings keep their values.
+
+**The panel** (`ui/soundpanel.js`): under the four volumes "Every sound by itself", folded. A new part of the interface, `.fold`, is on the page of parts.
+
+**Tests** `mixer.test.js`; scenes soundmix (touch, measures the river), soundmixdesk (mouse and keys).
