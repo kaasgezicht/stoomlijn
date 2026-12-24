@@ -22,7 +22,7 @@ if [ -n "$long" ]; then echo "FAIL files over 350 lines:"; echo "$long"; fail=1;
 
 if [ "$1" != "--fast" ]; then
   # three groups side by side, each with its own server and browser; each takes the next scene nobody has yet, the slowest first
-  slow="machines raillines buildings seasons banklook snow weather sunlight wildlife"
+  slow="machines machines2 raillines buildings seasons banklook snow weather sunlight wildlife"
   all="$slow $(ls tests/scenes/*.js | xargs -n1 basename -s .js | grep -vxF "$(tr ' ' '\n' <<<"$slow")")"
   queue=$(mktemp -d); pids=(); logs=()
   for g in 0 1 2; do

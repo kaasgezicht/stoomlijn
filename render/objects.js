@@ -32,6 +32,12 @@ export function objectLook(kind, v, rot, dress = 0) {
   L = lookOf(kind, K, v, rot, dress); looks.set(key, L); return L;
 }
 
+/** The looks a map's buildings have, the most common first, as [kind, v, rot, dress]: what a chunk worker makes in its spare time, so that no chunk waits for one. */
+export function looksOf(map, most = 150) {
+  const n = new Map(); for (const o of map.objects || []) for (const t of thingsOf(o, () => 0)) { const k = `${t.kind}/${t.v}/${t.rot}/${t.dress}`; n.set(k, (n.get(k) || 0) + 1); }
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, most).map(([k]) => { const [kind, ...r] = k.split('/'); return [kind, ...r.map(Number)]; });
+}
+
 /** Which of its small differences a building at tile (x, y) has: never that of its neighbours in the street. */
 export const dressOf = (x, y) => (x + y) % DRESSES;
 function lookOf(kind, K, v, rot, dress) {

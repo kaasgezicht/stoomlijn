@@ -5,10 +5,12 @@ import { SKIRT, ABOVE, SIDE, BARE, WORKS2, WORKS4 } from './terrain.js';
 import { shapeAt } from './season.js';
 import { snowStep } from './snow.js';
 import { layPieces } from './pen.js';
+import { looksOf } from './objects.js';
 import { stampedInit } from '../workers/load.js';
 
 const LEAD = 60;                     // frames the ring outside the view looks ahead: chunks the view moves towards come first
 
+const QUIET = 1200;                  // ms without a chunk to draw before buildings are made ahead
 const AHEAD = 2;                     // chunks a worker has at once: the next one waits there, so it never idles until a frame ends
 
 export class ChunkCache {
@@ -20,7 +22,7 @@ export class ChunkCache {
     this.budget = budgetMB * 1024 * 1024;
     this.bytes = 0;
     this.stats = { drawn: 0, ms: 0 };
-    this.frameNo = 0;
+    this.frameNo = 0; this.asked = 0; this.timer = 0;
     this.move = { x: 0, y: 0, vx: 0, vy: 0, level: -1 };       // the view's middle and its movement per frame (world px)
     this.onArrive = () => {};
     this.sunless = false;            // draw the land without cast shadows (render/sunlight/ adds them)
@@ -31,7 +33,7 @@ export class ChunkCache {
     const init = stampedInit('./render/terrain.js'), url = new URL(init.map['./workers/chunk.worker.js'] || './workers/chunk.worker.js', init.base);
     for (let i = 0; i < workers; i++) {
       const w = new Worker(url, { type: 'module' });
-      const slot = { w, ready: false, jobs: 0 };
+      const slot = { w, ready: false, jobs: 0, looks: 0 };      // looks: how many buildings it has made ahead
       w.onmessage = e => this.receive(slot, e.data);
       w.postMessage({ init });
       this.pool.push(slot);
@@ -58,13 +60,13 @@ export class ChunkCache {
 
   /** Stop the workers and free the cache (when the game is replaced). */
   dispose() {
-    for (const s of this.pool) s.w.terminate();
+    clearTimeout(this.timer); for (const s of this.pool) s.w.terminate();
     this.pool = []; this.cache.clear(); this.queue.clear(); this.busy.clear(); this.bytes = 0;
   }
 
   receive(slot, msg) {
     if (msg.ready) { slot.ready = true; if (this.season !== undefined) slot.w.postMessage({ warm: this.season }); this.pump(); return; }
-    slot.jobs--;
+    slot.jobs--; if (msg.made) { this.pump(); return; }
     this.busy.delete(msg.key);
     this.stats.drawn++; this.stats.ms += msg.ms;
     const [cx, cy, level] = msg.key.split(',').map(Number);
@@ -95,12 +97,20 @@ export class ChunkCache {
       let best = null;
       for (const [k, q] of this.queue) if (!best || q.prio < best[1].prio) best = [k, q];
       const [key, q] = best;
-      this.queue.delete(key);
+      this.queue.delete(key); this.asked = performance.now();
       this.busy.add(key);
       slot.jobs++;
       const out = q.level < 2 ? this.cache.get(`${q.cx},${q.cy},${q.level + 1}`) : null, data = this.map.chunkData(q.cx, q.cy); if (this.sunless) data.sunless = true; data.season = this.season;
       slot.w.postMessage({ id: this.idOf(q.cx, q.cy, q.level), key, next: !out || out.stale, level: q.level, data });
     }
+    this.spare();
+  }
+
+  /** No land asked for in a while: every worker makes a building it has not met yet, one at a time. */
+  spare() {
+    if (this.queue.size || this.busy.size || !this.stats.drawn) return; const wait = this.asked + QUIET - performance.now();
+    if (wait > 0) { this.timer ||= setTimeout(() => { this.timer = 0; this.spare(); }, wait + 20); return; } this.looks ||= looksOf(this.map);
+    for (const s of this.pool) if (s.ready && !s.jobs && s.looks < this.looks.length) { s.jobs++; s.w.postMessage({ look: this.looks[s.looks++] }); }
   }
 
   /** Screen bounds (world px) a chunk can cover. */

@@ -2,7 +2,7 @@
 // the map and the tick (plan.js), so nothing is stored, and farms out of sight cost nothing. The world view asks for the moment (update),
 // lays the ground into its frame (lay) and takes the machines with its other sprites (sprites); the smoke goes to render/steam.js (puffs).
 import { TILE, CHUNK, LEVEL_Z } from '../../sim/map.js';
-import { planFarm, tripsOf, tripsInPieces, crewsAt, workOn, sweepOf, sizeOf, JOBS } from './plan.js';
+import { planFarm, tripsOf, tripsInPieces, crewsAt, workOn, sweepOf, sweepInPieces, sizeOf, JOBS } from './plan.js';
 import { along, smoothPath } from './ground.js';
 import { season, cellOf, rutOf, roughOf, STEPS } from './cover.js';
 import { Patch } from './patch.js';
@@ -17,11 +17,15 @@ const BUDGET = 2.5, PLAN = 1, KEEP = 24 * 1048576;                              
 const now = () => (typeof performance === 'undefined' ? 0 : performance.now());
 
 /** The order in which the cells of a way of driving are done. */
-const orders = new WeakMap(), orderOf = sw => { let o = orders.get(sw); if (!o) { o = Uint32Array.from(sw.when.keys()).sort((a, b) => sw.when[a] - sw.when[b]); orders.set(sw, o); } return o; };
+const orders = new WeakMap();
+export const orderOf = sw => { let o = orders.get(sw); if (!o) {
+  const at = v => Math.round(v * 2) + 1, { when } = sw; let top = 0; for (const v of when) top = Math.max(top, at(v)); const n = new Uint32Array(top + 2); o = new Uint32Array(when.length);      // they are half units along the way: so many to each, and all in their place
+  for (const v of when) n[at(v) + 1]++; for (let i = 1; i < n.length; i++) n[i] += n[i - 1]; when.forEach((v, c) => { o[n[at(v)]++] = c; }); orders.set(sw, o);
+} return o; };
 
 class Field {
   constructor(map, f, q) {
-    this.f = f; this.q = q; this.patch = new Patch(map, f.ground.x + q.x, f.ground.y + q.y, q.w, q.h); this.key = null; this.version = 0; this.busy = false; this.fill = -1;
+    this.f = f; this.q = q; this.patch = new Patch(map, f.ground.x + q.x, f.ground.y + q.y, q.w, q.h, true); this.key = null; this.version = 0; this.busy = false; this.fill = -1;
     const [l, w] = sizeOf(q); this.sw = Object.fromEntries(JOBS.map(j => [j.kind, sweepOf(l, w, j.wide)])); this.l = l * 2; this.w = w * 2; this.seen = {};
   }
   /** A cell of a way of driving -> column and row in the field's grid. */
@@ -52,7 +56,7 @@ class Field {
 export class Farms {
   constructor(map) {
     this.map = map; this.farms = new Map(); this.shown = []; this.sig = ''; this.tick = 0; this.waiting = 0; this.now = 0; this.off = false;
-    map.onChange((x0, y0, x1, y1) => { for (const [id, f] of this.farms) { const g = f.farm; if (g.x < (x1 + 1) * CHUNK && g.x + g.w >= x0 * CHUNK && g.y < (y1 + 1) * CHUNK && g.y + g.h >= y0 * CHUNK) this.farms.delete(id); } });
+    map.onChange((x0, y0, x1, y1) => { for (const [id, f] of this.farms) { const g = f.farm; if (g.x < (x1 + 1) * CHUNK && g.x + g.w >= x0 * CHUNK && g.y < (y1 + 1) * CHUNK && g.y + g.h >= y0 * CHUNK) this.farms.delete(id); else if (g.x < (x1 + 2) * CHUNK && g.x + g.w >= (x0 - 1) * CHUNK && g.y < (y1 + 2) * CHUNK && g.y + g.h >= (y0 - 1) * CHUNK) for (const p of f.lanes) p.stale = true; } });      // (a hill close by may shade it otherwise now)
   }
   /** Farms that may show in a rectangle of the world in full-size pixels. */
   inView(x0, y0, x1, y1) {
@@ -66,8 +70,8 @@ export class Farms {
   *steps(f) {
     const plan = planFarm(this.map, f.farm); if (!plan) return; yield;
     for (const odd of [0, 1]) yield* tripsInPieces(plan, odd);
-    for (const q of plan.fields) for (const j of JOBS) { orderOf(sweepOf(...sizeOf(q), j.wide)); yield; }
-    const fields = []; for (const q of plan.fields) { fields.push(new Field(this.map, plan, q)); yield; }
+    for (const q of plan.fields) for (const j of JOBS) { yield* sweepInPieces(...sizeOf(q), j.wide); orderOf(sweepOf(...sizeOf(q), j.wide)); yield; }
+    const fields = []; for (const q of plan.fields) { const v = new Field(this.map, plan, q); fields.push(v); yield; yield* v.patch.shape(this.map, q.w, q.h); }
     const lanes = yield* lanesOf(this.map, plan); f.lanes = lanes; f.fields = fields; f.plan = plan;
   }
   /** Bring what lies in view [x0, y0, x1, y1] (full-size pixels) to a tick, for S pixels a unit. Returns whether the picture changes. */
@@ -79,7 +83,7 @@ export class Farms {
       const f = this.start(farm); f.used = this.now; if (f.work && now() < begin + PLAN) do this.more(f); while (f.work && now() < begin + PLAN);
       if (f.work) { this.waiting++; continue; } this.shown.push(f);
       for (const q of f.fields) { const c = q.update(ground, S, until); if (c && q.busy) changed = true; if (q.fill >= 0 || q.key === null || q.patch.pic(S).row < q.patch.pic(S).h) this.waiting++; }
-      for (const p of f.lanes) { const c = p.pic(S); if (c.row < c.h) { p.paint(c, 0, 0, c.w, c.h); c.row = c.h; } }
+      for (const p of f.lanes) { if (p.stale) { p.stale = false; p.shadeBy(this.map); } const c = p.pic(S); if (c.row < c.h) { p.paint(c, 0, 0, c.w, c.h); c.row = c.h; } }
     }
     this.sig = this.shown.map(f => `${f.farm.id}${f.fields.map(q => `:${q.version}${q.busy ? 'b' : ''}`).join('')}`).join(); this.trim();
     return changed || was !== this.sig;
@@ -144,6 +148,7 @@ function* lanesOf(map, plan) {
   for (const odd of [0, 1]) for (const r of tripsOf(plan, odd)) {
     const k = `${r.field.id} ${r.stand}`; if (r.done || seen.has(k)) continue; seen.add(k); const p = r.path;
     for (let i = 1; i < p.n; i++) {
+      if (i % 150 === 0) yield;
       if (i * p.step > r.s1 + 6 && i * p.step < r.s2 - 6) continue; const dx = p.x[i] - p.x[i - 1], dy = p.y[i] - p.y[i - 1], l = Math.hypot(dx, dy) || 1;
       for (let v = -6; v <= 6; v += 0.5) { const x = Math.floor((p.x[i] - dy / l * v) * 2), y = Math.floor((p.y[i] + dx / l * v) * 2), a = Math.abs(v); if (x < 0 || y < 0 || x >= W || y >= H) continue; const q = y * W + x; if (a < near[q]) { near[q] = a; used.add((y >> 5) * g.w + (x >> 5)); } }
     }
@@ -152,8 +157,9 @@ function* lanesOf(map, plan) {
   for (const t of used) {
     const tx = t % g.w, ty = (t - tx) / g.w; if (!g.pass(tx, ty) || plan.fields.some(q => tx >= q.x && ty >= q.y && tx < q.x + q.w && ty < q.y + q.h)) continue; const p = new Patch(map, g.x + tx, g.y + ty, 1, 1); tiles.set(`${tx} ${ty}`, p);
     for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { const x = tx * 32 + i, y = ty * 32 + j, d = near[y * W + x], v = d < 99 && rutOf(d, x, y); if (v) p.set(j * p.nx + i, i, j, v); }
-    if (tiles.size % 3 === 0) yield;
+    yield;
   }
-  for (const [x, y] of g.spare) { const p = new Patch(map, g.x + x, g.y + y, 1, 1); for (let j = 0; j < p.ny; j++) for (let i = 0; i < p.nx; i++) p.set(j * p.nx + i, i, j, roughOf(p.tx * 32 + i, p.ty * 32 + j)); tiles.set(`${x} ${y}`, p); }
+  for (const p of tiles.values()) { p.shadeBy(map); yield; }
+  for (const [x, y] of g.spare) { const p = new Patch(map, g.x + x, g.y + y, 1, 1); for (let j = 0; j < p.ny; j++) for (let i = 0; i < p.nx; i++) p.set(j * p.nx + i, i, j, roughOf(p.tx * 32 + i, p.ty * 32 + j)); tiles.set(`${x} ${y}`, p); yield; }
   return [...tiles.values()];
 }

@@ -68,15 +68,15 @@ const pinOf = (p, r, y0, y1, m = 'steel') => part(p[0] - r, p[1] - r, p[0] + r, 
 /** A spoked wheel turned by a, two parts: tyre, painted rim, boss, crank boss and counterweight; and inside them the thinner, tapering spokes. */
 function wheel(x0, r, a, y0, y1, { spokes = 13, rc = 0, weight = 0, paint = 'verm', disc = false }) {
   const step = TAU / spokes;
-  const mid = (y0 + y1) / 2, thin = 0.17, edge = (x, z) => { const d = Math.hypot(x - x0, z - r), k = d > r - 0.6 ? 1 : -1; return [(x - x0) * k, (z - r) * k]; };
+  const mid = (y0 + y1) / 2, thin = 0.17, ca = Math.cos(a), sa = Math.sin(a), edge = (x, z) => { const d = Math.hypot(x - x0, z - r), k = d > r - 0.6 ? 1 : -1; return [(x - x0) * k, (z - r) * k]; };
   return [part(x0 - r, 0, x0 + r, 2 * r, y0, y1, (x, z) => {
     const dx = x - x0, dz = z - r, d = Math.sqrt(dx * dx + dz * dz); if (d > r) return null;
     if (d > r - 0.34) return 'rodC'; if (d > r - 0.5) return 'coal'; if (d > r - 0.95) return paint;
     if (d < 0.42) return 'iron'; if (d < Math.max(0.6, r * 0.21)) return paint;
-    const th = wrap(Math.atan2(dz, dx) + a);                                              // 0 is where the crank is
-    if (rc && Math.hypot(d * Math.cos(th) - rc, d * Math.sin(th)) < 0.85) return paint;
-    if (rc && Math.abs(d * Math.sin(th)) < 0.6 && Math.cos(th) > 0 && d < rc) return paint;
-    if (weight) { const back = -d * Math.cos(th); if (back > r * (1 - weight)) return back < r * (1 - weight) + 0.22 ? 'coal' : paint; }
+    const along = dx * ca - dz * sa, over = dz * ca + dx * sa;                             // towards the crank, and across that
+    if (rc && (along - rc) * (along - rc) + over * over < 0.85 * 0.85) return paint;
+    if (rc && Math.abs(over) < 0.6 && along > 0 && d < rc) return paint;
+    if (weight) { const back = -along; if (back > r * (1 - weight)) return back < r * (1 - weight) + 0.22 ? 'coal' : paint; }
     return null;
   }, edge), disc ? part(x0 - r + 0.9, 0.9, x0 + r - 0.9, 2 * r - 0.9, mid - 0.3, mid + 0.3, (x, z) => {                // a wooden disc of eight pieces, bolted to its tyre
     const dx = x - x0, dz = z - r, d = Math.sqrt(dx * dx + dz * dz); if (d > r - 0.9) return null;

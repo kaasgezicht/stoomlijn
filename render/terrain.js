@@ -17,8 +17,11 @@ import { structures } from './structures.js';
 import { WALL, faced, masonry, stoneAt } from './walls.js';
 import { GRASS, grassAt, LITTER, LITTER_RAMP } from './season.js';
 import { landBlend } from './landblend.js';
+import { crop, box, nearestOf } from './shrink.js';
 import { SNOW, ICE, ICE_GROUND, coverAt, iceAt, depthAt, drift, rough } from './snow.js';
 export { warmTrees } from './trees.js';
+export { objectLook } from './objects.js';
+export { downsample } from './shrink.js';
 
 const ramp = a => a.map(C);
 export const RAMPS = {
@@ -68,19 +71,27 @@ function bounds(d) {
   return { x: bx, y: by, w: Math.ceil((sx1 + SIDE - bx) / 4) * 4, h: Math.ceil((sy1 - by) / 4) * 4 };
 }
 
+/** Room to draw in for images that are only made smaller: the same again for the next one. */
+let ROOM = null;
+function desk(n) {
+  if (!ROOM || ROOM.dep.length < n) ROOM = { col: new Uint32Array(n), dep: new Float32Array(n), wat: new Uint8Array(n), own: new Uint16Array(n) };
+  const r = { col: ROOM.col.subarray(0, n), dep: ROOM.dep.subarray(0, n), wat: ROOM.wat.subarray(0, n), own: ROOM.own.subarray(0, n) }; r.col.fill(0); r.dep.fill(-Infinity); r.wat.fill(0); r.own.fill(0); return r;
+}
+
 /**
  * Render chunk data (TileMap.chunkData / areaData) ->
  * { x, y, w, h, col: Uint32Array, dep: Float32Array, wat: Uint8Array (water codes), water: bool }.
  * levels: which sizes will be made of it (downsample). Without the full size (0) among them, only the
- * pixels those sizes keep are shaded, most of the work; the others get their depth only.
+ * pixels those sizes keep are shaded, most of the work; the others get their depth only, and the image
+ * holds until the next one is drawn.
  */
 export function renderChunk(d, levels = [0]) {
   const b = bounds(d), { w, h } = b, ramps = d.bare || d.season === undefined ? RAMPS : { ...RAMPS, [GROUND.grass]: grassAt(d.season) };      // (a bare image keeps its summer colours: render/fineland.js gives it those of the season)
-  const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity), wat = new Uint8Array(w * h);
+  const small = !levels.includes(0), { col, dep, wat, own } = small ? desk(w * h) : { col: new Uint32Array(w * h), dep: new Float32Array(w * h).fill(-Infinity), wat: new Uint8Array(w * h), own: null };
   const { x0, y0, n, heights, ground } = d, vn = n + 1;
   const SF = d.mh && !d.sunless ? shadowField(d) : null;        // shadow height per corner
   let water = false; const cover = coverAt(d.season), ice = iceAt(d.season);
-  const own = levels.includes(0) ? null : new Uint16Array(w * h), shaders = [null];      // pixel -> the triangle that is to shade it
+  const shaders = [null];      // pixel -> the triangle that is to shade it
   const land = landBlend(d), LC = land.corner;
   const patch = smoothAt(29, 15), clump = smoothAt(7, 4), ripple = smoothAt(40, 3);   // texture noise
   // trees, rocks and buildings, with their shadows on a 1-unit ground grid
@@ -174,12 +185,11 @@ export function renderChunk(d, levels = [0]) {
       if (a1 > 0) lo = Math.max(lo, Math.floor(-s1 / a1 - 0.5) - 1); else if (a1 < 0) hi = Math.min(hi, Math.ceil(-s1 / a1 - 0.5) + 1); else if (s1 < 0) continue;
       if (a2 > 0) lo = Math.max(lo, Math.floor(-s2 / a2 - 0.5) - 1); else if (a2 < 0) hi = Math.min(hi, Math.ceil(-s2 / a2 - 0.5) + 1); else if (s2 < 0) continue;
       const row = (py - b.y) * w - b.x;
+      // a triangle has no holes: between the first and the last pixel that pass the test all do
+      const inside = px => { const Px = px + 0.5, w0 = a0 * Px + s0, w1 = a1 * Px + s1, w2 = a2 * Px + s2; return (w0 > 0 || (w0 === 0 && e0)) && (w1 > 0 || (w1 === 0 && e1)) && (w2 > 0 || (w2 === 0 && e2)); };
+      while (lo <= hi && !inside(lo)) lo++; while (hi > lo && !inside(hi)) hi--;
       for (let px = lo; px <= hi; px++) {
-        const Px = px + 0.5;
-        const w0 = a0 * Px + s0, w1 = a1 * Px + s1, w2 = a2 * Px + s2;
-        if (w0 < 0 || w1 < 0 || w2 < 0) continue;
-        if ((w0 === 0 && !e0) || (w1 === 0 && !e1) || (w2 === 0 && !e2)) continue;
-        const D = dA * Px + dB * Py + dC, k = row + px;
+        const Px = px + 0.5, D = dA * Px + dB * Py + dC, k = row + px;
         if (D <= dep[k]) continue;
         dep[k] = D;
         if (own) own[k] = id; else shadeAt(k, px, py, D);
@@ -230,14 +240,9 @@ export function renderChunk(d, levels = [0]) {
   }
   // track on top of the land (its ballast bed stands proud; the shoulders sink into the ground)
   if (d.track) drawTrack(d, b, col, dep, wat, shadeOf(d, SF, P));
-  if (own) for (const level of levels) {
-    const f = 1 << level;
-    for (let y = 0; y < h; y += f) for (let x = 0; x < w; x += f) {
-      const k = nearest(dep, w, x, y, f);
-      if (k >= 0 && own[k]) { shaders[own[k]](k, b.x + k % w, b.y + Math.floor(k / w)); own[k] = 0; }
-    }
-  }
-  const out = crop({ x: b.x, y: b.y, w, h, col, dep, wat, water });
+  const near = own ? nearestOf(dep, w, h, levels) : null;
+  if (own) for (const level of levels) for (const k of near[level]) if (k >= 0 && own[k]) { shaders[own[k]](k, b.x + k % w, b.y + Math.floor(k / w)); own[k] = 0; }
+  const out = near ? box({ x: b.x, y: b.y, w, h, col, dep, wat, water }, near) : crop({ x: b.x, y: b.y, w, h, col, dep, wat, water });
   out.plants = Float32Array.from(P.plants);        // what grows there, for its finer sprites (render/greenery.js)
   // which of the buildings left out of a bare image lie in the land's shadow
   if (d.bare) out.shade = (d.objs || []).flatMap(o => thingsOf(o, (ex, ey, r) => edgeHeight(d, ex, ey, r))).filter(({ X, Y, Z }) => { const u = X / TILE - x0, v = Y / TILE - y0; return SF && u >= 0 && v >= 0 && u < n && v < n && shadowAt(SF, n, u, v) - Z / LEVEL_Z > SHADOW_EPS; }).map(t => `${t.kind},${t.X},${t.Y}`);
@@ -254,61 +259,4 @@ function shadeOf({ n, x0, y0 }, SF, P) {
 export function renderStructures(d, S) {
   let f = null; const shade = (X, Y, Z) => { f ||= shadeOf(d, d.mh && !d.sunless ? shadowField(d) : null, props(d)); return f(X, Y, Z); };
   return { S, pieces: structures(d, S, shade, coverAt(d.season)) };
-}
-
-/** Where each row's pixels are: rows[2y] = first x, rows[2y + 1] = last x + 1 (0, 0 if none). */
-function spans(w, h, dep) {
-  const rows = new Int16Array(2 * h);
-  for (let y = 0; y < h; y++) {
-    const r = y * w;
-    let a = 0, b = w;
-    while (a < w && dep[r + a] === -Infinity) a++;
-    while (b > a && dep[r + b - 1] === -Infinity) b--;
-    if (a < b) { rows[2 * y] = a; rows[2 * y + 1] = b; }
-  }
-  return rows;
-}
-
-/** Cut away empty rows and columns (most of a chunk's box is empty), keeping 4 px alignment,
- *  and note each row's span so the compositor can skip the empty corners of the diamond. */
-function crop(im) {
-  const out = cropBox(im);
-  out.rows = spans(out.w, out.h, out.dep);
-  return out;
-}
-
-function cropBox(im) {
-  const { w, h, dep } = im;
-  let x0 = w, x1 = -1, y0 = h, y1 = -1;
-  for (let y = 0; y < h; y++) {
-    const r = y * w;
-    for (let x = 0; x < w; x++) if (dep[r + x] !== -Infinity) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
-  }
-  if (x1 < 0) return { ...im, w: 4, h: 4, col: new Uint32Array(16), dep: new Float32Array(16).fill(-Infinity), wat: new Uint8Array(16) };
-  x0 &= ~3; y0 &= ~3; x1 = Math.min(w, (x1 + 4) & ~3); y1 = Math.min(h, (y1 + 4) & ~3);
-  if (x0 === 0 && y0 === 0 && x1 === w && y1 === h) return im;
-  const cw = x1 - x0, ch = y1 - y0, col = new Uint32Array(cw * ch), dp = new Float32Array(cw * ch), wat = new Uint8Array(cw * ch);
-  for (let y = 0; y < ch; y++) {
-    const a = (y0 + y) * w + x0, b = y * cw;
-    col.set(im.col.subarray(a, a + cw), b); dp.set(dep.subarray(a, a + cw), b); wat.set(im.wat.subarray(a, a + cw), b);
-  }
-  return { x: im.x + x0, y: im.y + y0, w: cw, h: ch, col, dep: dp, wat, water: im.water };
-}
-
-/** The nearest pixel of the f x f block at (x, y), or -1 if it is empty. */
-function nearest(dep, w, x, y, f) {
-  let bd = -Infinity, bk = -1;
-  for (let j = 0; j < f; j++) for (let i = 0, k = (y + j) * w + x; i < f; i++, k++) if (dep[k] > bd) { bd = dep[k]; bk = k; }
-  return bk;
-}
-
-/** Half (level 1) or quarter (level 2) size copy: of each f x f block keep the nearest pixel. */
-export function downsample(img, level) {
-  const f = 1 << level, w = img.w / f, h = img.h / f;
-  const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity), wat = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const bk = nearest(img.dep, img.w, x * f, y * f, f);
-    if (bk >= 0) { col[y * w + x] = img.col[bk]; wat[y * w + x] = img.wat ? img.wat[bk] : 0; dep[y * w + x] = img.dep[bk]; }
-  }
-  return { x: img.x / f, y: img.y / f, w, h, col, dep, wat, water: !!img.water, rows: spans(w, h, dep) };
 }

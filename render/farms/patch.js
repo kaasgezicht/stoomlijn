@@ -4,10 +4,12 @@
 import { LEVEL_Z, TILE } from '../../sim/map.js';
 import { surface } from '../trees.js';
 import { RAMPS } from './cover.js';
-import { mul, LG } from '../voxel.js';
+import { mul, LG, bay } from '../voxel.js';
+import { shadowField, FAINT, FULL } from '../terrainfx.js';
+import { shadowAt } from '../props.js';
 import { greenAt } from '../season.js';
 
-const TALL = 6, IN_SHADE = 0xfe;                                               // no cell stands higher; how a chunk marks a field's pixel in shadow (render/terrain.js)
+const TALL = 6, IN_SHADE = 0xfe, DIM = 128;                                               // no cell stands higher; how a chunk marks a field's pixel in shadow (render/terrain.js); how a patch marks its own
 const BIAS = 1.3;                                                              // a pixel's depth is right to a step of its ray; so much in front of the land under it
 const STEPS = 1.3;                                                             // and the land has one depth for a whole pixel of its own: on a slope that much too near
 const darker = l => l.map(r => r && r.map(c => mul(c, 0.6, 0.64, 0.76)));
@@ -17,21 +19,31 @@ export function fieldsAt(stage) { if (stage === year) return; year = stage; LIGH
 
 /** Ground of w x h tiles from tile (tx, ty) of a map. */
 export class Patch {
-  constructor(map, tx, ty, w, h) {
+  /** later: its heights are not worked out yet; `for (const _ of patch.shape(map, w, h))` does that, a row of tiles at a time. */
+  constructor(map, tx, ty, w, h, later = false) {
     const nx = this.nx = w * TILE * 2, ny = this.ny = h * TILE * 2; this.tx = tx; this.ty = ty; this.X = tx * TILE; this.Y = ty * TILE; this.w = w * TILE; this.h = h * TILE;
-    this.z = new Float32Array(nx * ny); this.top = new Float32Array(nx * ny); this.m = new Uint8Array(nx * ny); this.l = new Float32Array(nx * ny); this.lean = new Float32Array(w * h * 2); this.tw = w; this.lo = Infinity; this.hi = -Infinity;
-    const flat = LG[2];
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    this.z = new Float32Array(nx * ny); this.top = new Float32Array(nx * ny); this.m = new Uint8Array(nx * ny); this.l = new Float32Array(nx * ny); this.lean = new Float32Array(w * h * 2); this.tw = w; this.lo = Infinity; this.hi = -Infinity; this.pics = new Map(); this.used = 0;
+    if (!later) for (const _ of this.shape(map, w, h));
+  }
+  * shape(map, w, h) {
+    const flat = LG[2], { nx, tx, ty } = this;
+    for (let j = 0; j < h; j++, yield) for (let i = 0; i < w; i++) {
       const c = map.tileCorners(tx + i, ty + j), [a, b, e, d] = c; this.lo = Math.min(this.lo, ...c.map(v => v * LEVEL_Z)); this.hi = Math.max(this.hi, ...c.map(v => v * LEVEL_Z));
       // how much lighter each half of the tile is for the way it leans
       const lit = (gx, gy) => { const n = Math.hypot(gx, gy, 1); return ((-gx * LG[0] - gy * LG[1] + LG[2]) / n - flat) * 5; }, k = LEVEL_Z / TILE; this.lean[(j * w + i) * 2] = lit((b - a) * k, (d - a) * k); this.lean[(j * w + i) * 2 + 1] = lit((e - d) * k, (e - b) * k);
       for (let y = 0; y < TILE * 2; y++) for (let x = 0; x < TILE * 2; x++) this.z[(j * TILE * 2 + y) * nx + i * TILE * 2 + x] = surface(a, b, e, d, (x + 0.5) / TILE / 2, (y + 0.5) / TILE / 2) * LEVEL_Z;
     }
-    this.top.set(this.z); this.pics = new Map(); this.used = 0;
+    this.top.set(this.z);
   }
   set(k, x, y, v) {
     if (!v) { this.m[k] = 0; this.top[k] = this.z[k]; return; }
     const T = TILE * 2, i = Math.floor(x / T), j = Math.floor(y / T), half = (x % T) + (y % T) > T ? 1 : 0; this.m[k] = v[1]; this.top[k] = this.z[k] + v[0]; this.l[k] = v[2] + this.lean[(j * this.tw + i) * 2 + half];
+  }
+  /** Which of its cells lie in the shadow of the land: of a single tile that is no field, for a field's ground is marked in the chunk image. */
+  shadeBy(map) {
+    const { nx, ny, z } = this, SF = shadowField(map.areaData(this.tx, this.ty, 1)), t = SF.map(s => s * LEVEL_Z); this.dark = null; for (const p of this.pics.values()) p.row = 0;
+    if (Math.max(...t) - this.lo <= FAINT * LEVEL_Z) return; const d = this.dark = new Uint8Array(nx * ny);
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const k = y * nx + x, q = (shadowAt(SF, 1, (x + 0.5) / nx, (y + 0.5) / ny) - z[k] / LEVEL_Z - FAINT) / (FULL - FAINT); d[k] = q > bay(x, y) ? DIM : 0; }      // its edge is soft: more and more cells
   }
   /** The picture for S pixels a unit, an empty one at first. */
   pic(S) {
@@ -53,7 +65,7 @@ export class Patch {
         // the sun comes from -x and a little +y: what stands there takes it away; a face below a top is darker
         const over = top[k] - t, sun = X > 2 && Y < ny - 1 ? top[k + nx - 3 + (X > 3 ? 0 : 1)] - z[k + nx - 3 + (X > 3 ? 0 : 1)] - (top[k] - z[k]) : 0;
         let c = l[k]; if (far) c = 2.6 + (c - 2.6) * 0.55; else { const lean = over > step * 1.6 ? Math.abs(z[Math.min(k + 1, z.length - 1)] - z[k]) + Math.abs(z[Math.min(k + nx, z.length - 1)] - z[k]) : 0; if (over > step * 1.6 + (lean < 2 ? lean : 0) || (first && over > 0.3)) c -= 1.1 + Math.min(1, over * 0.35) - ((X * 7 + Y * 3) % 5 === 0 ? 0.7 : 0); if (sun > 0.7) c -= Math.min(1.5, sun * 0.6); }
-        hit = 1 + ((m[k] - 1) << 3) + Math.max(0, Math.min(5, Math.round(c))); p.dep[q] = 2 * v + 3 * Math.min(t, top[k]) + BIAS; break;
+        hit = 1 + ((m[k] - 1) << 3) + Math.max(0, Math.min(5, Math.round(c))) + (this.dark ? this.dark[k] : 0); p.dep[q] = 2 * v + 3 * Math.min(t, top[k]) + BIAS; break;
       }
       p.m[q] = hit; if (!hit) p.dep[q] = -Infinity;
     }
@@ -64,14 +76,15 @@ export class Patch {
     for (const j of [j0, j1]) for (const i of [i0, i1]) { const v = this.z[Math.min(this.ny - 1, j) * this.nx + Math.min(this.nx - 1, i)]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
     this.paint(p, Math.floor((a - d) * S) - p.x0 - 1, Math.floor(((a + c) / 2 - hi - TALL) * S) - p.y0 - 1, Math.ceil((b - c) * S) - p.x0 + 1, Math.ceil(((b + d) / 2 - lo) * S) - p.y0 + 1);
   }
-  /** Lay a picture into a frame whose left top corner is pixel (ox, oy) of the world at its scale; done: the shadows of buildings already there. */
+  /** Lay a picture into a frame whose left top corner is pixel (ox, oy) of the world at its scale; done: the shadows of buildings already there.
+   *  At the edge of a field the land below is another tile's, without a mark: then the pixels a little further in say it (near). */
   lay(frame, p, ox, oy, done = null) {
-    const { W, H, FB, FD } = frame, bx = Math.round((this.X - this.Y) * p.S) + p.x0 - ox, by = Math.round((this.X + this.Y) / 2 * p.S) + p.y0 - oy, off = this.X + this.Y, { w, m, dep, rows } = p;
+    const { W, H, FB, FD } = frame, shady = !frame.sunless, bx = Math.round((this.X - this.Y) * p.S) + p.x0 - ox, by = Math.round((this.X + this.Y) / 2 * p.S) + p.y0 - oy, off = this.X + this.Y, near = Math.max(1, Math.ceil(p.S * 1.5)), { w, m, dep, rows } = p;
     for (let y = Math.max(0, -by), n = Math.min(p.h, H - by); y < n; y++) {
       const a = Math.max(rows[2 * y], -bx), b = Math.min(rows[2 * y + 1], W - bx);
       for (let k = y * w + a, e = y * w + b, q = (by + y) * W + bx + a; k < e; k++, q++) {
-        const v = m[k]; if (!v) continue; const D = dep[k] + off; if (D + STEPS <= FD[q]) continue;
-        const c = ((FB[q] >>> 24) === IN_SHADE || (done && done[q] & 4) ? DARK : LIGHT)[((v - 1) >> 3) + 1][(v - 1) & 7]; FD[q] = D; FB[q] = c;
+        const own = m[k], v = own & 127; if (!v) continue; const D = dep[k] + off; if (D + STEPS <= FD[q]) continue;
+        const c = ((own !== v && shady) || (FB[q] >>> 24) === IN_SHADE || (!this.dark && ((FB[q + near] >>> 24) === IN_SHADE || (FB[q + near * W] >>> 24) === IN_SHADE)) || (done && done[q] & 4) ? DARK : LIGHT)[((v - 1) >> 3) + 1][(v - 1) & 7]; FD[q] = D; FB[q] = c;
       }
     }
   }

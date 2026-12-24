@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** 58 of 61 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (done), then M.
+**Progress (24 Dec 2026):** 59 of 62 steps done (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L (done), then M.
 
 ## Next up
-**M2** (phase M below), the last step.
+**M2b** (phase M below), the last step.
 
-Handover from M1 Usability (24 Dec 2026, PLAN §97, §28):
-- Done: Find (trains, stations, villages, works, own places), finds on the map, the message log, How to play with all keys, new keys, colour-blind check, menu panels that scroll, a test that all words stand in the strings files. Save v37. Tests `usability.test.js`, scene `finding`.
-- Open, only the player can tell: does a session of 30 minutes go by without having to ask how something works? This and all checks on a real phone went to M2, in one list.
+Handover from M2a Speed (24 Dec 2026, PLAN §98, §28):
+- Done: farms worked out in small pieces, chunks a quarter faster further out, buildings made ahead, live gear a third faster, a farm's tracks in shadow, scene `machines` in two. Same pictures. No save change. Tests `speed.test.js`, scenes `farmshade`, `machines2`.
+- Open items are all in M2b.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
 Then: a testing switch in Settings (PLAN §60; test testing, scene testing). No save change.
@@ -573,13 +573,17 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
 **L2c Sound.** ✅ done 24 Dec 2026 (PLAN §96). Refs: §9.5, §94, §95
 - The land, weather, animals, villages, works and yards are heard; piano music; a volume per kind; at most 6 loops, 8 single sounds and 24 strings beside the trains; silence in a hidden tab.
 
-## Phase M: Finishing (2 steps)
+## Phase M: Finishing (3 steps)
 
 **M1 Usability.** ✅ done 24 Dec 2026 (PLAN §97). Refs: §9.3, §9.5
 - Lists with go-to, message log, bookmarks, map search, keyboard shortcuts, touch polish, all text in one place, colour-blind check.
 - *Done when:* you play a 30-minute session without needing to ask how something works (yours to say; the questions for you and your phone are in M2).
 
-**M2 Big-map and quality pass.** Refs: §6, §9.3–9.5
+**M2a Speed and small leftovers.** ✅ done 24 Dec 2026 (PLAN §98). Refs: §6, §90
+- Slowest pictures at 1/2 and 1/4, land made faster, buildings made ahead, live gear at 4x, a farm's tracks in shadow, scene `machines` in two.
+- *Done when:* the same pictures in less time, measured.
+
+**M2b Big-map and quality pass.** Refs: §6, §9.3–9.5, §98
 - Carried over (M1), for the player, on a real phone:
   - Is the game smooth (F3 shows fps): with "Improved lighting" on at 1x, 2x and 4x (V11), with many farms (V10) or a grown village in view (L2b), in fog, rain and wind (L2a), at night (L1a), when snow comes or goes (L1c)? Does it get warm?
   - Do the sounds and the music please, are they in balance with the trains, and does making them slow the start (L2c)?
@@ -587,14 +591,9 @@ What the player ran into (PLAN §82.1, with the causes found so far): "That turn
   - Does a session of 30 minutes go by without having to ask how something works (M1)?
 - Carried over (locos and sound), only if it bothers: chuffs keep time with the drawn wheels, which are big for the model's size (about 4 beats a second at 100 km/h); change the wheel size in `data/stock.json` only together with the models.
 - Carried over from V12d: in one full check of two the scenes `signals` and `guide` each lost a tap on "Build" or "Milestones" while three browsers ran side by side; alone and in threes they pass. For `guide` it was the scene (L2c): it read the card once, 0.3 s after a press, before a busy machine had drawn it anew; it now waits up to 5 s for the same words. If `signals` does it again, look for the same.
-- Carried over from V12e: a chunk of land takes one and a half to two times as long to make as at the end of phase C, so land comes later when the view moves fast (at 1x in 29 % of the frames of the benchmark, it was 6 %); win it back, first in `shadeAt` in `render/terrain.js` (PLAN §90).
-- Carried over (end of phase L, 24 Dec 2026): the benchmark holds 60 frames a second at 1x, 1/2 and 1/4, but at 1/2 the slowest twentieth of the pictures takes 6 to 10 ms to draw (3.1 in the saved baseline; it was 6 already before L2b): find out what grew.
-- Carried over from V12e: a farm's dirt track stays light in a hill's shadow at 4x (`render/farms/patch.js` knows shade only on field ground).
-- Carried over (V11): split scene `machines` in two; it can stall at 120 s when the machine is slow.
-- Carried over (V6b, V11): at 4x at night four engines with tenders take 17 ms a frame on the test machine; the light is 1.2 ms of it, so look at the live gear and the bodies.
 - Carried over (C3b): a tunnel portal at the foot of a sheer cliff can show its dark mouth above thin land, and has no wing walls; add wing walls and a retaining face where the land beside the portal is far above or below the track.
 - The benchmark on 2048² with a large network; atlas and memory audit; save migration tests over every version; 50-seed run; a long auto-player run (several game years) with nothing stuck.
-- Carried over: 60 fps on your Mac at 2048² still to be confirmed by you (A3). A few dug lake basins stay dry inside a low ring (B1). A chunk worker builds each building model the first time it meets one (~70 ms for an industry): build them ahead if it shows as a hitch (B3).
+- Carried over: 60 fps on your Mac at 2048² still to be confirmed by you (A3). A few dug lake basins stay dry inside a low ring (B1).
 - *Done when:* all checks green; a list of remaining issues, each fixed or planned.
 
 ## Later, if wanted

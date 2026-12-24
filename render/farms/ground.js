@@ -16,7 +16,7 @@ export function largest(tiles) {
 
 /** What lies on a farm: { x, y, w, h, fields: [{ x, y, w, h (tiles, from the farm's corner), along (rows along x: 0, y: 1) }], free(x, y), parks }. */
 export function groundOf(map, farm) {
-  const { x: fx, y: fy, w, h } = farm, site = `f${farm.id}`, t = (x, y) => (fy + y) * map.w + fx + x, objs = map.objects.filter(o => o.site === site), house = objs.find(o => o.kind === 'farmhouse'), barn = objs.find(o => o.kind === 'barn');
+  const { x: fx, y: fy, w, h } = farm, site = `f${farm.id}`, t = (x, y) => (fy + y) * map.w + fx + x, objs = map.objectsIn(fx, fy, fx + w - 1, fy + h - 1).filter(o => o.site === site), house = objs.find(o => o.kind === 'farmhouse'), barn = objs.find(o => o.kind === 'barn');
   const taken = new Set(); for (const o of map.objectsIn(fx, fy, fx + w - 1, fy + h - 1)) for (let j = 0; j < o.h; j++) for (let i = 0; i < o.w; i++) taken.add(`${o.x + i - fx},${o.y + j - fy}`);
   const clear = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !taken.has(`${x},${y}`) && !(map.flags[t(x, y)] & (FLAG.water | FLAG.rockMask)) && !(map.flags[t(x, y)] & FLAG.built && map.ground[t(x, y)] !== GROUND.lane) && !map.track?.bitsAt(fx + x, fy + y);
   const steep = (x, y) => { const [lo, hi] = map.tileRange(fx + x, fy + y); return hi - lo > 1; }, tree = (x, y) => (map.flags[t(x, y)] & FLAG.treeMask) > 0, pass = (x, y) => clear(x, y) && !steep(x, y), free = (x, y) => pass(x, y) && !tree(x, y), field = (x, y) => isField(map.ground[t(x, y)]);

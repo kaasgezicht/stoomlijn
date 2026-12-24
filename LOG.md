@@ -110,3 +110,4 @@
 - 2026-12-24 L2b: wildlife and village life: cows, deer, hens, ducks on the ice, birds, people in the lanes, chimney smoke, animals at every zoom (PLAN §95). Sound split off as L2c.
 - 2026-12-24 L2c: the sound of the land (weather, water, birds, animals, villages, works, signals, bells) and piano music, all made by the game; a volume per kind (PLAN §96). Phase L done.
 - 2026-12-24 M1: Find, own places (save v37), message log, How to play and keys, finds on the map, colours and shapes checked for colour-blind eyes (PLAN §97).
+- 2026-12-24 M2a: speed: farms worked out in small pieces, chunks a quarter faster further out, buildings made ahead, live gear a third faster, farm tracks in shadow, scene machines in two (PLAN §98). M2 split into a and b.

@@ -43,8 +43,12 @@ export function landBlend(d) {
     let g0 = G(iu, iv), g1 = G(iu + 1, iv), g2 = G(iu, iv + 1), g3 = G(iu + 1, iv + 1); const no = !flat && own !== GROUND.water;
     if (!WILD[g0] || (no && g0 === GROUND.water)) g0 = own; if (!WILD[g1] || (no && g1 === GROUND.water)) g1 = own; if (!WILD[g2] || (no && g2 === GROUND.water)) g2 = own; if (!WILD[g3] || (no && g3 === GROUND.water)) g3 = own;
     if (g0 === g1 && g0 === g2 && g0 === g3) { if (g0 === own) return out; out.g = g0; out.i = iu; out.j = iv; return out; }
-    let top = -1, second = 0, best = own; const t = q => (g0 === q ? w0 : 0) + (g1 === q ? w1 : 0) + (g2 === q ? w2 : 0) + (g3 === q ? w3 : 0), see = q => { if (q === best && top >= 0) return; const w = t(q); if (w > top) { second = top; top = w; best = q; } else if (w > second) second = w; };
-    see(g0); see(g1); see(g2); see(g3); out.rim = second > 0 ? top - second : 1; out.g = best;
+    let top = -1, second = 0, best = own;
+    for (let i = 0; i < 4; i++) {
+      const q = i === 0 ? g0 : i === 1 ? g1 : i === 2 ? g2 : g3; if (q === best && top >= 0) continue; const w = (g0 === q ? w0 : 0) + (g1 === q ? w1 : 0) + (g2 === q ? w2 : 0) + (g3 === q ? w3 : 0);
+      if (w > top) { second = top; top = w; best = q; } else if (w > second) second = w;
+    }
+    out.rim = second > 0 ? top - second : 1; out.g = best;
     if (best !== own) { let m = -1; if (g0 === best && w0 > m) { m = w0; out.i = iu; out.j = iv; } if (g1 === best && w1 > m) { m = w1; out.i = iu + 1; out.j = iv; } if (g2 === best && w2 > m) { m = w2; out.i = iu; out.j = iv + 1; } if (g3 === best && w3 > m) { out.i = iu + 1; out.j = iv + 1; } }
     return out;
   };

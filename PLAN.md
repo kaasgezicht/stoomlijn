@@ -886,6 +886,9 @@ U3a, menus, Money and Market:
 - (M1) Of the messages only the news is saved: the others are about the moment ("not enough money") and would be out of date in the next session.
 - (M1) Track lightly worn is now nearly white instead of green, and worn out is dark red: green and yellow look the same to the most common colour-blind eyes.
 - (M1) Escape closes an open panel first, and opens the menu only when none is open.
+- (M2a) A chunk worker makes the map's buildings ahead only when no land was asked for in 1.2 seconds. Reason: made at once, they took time from the land in the first flight.
+- (M2a) No detail was lowered for speed: every speed-up gives the same picture. Reason: 60 frames a second hold without it.
+- (M2a) A farm's track finds out for itself where a hill's shadow falls, with a dithered edge. Reason: marking all shaded land for it would have hardened every shadow in the game (V12e).
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1649,3 +1652,20 @@ So all the work since then cost no frames, but a chunk of land takes one and a h
 **All words** stand in `ui/strings.js`, `strings-company.js` and `strings-help.js` (one `T`); a test looks through the rest of the code for others.
 
 **Tests** `usability.test.js`; scene `finding` (phone upright and on its side, desk, keys, colour-blind view).
+
+## 98. Speed, as far as it can be won back (24 Dec 2026, step M2a)
+M2 was too big for one round: M2a is speed and the small leftovers, M2b the tests on large maps and long games.
+
+**The slowest pictures at 1/2 and 1/4** were a farm coming into view. Its year was worked out in pieces for which a frame has 1 ms, but some pieces took 10 to 30. Now there are 138 pieces a farm instead of 37, and less work in them: the order of a field's cells is counted, not sorted; its last corners are filled from a list, not by going over the whole field up to 60 times; the farm's buildings are looked up by place, not among all on the map. In the slowest twentieth of the pictures the farms went from about 5 ms to about 1. The herds of deer look only at villages nearby.
+
+**A chunk of land** takes a quarter less at 1/2 (7.3 → 5.3 ms) and 1/4 (4.5 → 3.3), a tenth or more less at 1x (10.6 → about 9), in Node on the test machine: a row of a triangle is tested only at its ends, the nearest pixel of a block is found once and taken over by the next size (`render/shrink.js`), images that are only made smaller are not copied and share one place to draw in. The same for 240 chunks at three sizes and four seasons, pixel for pixel.
+
+**Benchmark** (2048², before → after): draw p95 at 1/2 6.7 → 4.4 to 5.4 ms, at 1/4 8.7 → 7.2 to 8.0; frames with land missing at 1/4 14.6 → 3 to 5 %. 60 frames a second at all three. The rest above the old baseline (3.1 and 6.4) is spread out: now and then a call that takes 0.1 ms takes 5, whichever it is, while the workers use all processors. No single cause is left.
+
+**Land that comes late at 1x** (a third of the frames in the benchmark) is the start only: the flight begins the moment the game opens, when each worker still has to make its trees and buildings. The same flight 6 seconds later misses land in 2 to 4 % of the frames, before this step too. Buildings are now made ahead in the workers' spare time (`looksOf` in `render/objects.js`, `spare` in `render/chunks.js`; the iron mine's cliff takes 115 ms, all 85 to 137 looks of a map about a second), so none holds up a chunk later (B3).
+
+**Engines at 4x**: the live gear of an 01 took 1.6 to 2 ms a frame, its body 0.15. In each row only the pixels a part can reach are looked at, and wheels need no angle for crank and weight. The same pictures; four engines with tenders in scene closeup: by day 9.7 → 6.6 ms, by night 12 → 9 (V6b).
+
+**A farm's tracks in the shadow of a hill** are dark now, and the light line along the upper edge of a shaded field is gone (scene farmshade).
+
+**Scenes**: `machines` split in two (45 and 36 s). Tests `speed.test.js`.

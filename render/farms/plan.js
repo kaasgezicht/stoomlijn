@@ -34,9 +34,12 @@ export function rowsOver(l, w, wide) {
 }
 
 /** Which strip each half unit of a field belongs to, for one way of driving over it: how far along the way it is done (`when`), how far to the side of the machine's middle it lies (`side`). */
-export function sweep(l, w, wide) {
-  const { pts, wide: b } = rowsOver(l, w, wide), path = smoothPath(pts, 0, 0.5), nx = l * 2, ny = w * 2, when = new Float32Array(nx * ny).fill(-1), side = new Float32Array(nx * ny);
+export function sweep(l, w, wide) { const it = sweepIn(l, w, wide); for (;;) { const r = it.next(); if (r.done) return r.value; } }
+/** The same, some of it at a time. */
+function* sweepIn(l, w, wide) {
+  const { pts, wide: b } = rowsOver(l, w, wide), path = smoothPath(pts, 0, 0.5), nx = l * 2, ny = w * 2, when = new Float32Array(nx * ny).fill(-1), side = new Float32Array(nx * ny); yield;
   for (let k = 0; k < path.n; k++) {
+    if (k % 200 === 199) yield;
     const i = Math.max(1, k), dx = path.x[i] - path.x[i - 1], dy = path.y[i] - path.y[i - 1], q = Math.hypot(dx, dy) || 1, sx = -dy / q, sy = dx / q;
     for (let v = -b / 2 + 0.125; v < b / 2; v += 0.25) {
       const X = Math.floor((path.x[k] + sx * v) * 2), Y = Math.floor((path.y[k] + sy * v) * 2); if (X < 0 || Y < 0 || X >= nx || Y >= ny) continue;
@@ -44,15 +47,19 @@ export function sweep(l, w, wide) {
     }
   }
   // the corners no turn reaches are done with what lies next to them
-  for (let todo = true, round = 0; todo && round < 60; round++) {
-    todo = false; const was = when.slice();
-    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const c = y * nx + x; if (was[c] >= 0) continue; todo = true; for (const [X, Y] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) if (X >= 0 && Y >= 0 && X < nx && Y < ny && was[Y * nx + X] >= 0) { when[c] = was[Y * nx + X]; side[c] = side[Y * nx + X] + (side[Y * nx + X] < 0 ? -0.5 : 0.5); break; } }
+  let left = []; for (let c = 0; c < when.length; c++) if (when[c] < 0) left.push(c); yield;
+  for (let round = 0; left.length && round < 60; round++) {
+    const next = [], from = [], had = left;
+    for (const c of had) { const x = c % nx, q = x > 0 && when[c - 1] >= 0 ? c - 1 : x < nx - 1 && when[c + 1] >= 0 ? c + 1 : c >= nx && when[c - nx] >= 0 ? c - nx : c + nx < when.length && when[c + nx] >= 0 ? c + nx : -1; from.push(q); if (q < 0) next.push(c); }
+    had.forEach((c, i) => { const q = from[i]; if (q >= 0) { when[c] = when[q]; side[c] = side[q] + (side[q] < 0 ? -0.5 : 0.5); } }); left = next; if (round % 8 === 7) yield;
   }
   return { l, w, nx, ny, when, side, wide: b, length: path.length, pts };
 }
 
 const swept = new Map();
 export const sweepOf = (l, w, wide) => { const k = `${l} ${w} ${wide}`; let s = swept.get(k); if (!s) swept.set(k, s = sweep(l, w, wide)); return s; };
+/** Work it out some at a time, for sweepOf to have it. */
+export function* sweepInPieces(l, w, wide) { const k = `${l} ${w} ${wide}`; if (!swept.has(k)) swept.set(k, yield* sweepIn(l, w, wide)); }
 
 /** From along-and-across of a field to units from the farm's corner; which corner the work starts in was chosen when the farm was laid out. */
 const placeOf = (f, l, w) => ([a, c, q]) => { if (f.fa) a = l - a; if (f.fc) c = w - c; return f.along ? [f.x * TILE + c, f.y * TILE + a, q] : [f.x * TILE + a, f.y * TILE + c, q]; };
@@ -82,17 +89,17 @@ export function planFarm(map, farm) {
 
 /** The trips of a year: [{ job, field, t0 (it leaves), path, s0, s1 (where the work begins and ends on it), done (how far the work was), t1.. }], by time. odd: which field bears corn. */
 export function tripsOf(f, odd) { if (!f.years[odd]) for (const _ of tripsInPieces(f, odd)); return f.years[odd]; }
-/** The same work, a trip at a time. */
+/** The same work, a part of a trip at a time. */
 export function* tripsInPieces(f, odd) {
   const out = [], g = f.ground; let free = -1e9;
   for (const job of JOBS) {
     const q = f.fields.find(v => (v.id + odd) % 2 === job.role); if (!q) continue;
-    const [l, w] = sizeOf(q), sw = sweepOf(l, w, job.wide), place = placeOf(q, l, w), rows = smoothPath(sw.pts.map(place), 0, 0.5), k = job.kind === 'reap' && f.stands[1] ? 1 : 0, park = g.parks[k], home = f.stands[k], nose = [park.x + park.dx, park.y + park.dy], tail = [park.x, park.y], all = sw.length + Math.max(0, -job.reach);
-    let day = Math.floor(job.from + f.late), done = 0; while (at(day, LEAVE + f.early) < Math.max(free, at(job.from + f.late, 8))) day++;
+    const [l, w] = sizeOf(q); yield* sweepInPieces(l, w, job.wide); const sw = sweepOf(l, w, job.wide), place = placeOf(q, l, w), rows = smoothPath(sw.pts.map(place), 0, 0.5), k = job.kind === 'reap' && f.stands[1] ? 1 : 0, park = g.parks[k], home = f.stands[k], nose = [park.x + park.dx, park.y + park.dy], tail = [park.x, park.y], all = sw.length + Math.max(0, -job.reach);
+    yield; let day = Math.floor(job.from + f.late), done = 0; while (at(day, LEAVE + f.early) < Math.max(free, at(job.from + f.late, 8))) day++;
     for (let guard = 0; done < all - 0.01 && guard < 6; guard++, day++) {
       const t0 = at(day, LEAVE + f.early), end = at(day, HOME + f.early), A = leadIn(g, home, nose, tail, poseOn(rows, done)), a0 = smoothPath(home).length, out0 = A.length - a0, can = (end - t0 - (out0 * 2.2 + 120) / TRAVEL) * job.pace;
-      const rest = all - done, todo = rest < can + 12 ? rest : Math.max(30, can), stop = done + todo, own = []; for (let s = done + 0.5; s < Math.min(stop, sw.length); s += 0.5) own.push([...along(rows, s), 1]);
-      const B = leadHome(g, home, nose, tail, poseOn(rows, Math.min(stop, sw.length))), path = smoothPath([...pts(A), ...own, ...pts(B)], 0, 0.5);
+      const rest = all - done, todo = rest < can + 12 ? rest : Math.max(30, can), stop = done + todo, own = []; yield; for (let s = done + 0.5; s < Math.min(stop, sw.length); s += 0.5) own.push([...along(rows, s), 1]);
+      yield; const B = leadHome(g, home, nose, tail, poseOn(rows, Math.min(stop, sw.length))); yield; const path = smoothPath([...pts(A), ...own, ...pts(B)], 0, 0.5);
       const s0 = a0, s1 = A.length, s2 = s1 + todo, t1 = t0 + (s1 - s0) / TRAVEL, t2 = t1 + todo / job.pace, t3 = t2 + (path.length - s2) / TRAVEL;
       out.push({ job, field: q, t0, t1, t2, t3, path, s0, s1, s2, done, stop, stand: k, first: !done, last: stop >= all - 0.01 }); done = stop; free = t3; yield;
     }

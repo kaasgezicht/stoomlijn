@@ -48,8 +48,8 @@ const OTHER = new Set([GROUND.water, GROUND.wheat, GROUND.plough, GROUND.yard, G
 
 /** The herd of deer of a cell of the land, in any of its clearings: a large map has thousands, so they are looked for as they come into view. */
 export function deerIn(map, cx, cy) {
-  if (hash(cx + 5, cy + 3) >= 0.85) return []; let best = null, most = -1; const X = cx * HERDS, Y = cy * HERDS;
-  for (let y = Y; y < Y + HERDS; y += 3) for (let x = X; x < X + HERDS; x += 3) { const h = hash(x + 9, y + 17); if (h > most && !(map.sites?.villages || []).some(v => Math.hypot(v.cx - x, v.cy - y) < 22) && clearing(map, x, y)) { best = [x, y]; most = h; } }
+  if (hash(cx + 5, cy + 3) >= 0.85) return []; let best = null, most = -1; const X = cx * HERDS, Y = cy * HERDS, by = (map.sites?.villages || []).filter(v => v.cx > X - 22 && v.cx < X + HERDS + 22 && v.cy > Y - 22 && v.cy < Y + HERDS + 22);
+  for (let y = Y; y < Y + HERDS; y += 3) for (let x = X; x < X + HERDS; x += 3) { const h = hash(x + 9, y + 17); if (h > most && !by.some(v => Math.hypot(v.cx - x, v.cy - y) < 22) && clearing(map, x, y)) { best = [x, y]; most = h; } }
   if (!best) return []; const [x, y] = best, zone = [x * TILE + 3, y * TILE + 3, (x + WILD) * TILE - 3, (y + WILD) * TILE - 3], first = 1e5 + (cy * 64 + cx) * 8;
   return Array.from({ length: 2 + Math.floor(hash(x, y) * 4) }, (_, k) => ({ kind: 'deer', id: first + k, zone, z: null, ph: hash(first + k, 77), first: k === 0 }));
 }
