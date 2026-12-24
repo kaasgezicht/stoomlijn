@@ -1,0 +1,18 @@
+{
+ "pieces": [
+  {"id": "town-theme", "title": "Town Theme", "maker": "cynicmusic", "source": "https://opengameart.org/content/town-theme-rpg", "licence": "CC0 1.0", "seconds": 97, "bytes": 1365255, "hash": "fc0360ed"},
+  {"id": "midnight-tale", "title": "Midnight Tale", "maker": "Kevin MacLeod", "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900004", "licence": "CC BY 4.0", "seconds": 162, "bytes": 2262718, "hash": "9a365039"},
+  {"id": "bards-tale", "title": "The Bard's Tale", "maker": "RandomMind", "source": "https://opengameart.org/content/medieval-the-bards-tale", "licence": "CC0 1.0", "seconds": 159, "bytes": 2221027, "hash": "8976fca5"},
+  {"id": "enchanted-journey", "title": "Enchanted Journey", "maker": "Kevin MacLeod", "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100799", "licence": "CC BY 4.0", "seconds": 270, "bytes": 3774581, "hash": "2699c304"},
+  {"id": "old-tower-inn", "title": "The Old Tower Inn", "maker": "RandomMind", "source": "https://opengameart.org/content/medieval-the-old-tower-inn", "licence": "CC0 1.0", "seconds": 106, "bytes": 1477530, "hash": "2610c0c0"},
+  {"id": "ascending-the-vale", "title": "Ascending the Vale", "maker": "Kevin MacLeod", "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600064", "licence": "CC BY 4.0", "seconds": 248, "bytes": 3467747, "hash": "c4689125"},
+  {"id": "harvest-season", "title": "Harvest Season", "maker": "RandomMind", "source": "https://opengameart.org/content/medieval-harvest-season", "licence": "CC0 1.0", "seconds": 214, "bytes": 2999633, "hash": "daae8ba2"},
+  {"id": "teller-of-the-tales", "title": "Teller of the Tales", "maker": "Kevin MacLeod", "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400020", "licence": "CC BY 4.0", "seconds": 212, "bytes": 2974033, "hash": "69ddf1db"},
+  {"id": "exploration", "title": "Exploration", "maker": "RandomMind", "source": "https://opengameart.org/content/medieval-exploration", "licence": "CC0 1.0", "seconds": 236, "bytes": 3309758, "hash": "5e6adcf6"},
+  {"id": "village-consort", "title": "Village Consort", "maker": "Kevin MacLeod", "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007", "licence": "CC BY 4.0", "seconds": 215, "bytes": 3008044, "hash": "61ab3a8d"},
+  {"id": "minstrel-dance", "title": "Minstrel Dance", "maker": "RandomMind", "source": "https://opengameart.org/content/medieval-minstrel-dance", "licence": "CC0 1.0", "seconds": 139, "bytes": 1941255, "hash": "1280158e"},
+  {"id": "suonatore-di-liuto", "title": "Suonatore di Liuto", "maker": "Kevin MacLeod", "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400023", "licence": "CC BY 4.0", "seconds": 145, "bytes": 2023541, "hash": "8a92ac16"},
+  {"id": "market-day", "title": "Market Day", "maker": "RandomMind", "source": "https://opengameart.org/content/medieval-market-day", "licence": "CC0 1.0", "seconds": 140, "bytes": 1954787, "hash": "b5873eb2"},
+  {"id": "rejoicing", "title": "Rejoicing", "maker": "RandomMind", "source": "https://opengameart.org/content/medieval-rejoicing", "licence": "CC0 1.0", "seconds": 103, "bytes": 1441690, "hash": "28f7d042"}
+ ]
+}

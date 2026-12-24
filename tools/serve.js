@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.md': 'text/plain',
+  '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.md': 'text/plain',
 };
 
 export function serve(port = 8080) {
@@ -18,7 +18,12 @@ export function serve(port = 8080) {
     if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
     try {
       const body = await readFile(file);
-      res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');                  // a piece of a file, as browsers ask for music
+      if (part && Number(part[1]) < body.length) {
+        const a = Number(part[1]), b = Math.min(part[2] ? Number(part[2]) : Infinity, body.length - 1);
+        res.writeHead(206, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'content-range': `bytes ${a}-${b}/${body.length}`, 'accept-ranges': 'bytes', 'cache-control': 'no-store' }).end(body.subarray(a, b + 1)); return;
+      }
+      res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store', 'accept-ranges': 'bytes' });
       res.end(body);
     } catch {
       res.writeHead(404).end('not found');

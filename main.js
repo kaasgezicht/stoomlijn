@@ -42,6 +42,7 @@ import { Hearths } from './render/hearths.js';
 import { TrainAudio } from './core/audio.js';
 import { Ambience } from './core/ambience.js';
 import { Tryout } from './core/tryout.js';
+import { Music } from './core/music.js';
 import { Messages } from './ui/messages.js';
 
 const q = new URLSearchParams(location.search);
@@ -64,8 +65,9 @@ function resumeFrom(why) { if (pausedBy === why) { pausedBy = null; setSpeed(las
 const messages = new Messages();          // every line shown at the bottom, for the panel's Messages
 const hud = createHud({ onNote: (t, tap, good) => { if (session.world && !session.backdrop && !good) messages.add(session.world, t, tap); },
   onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle(), onNews: () => { if (!session.backdrop) trains.toggle('news'); } });
+const audio = new TrainAudio(settings, VERSION), ambience = new Ambience(audio, settings), tryout = new Tryout(audio, ambience), music = new Music(audio, settings);
 const menu = createMenu({
-  session, settings,
+  session, settings, music,
   onOpen: () => pauseFor('menu'),
   onTry: id => tryout.play(id),
   onClose: () => { tryout.stop(); resumeFrom('menu'); if (session.backdrop) menu.open('main'); },
@@ -85,8 +87,7 @@ function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = s
 const guide = createGuide({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, build, trains, goTo: (x, y) => showTile(x, y), onGoals: () => moneyPanel.show('goals'), onDone: () => { settings.guide = false; storeSettings(settings); } });
 build.guided(guide.spot, guide.via, guide.loop);
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
-const audio = new TrainAudio(settings, VERSION), ambience = new Ambience(audio, settings), tryout = new Tryout(audio, ambience);
-for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.unlock(), { capture: true });
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { audio.unlock(); music.unlock(); }, { capture: true });
 const market = createMarket({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), onFind: () => trains.toggle('find') });
 const railOverlay = new RailOverlay(), skyfall = new Skyfall(), birds = new Birds(), hearths = new Hearths(), mapLegend = createMapLegend();
 
@@ -203,6 +204,7 @@ function frame(now) {
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
     ambience.update(session.backdrop ? null : w, () => ({ cam: wv.cam, hour: wv.hour ?? 12, stage: wv.year, weather: wv.weather, t: wv.clock(), herd: wv.animals.inEar(wv.cam), engines: wv.farms.running(), paused: loop.speed === 0 }));
   }
+  const listening = menu.tick(); music.update(!session.backdrop && loop.speed === 0 && !listening);
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world, !session.backdrop);
   if (session.world && !session.backdrop) {                // the yard stations unlock (PLAN §23, §25)
@@ -238,7 +240,7 @@ window.game = { cab,
   get world() { return session.world; },
   get view() { return session.wv; },
   get genMs() { return genMs; },
-  build, trains, messages, guide, audio, ambience, tryout, hud, rail: railOverlay,
+  build, trains, messages, guide, audio, ambience, tryout, music, hud, rail: railOverlay,
   // track for tests: game.track.lay(x, y, h, 'S S R 2S', z?) from a tile and heading; z in quarter levels
   get track() {
     const w = session.world;

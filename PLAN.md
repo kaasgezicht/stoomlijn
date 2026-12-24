@@ -909,6 +909,11 @@ U3a, menus, Money and Market:
 - N3: talking is 30 % at 1x. Dogs, hammers and church bells of villages still sound further out: the wish was about people talking.
 - N3: crickets go with the birds, barking dogs with the farm animals, mines and pouring coal with the cranes. Reason: few sliders, each with a name one understands.
 - N3: traction engines and combines on the fields are heard now. Their sound was made in L2c but never played.
+- N4: 14 pieces: 8 in the public domain (CC0, OpenGameArt) and 6 by Kevin MacLeod (CC BY 4.0). Calm lute, harp, flute and small medieval bands; lively battle and epic pieces left out. Chosen by the makers' descriptions, nobody has listened yet.
+- N4: the music starts with the first tap, on the start screen too, in the order of the list, and goes on where it was last time. Reason: "start with music" is what a player expects of a game; Pause is remembered.
+- N4: a piece is fetched when it is played (1.4 to 3.8 MB). Only with "Keep the music for playing offline" are all ticked ones fetched and kept.
+- N4: the button is in the menu, not in the top bar itself: that is full on a phone. While the game is paused the music is softer, on its own page at full.
+- N4: the player's own files are in, kept on the device, not in saves.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1646,7 +1651,7 @@ So all the work since then cost no frames, but a chunk of land takes one and a h
 
 **How much at once** (`core/ambience.js`). At most 6 loops, 8 single sounds and 24 piano strings, beside the 6 trains with 3 loops each and 18 of their single sounds (the last limit is new). A hidden tab is silent, and nothing is looked at in it; so is a volume of 0.
 
-**Music** (`core/tune.js`) is composed by rule from a number: strains of eight bars, A A' B A', in three or four time, a figure that comes back, chords of the time, home at the end; slower and softer by night.
+(Until N4, see §104:) **Music** (`core/tune.js`) is composed by rule from a number: strains of eight bars, A A' B A', in three or four time, a figure that comes back, chords of the time, home at the end; slower and softer by night.
 
 **Cost.** Looking around takes 0.1 ms, four times a second. End of phase L, the benchmark: 60.6, 60 and 60.3 frames a second at 1x, 1/2 and 1/4 (60.6, 60.3, 60.3 in the saved baseline).
 
@@ -1796,3 +1801,16 @@ On real maps (continent and alpine, a tap up to 3 tiles off a line made at rando
 **The panel** (`ui/soundpanel.js`): under the four volumes "Every sound by itself", folded. A new part of the interface, `.fold`, is on the page of parts.
 
 **Tests** `mixer.test.js`; scenes soundmix (touch, measures the river), soundmixdesk (mouse and keys).
+
+## 104. The music player (24 Dec 2026, step N4)
+**The pieces.** Read at the sources on 24 December 2026: the pages on [OpenGameArt](https://opengameart.org) of RandomMind (seven pieces) and cynicmusic (one) say "License(s): CC0", put there by the makers; Kevin MacLeod's [FAQ](https://incompetech.com/music/royalty-free/faq.html) gives his catalogue under CC BY 4.0, with a credit line for games. Scott Buckley (CC BY 4.0) was looked at too: larger orchestral pieces, less calm. Sites that only say "royalty free" were left out: that does not allow passing files on. All 14 with maker, source and licence: `sounds/music/README.md`, `data/music.json`, and in the game under "Who made it".
+
+**Size.** 39 minutes, 34.2 MB: MP3 at 112 kbit/s, one gain for each whole piece to about -16 LUFS (they lay between -8 and -33). Not in `files.json`: the first download went from 6.56 to 6.59 MB, all of it code.
+
+**How.** `core/playlist.js` (pure): order, ticks, mixed order (each once before one comes back), this piece again, back, own files; kept in `localStorage` under `stoomlijn.music`. `core/music.js`: one `<audio>` element over the music volume, so a piece streams; 0.7 s fades, 2 s between pieces, 0.4 as loud while the game is paused; Media Session for headset and lock screen. What can't be fetched is passed over; when nothing can, it asks again every 30 s. Kept pieces and own files are in the cache `stoomlijnmusic`, read by the page itself; the service worker leaves it alone. `ui/musicpanel.js`: the page.
+
+**Gone:** `core/tune.js` and the piano strings of `core/synth.js`.
+
+**Tests** `music.test.js` (every file against its licence, hash and length; the player with a made-up clock); scenes music (touch, measures what comes out, own files, reload), musicdesk (mouse, keys, offline).
+
+**Benchmark** at the end of phase N (2048²): 60.4, 60.3 and 60 frames a second at 1x, 1/2 and 1/4, draw p95 6.6, 4 and 8 ms, 368 MB, as at the end of phase M. With 19,589 tiles of track, 200 trains and 4483 signals: 55, 59 and 60 frames a second, 59 to 60 at four times the speed, a step of the game 1.5 ms (p95 2): the engines that keep in front (N1) cost nothing one can measure.

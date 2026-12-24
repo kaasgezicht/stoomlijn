@@ -3,6 +3,7 @@
 import { T } from './strings.js';
 import { newGameHTML, readGen, readRules, syncLevel, syncNewGame, makingHTML, showProgress, randomSeed } from './newgame.js';
 import { createPreview } from './preview.js';
+import { createMusicPanel } from './musicpanel.js';
 import { settingsHTML, applySetting, soundAsMade } from './settings.js';
 import { bugReport } from './bug.js';
 import { ICONS } from './icons.js';
@@ -18,11 +19,11 @@ const train = () => ['mixed', 'first', 'coach', 'brake'].map(k => stockArt(k)).j
 const board = () => `<div class="board"><h1>${T.title}</h1></div><div class="scene front">${train()}</div>`;
 const item = (attrs, icon, text, sub = '') => `<button ${attrs}>${ICONS[icon]}<span>${text}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
 
-export function createMenu({ session, settings, onOpen, onClose, onSettings, onTry, onNotice = () => {}, onNewGame = () => {} }) {
+export function createMenu({ session, settings, music, onOpen, onClose, onSettings, onTry, onNotice = () => {}, onNewGame = () => {} }) {
   const el = document.getElementById('menu');
   let view = null, inGame = false, msg = null, doomed = null;      // doomed: the save whose Delete was pressed once
 
-  const preview = createPreview(el);
+  const preview = createPreview(el), tunes = createMusicPanel(music, settings);
   installing.onChange(() => { if (view === 'main' || view === 'pause') render(); });
   const settingsNow = () => ({ size: Number(el.querySelector('[data-f=size]').value), seed: el.querySelector('[data-f=seed]').value.trim(), gen: readGen(el) });
   const redraw = delay => { if (view === 'new') preview.ask(settingsNow(), delay); };
@@ -45,6 +46,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onT
         ${item(`data-act="loadlist" ${saves.length ? '' : 'disabled'}`, 'load', T.loadGame)}
         ${view === 'pause' ? item('data-act="export"', 'exportFile', T.exportFile) : ''}
         <label class="btn">${ICONS.importFile}<span>${T.importFile}</span><input type="file" data-act="import" accept=".stoom,.stoombug,.json,.gz" hidden></label>
+        ${item('data-act="music"', 'note', T.music.title, music.playing && music.list.on ? esc(music.list.piece?.title ?? '') : '')}
         <div class="pair">${item('data-act="settings"', 'gear', T.settings)}${item('data-act="help"', 'help', T.help.title)}</div>
         ${installing.ready ? item('data-act="install"', 'install', T.install) : ''}
         ${view === 'pause' ? item('data-act="bug"', 'bug', T.reportBug) : ''}
@@ -60,6 +62,8 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onT
           ${doomed === s.id ? '' : `<button data-act="delete" data-id="${esc(s.id)}" title="${T.delete}" aria-label="${T.delete}">${ICONS.bin}</button>`}
           ${doomed === s.id ? `<div class="sure"><span>${T.confirmDelete}</span><button class="bad" data-act="deleteYes" data-id="${esc(s.id)}">${T.delete}</button><button data-act="deleteNo">${T.keep}</button></div>` : ''}</div>`).join('') || `<p>${T.noSaves}</p>`}</div>
         <button data-act="back">${T.back}</button>`);
+    } else if (view === 'music') {
+      panel(tunes.html()); tunes.tick(el);
     } else if (view === 'settings') {
       panel(settingsHTML(settings));
     } else if (view === 'help') {
@@ -98,7 +102,8 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onT
     try {
       if (act === 'close') close();
       else if (act === 'back') open(home());
-      else if (act === 'new' || act === 'loadlist' || act === 'settings' || act === 'help' || act === 'bug') open(act);
+      else if (act === 'new' || act === 'loadlist' || act === 'settings' || act === 'music' || act === 'help' || act === 'bug') open(act);
+      else if (act.startsWith('m:')) { tunes.act(act.slice(2), b.dataset.id); tunes.tick(el); }
       else if (act === 'try') onTry(b.dataset.id);
       else if (act === 'soundreset') { soundAsMade(settings, el); onSettings('volume'); }
       else if (act === 'install') await installing.ask();
@@ -129,6 +134,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onT
   });
   el.addEventListener('change', async e => {
     const t = e.target;
+    if (view === 'music' && tunes.change(t, true)) { tunes.tick(el); return; }
     if (t.dataset.set) { onSettings(applySetting(settings, t)); if (t.dataset.set.startsWith('mix-')) onTry(t.dataset.set.slice(4)); return; }
     if (t.dataset.g) { syncNewGame(el, t); redraw(); return; }
     if (t.dataset.f === 'size' || t.dataset.f === 'seed') { redraw(); return; }
@@ -138,6 +144,7 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onT
     }
   });
   el.addEventListener('input', e => {
+    if (view === 'music' && tunes.change(e.target, false)) return;
     if (e.target.dataset.set && e.target.type === 'range') onSettings(applySetting(settings, e.target));      // heard while it is dragged
     else if (e.target.dataset.rule || e.target.dataset.f === 'level') syncLevel(el, e.target);
     else if (e.target.dataset.g) { syncNewGame(el, e.target); redraw(); }
@@ -148,6 +155,8 @@ export function createMenu({ session, settings, onOpen, onClose, onSettings, onT
     open, close, render,
     /** The sprites are loaded: the train under the sign can be drawn. */
     stock() { const s = el.querySelector('.scene.front'); if (s) s.innerHTML = train(); },
+    /** Once a frame: the music page follows what plays. True while that page is open. */
+    tick() { if (view !== 'music') return false; tunes.tick(el); return true; },
     get isOpen() { return !!view; },
     set inGame(v) { inGame = v; },
     toggle() { if (busy) return; if (view) { if (inGame) close(); } else open(home()); },

@@ -3,7 +3,8 @@
 //   <meta name="version">  and an import map giving every game module a
 //   ?v=<content hash>, so a changed file gets a new URL and nothing stale loads (data/*.json too).
 // The version also covers atlas/* and sounds/* (loaded with ?v=<version>). Also stamps the style sheets and writes version.json (checked by core/version.js)
-// and files.json: every file the game needs with its hash, which sw.js stores for playing without a network (PLAN §65).
+// and files.json: every file the game needs with its hash, which sw.js stores for playing without a network (PLAN §65). The music (sounds/music/)
+// is left out: it is fetched when it is played, by the hash in data/music.json (PLAN §104).
 //   node tools/stamp.js          update
 //   node tools/stamp.js --check  exit 1 if index.html is out of date
 import { createHash } from 'node:crypto';
@@ -38,7 +39,7 @@ export function stamp() {
   }
   for (const d of ['atlas', 'sounds', 'fonts']) {                // loaded with ?v=<version>
     const dir = join(ROOT, d);
-    if (existsSync(dir)) for (const f of readdirSync(dir).sort()) all.update(f + hash(readFileSync(join(dir, f))));
+    if (existsSync(dir)) for (const f of readdirSync(dir).sort()) if (statSync(join(dir, f)).isFile()) all.update(f + hash(readFileSync(join(dir, f))));
   }
   for (const f of LOOSE) all.update(f + hash(readFileSync(join(ROOT, f))));
   const sheets = ['style.css', 'ui/skin.css'].map(f => [f, hash(readFileSync(join(ROOT, f)))]);

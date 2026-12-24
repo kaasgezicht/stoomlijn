@@ -46,7 +46,7 @@ export const T = {
   debugInfo: 'Show technical info (F3)',
   sound: 'Sound', volume: 'Volume', volTrains: 'Trains', volWorld: 'Surroundings', volMusic: 'Music',
   fontCredits: 'Pixel letters: Jersey 10 by The Soft Type Project Authors, SIL Open Font License 1.1.',
-  soundCredits: 'Train sounds from freesound.org, public domain (CC0), by craigsmith, Bidone, gadzooks, mike_stranks, Garuda1982, jonsept. Thank you! The rest is made by the game.',
+  soundCredits: 'Train sounds from freesound.org, public domain (CC0), by craigsmith, Bidone, gadzooks, mike_stranks, Garuda1982, jonsept. Thank you! The music: see Music. The rest is made by the game.',
   // building (C2)
   build: {
     tools: { pieces: 'Track', draw: 'Draw', route: 'Route', template: 'Junctions', halt: 'Halt', station: 'Station', wood: 'Wood', bulk: 'Coal & iron', depot: 'Depot', signals: 'Signals', terraform: 'Land', demolish: 'Demolish' },

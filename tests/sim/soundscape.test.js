@@ -1,9 +1,8 @@
-// The sounds of the land and the music (PLAN §96): made by arithmetic, heard where they belong, never more at once than allowed, silent when they should be.
+// The sounds of the land (PLAN §96): made by arithmetic, heard where they belong, never more at once than allowed, silent when they should be.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.ImageData ??= class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } };
 const { NAMES, LOOPS, make, isLoop, RATE } = await import('../../core/synth.js');
-const { compose } = await import('../../core/tune.js');
 const { scapeOf, landIn } = await import('../../core/soundscape.js');
 const { Ambience, MOST } = await import('../../core/ambience.js');
 const { World } = await import('../../sim/world.js');
@@ -21,16 +20,6 @@ test('every sound is made: the same each time, in range, no silence, loops witho
   for (const n of NAMES) { const a = make(n); let sum = 0, most = 0, step = 0; for (let i = 0; i < a.length; i++) { assert.ok(Math.abs(a[i]) <= 1, n); sum += a[i] ** 2; most = Math.max(most, Math.abs(a[i])); if (i) step = Math.max(step, Math.abs(a[i] - a[i - 1])); }
     assert.ok(most > 0.6 && Math.sqrt(sum / a.length) > 0.04, n); if (isLoop(n)) assert.ok(Math.abs(a[0] - a[a.length - 1]) <= step, `${n} wraps`); else assert.ok(Math.abs(a[a.length - 1]) < 0.03, `${n} dies away`); }
   assert.deepEqual(make('robin'), make('robin')); assert.ok(NAMES.reduce((t, n) => t + make(n).length * 4, 0) < 12e6, 'under 12 MB in all'); assert.equal(RATE, 22050); assert.ok(Object.keys(LOOPS).length > 10);
-});
-
-test('music: pieces of a minute or two, in one key, on the chord at each bar, ending at home; the same number gives the same piece', () => {
-  assert.deepEqual(compose(7), compose(7)); assert.notDeepEqual(compose(7).notes, compose(8).notes);
-  for (let s = 0; s < 200; s++) {
-    const p = compose(s, s % 3 === 0), scale = p.minor ? [0, 2, 3, 5, 7, 8, 10, 11] : [0, 2, 4, 5, 7, 9, 11]; assert.ok(p.length > 40 && p.length < 150, `${s}: ${p.length} s`);
-    for (const n of p.notes) { assert.ok(n.m >= 28 && n.m <= 92, `${s}: ${n.m}`); assert.ok(scale.includes(((n.m - p.key) % 12 + 12) % 12), `${s}: ${n.m} is outside the key`); assert.ok(n.t >= 0 && n.d > 0 && n.t < p.length && n.v > 0 && n.v < 1); }
-    const end = p.notes.reduce((a, b) => (b.t > a.t ? b : a)); assert.equal((end.m - p.key) % 12, 0, 'it ends on the home note');
-    let busiest = 0; for (const n of p.notes) busiest = Math.max(busiest, p.notes.filter(q => q.t <= n.t && q.t + q.d + 0.8 > n.t).length); assert.ok(busiest <= MOST.notes, `${s}: ${busiest} strings at once`);
-  }
 });
 
 test('the land: water, woods and villages are heard where they are, softer from far and all but silent on the map', () => {
@@ -69,9 +58,9 @@ function player(settings = {}) { const ctx = fake(), a = new Ambience({ ctx, bus
 
 test('never more sounds at once than MOST, however much there is to hear, and everything stops outside a game, when off and at volume 0', () => {
   const s = {}, { ctx, a } = player(s), loud = { cam: village, hour: 12, stage: 5, herd: Array.from({ length: 60 }, (_, i) => ({ ...beasts[i % beasts.length], zone: [v.cx * 16 + i, v.cy * 16, v.cx * 16 + 9, v.cy * 16 + 9] })), weather: { ...looksOf('rain'), rain: 1, wind: 1 } }, on = [];
-  for (let i = 0; i < 6000; i++) { a.update(world, () => loud); ctx.go(1 / 30); assert.ok(a.loops.size <= MOST.loops && a.live.calls <= MOST.calls && a.live.notes <= MOST.notes); on.push(ctx.live.size); }
-  assert.ok(ctx.most > 8 && ctx.most <= MOST.loops + MOST.calls + MOST.notes, `${ctx.most} at once`); assert.ok(a.played.length > 20); assert.ok(on.some(n => n > 0));
+  for (let i = 0; i < 6000; i++) { a.update(world, () => loud); ctx.go(1 / 30); assert.ok(a.loops.size <= MOST.loops && a.live.calls <= MOST.calls); on.push(ctx.live.size); }
+  assert.ok(ctx.most > 8 && ctx.most <= MOST.loops + MOST.calls, `${ctx.most} at once`); assert.ok(a.played.length > 20); assert.ok(on.some(n => n > 0));
   const quiet = (what, set, w = world) => { Object.assign(s, set); for (let i = 0; i < 400; i++) { a.update(w, () => loud); ctx.go(1 / 30); } assert.equal(ctx.live.size, 0, what); Object.assign(s, { sound: true, volume: 70, volWorld: 80, volMusic: 50 }); for (let i = 0; i < 60; i++) { a.update(world, () => loud); ctx.go(1 / 30); } assert.ok(ctx.live.size > 0, `${what}: and back`); };
-  quiet('off', { sound: false }); quiet('volume 0', { volume: 0 }); quiet('both parts at 0', { volWorld: 0, volMusic: 0 }); quiet('no game', {}, null);
+  quiet('off', { sound: false }); quiet('volume 0', { volume: 0 }); quiet('surroundings at 0', { volWorld: 0 }); quiet('no game', {}, null);
   ctx.state = 'suspended'; const n = a.played.length, t = a.at; a.update(world, () => { throw new Error('looked while asleep'); }); assert.equal(a.at, t); assert.equal(a.played.length, n, 'a hidden tab: nothing is even looked at');
 });

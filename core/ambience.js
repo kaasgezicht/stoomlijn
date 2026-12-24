@@ -1,17 +1,15 @@
-// Plays the land around the player and the music (PLAN §96) on the train sounds' audio context, each on its own volume. What is heard comes from
-// core/soundscape.js and core/tune.js, the sounds themselves from core/synth.js in a worker. Never more at once than MOST says.
+// Plays the land around the player (PLAN §96) on the train sounds' audio context, each on its own volume. What is heard comes from
+// core/soundscape.js, the sounds themselves from core/synth.js in a worker. Never more at once than MOST says.
 import { scapeOf } from './soundscape.js';
-import { compose } from './tune.js';
 import { levelOf } from './mixer.js';
 import { stampedInit } from '../workers/load.js';
 
-export const MOST = { loops: 6, calls: 8, notes: 24 };      // sounds at once: loops, single sounds, piano strings
-const EVERY = 0.25, AHEAD = 0.6, LATER = 4, REST = [50, 130];           // seconds between two looks at the world; how far ahead notes are put; how long after the first tap the sounds are made; silence between two pieces
-const PIANO = [36, 48, 60, 72, 84];
+export const MOST = { loops: 6, calls: 8 };      // sounds at once: loops, single sounds
+const EVERY = 0.25, LATER = 4;           // seconds between two looks at the world; how long after the first tap the sounds are made
 
 export class Ambience {
   /** audio: TrainAudio (its context and buses). */
-  constructor(audio, settings) { this.audio = audio; this.s = settings; this.buf = {}; this.loops = new Map(); this.live = { calls: 0, notes: 0 }; this.scape = null; this.at = -1; this.world = null; this.piece = null; this.next = 0; this.rest = 12; this.played = []; this.worker = null; this.random = Math.random; }
+  constructor(audio, settings) { this.audio = audio; this.s = settings; this.buf = {}; this.loops = new Map(); this.live = { calls: 0 }; this.scape = null; this.at = -1; this.world = null; this.played = []; this.worker = null; this.random = Math.random; }
 
   /** Have the sounds made, once there is a context. */
   load(now = false) {
@@ -25,7 +23,6 @@ export class Ambience {
   update(world, view) {
     const ctx = this.audio.ctx; if (!ctx || ctx.state !== 'running') return; this.load(); const t = ctx.currentTime, on = this.s.sound !== false && (this.s.volume ?? 70) > 0;
     if (world !== this.world) { this.world = world; this.scape = null; this.at = -1; if (!world) this.hush(); }
-    if (world && on && (this.s.volMusic ?? 50) > 0) this.music(t, view); else if (this.piece) { this.piece = null; this.rest = t + 5; }
     if (!world || !on || !(this.s.volWorld ?? 80)) { this.hush(); return; } if (t - this.at < EVERY && t >= this.at) return;
     const dt = this.at < 0 ? EVERY : Math.min(1, t - this.at); this.at = t; this.play(this.scape = scapeOf(world, view(), this.scape), t, dt);
   }
@@ -54,16 +51,5 @@ export class Ambience {
     this.played.push(name); if (this.played.length > 60) this.played.shift(); return true;
   }
 
-  /** A piece now and then: its notes are put a little ahead of the clock. */
-  music(t, view) {
-    if (!this.piece) { if (t < this.rest || !this.buf.piano60) return; const { hour } = view(); this.piece = compose(Math.floor(this.random() * 1e6), hour > 20.5 || hour < 6); this.from = t + 0.3; this.next = 0; }
-    const p = this.piece; while (this.next < p.notes.length && this.from + p.notes[this.next].t < t + AHEAD) { const n = p.notes[this.next++], at = this.from + n.t; if (at > t - 0.05) this.note(n, Math.max(t, at)); }
-    if (t > this.from + p.length) { this.piece = null; this.rest = t + REST[0] + this.random() * (REST[1] - REST[0]); }
-  }
-  note({ m, d, v }, at) {
-    if (this.live.notes >= MOST.notes) return; const near = PIANO.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a)), b = this.buf[`piano${near}`]; if (!b) return; const src = this.audio.ctx.createBufferSource(), { g, p } = this.line(this.audio.buses.music, v * 0.4);
-    src.buffer = b; src.playbackRate.value = 2 ** ((m - near) / 12); if (p) p.pan.value = (m - 62) / 60; g.gain.setValueAtTime(v * 0.4, at); g.gain.setTargetAtTime(0, at + d, 0.14); src.connect(g); this.live.notes++; src.onended = () => { this.live.notes--; g.disconnect(); }; src.start(at); src.stop(at + d + 0.8);
-  }
-
-  info() { return { made: Object.keys(this.buf).length, ms: this.made, loops: [...this.loops].filter(([, v]) => !v.off).map(([n]) => n), ...this.live, piece: !!this.piece, played: [...this.played] }; }
+  info() { return { made: Object.keys(this.buf).length, ms: this.made, loops: [...this.loops].filter(([, v]) => !v.off).map(([n]) => n), ...this.live, played: [...this.played] }; }
 }

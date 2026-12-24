@@ -2,18 +2,17 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** all steps up to phase M are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) is open from N4 on (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (24 Dec 2026):** all steps are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**N4** (phase N below): the music player, the last step.
+**Nothing: all steps are done.** What only the player can say or decide is under "Remaining, after the last step".
 
-Handover from N3 A mix of your own (24 Dec 2026, PLAN §103, §28):
-- A slider for each source of sound in Settings, folded; samples; "As it was". Which sound belongs where: `core/mixer.js` (a new sound must be put there, a test looks). No save change (v37).
-- Rivers are pink noise, talking only from 1x in, farm engines are heard.
-- Scene `routes` failed once in the full check: it tapped while the map view was still zooming in on a busy machine. It now waits for the zoom to end. If another scene fails only in the full check, look for a fixed wait first.
-- Nobody has judged by ear yet how it sounds: for the player to check.
-- For N4: the piano strings are the only sounds left out of `mixer.js`; `sound.js` expects 36 made sounds and a piece of music, `mixer.test.js` and `soundscape.test.js` name the piano too. `volMusic` stays the volume of the music.
-- `long1.test.js` hangs on a thin margin of iron: a slightly other route of the automatic player can leave it short for a train. If it fails after a change of routes, look there first.
+Handover from N4 Music player (24 Dec 2026, PLAN §104, §28):
+- 14 free pieces in `sounds/music/`, list and licences in `data/music.json`; a new one goes there and in the README, a test compares them with the file. Player: `core/playlist.js`, `core/music.js`, `ui/musicpanel.js`. No save change (v37).
+- The composed piano music is gone. A new sound still has to be put in `core/mixer.js`.
+- Nobody has listened yet, to the music or the new river: for the player to check (moved to "Remaining").
+- If a scene fails only in the full check, look for a fixed wait first (scene `routes` had one).
+- `long1.test.js` hangs on a thin margin of iron: a slightly other route of the automatic player can leave it short for a train.
 - Before raising SAVE_VERSION again: `node tools/oldsave.js` keeps a save of the version that ends.
 
 Feedback after L1a (22 Dec 2026, PLAN §59): Buy always in view on a phone, floating station signs, the DR Class 01 remade at double density. Tests fine, shed; scenes storephone, dr01. The other engines and wagons in finer detail: now V8.
@@ -626,7 +625,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - They are settings of the device, not of the save; older settings keep their values.
 - *Done when:* tests (each sound belongs to exactly one slider; at 0 it is never played; talking by zoom); a scene of the panel on a phone and a desk; a recording's spectrum shows the river falls 3 dB an octave.
 
-**N4 Music player.** Refs: §100.5, §96, §65
+**N4 Music player.** ✅ Done 24 Dec 2026 (PLAN §104). Refs: §100.5, §96, §65
 - The composed piano music goes (`core/tune.js` and its piano sounds, tests with it).
 - 10 to 14 pieces of calm fantasy music that may be used and passed on for free. Research first: only pieces whose licence is stated at the source itself (CC0 first, then CC BY); title, maker, source, licence and date of looking go in `sounds/music/README.md` and in the credits in the game.
 - Size: at most 40 MB in the repo, about 3 MB a piece; not in the first download, and not stored by the service worker until played (a switch "Keep the music for playing offline").
@@ -638,7 +637,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 **Only you can say** (nothing to build until you do):
 - On a real phone:
   - Is the game smooth (F3 shows fps): with "Improved lighting" on at 1x, 2x and 4x (V11), with many farms (V10) or a grown village in view (L2b), in fog, rain and wind (L2a), at night (L1a), when snow comes or goes (L1c)? Does it get warm?
-  - Do the sounds and the music please, are they in balance with the trains, and does making them slow the start (L2c)?
+  - Do the sounds please, and the rivers and talking as they are now (N3)? Do the 14 pieces of music fit the game, are they loud enough beside the trains (N4)? Do a headset's keys work?
   - Are nights light enough to build in (L1a)? Do the pixel letters read well (U)? How long do Route searches take (C5)? Do you like seasons of 15 minutes, and how much of the woods is evergreen (L1b)?
   - Does a session of 30 minutes go by without having to ask how something works (M1)?
 - 60 fps on your Mac at 2048² (A3).

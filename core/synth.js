@@ -94,12 +94,6 @@ export const SHOTS = {
   clank: () => { const out = secs(0.6); struck(out, 0.005, 640, [[1, 0.7, 0.05], [2.3, 0.6, 0.04], [3.9, 0.5, 0.03]], 0.8, 1); struck(out, 0.13, 520, [[1, 0.7, 0.07], [2.6, 0.5, 0.05], [4.4, 0.3, 0.03]], 0.6, 0.8, 4); return level(out, 0.7); },
   thud: () => { const out = noise(secs(0.8), 241, 'low', 260, 0.8, t => Math.exp(-t * 14)); tone(out, 0.003, 0.4, t => 92 - 70 * t, t => Math.exp(-t * 12), [0.9, 0.3]); for (const [at, f] of [[0.02, 340], [0.07, 270], [0.13, 390], [0.2, 300]]) struck(out, at, f, [[1, 0.35, 0.035], [2.1, 0.2, 0.02]], 1, 0.3, 5); return level(out, 0.85); },
   thunder: () => { const R = dice(251), rolls = Array.from({ length: 9 }, () => [R() * 3.6, 0.3 + R() * 0.7, 0.35 + R() * 0.9]), a = t => Math.min(1, t * 5) * (rolls.reduce((s, [at, v, d]) => s + (t > at ? v * Math.exp(-(t - at) / d) * Math.min(1, (t - at) * 14) : 0), 0) + 0.15) * clamp((6.4 - t) / 2.5, 0, 1); return level(noise(noise(secs(6.5), 252, 'low', t => 150 - 14 * t, 0.9, a), 253, 'band', 330, 0.8, t => 0.12 * a(t)), 0.9); },
-  // a soft piano, one string for every octave
-  ...Object.fromEntries([36, 48, 60, 72, 84].map(m => [`piano${m}`, () => {
-    const f = 440 * 2 ** ((m - 69) / 12), len = m > 70 ? 2.2 : 3.2, out = secs(len), stiff = 0.00035 * (m / 60) ** 3, hold = 1.7 * 2 ** ((60 - m) / 22);
-    for (let k = 1; k <= 14; k++) { const h = f * k * Math.sqrt(1 + stiff * k * k); if (h > RATE * 0.42) break; const v = Math.abs(Math.sin(Math.PI * k / 8.2)) / k ** (1.15 + (m - 36) / 90), d = hold / (1 + 0.35 * (k - 1)); for (const off of [-0.35, 0.3]) { const w = TAU * (h + off * (0.6 + k * 0.05)) / RATE; for (let i = 0; i < out.length; i++) { const t = i / RATE; out[i] += Math.sin(w * i + k) * v * (0.72 * Math.exp(-t / d * 2.4) + 0.28 * Math.exp(-t / d * 0.7)) * Math.min(1, t / 0.006); } } }
-    noise(out, 260 + m, 'low', 900, 0.8, t => 0.12 * Math.exp(-t * 60)); for (let i = 0, F = 0.3 * RATE; i < F; i++) out[out.length - 1 - i] *= i / F; return level(out, 0.8);
-  }])),
 };
 export const NAMES = [...Object.keys(LOOPS), ...Object.keys(SHOTS)];
 export const isLoop = name => name in LOOPS;

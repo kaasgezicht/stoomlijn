@@ -14,7 +14,7 @@ const { T } = await import('../../ui/strings.js');
 const { World } = await import('../../sim/world.js');
 const { busy } = await import('../../render/villagers.js');
 
-const ALL = [...NAMES.filter(n => !n.startsWith('piano')), ...FILES];
+const ALL = [...NAMES, ...FILES];
 /** An audio context that remembers which sounds were started, each with the gain it goes through. */
 function fake() {
   const began = [], param = (value = 0) => ({ value, setTargetAtTime(v) { this.value = v; }, setValueAtTime(v) { this.value = v; }, linearRampToValueAtTime() {}, cancelScheduledValues() {} }), node = o => ({ connect(n) { this.to = n; return n; }, disconnect() {}, ...o });
@@ -26,7 +26,7 @@ function players(settings) {
   const amb = new Ambience(audio, settings); amb.load = () => {}; amb.buf = named(NAMES, isLoop); amb.random = () => 0; return { ctx, audio, amb };
 }
 
-test('every sound but the music belongs to exactly one slider, and every slider to one group with a name', () => {
+test('every sound belongs to exactly one slider, and every slider to one group with a name', () => {
   const listed = Object.values(SOURCES).flatMap(s => s.sounds); assert.equal(new Set(listed).size, listed.length, 'none twice'); assert.deepEqual([...listed].sort(), [...ALL].sort());
   const shown = GROUPS.flatMap(([, of]) => of); assert.deepEqual([...shown].sort(), Object.keys(SOURCES).sort()); assert.equal(new Set(shown).size, shown.length);
   for (const [g, of] of GROUPS) { assert.ok(T.sounds.groups[g], g); if (of.length > 1) for (const id of of) assert.ok(T.sounds.of[id], id); }
@@ -43,7 +43,7 @@ test('at 0 a sound is never played: the land, single calls, trains and samples',
   const tr = { loco: 'mixed' }, m = { idle: 1, roll: 1, brake: 1, work: 1, v: 9, beat: 6, chuffs: 3, rate: 4, events: ['whistle', 'pip', 'hiss'] };
   for (const off of [null, ...Object.keys(SOURCES)]) {
     const { ctx, audio, amb } = players({ ...MIX, ...(off && { [keyOf(off)]: 0 }) }), heard = new Set();
-    for (const n of NAMES.filter(x => !x.startsWith('piano'))) { amb.loops.clear(); amb.live.calls = 0; const one = { name: n, rate: 600, gain: 0.5, pan: 0 }, was = ctx.began.length; amb.play({ loops: isLoop(n) ? { [n]: one } : {}, now: [], calls: isLoop(n) ? [] : [one] }, 9, 0.25); assert.equal(ctx.began.length - was, sourceOf(n) === off ? 0 : 1, n); }
+    for (const n of NAMES) { amb.loops.clear(); amb.live.calls = 0; const one = { name: n, rate: 600, gain: 0.5, pan: 0 }, was = ctx.began.length; amb.play({ loops: isLoop(n) ? { [n]: one } : {}, now: [], calls: isLoop(n) ? [] : [one] }, 9, 0.25); assert.equal(ctx.began.length - was, sourceOf(n) === off ? 0 : 1, n); }
     const v = audio.voice(); audio.apply(v, tr, m, { gain: 1, pan: 0 }); audio.shots = 0; audio.apply(v, { loco: 'tank' }, { ...m, beat: 3 }, { gain: 1, pan: 0 });
     for (const id of Object.keys(SOURCES)) { const t = new Tryout(audio, amb); t.play(id); if (id === off) assert.deepEqual(t.last.names, [], id); else assert.equal(t.last.names.length, SOURCES[id].try.length); }
     for (const s of ctx.began) heard.add(sourceOf(s.buffer.name)); assert.ok(!off || !heard.has(off), `${off} is off`); assert.equal(heard.size, Object.keys(SOURCES).length - (off ? 1 : 0), `all others are heard without ${off}`);
