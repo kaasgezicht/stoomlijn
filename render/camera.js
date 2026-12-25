@@ -22,14 +22,18 @@ export const ZOOMS = [
 const ease = t => 1 - (1 - t) ** 3;          // ease-out cubic
 const ZOOM_MS = 220;                         // one step; longer glides take a bit longer
 const MAP = ZOOMS.length - 1;
+/** Zooming out, a step's picture is kept, made smaller, down to this part of its size; only then the next coarser one takes over, enlarged a little (PLAN §108). */
+export const HOLD = 0.62;
+const TOO_LONG = 24;                // ms for a picture that is shown smaller (easier)
+const ROOM = [0.8, HOLD];
 export const FADE = [0.125, 0.25];           // below 1/4 the frame fades out over the map view
 const REST = 0.4, SLOW = 260;                // calm: this many seconds at less than so many world px a second
 const FRICTION = 3.2;                        // glide: speed falls to 1/e in ~0.3 s
-const crisp = [CLOSEUP, ...ZOOMS.filter(z => z.level >= 0)], NEAREST = CLOSEUP.scale;
+const crisp = [CLOSEUP, ...ZOOMS.filter(z => z.level >= 0)], NEAREST = CLOSEUP.scale, NEAREST_MAP = crisp[crisp.length - 1].scale;
 const stepAt = i => (i === CLOSE ? CLOSEUP : ZOOMS[i]);
 
 export class Camera {
-  constructor(map, W, H) {
+  constructor(map, W, H) { this.least = HOLD;
     this.map = map; this.W = W; this.H = H;
     const S = map.w * TILE;
     this.x = 0; this.y = S / 2;          // middle of the map
@@ -65,9 +69,9 @@ export class Camera {
 
   get z() { return stepAt(this.zoom); }
   get isMap() { return this.z.level < 0; }
-  /** Pixels a world unit of the frame that is drawn now. Between two steps that is the lower one, enlarged on the screen: whoever chooses
+  /** Pixels a world unit of the frame that is drawn now (drawStep), made smaller or a little larger on the screen: whoever chooses
    *  a sprite by its size goes by this, never by `vis`, or a 4x sprite lands in a frame of 2x, twice as large (PLAN §87). */
-  get res() { return stepAt(this.renderStep()).scale; }
+  get res() { return this.drawStep().scale; }
   /** Has the view stood still for a moment, or moved no faster than when it follows a train? Only then is there time for sprites that may never be seen. */
   get calm() { return this.rested > REST; }
   /** Does a place lie in the part of the screen that fills it one step closer? What is there gets its finer sprites ahead of time. */
@@ -184,13 +188,15 @@ export class Camera {
     this.rest(back);
   }
 
-  /** The step whose chunk images are drawn: the closest one that is not more zoomed in than `vis`
-   *  (so the frame always covers the screen and is only ever scaled up; below 1/4 it fades). */
+  /** The step the view counts as being at between two of them (buttons, a pinch that ends): the closest one that is not more zoomed in than `vis`. */
   renderStep() {
     let i = 0;
     while (i + 1 < crisp.length && crisp[i].scale > this.vis + 1e-9) i++;
     return i + CLOSE;
   }
+
+  /** The step whose picture is drawn at the shown scale: the finest one that is not made smaller than `least`: HOLD, or less small where a picture takes too long (easier). */
+  drawStep() { return crisp.find(z => z.scale * this.least < this.vis || Math.abs(z.scale - this.vis) < 1e-9) || crisp[crisp.length - 1]; }
 
   /** Screen px -> world screen px, and back. */
   toWorld(px, py) { return [this.x + (px - this.W / 2) / this.vis, this.y + (py - this.H / 2) / this.vis]; }
@@ -230,16 +236,23 @@ export class Camera {
     }
   }
 
+  /** A phone that takes `ms` for pictures shown smaller, time after time: go over to the coarser one sooner. */
+  easier(ms) { this.late = ms > TOO_LONG ? (this.late || 0) + 1 : Math.max(0, (this.late || 0) - 1); if (this.late > 40 && this.least < 0.9) { this.least += 0.14; this.late = 0; } }
+
+  /** Pixels a side of a picture that is shown smaller has: what the zoom needs, in a few sizes, so that a pinch does not ask for a new frame each time. */
+  roomy(v, scale) { const k = ROOM.find(q => q * scale <= this.vis + 1e-9) || HOLD; return Math.ceil(v / k / 4) * 4 + 8; }
+
   /** The frame to compose: origin in level pixels, size, and how to show it.
    *  u = world px per frame px; the screen shows W/vis x H/vis world px around the centre. */
   frameRect() {
-    const { scale, level } = stepAt(this.renderStep()), f = 1 << level;
+    const { scale, level } = this.drawStep(), f = 1 << level, small = this.vis < scale - 1e-9, last = scale === NEAREST_MAP;
     if (scale > 1) {                                   // closer than 1x: to the pixel of the screen, so that following a train is smooth
-      const w = this.W / this.vis, h = this.H / this.vis, fit = v => Math.round(v * scale) / scale, x = fit(this.x - w / 2), y = fit(this.y - h / 2), ox = Math.floor(x), oy = Math.floor(y);
-      return { ox, oy, fw: Math.ceil(this.W / scale) + 2, fh: Math.ceil(this.H / scale) + 2, level, scale, src: [x - ox, y - oy, w, h] };
+      const w = this.W / this.vis, h = this.H / this.vis, fit = v => Math.round(v * scale) / scale, x = fit(this.x - w / 2), y = fit(this.y - h / 2), fw = small ? this.roomy(this.W, scale) / scale : Math.ceil(this.W / scale) + 2, fh = small ? this.roomy(this.H, scale) / scale : Math.ceil(this.H / scale) + 2;
+      const from = (v, n, all) => Math.floor(this.zooming ? v - (all - n) / 2 : v), ox = from(x, w, fw), oy = from(y, h, fh);      // between two steps in the middle: there is room on every side then
+      return { ox, oy, fw, fh, level, scale, src: [x - ox, y - oy, w, h] };
     }
-    const big = this.vis < scale - 1e-9 ? 2 : 1;       // below 1/4: twice the screen, so the edges stay off it while it fades
-    const fw = this.W * (scale === 1 ? 1 : big), fh = this.H * (scale === 1 ? 1 : big);
+    const even = v => (!small ? v : last ? v * 2 : this.roomy(v, scale));      // below 1/4: twice the screen, so the edges stay off it while it fades
+    const fw = even(this.W), fh = even(this.H);
     const u = f;
     const ox = Math.round(this.x / u - fw / 2), oy = Math.round(this.y / u - fh / 2);
     const sw = this.W / this.vis / u, sh = this.H / this.vis / u;

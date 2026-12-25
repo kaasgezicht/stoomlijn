@@ -924,6 +924,10 @@ U3a, menus, Money and Market:
 
 - P2: only the depths of what stands outside are looked at, on the side of the sun, as far as a ray goes. Reason: a larger picture all round would cost a phone half as much again at 1x and three times as much at 4x.
 - P2: lamps and mirrored things outside the picture still don't reach into it. Reason: the player saw shadows; those two are small at the edge.
+- P3: the finer picture is kept down to 0.62 of its size, not further. Reason: the pixels to draw grow with the square, 2.6 times at 0.62; at half the size it would be four times, too much for a phone.
+- P3: where a picture takes over 24 ms time after time, the coarser one takes over sooner. Reason: smooth goes before sharp.
+- P3: the whole picture fades (a quarter of a second), not each thing by itself. Reason: land, trains and houses change together, and one copy costs almost nothing.
+- P3: while the view zooms, a picture is scaled and shown again for at least 50 ms before the next is made. Reason: the movement stays smooth; smoke and wheels go slower for that moment, which one doesn't see.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1853,3 +1857,17 @@ The player asked whether there are working signals: there were (§27), but one c
 **Now** (`render/sunlight/around.js`): the depths of two strips beside the picture, one on the side of the sun and one above, are drawn from the land's images and everything that is drawn over them; the shader goes on there when its ray leaves the picture (the sun is never below, so no strip is needed there). They are as wide as the ray is long, which depends on the zoom, the height of the sun and whether the device is slow (`reach`). They are in the pixels of the land's images, so at 2x and 4x they are small. An image that is missing is asked for after those of the view.
 
 **Measured** on a phone's size: at most 1.9% of the pixels differ now, single leaves and details, not shadows. The strips take 0.2 to 0.5 ms a frame and no memory worth naming; what they cost the graphics card could not be measured here. Not in it: the outermost three pixels, whose slope is not known without a neighbour. Test sunlight, scene sunedge (`ONLY=costs`).
+
+## 108. The lower detail later, and softly (25 Dec 2026, step P3)
+**The fault.** A hair below a zoom step the picture of the next coarser step was drawn and enlarged: at 3.9x the one of 2x, almost twice as large. The change came at the very start of zooming out, at its most visible, and from one picture to the next.
+
+**Now.**
+- `cam.drawStep()`: the finer picture stays, made smaller and softened, until it is 0.62 of its size (4x until 2.48x, 2x until 1.24x, 1x until 0.62x). Its frame is larger, in two sizes, for it must cover the screen.
+- `render/fade.js`: when another step takes over, a copy of the last picture stays over it at its place in the world and fades out in 260 ms.
+- While the view zooms, one picture serves for several on the screen, only scaled (`BETWEEN` in `render/worldview.js`).
+- `cam.easier`: a device that keeps taking more than 24 ms goes to the coarser picture sooner.
+- `render/standin.js`: a chunk that is not there yet is shown by its image of another size.
+
+**Measured**, every picture of a slow zoom from 4x to 1/4, laid over the one before (scene `zoomfade`), the most that changes from one to the next, before and after: phone by day 19.8 and 10.6, by night 13.5 and 7.3, desktop 18.9 and 8.3; what changes usually went from 8.9 to 5.3.
+
+**What it costs** (scene `zoomcost`, this machine). On a step the same as before. Between two steps more: on a phone's size at 3.9x 17 ms (was 11), at 1.95x 16 (4), at 1.3x 20 to 34 (4), at 0.65x 10 (4). In a pinch half of the pictures come within 16.5 ms as before, 95 of 100 within 30 to 35 (was 22 to 24). The frames kept hold 2.8 million pixels (was 1.3).

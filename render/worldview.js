@@ -26,11 +26,14 @@ import { darkOf } from './finemake.js';
 import { drawParts, signature } from './stationparts.js';
 import { PALETTE } from '../models/palette.js';
 import { NONE } from '../sim/weather.js';
+import { Fade, partFor, covers, show } from './fade.js';
 import { Fog, fogColour } from './fog.js';
 import { stir, crowns } from './stir.js';
 
 const ANIMAL_FPS = 10;     // animals move in steps of 1/10 s (pixel art; also caps redraws)
 
+const BETWEEN = [50, 5, 250];      // while the view zooms a picture serves on, only scaled: for so many ms, or so many times what it took to make, but no longer than this; or until it no longer covers the screen
+const FRAMES = 6;          // sizes of frames kept
 const SKY = 0xff5a4a3a;   // dark blue-grey behind the map (ABGR)
 const XRAY = 0xffa8eaff;  // outline of things hidden behind the land (ABGR: warm light yellow)
 
@@ -46,7 +49,7 @@ export class WorldView {
     this.mask = new Uint8Array(0);    // the shadows' own, where there is no finer track
     this.built = new Buildings(map);  // houses at 2x and 4x
     this.green = new Greenery(this.chunks, this.built.sprites);      // trees
-    this.built.sprites.onArrive = () => { this.dirty = true; };
+    this.built.sprites.onArrive = () => { this.came = true; }; this.fade = new Fade(); this.madeAt = this.serves = 0;
     this.still = null;                // at 2x and 4x: the picture without what moves, kept while the view stands still
     this.frames = new Map();          // "w x h" -> { frame, canvas }
     this.light = new Light([XRAY]);
@@ -69,10 +72,10 @@ export class WorldView {
     this.tick = 0; this.when = null;  // (scenes may fix it)
     this.clock = () => performance.now() / 1000;     // animal time in seconds (scenes may fix it)
     this.waterClock = () => performance.now();       // water ripple time in ms (scenes may fix it)
-    this.chunks.onArrive = () => { this.dirty = true; };
+    this.chunks.onArrive = () => { this.came = true; };
     this.turn = 0; this.shown = null;                // the frame as shown: { out, m (pixels a frame pixel) }
     map.onChange(() => { this.dirty = true; this.mapView.canvas = null; });
-    this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.frames.clear(); this.shown = null; this.dirty = true; });
+    this.offResize = screen.onResize((W, H) => { this.cam.resize(W, H); this.frames.clear(); this.shown = null; this.fade.on = false; this.dirty = true; });
   }
 
   /** Is the improved lighting at work? Turning it on or off draws the land anew, without or with its shadows. */
@@ -86,7 +89,8 @@ export class WorldView {
   frameFor(w, h) {
     const key = `${w}x${h}`;
     let f = this.frames.get(key);
-    if (!f) { f = { lit: false, frame: new Frame(w, h), canvas: new OffscreenCanvas(w, h) }; this.frames.set(key, f); }
+    if (!f) { f = { lit: false, frame: new Frame(w, h), canvas: new OffscreenCanvas(w, h) }; } this.frames.delete(key); this.frames.set(key, f);      // the last used at the end
+    for (const k of this.frames.keys()) { if (this.frames.size <= FRAMES) break; if (this.frames.get(k) !== this.shown?.out) this.frames.delete(k); else break; }
     f.frame.sunless = this.sunny; return f;
   }
 
@@ -98,7 +102,10 @@ export class WorldView {
       this.mapView.draw(ctx, cam); cam.moved = false; this.dirty = true; return;
     }
     if (alpha < 1) this.mapView.draw(ctx, cam);         // fading: the map shows through and where chunks are missing
-    const r = cam.frameRect(), f = this.frameFor(r.fw, r.fh);
+    const r = cam.frameRect(), real = performance.now(), last = this.rect, same = this.shown && last.scale === r.scale;
+    if (same && !this.dirty && (cam.anim || cam.pinch) && real - this.madeAt < this.serves) { const src = partFor(cam, last); if (covers(src, last)) { last.src = src; this.present(ctx, alpha, real); return; } }
+    if (this.shown && !same && cam.zooming) this.fade.keep(this.shown, last, real);
+    if (this.came) this.dirty = true; this.came = false; const f = this.frameFor(r.fw, r.fh);
     this.level = r.level; const now = this.when ?? this.tick, sunny = this.sunny, moved = sunny && now !== this.sunAt;      // clouds drift and the sun goes round
     const wf = waterFrame(this.waterClock()), t = this.clock(), af = Math.floor(t * (r.level ? 4 : ANIMAL_FPS)) / (r.level ? 4 : ANIMAL_FPS), lit = this.light.under(this.hour, this.weather.dull), blow = this.beat(t, r.scale), k = 1 << r.level, farmed = this.farms.update(now, [r.ox * k, r.oy * k, (r.ox + r.fw) * k, (r.oy + r.fh) * k], r.scale > 1 ? r.scale : 1 / k);
     this.animals.hour = this.hour;
@@ -111,6 +118,7 @@ export class WorldView {
         if (!close) f.frame.code = null; else f.frame.code ||= new Uint8Array(r.fw * r.fh);
         f.frame.clear(alpha < 1 ? 0 : SKY);
         if (close) { const near = this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh); this.built.ask(near, r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2); this.green.ask(near, r.scale); }
+        this.chunks.brief = cam.zooming && !cam.calm && cam.vis < r.scale - 1e-9;
         this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, (sunny ? MARKED_LUTS : WATER_LUTS)[wf], close ? (cx, cy) => this.bareReady(cx, cy) : null, r.scale);
         if (!close) this.farms.lay(f.frame, r.ox, r.oy);
         this.last.animals = close ? this.animals.near(r.ox, r.oy, r.fw, r.fh) : this.animals.draw(f.frame, r.ox, r.oy, af, 1, null, null, k);
@@ -121,13 +129,13 @@ export class WorldView {
       this.shown = { out, m };
       this.dirty = false; cam.moved = false;
       if (!out.lit) out.canvas.getContext('2d').putImageData(out.frame.img, 0, 0);
+      this.madeAt = performance.now(); if (cam.vis < r.scale - 1e-9 && same) cam.easier(this.madeAt - real); this.serves = Math.max(BETWEEN[0], Math.min(BETWEEN[2], (this.madeAt - real) * BETWEEN[1]));
     }
-    ctx.imageSmoothingEnabled = false;
-    const { out, m } = this.shown, [sx, sy, sw, sh] = r.src.map(v => v * m);      // exact at rest, scaled while zooming
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(out.canvas, sx, sy, sw, sh, 0, 0, W, H);
-    ctx.globalAlpha = 1;
+    else this.rect = r; this.present(ctx, alpha, real);
   }
+
+  /** The picture on the screen: exact at rest, scaled while zooming; over it the one before, while that fades. */
+  present(ctx, alpha, now) { const { out, m } = this.shown, { W, H } = this.screen; show(ctx, out.canvas, this.rect.src.map(v => v * m), W, H, alpha); this.fade.draw(ctx, this.cam, now, alpha); }
 
   /** At 1x and 2x: now and then ask for the next size of the buildings and trees in the middle of the view, once all of this one is there. */
   ahead(r) {

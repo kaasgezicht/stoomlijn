@@ -6,6 +6,7 @@ import { shapeAt } from './season.js';
 import { snowStep } from './snow.js';
 import { layPieces } from './pen.js';
 import { looksOf } from './objects.js';
+import { standIn, layOther } from './standin.js';
 import { stampedInit } from '../workers/load.js';
 
 const LEAD = 60;                     // frames the ring outside the view looks ahead: chunks the view moves towards come first
@@ -25,6 +26,7 @@ export class ChunkCache {
     this.frameNo = 0; this.asked = 0; this.timer = 0;
     this.move = { x: 0, y: 0, vx: 0, vy: 0, level: -1 };       // the view's middle and its movement per frame (world px)
     this.onArrive = () => {};
+    this.brief = false;              // the view zooms out through this level: what it lacks is not worth making, the next one is
     this.sunless = false;            // draw the land without cast shadows (render/sunlight/ adds them)
     this.season = undefined;         // the step of the year (render/season.js)
     this.version = new Map();        // chunk "cx,cy" -> edit count, so old results are not shown as new
@@ -159,7 +161,7 @@ export class ChunkCache {
   /**
    * Composite the terrain for a view into frame (in level pixels). ox, oy: frame origin in level px.
    * lut: colours for water codes (render/water.js). bare(cx, cy): is this chunk wanted without its buildings (render/buildings.js)?
-   * S: the pixels a unit its finer pieces are wanted at. Until that image is there the usual one shows. Returns { visible, missing, water, bare: the chunks shown so, "cx,cy" -> img }.
+   * S: the pixels a unit its finer pieces are wanted at. Until that image is there the usual one shows. What is not there yet is shown by an image of another size (standin.js). Returns { visible, missing, holes (of those, with nothing to show), water, bare: the chunks shown so, "cx,cy" -> img }.
    */
   compose(frame, ox, oy, level, lut, bare = null, S = 1) {
     this.frameNo++;
@@ -177,6 +179,7 @@ export class ChunkCache {
         want.add(`${cx},${cy},${S === 4 ? WORKS4 : WORKS2}`); const w = this.works(cx, cy, S, Math.hypot(cx - this.map.cw, cy - this.map.ch) / 1e4 + (far ? 1e7 : 0)); if (!w) return null; if (!w.fresh && e) return e;
       }
       want.add(key);
+      if (!e && this.brief && level < 2) return this.cache.get(`${cx},${cy},${level + 1}`) || this.busy.has(`${cx},${cy},${level + 1}`) ? (want.add(`${cx},${cy},${level + 1}`), null) : ask(cx, cy, far, level + 1) && null;
       if ((!e || e.stale) && !this.busy.has(key)) {
         const r = ChunkCache.chunkRect(cx, cy);
         this.queue.set(key, { cx, cy, level, prio: Math.hypot((r[0] + r[2]) / 2 - (far ? acx : ccx), (r[1] + r[3]) / 2 - (far ? acy : ccy)) + (far ? 1e7 : 0) + (e?.old ? 1e6 : 0) });
@@ -186,10 +189,13 @@ export class ChunkCache {
     // fetch a ring just outside the view too, so scrolling finds chunks ready
     const mx = W * f * 0.35, my = H * f * 0.35;
     for (const [cx, cy] of this.visible(ox * f - mx, oy * f - my, (ox + W) * f + mx, (oy + H) * f + my)) ask(cx, cy, true);
-    let missing = 0, water = false; const shown = new Map();
+    let missing = 0, holes = 0, water = false; const shown = new Map();
     for (const [cx, cy] of vis) {
       const naked = bare && bare(cx, cy), a = ask(cx, cy, false), e = a || (bare && this.cache.get(`${cx},${cy},${naked ? usual : BARE}`)) || (naked ? ask(cx, cy, false, usual) : null);
-      if (!e) { missing++; continue; }
+      if (!e) {
+        missing++; const other = standIn(L => this.cache.get(`${cx},${cy},${L}`), level); if (!other) { holes++; continue; }
+        other[0].used = this.frameNo; if (other[0].img.water) water = true; layOther(frame, other[0].img, other[1], level, ox, oy, lut); continue;
+      }
       e.used = this.frameNo; if (e.img.shade) shown.set(`${cx},${cy}`, e.img);
       const im = e.img, bx = im.x - ox, by = im.y - oy;
       const x0 = Math.max(0, -bx), x1 = Math.min(im.w, W - bx), y0 = Math.max(0, -by), y1 = Math.min(im.h, H - by);
@@ -207,7 +213,7 @@ export class ChunkCache {
     // forget queued chunks that scrolled out of reach
     for (const k of this.queue.keys()) if (!want.has(k)) this.queue.delete(k);
     this.pump();
-    return { visible: vis.length, missing, water, bare: shown };
+    return { visible: vis.length, missing, holes, water, bare: shown };
   }
 
   /** Only the depths, into a strip beside the view, with all that stands there (render/sunlight/around.js). After compose(): what is not there yet is asked for after the view's. Returns how many are missing. */

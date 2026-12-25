@@ -2,6 +2,8 @@
 // between two zooms nothing is drawn at another size than the frame it lies in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { standIn, layOther } from '../../render/standin.js';
+import { partFor, covers } from '../../render/fade.js';
 const { everything, offBy } = await import('../../tools/sizes.js');
 const { shrink, smaller } = await import('../../render/lod.js');
 const { FineSprites } = await import('../../render/finesprites.js');
@@ -18,9 +20,10 @@ test('what stands has one outline at 1x, 2x and 4x, to within a unit and the lin
   assert.ok(n > 100, `${n} models`);
 });
 
-test('between two zooms the frame has the lower step, and sprites are chosen for that', () => {
+test('between two zooms the finer picture stays down to 0.62 of its size, covers the screen all the way, and sprites are chosen for it', () => {
   const c = new Camera(new TileMap(128, 128), 400, 700); c.lookAtTile(60, 60, 1); assert.equal(c.res, 1);
-  for (const [vis, res] of [[4, 4], [3.9, 2], [2.01, 2], [2, 2], [1.99, 1], [1, 1], [0.99, 0.5], [0.3, 0.25]]) { c.vis = vis; c.zoom = c.renderStep(); assert.equal(c.res, res, `${vis}`); assert.equal(c.frameRect().scale, res); }
+  for (const [vis, res] of [[4, 4], [3.9, 4], [2.5, 4], [2.45, 2], [2, 2], [1.99, 2], [1.25, 2], [1.2, 1], [1, 1], [0.99, 1], [0.6, 0.5], [0.5, 0.5], [0.3, 0.25], [0.2, 0.25]]) { c.vis = vis; c.zoom = c.renderStep(); assert.equal(c.res, res, `${vis}`); assert.equal(c.frameRect().scale, res); }
+  for (let v = 4; v > 0.126; v *= 0.985) { c.vis = v; c.zoom = c.renderStep(); c.free = true; const r = c.frameRect(), p = partFor(c, r); assert.ok(covers(p, r), `covered at ${v}: ${p} of ${r.fw} x ${r.fh}`); p.forEach((q, i) => assert.ok(Math.abs(q - r.src[i]) < 0.6, `the same part at ${v}`)); }
   c.zoom = 1; c.snap(); c.pinchStart(200, 350); let last = 0; for (let k = 0; k <= 60; k++) { c.pinchMove(1 + k / 20, 200, 350); const r = c.frameRect(), shown = c.W / r.src[2] / (r.scale > 1 ? 1 : r.scale === 1 ? 1 : 1 / r.scale); assert.ok(shown >= last && shown - last < 0.06 + (k ? 0 : 9), `evenly: ${last} to ${shown}`); last = shown; }
   assert.equal(c.zoom, CLOSE);
   c.pinchEnd(); const no = { left: 0, right: 0, up: 0, down: 0 }, mid = () => c.middle(c.x / 2 + c.y, c.y - c.x / 2, 0), pan = (d, n) => { for (let i = 0; i < n; i++) { c.pan(d * c.vis, 0); c.update(1 / 60, no); } };
@@ -43,4 +46,18 @@ test('sizes either side are made ahead: after what is on the screen, and not whe
 test('a sprite made smaller: half covered counts, its foot stays, no new colours', () => {
   const s = { w: 4, h: 2, ox: -2, oy: -2, col: Uint32Array.of(1, 1, 2, 0, 1, 9, 0, 0), dep: Float32Array.of(5, 6, 7, -Infinity, 5, 5, -Infinity, -Infinity) }, m = shrink(s, 2);
   assert.deepEqual([m.w, m.h, m.ox, m.oy, [...m.col], [...m.dep]], [2, 1, -1, -1, [1, 0], [6, -Infinity]]); assert.equal(smaller(s, 2), smaller(s, 2));
+});
+
+test('an image of another size stands in for one that is not there', () => {
+  const im = (w, h, x, y) => ({ w, h, x, y, col: Uint32Array.from({ length: w * h }, (_, k) => k + 1), dep: new Float32Array(w * h).fill(5), rows: Int16Array.from({ length: 2 * h }, (_, i) => (i % 2 ? w : 0)) });
+  const f = () => ({ W: 4, H: 4, FB: new Uint32Array(16), FD: new Float32Array(16).fill(-Infinity) }), a = f(), b = f(), c = f();
+  layOther(a, im(2, 2, 5, 5), 1, 0, 10, 10, null); assert.deepEqual([...a.FB], [1, 1, 2, 2, 1, 1, 2, 2, 3, 3, 4, 4, 3, 3, 4, 4]);
+  layOther(b, im(8, 8, 20, 20), 0, 1, 10, 10, null); assert.deepEqual([...b.FB], [1, 3, 5, 7, 17, 19, 21, 23, 33, 35, 37, 39, 49, 51, 53, 55]);
+  c.FD.fill(9); layOther(c, im(2, 2, 5, 5), 1, 0, 10, 10, null); assert.ok(c.FB.every(v => !v), 'only where it is nearest');
+  const have = { 0: 'fine', 2: 'far' }; assert.deepEqual(standIn(L => have[L], 1), ['far', 2]); assert.deepEqual(standIn(L => ({ 0: 'fine' })[L], 2), ['fine', 0]); assert.equal(standIn(() => null, 1), null);
+});
+
+test('where a picture shown smaller takes too long, the coarser one takes over sooner; one slow picture does nothing', () => {
+  const c = new Camera(new TileMap(128, 128), 400, 700); c.vis = 1.3; assert.equal(c.res, 2); for (let i = 0; i < 100; i++) c.easier(i % 3 ? 8 : 60); assert.equal(c.res, 2);
+  for (let i = 0; i < 41; i++) c.easier(40); assert.equal(c.res, 1); c.vis = 1.9; assert.equal(c.res, 2); for (let i = 0; i < 400; i++) c.easier(40); assert.ok(c.least < 1); c.vis = 2; assert.equal(c.res, 2);
 });
