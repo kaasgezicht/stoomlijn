@@ -2,10 +2,10 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (25 Dec 2026):** all steps are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (25 Dec 2026):** phase P (the player's report of 25 Dec 2026, 5 steps) is open from P1 on; all steps before it are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Nothing: all steps are done.** What only the player can say or decide is under "Remaining, after the last step".
+**P1 A train takes the free track** (phase P below), then P2 to P5 in that order.
 
 Handover from O1 and O2 Signals one can read (25 Dec 2026, PLAN §105, §28):
 - Lamps: `drawLamps` in `render/signals.js`; `world.signals.shows(g)` adds `wait` (yellow). The lesson: `sim/lesson.js`, shown by `ui/guide.js` with the words of `ui/lesson.js`. Save v38.
@@ -637,6 +637,21 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 **O1 Lamps and arrows.** ✅ Done 25 Dec 2026 (PLAN §105). Refs: §27, §105. A lamp on every signal, clearly red, yellow (free, waits for a train) or green at every zoom and at night; an arrow at each signal while the Signals tool is on; the panel says why it is yellow.
 
 **O2 The second train's lesson.** ✅ Done 25 Dec 2026 (PLAN §105). Refs: §57, §105. With the second train on a single line: a passing loop, a signal on each of its tracks, watching the lamps; by mouse and by touch, can be skipped.
+
+## Phase P: What the player saw on the phone (5 steps, added 25 Dec 2026, the player's report)
+
+**P1 A train takes the free track.** Refs: §27, §31, §101, §105. A train came from below to a passing place. On the left track another train stood at red, facing it; the right track was free and its signal green. The switch stayed on the left track and the train turned back.
+- Find out why first: rebuild it in a test (trains with and without a route, block, path and no signals, the signals just past the switch as in the picture, straight and diagonal, single-ended and with turning loops), and note what the train chose and when.
+- A train that comes to a switch takes the free way if that leads on to where it goes, and does not turn back while there is one.
+- Done when: that test and random layouts pass (nothing touches, no more stuck trains than before), a scene shows it with a picture, old saves load, trains without such a choice run as before.
+
+**P2 Shadows to the edge in improved lighting.** Refs: §80. Shadows fade away towards the edges of the picture. Rebuild it on a phone's size and a desktop's, at each zoom and at low sun. Done when: a shadow is as dark at the edge as in the middle, also while the view moves; measured in a scene; no slower on a phone.
+
+**P3 The lower detail later, and softly.** Refs: §87, §59, §69. Models change to the lower detail too soon while zooming out, and one sees it. Change at a further distance, and fade from the one to the other. Trains, buildings, trees, stations, machines and signals alike. Done when: strips of pictures through the zoom show no jump in size, colour or sharpness; frame time and memory measured before and after, still smooth on a phone.
+
+**P4 No black squares when zooming out fast.** Refs: §9.2, §87. Chunks that aren't ready show as black squares for a moment. Something fitting must stand there until they are: a coarser or finer image that is there already, or the map's colours. Done when: a scene zooms out as fast as fingers can, by touch and by wheel, on a cold cache, and no frame has a black or empty square.
+
+**P5 No stripes in the rain.** Refs: §94. In rain there are horizontal stripes at certain zooms. Find them by measuring rows at every zoom between the steps, with and without improved lighting, on phone pixel ratios. Done when: no row stands out at any zoom, in rain, snow or a dull sky, in a scene that measures it.
 
 ## Remaining, after the last step
 **Only you can say** (nothing to build until you do):
