@@ -12,6 +12,9 @@ export const hash = (x, y) => { let h = (Math.imul(x | 0, 374761393) + Math.imul
 export const hash3 = (x, y, z) => hash((x | 0) + Math.imul(z | 0, 912931), (y | 0) - Math.imul(z | 0, 19349663));
 const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const bay = (x, y) => (BY[((y & 3) << 2) | (x & 3)] + 0.5) / 16;   // 4x4 Bayer dither
+const EVEN = [0, 13, 6, 11, 7, 10, 1, 12, 9, 4, 15, 2, 14, 3, 8, 5];
+/** Dots for what lies over whole pictures (light, fog): every row and every column has the same mean, so that a half tone is no pattern of lines (PLAN §110). Bayer's rows differ. */
+export const even = (x, y) => (EVEN[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const nrm = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
 export const LG = nrm(-0.55, 0.25, 1);                 // light direction (see docs/style.md)

@@ -930,6 +930,8 @@ U3a, menus, Money and Market:
 - P3: while the view zooms, a picture is scaled and shown again for at least 50 ms before the next is made. Reason: the movement stays smooth; smoke and wheels go slower for that moment, which one doesn't see.
 - P4: what stands in for missing land is a rough image of the same place, not the picture from before or a plain colour. Reason: coast, woods and fields are where they belong at once, and it only gets sharper.
 - P4: land passed through while zooming out isn't drawn any more at the finer size, the next size is asked for instead. Reason: by the time it is ready one has gone past it, and it kept the workers from what is needed.
+- P5: the shadows of clouds are soft now instead of dotted. Reason: dots can't be scaled to every zoom without stripes, and a cloud's edge is soft.
+- P5: `bay` stays for the land and the sprites. Reason: there it only roughens a little, and changing it would redraw everything.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1884,3 +1886,16 @@ The player asked whether there are working signals: there were (§27), but one c
 The map's picture is made ahead, 3 ms at a time, while no land is missing. While zooming out, pieces that are missing are asked for in the next coarser size at once.
 
 **Measured** (scene `zoomcold`: a pinch from 2x to 1/4 in 0.26 s on a phone's size, three quick clicks of the wheel on a desktop, by day and night, on an empty store, every picture read back): no picture with a dark square, at most 0.1% of the pixels have that colour. It costs 6 to 8 ms in a picture with missing land, nothing otherwise, and 2.2 MB on a middle-sized map.
+
+## 110. No stripes in the weather (25 Dec 2026, step P5)
+**The fault** as the player told it: horizontal stripes in the rain at certain zooms. In steady rain no stripes could be made here, neither in the land nor in the drops, in both kinds of lighting. Measured row by row, three things did make rows, mostly while rain comes and goes with clouds and under a dull sky:
+1. The 4 x 4 dots (Bayer) have rows of unequal mean (5, 9, 6, 10; the columns are equal), so each half tone is made of lines. In the shadows of clouds rows varied five times as much as columns.
+2. Those shadows were one dotted picture stretched to the zoom without smoothing: rows came twice or dropped out. Their smallest lumps were streaks 4 pixels high at 1/4.
+3. Between two zoom steps the whole picture was enlarged the same way.
+
+**Now.**
+- `even` in `render/voxel.js`: dots with the same mean in every row and column, for light, fog and the improved lighting (test in weather).
+- The shadows of clouds are soft, one repeating pattern without seams; the smallest lumps fade away further out, in the improved lighting too.
+- A picture shown at another size than it is made is softened (`render/fade.js`), and the improved lighting then leaves out its steps and dots (`uSmooth`).
+
+**Measured** (scene `rainrows`, 26 zooms): rows in the shadows of clouds from 1/2 to 4x at most 0.17 (was 0.28 to 0.49), at 1/4 0.53 (was 0.93).

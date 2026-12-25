@@ -9,9 +9,9 @@ export function partFor(cam, { ox, oy, level }) {
 /** Does it cover the whole screen? */
 export const covers = ([x, y, w, h], { fw, fh }) => x >= 0 && y >= 0 && x + w <= fw && y + h <= fh;
 
-/** Show part [x, y, w, h] of a canvas on the whole screen: made smaller it is softened, or rows and columns would drop out. */
+/** Show part [x, y, w, h] of a canvas on the whole screen: at another size it is softened, or some rows and columns would drop out or come twice, as stripes. */
 export function show(ctx, canvas, [x, y, w, h], W, H, alpha = 1) {
-  ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = w > W + 0.01; ctx.imageSmoothingQuality = 'medium'; ctx.drawImage(canvas, x, y, w, h, 0, 0, W, H); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = Math.abs(w - W) > 0.01; ctx.imageSmoothingQuality = 'medium'; ctx.drawImage(canvas, x, y, w, h, 0, 0, W, H); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
 }
 
 export class Fade {

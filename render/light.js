@@ -2,7 +2,7 @@
 // windows, lamps, signal lamps and fires shine: they are found by their exact colours (no other thing has them), so
 // everything that shows such a pixel, a passing train too, is lit and throws a pool of warm light around it, in dithered
 // steps. At full daylight nothing happens and it costs nothing. Pure JS: tested in Node.
-import { C, mul, bay } from './voxel.js';
+import { C, mul, even } from './voxel.js';
 import { PALETTE } from '../models/palette.js';
 
 // hour, then how much red, green and blue is left
@@ -119,7 +119,7 @@ export class Light {
       for (let i = (sx + S / 2) / S | 0, x = 0; x < W; i++) {
         const end = Math.min(W, (i + 1) * S - sx - S / 2), a = g[r + i] * (1 - fv) + g[r + i + gw] * fv, b = g[r + i + 1] * (1 - fv) + g[r + i + gw + 1] * fv;
         if (a + b > 0.02) for (; x < end; x++) {
-          const u = (x + sx + S / 2) / S - i, q = (a + (b - a) * u) * (LEVELS - 1) + bay((x + sx) >> half, (y + sy) >> half) - 0.5;
+          const u = (x + sx + S / 2) / S - i, q = (a + (b - a) * u) * (LEVELS - 1) + even((x + sx) >> half, (y + sy) >> half) - 0.5;
           if (q < 1) continue;
           const o = (q | 0) * 768, c = px[row + x];
           px[row + x] = lut[o + (c & 255)] | lut[o + 256 + ((c >>> 8) & 255)] | lut[o + 512 + ((c >>> 16) & 255)] | (c & 0xff000000);

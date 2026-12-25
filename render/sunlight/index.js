@@ -80,9 +80,9 @@ export class Sunlight {
     for (const { frame, x, y } of strips) gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, frame.W, frame.H, gl.RED, gl.FLOAT, frame.FD);
   }
 
-  /** Light `f` ({ frame, canvas }), whose corner lies at ox, oy in its own pixels of u world units, into its canvas; near: what stands beside it (around.js). hour and its
+  /** Light `f` ({ frame, canvas }), whose corner lies at ox, oy in its own pixels of u world units, into its canvas; near: what stands beside it (around.js); scaled: shown at another size. hour and its
    *  step (render/light.js); time: seconds, wf: the water's frame. False: it can't, the caller shows the frame the usual way. */
-  draw(f, light, step, hour, ox, oy, u, time, wf, weather = NONE, near = null) {
+  draw(f, light, step, hour, ox, oy, u, time, wf, weather = NONE, near = null, scaled = false) {
     if (!this.ok || this.gl.isContextLost()) return false;
     const gl = this.gl, { frame } = f, { W, H } = frame, sky = under(skyAt(hour), weather), mx = (ox + W / 2) * u, my = (oy + H / 2) * u;
     if (this.size[0] !== W || this.size[1] !== H) this.resize(W, H);
@@ -100,7 +100,7 @@ export class Sunlight {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.bindVertexArray(this.none);
     this.use(this.show, { uDepth: this.tex.depth, uColour: this.tex.colour, uLand: this.tex.land, uLamps: this.tex.lamps, uHeights: this.tex.heights, uAround: this.tex.around },
-      { ...all, uWide: near ? near.u : 1, uBeside: near ? [near.x, near.y, near.W, near.H] : [0, 0, 0, 0], uRegion: [...this.from, REGION, REGION], uSun: sky.dir, uSunC: sky.sun, uSkyC: sky.sky, uFog: weather.fog, uDull: weather.dull, uMood: [sky.mist, sky.day, wf, sky.day * 0.5 * (weather === NONE ? 1 : Math.min(1, weather.cloud * 1.6))], uDrift: [time * 7, time * 3] });
+      { ...all, uSmooth: scaled ? 1 : 0, uWide: near ? near.u : 1, uBeside: near ? [near.x, near.y, near.W, near.H] : [0, 0, 0, 0], uRegion: [...this.from, REGION, REGION], uSun: sky.dir, uSunC: sky.sun, uSkyC: sky.sky, uFog: weather.fog, uDull: weather.dull, uMood: [sky.mist, sky.day, wf, sky.day * 0.5 * (weather === NONE ? 1 : Math.min(1, weather.cloud * 1.6))], uDrift: [time * 7, time * 3] });
     gl.uniform2iv(this.show.at.uSteps, this.steps); gl.drawArrays(gl.TRIANGLES, 0, 3);
     const g = f.canvas.getContext('2d'); g.setTransform(1, 0, 0, -1, 0, H); g.globalCompositeOperation = 'copy'; g.drawImage(this.canvas, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
     return true;

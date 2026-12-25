@@ -1,5 +1,5 @@
 // The shaders of the improved lighting (PLAN §80). They work on the finished frame, one result a frame pixel and never a
-// blend of two, so pixels stay crisp; soft edges are dithered with the same 4 x 4 pattern as the rest of the art.
+// blend of two, so pixels stay crisp; soft edges are dithered in dots of 4 x 4.
 // A pixel's place in the world follows from its depth D = X + Y + Z: sx = X - Y, sy = (X + Y) / 2 - Z.
 const HEAD = `#version 300 es
 precision highp float; precision highp sampler2D;
@@ -53,14 +53,18 @@ out vec4 o;
 const vec3 OLD = vec3(-0.47076, 0.21398, 0.85593);        // the light everything was drawn in (render/voxel.js LG)
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float soft(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-float cloud(vec2 p) { return soft(p) * 0.6 + soft(p * 2.3 + 7.0) * 0.28 + soft(p * 5.1 + 3.0) * 0.12; }
-float bayer(ivec2 p) { ivec2 q = p & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | (a & 2) | (q.y >> 1)) + 0.5) / 16.0; }
+float cloud(vec2 p) { return soft(p) * 0.6 + soft(p * 2.3 + 7.0) * 0.28 + mix(0.5, soft(p * 5.1 + 3.0), clamp((1.0 / uUnit - 0.4) / 0.6, 0.0, 1.0)) * 0.12; }      // (the smallest lumps not from afar)
+const int EVEN[16] = int[](0, 13, 6, 11, 7, 10, 1, 12, 9, 4, 15, 2, 14, 3, 8, 5);      // (render/voxel.js even)
+float even(ivec2 p) { ivec2 q = p & 3; return (float(EVEN[q.y * 4 + q.x]) + 0.5) / 16.0; }
+float dots;
+uniform float uSmooth;      // the picture is shown at another size than it is made: no steps and dots, which would become stripes
+float part(float v, float n) { return uSmooth > 0.5 ? v : floor(v * n + dots * 0.999) / n; }
 bool ground(vec3 P) { vec2 s = vec2(textureSize(uHeights, 0)); return abs(texture(uHeights, (P.xy / 16.0 + 0.5) / s).r * 255.0 - P.z / 8.0) < 0.36; }      // the land itself, not what stands on it
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(uColour, p, 0); int mark = int(c.a * 255.0 + 0.5); float D = depth(p);
   if (mark == 0) { o = vec4(0); return; }
   if (D < -1e6) { o = vec4(c.rgb * (uSkyC + uSunC * 0.5), 1); return; }
-  float dots = bayer(p + ivec2(uOrg)); vec4 lamp = texelFetch(uLamps, p, 0);
+  dots = even(p + ivec2(uOrg)); vec4 lamp = texelFetch(uLamps, p, 0);
   if (mark == 253) { o = vec4(c.rgb, 1); return; }
   bool water = mark == 252; vec3 P = place(vec2(p), D), n = water ? vec3(0, 0, 1) : normalAt(p, P); vec2 at = (P.xy / 16.0 - uRegion.xy + 0.5) / uRegion.zw; vec4 land = texture(uLand, at);
 
@@ -84,7 +88,7 @@ void main() {
     }
   }
   lit = (lit > dots ? 1.0 : 0.0) * (1.0 - hill);
-  if (uMood.w > 0.0) lit *= 1.0 - uMood.w * floor(clamp((cloud((P.xy + uDrift) / 520.0) - 0.6) * 7.0, 0.0, 1.0) * 5.0 + dots * 0.999) / 5.0;      // clouds take a part of it, in five steps
+  if (uMood.w > 0.0) lit *= 1.0 - uMood.w * part(clamp((cloud((P.xy + uDrift) / 520.0) - 0.6) * 7.0, 0.0, 1.0), 5.0);      // clouds take a part of it, in five steps
 
   // 2. less light of the sky in corners and close to what stands there
   float shut = 0.0;
@@ -92,13 +96,13 @@ void main() {
     float a = (float(i) + dots * 0.9) * 0.7854, r = (i & 1) == 0 ? 2.2 : 5.5; ivec2 k = p + ivec2(round(vec2(cos(a), sin(a) * 0.8) * max(r / uUnit, 1.0)));
     vec3 v = place(vec2(k), depth(k)) - P; float l = length(v); shut += clamp(dot(face, v) / max(l, 0.1) - (soil ? 0.3 : 0.12), 0.0, 1.0) * clamp(1.6 - l / 9.0, 0.0, 1.0);
   }
-  float open = 1.0 - min(0.5, floor(max(0.0, shut * 0.2 * float(uSteps.y) - 0.03) * 6.0 + dots) / 6.0);
+  float open = 1.0 - min(0.5, part(max(0.0, shut * 0.2 * float(uSteps.y) - 0.03), 6.0));
 
   // 3. the colour: what the old light gave is taken out for a part, then sky, sun and lamps are put in
   float was = 0.3 + 0.8 * max(0.0, dot(n, OLD)); vec3 base = c.rgb * mix(1.0, 0.985 / was, water ? 0.0 : 0.34);
   float sun = water ? 0.9 : min(1.22, max(0.0, facing) / max(uSun.z, 0.34));
   vec3 light = uSkyC * open * (0.9 + 0.1 * n.z) + uSunC * lit * sun;
-  float glow = lamp.a, much = max(lamp.r, max(lamp.g, lamp.b)); vec3 near = much > 0.0 ? lamp.rgb / much * floor((1.0 - exp(-much * 2.6)) * 10.0 + dots) / 10.0 : vec3(0);
+  float glow = lamp.a, much = max(lamp.r, max(lamp.g, lamp.b)); vec3 near = much > 0.0 ? lamp.rgb / much * part(1.0 - exp(-much * 2.6), 10.0) : vec3(0);
   float dark = 1.0 - uMood.y * 0.88;
   light += near * 1.02 * dark;
   vec3 col = base * light;
@@ -117,13 +121,13 @@ void main() {
   // 5. mist in the low land in the morning, then the halos of lamps
   if (uFog > 0.0) {                  // fog lies by height above the land
     float high = (P.z - texture(uHeights, (P.xy / 16.0 + 0.5) / vec2(textureSize(uHeights, 0))).r * 2040.0) / 34.0, thick = high >= 1.0 ? 0.1 : 1.0 - max(0.0, high) * 0.9;
-    float v = uFog * thick * (0.45 + 0.6 * soft((P.xy + uDrift * 0.8) / vec2(150.0, 110.0))); col = mix(col, uSkyC * 1.12 + uSunC * 0.5, floor(min(0.86, v) * 10.0 + dots) / 10.0);
+    float v = uFog * thick * (0.45 + 0.6 * soft((P.xy + uDrift * 0.8) / vec2(150.0, 110.0))); col = mix(col, uSkyC * 1.12 + uSunC * 0.5, part(min(0.86, v), 10.0));
   }
   if (uMood.x > 0.0) {
     float low = clamp(land.g * 2.2 + (water ? 0.35 : 0.0), 0.0, 1.0), v = low * uMood.x * (0.35 + 1.1 * soft((P.xy + uDrift * 0.6) / vec2(130.0, 90.0))) ;
-    v = floor(min(0.62, v * 0.7) * 8.0 + dots) / 8.0; col = mix(col, uSkyC * 1.05 + uSunC * 0.55, v);
+    v = part(min(0.62, v * 0.7), 8.0); col = mix(col, uSkyC * 1.05 + uSunC * 0.55, v);
   }
-  if (glow > 0.0) col += (much > 0.0 ? lamp.rgb / much : vec3(1.0, 0.8, 0.5)) * floor(min(0.6, glow) * 8.0 + dots) / 8.0 * dark;
+  if (glow > 0.0) col += (much > 0.0 ? lamp.rgb / much : vec3(1.0, 0.8, 0.5)) * part(min(0.6, glow), 8.0) * dark;
   col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, (0.94 + 0.1 * uMood.y) * (1.0 - 0.42 * uDull));        // night takes a little of the colour
   col /= 1.0 + max(0.0, max(col.r, max(col.g, col.b)) - 0.78) * 0.55;       // and nothing burns out
   o = vec4(col, 1);

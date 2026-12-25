@@ -1,28 +1,27 @@
 // What falls from the sky and the shadows of clouds, over the finished picture (PLAN §94): nothing of the world is drawn anew for it. Drops and
 // flakes move by real time and go along when the view moves; the shadows are one soft pattern that lies on the land and drifts with
-// the clock. All in square pixels.
-import { bay, hash } from './voxel.js';
+// the clock. What falls is in square pixels.
+import { hash } from './voxel.js';
 import { lightAt } from './light.js';
 import { fogColour } from './fog.js';
 
-const TW = 1024, TH = 512, STEPS = 5;                          // the pattern, in units on the picture: it repeats
+const TW = 1024, TH = 512, GRAIN = 4;                         // the pattern, in units on the picture: it repeats; units a pixel of it
 const soft = t => t * t * (3 - 2 * t), OCTAVES = [[3, 0.55], [7, 0.28], [17, 0.17]];      // lumps in 512 units of land, and their share
-function billow(X, Y) {
-  let v = 0; for (const [n, part] of OCTAVES) {
+function billow(X, Y, fine) {
+  let v = 0; for (const [n, part] of OCTAVES) { if (n > 9 && !fine) { v += part / 2; continue; }
     const u = X * n / 512, w = Y * n / 512, i = Math.floor(u), j = Math.floor(w), a = soft(u - i), b = soft(w - j), at = (p, q) => hash(((p % n) + n) % n + n * 31, ((q % n) + n) % n + 7);
     v += part * ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b);
   } return v;
 }
-/** How dark (0..STEPS) the shadow of the clouds is at a place of the pattern; a third of the land lies in it. */
-export function shadeOf(x, y) {
-  const v = billow(y + x / 2, y - x / 2);      // (it comes again after 512 units of land both ways)
-  return Math.max(0, Math.min(STEPS, Math.floor((v - 0.65) * 30 + bay(x, y) * 0.999)));
+/** How dark (0..1) the shadow of the clouds is at a place of the pattern; a third of the land lies in it. Without steps or dots: scaled to a zoom those became stripes (PLAN §110). fine: with the smallest lumps too. */
+export function shadeOf(x, y, fine = true) {
+  return soft(Math.max(0, Math.min(1, (billow(y + x / 2, y - x / 2, fine) - 0.65) * 6 + 0.1)));      // (it comes again after 512 units of land both ways)
 }
-let sheet = null;
-function clouds() {
-  if (sheet) return sheet; sheet = new OffscreenCanvas(TW, TH); const c = sheet.getContext('2d'), img = c.createImageData(TW, TH), px = new Uint32Array(img.data.buffer);
-  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const s = shadeOf(x, y); if (s) px[y * TW + x] = (Math.round(s / STEPS * 98) << 24 | 0x4a2a16) >>> 0; }
-  c.putImageData(img, 0, 0); return sheet;
+const sheets = [];
+function clouds(fine) {
+  if (sheets[+fine]) return sheets[+fine]; const w = TW / GRAIN, h = TH / GRAIN, sheet = new OffscreenCanvas(w, h), c = sheet.getContext('2d'), img = c.createImageData(w, h), px = new Uint32Array(img.data.buffer);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = (Math.round(shadeOf((x + 0.5) * GRAIN, (y + 0.5) * GRAIN, fine) * 98) << 24 | 0x4a2a16) >>> 0;
+  c.putImageData(img, 0, 0); return sheets[+fine] = sheet;
 }
 
 const wrap = (v, n) => ((v % n) + n) % n, PAD = 40;
@@ -43,9 +42,11 @@ export class Skyfall {
   }
 
   shadows(ctx, cam, much, tick) {
-    if (much < 0.02) return; ctx.globalAlpha = Math.min(1, much); const v = cam.vis, sw = TW * v, sh = TH * v, go = tick / 10 * 5;
-    const x0 = wrap(Math.round((go - cam.x) * v + cam.W / 2), sw) - sw, y0 = wrap(Math.round((go * 0.2 - cam.y) * v + cam.H / 2), sh) - sh;
-    for (let y = y0; y < cam.H; y += sh) for (let x = x0; x < cam.W; x += sw) if (x + sw > 0 && y + sh > 0) ctx.drawImage(clouds(), x, y, sw, sh);
+    if (much < 0.02) return; const v = cam.vis, k = v * GRAIN, go = tick / 10 * 5, was = ctx.imageSmoothingEnabled, p = Math.max(0, Math.min(1, (v - 0.55) / 0.45));      // further out the smallest lumps would be flat streaks of a few pixels: they fade away
+    this.patterns ||= [false, true].map(f => ctx.createPattern(clouds(f), 'repeat'));      // one fill each: no seams between the times it comes again
+    const at = new DOMMatrix([k, 0, 0, k, wrap((go - cam.x) * v + cam.W / 2, TW * v), wrap((go * 0.2 - cam.y) * v + cam.H / 2, TH * v)]); ctx.imageSmoothingEnabled = true;
+    for (const [i, part] of [1 - p, p].entries()) if (part) { this.patterns[i].setTransform(at); ctx.globalAlpha = Math.min(1, much) * part; ctx.fillStyle = this.patterns[i]; ctx.fillRect(0, 0, cam.W, cam.H); }
+    ctx.imageSmoothingEnabled = was;
   }
 
   rain(ctx, view, w, dt, L) {

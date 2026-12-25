@@ -1,7 +1,7 @@
 // Fog over a finished frame (PLAN §94). Every pixel's place in the world follows from its depth (D = X + Y + Z, see sunlight/shaders.js), so
 // fog lies by height above the land around: towers, crowns and chimneys stand out of it, valleys fill first. In dithered steps like the rest
 // of the art; it drifts slowly. Pure JS.
-import { bay } from './voxel.js';
+import { even } from './voxel.js';
 import { lightAt, dulled } from './light.js';
 import { drift } from './snow.js';
 import { LEVEL_Z, TILE } from '../sim/map.js';
@@ -37,14 +37,14 @@ export class Fog {
     if (key !== this.key) { this.key = key; for (let l = 0; l < LEVELS; l++) { const f = l / (LEVELS - 1) * MOST; for (let k = 0; k < 3; k++) for (let v = 0; v < 256; v++) lut[l * 768 + k * 256 + v] = Math.round(v * (1 - f) + colour[k] * f) << k * 8; } }
     const RUN = 16, n = Math.ceil(W / RUN) + 1, warm = colour[0] < 150 ? colour[0] * 1.5 : 1e9, top = LEVELS - 1, base = new Float32Array(n), patch = new Float32Array(n), dots = new Float32Array(4), fall = 0.9 / DEEP, rise = -0.35 * DEEP;      // warm: after dark, windows and lamps are seen through it
     for (let y = 0; y < H; y++) {
-      const sy = (y + 0.5 + oy) * u, row = y * W; for (let i = 0; i < 4; i++) dots[i] = bay((i + ox) >> half, (y + oy) >> half) - 0.5;
+      const sy = (y + 0.5 + oy) * u, row = y * W; for (let i = 0; i < 4; i++) dots[i] = even((i + ox) >> half, (y + oy) >> half) - 0.5;
       if (y % 4 === 0) for (let i = 0; i < n; i++) { const Z = base[i] = this.ground(ox, i * RUN, sy + 2 * u, u), sx = (i * RUN + ox) * u; patch[i] = much * top * (0.48 + 0.62 * drift((sy + Z + sx / 2 + t * 5) * 0.45, (sy + Z - sx / 2 - t * 2) * 0.45)); }
       for (let i = 0; i + 1 < n; i++) {
         let g = base[i] * 3 + 2 * sy, p = patch[i]; const dg = (base[i + 1] - base[i]) * 3 / RUN, dp = (patch[i + 1] - p) / RUN;
         for (let x = i * RUN, end = Math.min(W, x + RUN); x < end; x++, g += dg, p += dp) {
           const k = row + x, high = (FD[k] - g) / 3; if (!(high > -1e6)) continue; const c = px[k];
           let q = p * (high >= DEEP ? 0.1 : high <= 0 ? 1 - (high < rise ? rise : high) * 0.4 / DEEP : 1 - high * fall); if ((c & 255) > warm) q *= 0.3;
-          q += half ? bay((x + ox) >> half, (y + oy) >> half) - 0.5 : dots[x & 3]; if (q < 1) continue;
+          q += half ? even((x + ox) >> half, (y + oy) >> half) - 0.5 : dots[x & 3]; if (q < 1) continue;
           const o = (q >= top ? top : q | 0) * 768; px[k] = lut[o + (c & 255)] | lut[o + 256 + (c >>> 8 & 255)] | lut[o + 512 + (c >>> 16 & 255)] | c & 0xff000000;
         }
       }

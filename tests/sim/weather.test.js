@@ -8,6 +8,8 @@ import { stageOf } from '../../render/season.js';
 import { Light, lightAt, dulled } from '../../render/light.js';
 import { Fog, DEEP } from '../../render/fog.js';
 import { Frame } from '../../render/frame.js';
+import { readFileSync } from 'node:fs';
+import { even } from '../../render/voxel.js';
 import { shadeOf } from '../../render/skyfall.js';
 import { Steam } from '../../render/steam.js';
 import { crowns, stir } from '../../render/stir.js';
@@ -58,8 +60,8 @@ test('a device that stays slow in fog gets a plain veil, not one that stumbles o
 });
 
 test('the shadows of clouds cover a part of the land and come again without a seam', () => {
-  let n = 0; for (let y = 0; y < 512; y += 3) for (let x = 0; x < 1024; x += 5) if (shadeOf(x, y)) n++; const part = n / (171 * 205); assert.ok(part > 0.2 && part < 0.5, `${part}`);
-  let far = 0; for (let y = 0; y < 512; y++) far = Math.max(far, Math.abs(shadeOf(1023, y) - shadeOf(0, y))); for (let x = 0; x < 1024; x++) far = Math.max(far, Math.abs(shadeOf(x, 511) - shadeOf(x, 0))); assert.ok(far <= 2, `${far}`);
+  let n = 0; for (let y = 0; y < 512; y += 3) for (let x = 0; x < 1024; x += 5) if (shadeOf(x, y) > 0.1) n++; const part = n / (171 * 205); assert.ok(part > 0.2 && part < 0.5, `${part}`);
+  let far = 0; for (let y = 0; y < 512; y++) far = Math.max(far, Math.abs(shadeOf(1023, y) - shadeOf(0, y))); for (let x = 0; x < 1024; x++) far = Math.max(far, Math.abs(shadeOf(x, 511) - shadeOf(x, 0))); assert.ok(far <= 0.15, `${far}`);
 });
 
 test('only crowns stir, more in more wind, and never with a colour that is not theirs', () => {
@@ -73,4 +75,10 @@ test('a train whistles with steam as it leaves a station, shortly when it turned
   const s = new Steam(), t = { id: 3, v: 0, wait: 5, turn: 0 }, w = { tick: 1, trains: { list: new Map([[3, t]]) } }, step = o => { Object.assign(t, o); w.tick++; s.watch(w); };
   s.watch(w); step({ wait: 2 }); assert.equal(s.toots.length, 0); step({ wait: 0 }); assert.equal(s.toots.length, 1); step({ v: 1 }); assert.equal(s.toots.length, 1);
   step({ turn: 4 }); step({ turn: 0 }); assert.equal(s.toots.length, 2); assert.ok(s.toots[1].left < s.toots[0].left); s.toot(3); assert.equal(s.toots.length, 3);
+});
+
+test('dots over whole pictures make no lines: every row and column of the pattern has the same share at each tone', () => {
+  const at = (f, t) => [0, 1, 2, 3].map(i => [0, 1, 2, 3].filter(j => f(i, j) < t).length); assert.equal(new Set(Array.from({ length: 16 }, (_, i) => even(i & 3, i >> 2))).size, 16);
+  for (let k = 1; k < 16; k++) for (const f of [(y, x) => even(x, y), (x, y) => even(x, y)]) { const n = at(f, k / 16); assert.ok(Math.max(...n) - Math.min(...n) <= 1, `tone ${k}: ${n}`); }
+  const src = readFileSync(new URL('../../render/sunlight/shaders.js', import.meta.url), 'utf8').match(/EVEN\[16\] = int\[\]\(([^)]*)\)/)[1].split(',').map(Number); assert.deepEqual(src, Array.from({ length: 16 }, (_, i) => Math.floor(even(i & 3, i >> 2) * 16)), 'the same in the shader');
 });
