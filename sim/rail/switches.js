@@ -5,6 +5,7 @@
 // set while no train stands on it or has claimed it.
 import { PIECES, otherSide } from '../track/bits.js';
 import { wallsOf } from './wayfind.js';
+import { freeWay } from './passing.js';
 
 export class Switches {
   constructor() { this.switches = new Map(); }     // facing end -> chosen end (endKey)
@@ -26,8 +27,11 @@ export class Switches {
   }
   /** The end a train leaving through end i of point pt runs into (null at a track end). */
   way(pt, i) { const bs = this.branches(pt, i); return bs.length ? bs[bs.length > 1 ? this.setIndex(pt, i) : 0] : null; }
-  /** The same for train tr: without a route it goes round a loop rather than to an empty end of the line (facing.js). */
-  wayOf(tr, pt, i) { const set = this.way(pt, i); return (tr && pt.partners[i].length > 1 && !tr.drive && !this.world.orders.routed(tr) && this.world.facing.instead(tr, pt, i, set)) || set; }
+  /** The same for train tr: without a route it goes round a loop rather than to an empty end of the line (facing.js), and takes a free track beside one on which another train comes towards it (passing.js). */
+  wayOf(tr, pt, i) {
+    const set = this.way(pt, i); if (!tr || pt.partners[i].length < 2 || tr.drive || this.world.orders.routed(tr)) return set;
+    const to = this.world.facing.instead(tr, pt, i, set) || set; return freeWay(this.world, tr, pt, i, to) || to;
+  }
   /** Set switch (node, facing end i) to its next way. Refused while a train stands on it or is coming over it. */
   flip(node, i) {
     if (node.ends.some(e => this.world.claims.owner(e, 0))) return false;

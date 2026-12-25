@@ -918,6 +918,10 @@ U3a, menus, Money and Market:
 - O2: the lesson uses one-way signals, not block signals, because with those a loop can't fill up from one side (§31).
 - O2: the lesson comes with the second train only, once, not in every new game.
 
+- P1: only trains without a route changed; those with one already chose the free track. Reason: the player's fault could not be made with a route.
+- P1: a train leaves the set track only when another comes towards it there (or, without a signal in front, stands in the way), and only for a track that comes out at the same line or calls at the same station. Reason: the switches the player set stay the rule, and nobody runs into a siding.
+- P1: at a red signal behind another train it waits. Reason: otherwise it would run onto the other line of a double track.
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -1830,3 +1834,12 @@ The player asked whether there are working signals: there were (§27), but one c
 **Tests** `signals.test.js` (wait, go, stop, wait), `lesson.test.js` (straight and diagonal: both trains go on calling, none stuck, none touch); scenes signals, lesson, lessonphone.
 
 **Speed**, the version before and this one in turn on the same machine, twice each, with 200 trains and 4483 signals: 52 and 49 against 51 and 51 frames a second at 1x, 59 and 59 against 60 and 58 at 1/2, 60 and 58 against 59 and 53 at 1/4; a step of the game 1.8 and 2.0 ms against 1.9 and 2.2. No difference beyond what one run differs from the next.
+
+## 106. The free track (25 Dec 2026, step P1)
+**The fault.** A train without a route followed the switch as it was set, onto a track where another train stood facing it, though the track beside it was free and its signal green. It stopped nose to nose, waited 4 seconds and turned back. Trains with a route did not do this: they plan again before every switch.
+
+**Now** (`sim/rail/passing.js`, called by `wayOf` in `switches.js`): when a train comes towards it on the set track, it takes another way out of the same switch if that is free up to its first signal, nobody comes towards it there, no one-way signal closes it, and it comes out at the same line or calls at the same station. What it has claimed it keeps to. If two trains reach both ends in the same moment, the younger one gives way (`coming`, 40 tiles ahead); if both did, they would meet on the other track. The switch is set by the claim, as with a route. Nothing new is saved.
+
+**What stays.** Without signals two trains can still meet out on the single line, past the loop; then one has to go back. Signals before the single line prevent it.
+
+**Tested** (`passing.test.js`): with and without a route, block and path signals, both settings of the switches, six starting times each; no signals; a siding with one end; a diagonal line. In one of these cases the old game turned a train back 107 times in 21 runs, now never. On 72 random networks: 1% more distance, 36.2 trains stuck on average against 35.3, all the differences on networks without signals, where any change shifts who meets whom. Scene passing.

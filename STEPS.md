@@ -2,10 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (25 Dec 2026):** phase P (the player's report of 25 Dec 2026, 5 steps) is open from P1 on; all steps before it are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (25 Dec 2026):** phase P (the player's report of 25 Dec 2026, 5 steps) is open from P2 on; all steps before it are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**P1 A train takes the free track** (phase P below), then P2 to P5 in that order.
+**P2 Shadows to the edge in improved lighting** (phase P below), then P3 to P5 in that order.
+
+Handover from P1 The free track (25 Dec 2026, PLAN §106, §28):
+- `sim/rail/passing.js`: `freeWay`, called by `wayOf` (`sim/rail/switches.js`), only for trains without a route. No save change.
+- For a picture of the old behaviour: `git archive <commit> | tar x -C <folder>`, copy the new scene there, run it with another SHOT_PORT.
 
 Handover from O1 and O2 Signals one can read (25 Dec 2026, PLAN §105, §28):
 - Lamps: `drawLamps` in `render/signals.js`; `world.signals.shows(g)` adds `wait` (yellow). The lesson: `sim/lesson.js`, shown by `ui/guide.js` with the words of `ui/lesson.js`. Save v38.
@@ -640,7 +644,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 
 ## Phase P: What the player saw on the phone (5 steps, added 25 Dec 2026, the player's report)
 
-**P1 A train takes the free track.** Refs: §27, §31, §101, §105. A train came from below to a passing place. On the left track another train stood at red, facing it; the right track was free and its signal green. The switch stayed on the left track and the train turned back.
+**P1 A train takes the free track.** Refs: §27, §31, §101, §105, §106 · done 25 Dec 2026. A train came from below to a passing place. On the left track another train stood at red, facing it; the right track was free and its signal green. The switch stayed on the left track and the train turned back.
 - Find out why first: rebuild it in a test (trains with and without a route, block, path and no signals, the signals just past the switch as in the picture, straight and diagonal, single-ended and with turning loops), and note what the train chose and when.
 - A train that comes to a switch takes the free way if that leads on to where it goes, and does not turn back while there is one.
 - Done when: that test and random layouts pass (nothing touches, no more stuck trains than before), a scene shows it with a picture, old saves load, trains without such a choice run as before.
