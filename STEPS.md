@@ -2,10 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (25 Dec 2026):** phase P (the player's report of 25 Dec 2026, 5 steps) is open from P2 on; all steps before it are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (25 Dec 2026):** phase P (the player's report of 25 Dec 2026, 5 steps) is open from P3 on; all steps before it are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**P2 Shadows to the edge in improved lighting** (phase P below), then P3 to P5 in that order.
+**P3 The lower detail later, and softly** (phase P below), then P4 and P5.
+
+Handover from P2 Shadows to the edge (25 Dec 2026, PLAN §107, §28):
+- `render/sunlight/around.js`; `view.last.beside`: how many images are missing beside the picture (scenes wait for 0).
+- Found while reading for later steps: P4: missing chunks show the colour `SKY` (`worldview.js`), the map view is drawn under the frame only below 1/4. P5: the shadows of clouds (`shadows` in `skyfall.js`) are one dithered image scaled to the zoom; at 1/2 only every other row of its dots is left.
+- Don't measure beside a full check: scenes raillines, dr01 and wagons then run out of time.
 
 Handover from P1 The free track (25 Dec 2026, PLAN §106, §28):
 - `sim/rail/passing.js`: `freeWay`, called by `wayOf` (`sim/rail/switches.js`), only for trains without a route. No save change.
@@ -649,7 +654,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - A train that comes to a switch takes the free way if that leads on to where it goes, and does not turn back while there is one.
 - Done when: that test and random layouts pass (nothing touches, no more stuck trains than before), a scene shows it with a picture, old saves load, trains without such a choice run as before.
 
-**P2 Shadows to the edge in improved lighting.** Refs: §80. Shadows fade away towards the edges of the picture. Rebuild it on a phone's size and a desktop's, at each zoom and at low sun. Done when: a shadow is as dark at the edge as in the middle, also while the view moves; measured in a scene; no slower on a phone.
+**P2 Shadows to the edge in improved lighting.** Refs: §80, §107 · done 25 Dec 2026. Shadows fade away towards the edges of the picture. Rebuild it on a phone's size and a desktop's, at each zoom and at low sun. Done when: a shadow is as dark at the edge as in the middle, also while the view moves; measured in a scene; no slower on a phone.
 
 **P3 The lower detail later, and softly.** Refs: §87, §59, §69. Models change to the lower detail too soon while zooming out, and one sees it. Change at a further distance, and fade from the one to the other. Trains, buildings, trees, stations, machines and signals alike. Done when: strips of pictures through the zoom show no jump in size, colour or sharpness; frame time and memory measured before and after, still smooth on a phone.
 

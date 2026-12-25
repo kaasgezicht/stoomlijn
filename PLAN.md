@@ -922,6 +922,9 @@ U3a, menus, Money and Market:
 - P1: a train leaves the set track only when another comes towards it there (or, without a signal in front, stands in the way), and only for a track that comes out at the same line or calls at the same station. Reason: the switches the player set stay the rule, and nobody runs into a siding.
 - P1: at a red signal behind another train it waits. Reason: otherwise it would run onto the other line of a double track.
 
+- P2: only the depths of what stands outside are looked at, on the side of the sun, as far as a ray goes. Reason: a larger picture all round would cost a phone half as much again at 1x and three times as much at 4x.
+- P2: lamps and mirrored things outside the picture still don't reach into it. Reason: the player saw shadows; those two are small at the edge.
+
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
 - **Drawing** skips what is off the screen before working out its parts.
@@ -1389,7 +1392,7 @@ A switch in Settings, off by default. Off, the game is the same to the pixel (tw
 - **Measured** (640 x 400 game pixels, night). In the game's own thread: 1.3 to 1.5 ms for finding the lamps, against 1.2 to 1.4 ms for the usual night light it replaces; then 2 MB goes to the graphics card. The test machine has no graphics card: with the shaders in software a frame takes 85 to 115 ms, against 3 to 5 ms with the switch off, which says little about a phone. **Not measured on a real phone.** By day the usual picture costs nothing for light, so there the switch adds the whole of it; it also redraws on every step of the game, as the clouds move.
 - **The four engines at 4x at night** (from V6b): of the 17 ms the light was 1.2 ms, so it is not the light; the rest goes to M2.
 - **Benchmark** with the switch off (draw p50 at 1x, ½, ¼): 2.3/2.6/3.2 ms, old code just before 2.2/2.9/3.0; 60 fps. Nothing extra to download but 23 KB of code.
-- Known limits: a thing outside the picture casts no shadow into it (near the edge shadows fade in), and one seen from the front is taken to be about 34 units deep.
+- Known limits: (a thing outside the picture cast no shadow into it until P2, §107); one seen from the front is taken to be about 34 units deep.
 - Tests sunlight; scenes sunlight (`VIEWS=town,lake`: only those), sunswitch.
 
 ## 81. Trees and undergrowth (23 Dec 2026, step V12a)
@@ -1843,3 +1846,10 @@ The player asked whether there are working signals: there were (§27), but one c
 **What stays.** Without signals two trains can still meet out on the single line, past the loop; then one has to go back. Signals before the single line prevent it.
 
 **Tested** (`passing.test.js`): with and without a route, block and path signals, both settings of the switches, six starting times each; no signals; a siding with one end; a diagonal line. In one of these cases the old game turned a train back 107 times in 21 runs, now never. On 72 random networks: 1% more distance, 36.2 trains stuck on average against 35.3, all the differences on networks without signals, where any change shifts who meets whom. Scene passing.
+
+## 107. Shadows up to the edge (25 Dec 2026, step P2)
+**The fault.** The improved lighting finds a shadow by going from each pixel towards the sun through the depths of the picture. What stands outside the picture has none, so within 26 units of an edge shadows were faded out on purpose (§80). Measured: the same place drawn at the edge and in the middle of a picture, up to 31% of the pixels near the edge were lit otherwise.
+
+**Now** (`render/sunlight/around.js`): the depths of two strips beside the picture, one on the side of the sun and one above, are drawn from the land's images and everything that is drawn over them; the shader goes on there when its ray leaves the picture (the sun is never below, so no strip is needed there). They are as wide as the ray is long, which depends on the zoom, the height of the sun and whether the device is slow (`reach`). They are in the pixels of the land's images, so at 2x and 4x they are small. An image that is missing is asked for after those of the view.
+
+**Measured** on a phone's size: at most 1.9% of the pixels differ now, single leaves and details, not shadows. The strips take 0.2 to 0.5 ms a frame and no memory worth naming; what they cost the graphics card could not be measured here. Not in it: the outermost three pixels, whose slope is not known without a neighbour. Test sunlight, scene sunedge (`ONLY=costs`).

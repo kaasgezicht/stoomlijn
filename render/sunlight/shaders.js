@@ -47,7 +47,8 @@ void main() {
 /** The picture itself. */
 export const SHOW = [QUAD, HEAD + `
 uniform sampler2D uColour, uLand, uLamps, uHeights; uniform vec4 uRegion; uniform vec3 uSun, uSunC, uSkyC; uniform vec4 uMood;      // mist, day, water's frame, clouds
-uniform float uFog, uDull; uniform vec2 uDrift; uniform ivec2 uSteps;             // places looked at on the way to the sun; every how manieth neighbour
+uniform sampler2D uAround; uniform vec4 uBeside;      // the depths outside the picture (around.js): its corner and size, in its own pixels
+uniform float uWide, uFog, uDull; uniform vec2 uDrift; uniform ivec2 uSteps;             // places looked at on the way to the sun; every how manieth neighbour
 out vec4 o;
 const vec3 OLD = vec3(-0.47076, 0.21398, 0.85593);        // the light everything was drawn in (render/voxel.js LG)
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -72,9 +73,13 @@ void main() {
     vec3 Q = P + n * (0.6 + uUnit * 0.5); vec2 q = vec2(Q.x - Q.y, (Q.x + Q.y) * 0.5 - Q.z) / uUnit - uOrg, step = vec2(uSun.x - uSun.y, (uSun.x + uSun.y) * 0.5 - uSun.z) / uUnit;
     float d0 = Q.x + Q.y + Q.z, dd = uSun.x + uSun.y + uSun.z, far = min(46.0 / uSun.z, 110.0), t = 0.8 * uUnit + 0.6;
     for (int i = 0; i < uSteps.x && t < far; i++) {
-      float s = t + (dots - 0.5) * t * 0.05; vec2 r = q + step * s; if (r.x < 0.0 || r.y < 0.0 || r.x >= uSize.x || r.y >= uSize.y) break;
-      float behind = depth(ivec2(r)) - (d0 + dd * s);
-      if (behind > 0.8 && behind < 34.0 && !(soil && ground(place(floor(r), depth(ivec2(r)))))) { float edge = min(min(r.x, uSize.x - r.x), min(r.y, uSize.y - r.y)) * uUnit / 26.0; if (edge > dots) lit = 0.0; break; }
+      float s = t + (dots - 0.5) * t * 0.05; vec2 r = q + step * s; float e; vec3 at;
+      if (r.x < 0.0 || r.y < 0.0 || r.x >= uSize.x || r.y >= uSize.y) {      // on beside the picture
+        vec2 w = floor((r + uOrg) * uUnit / uWide - uBeside.xy); if (w.x < 0.0 || w.y < 0.0 || w.x >= uBeside.z || w.y >= uBeside.w) break;
+        e = texelFetch(uAround, ivec2(w), 0).r; vec2 c = (w + 0.5 + uBeside.xy) * uWide; float Z = (e - 2.0 * c.y) / 3.0; at = vec3((e - Z + c.x) * 0.5, (e - Z - c.x) * 0.5, Z);
+      } else { e = depth(ivec2(r)); at = place(floor(r), e); }
+      float behind = e - (d0 + dd * s);
+      if (behind > 0.8 && behind < 34.0 && !(soil && ground(at))) { lit = 0.0; break; }
       t += max(0.7 * uUnit + 0.25, t * 0.075) * (uSteps.y > 1 ? 1.8 : 1.0);
     }
   }

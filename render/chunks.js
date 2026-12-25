@@ -210,6 +210,18 @@ export class ChunkCache {
     return { visible: vis.length, missing, water, bare: shown };
   }
 
+  /** Only the depths, into a strip beside the view, with all that stands there (render/sunlight/around.js). After compose(): what is not there yet is asked for after the view's. Returns how many are missing. */
+  depths({ W, H, FD }, ox, oy, level) {
+    const f = 1 << level; let missing = 0;
+    for (const [cx, cy] of this.visible(ox * f, oy * f, (ox + W) * f, (oy + H) * f)) {
+      const key = `${cx},${cy},${level}`, own = this.cache.get(key), e = own || (level ? null : this.cache.get(`${cx},${cy},${BARE}`));
+      if (!own && !this.busy.has(key)) this.queue.set(key, { cx, cy, level, prio: 5e6 }); if (!own) missing++; if (!e) continue;
+      e.used = this.frameNo; const im = e.img, bx = im.x - ox, by = im.y - oy, x0 = Math.max(0, -bx), x1 = Math.min(im.w, W - bx), { rows, dep } = im;
+      for (let y = Math.max(0, -by), n = Math.min(im.h, H - by); y < n; y++) for (let k = y * im.w + Math.max(x0, rows[2 * y]), end = y * im.w + Math.min(x1, rows[2 * y + 1]), q = (by + y) * W + bx + k - y * im.w; k < end; k++, q++) if (dep[k] > FD[q]) FD[q] = dep[k];
+    }
+    this.pump(); return missing;
+  }
+
   info() {
     return { cached: this.cache.size, mb: +(this.bytes / 1048576).toFixed(1), queued: this.queue.size, busy: this.busy.size,
       drawn: this.stats.drawn, avgMs: this.stats.drawn ? +(this.stats.ms / this.stats.drawn).toFixed(1) : 0 };

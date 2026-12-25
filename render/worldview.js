@@ -171,7 +171,8 @@ export class WorldView {
     if (this.sunny) {
       lines(true);
       if (ghost) { const was = frame.FB.slice(), FB = frame.FB; ghost(); for (let k = 0; k < FB.length; k++) if (FB[k] !== was[k]) FB[k] = (FB[k] & 0xffffff | AS_IS << 24) >>> 0; }
-      f.lit = this.sun.draw(f, this.light, Math.floor(h * STEPS), h, ox, oy, 2 ** level, (this.when ?? this.tick) / 10, this.waterF, this.weather);
+      const u = 2 ** level, near = this.sun.around.look(this.chunks, this.extra, this.rect, Sunlight.dirAt(h), u, this.sun.steps); this.last.beside = near.missing;
+      f.lit = this.sun.draw(f, this.light, Math.floor(h * STEPS), h, ox, oy, u, (this.when ?? this.tick) / 10, this.waterF, this.weather, near);
       if (f.lit) return;
     }
     this.light.grade(frame, lit, ox, oy, level);

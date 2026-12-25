@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { skyAt } from '../../render/sunlight/sky.js';
+import { Around, needed, reach } from '../../render/sunlight/around.js';
 import { lampsOf, LAMP_SIZE, MAX_LAMPS, AS_IS, WATER } from '../../render/sunlight/lamps.js';
 import { LAND, LAMPS, SHOW } from '../../render/sunlight/shaders.js';
 import { Light, STEPS } from '../../render/light.js';
@@ -63,5 +64,23 @@ test('the shaders: no comment eats the code after it, every bracket closes', () 
   for (const src of [LAND, LAMPS, SHOW].flat()) {
     const code = src.replace(/\/\/.*$/gm, ''); assert.match(code, /^#version 300 es/); assert.match(code, /void main\(\)/); if (/\bo = /.test(code)) assert.match(code, /out vec4 o;/);
     for (const [a, b] of ['()', '{}', '[]']) assert.equal(code.split(a).length, code.split(b).length, a);
+  }
+});
+
+test('beside the picture: the strips lie on the side of the sun, reach as far as a shadow can, and hold what stands there', () => {
+  globalThis.ImageData ||= class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
+  for (const unit of [0.25, 0.5, 1, 2, 4]) for (const steps of [[34, 1], [20, 2]]) for (let h = 0; h < 24; h += 0.5) {
+    const { dir } = skyAt(h), t = reach(dir[2], unit, steps), n = needed(dir, unit, steps); assert.ok(t > 15 && t <= Math.min(46 / dir[2], 110) * 1.03 + 1e-6, `${unit} ${h}: ${t}`);
+    assert.ok(Math.sign(n.x) === Math.sign(dir[0] - dir[1]) && n.y >= 0 && Math.abs(n.x) < 160 && n.y < 110);
+  }
+  const asked = [], land = { depths: (f, x, y, level) => { asked.push([x, y, f.W, f.H, level]); f.FD.fill(1); return 0; } };
+  const spr = { w: 4, h: 6, ox: -2, oy: -6, col: new Uint32Array(24).fill(1), dep: new Float32Array(24).fill(0) }, thing = (sx, sy) => ({ spr, X: sy + sx / 2, Y: sy - sx / 2, Z: 0 });      // at a place of the picture
+  for (const [h, left] of [[17.5, true], [7, false]]) {
+    asked.length = 0; const a = new Around(), r = { ox: 100, oy: 200, fw: 90, fh: 180, level: 0 }, { dir } = skyAt(h), n = needed(dir, 0.25, [34, 1]), at = left ? 95 : 195;
+    const o = a.look(land, [thing(at, 300), thing(150, 300)], r, dir, 0.25, [34, 1]), [side, top] = o.strips;
+    assert.ok(side.frame.W >= Math.abs(n.x) && top.frame.H >= n.y && o.W === 90 + side.frame.W && o.H === 180 + top.frame.H);
+    assert.deepEqual([o.x + side.x, o.x + top.x, o.y], [left ? 100 - side.frame.W : 190, 100, 200 - top.frame.H]); assert.deepEqual(asked.map(q => q[2]), [side.frame.W, 90]);
+    const { FD, W } = side.frame, k = (300 - 3 - o.y) * W + at - o.x - side.x; assert.ok(FD[k] > 500, 'the thing beside it'); assert.equal(FD.filter(v => v > 500).length, 24, 'and not the one in the picture');
+    assert.equal(a.look(land, [], r, dir, 0.25, [34, 1]).strips[0].frame, side.frame, 'kept from frame to frame');
   }
 });
