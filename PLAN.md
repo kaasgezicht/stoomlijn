@@ -914,6 +914,9 @@ U3a, menus, Money and Market:
 - N4: a piece is fetched when it is played (1.4 to 3.8 MB). Only with "Keep the music for playing offline" are all ticked ones fetched and kept.
 - N4: the button is in the menu, not in the top bar itself: that is full on a phone. While the game is paused the music is softer, on its own page at full.
 - N4: the player's own files are in, kept on the device, not in saves.
+- O1: yellow means "free, waiting for a train". Factorio uses yellow for "reserved"; ours answers the question a player has here: is something wrong?
+- O2: the lesson uses one-way signals, not block signals, because with those a loop can't fill up from one side (§31).
+- O2: the lesson comes with the second train only, once, not in every new game.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1814,3 +1817,16 @@ On real maps (continent and alpine, a tap up to 3 tiles off a line made at rando
 **Tests** `music.test.js` (every file against its licence, hash and length; the player with a made-up clock); scenes music (touch, measures what comes out, own files, reload), musicdesk (mouse, keys, offline).
 
 **Benchmark** at the end of phase N (2048²): 60.4, 60.3 and 60 frames a second at 1x, 1/2 and 1/4, draw p95 6.6, 4 and 8 ms, 368 MB, as at the end of phase M. With 19,589 tiles of track, 200 trains and 4483 signals: 55, 59 and 60 frames a second, 59 to 60 at four times the speed, a step of the game 1.5 ms (p95 2): the engines that keep in front (N1) cost nothing one can measure.
+
+## 105. Signals one can read (25 Dec 2026, phase O)
+The player asked whether there are working signals: there were (§27), but one could not see it. The arm is red paint at stop and at go, the lamp was a few pixels, a path signal stands at stop while nothing is wrong, and the way a signal is for showed only while planning.
+
+**How others do it** (read 25 Dec 2026). [Factorio](https://wiki.factorio.com/Rail_signal): green the block is empty, red it is taken, yellow it is reserved for a train that can't stop any more; a [chain signal](https://wiki.factorio.com/Tutorial:Train_signals) is blue when only some of the ways behind it are free; with a signal in hand every block has its colour (as ours). [OpenTTD](https://wiki.openttd.org/en/Manual/Signals): path signals are red by default and turn green only when a train can reserve its way; its makers [had to explain](https://www.openttd.org/news/2021/11/06/explaining-signals-ui-change) that this is meant so. For two trains on a single line neither gives a ready example.
+
+**The lamps** (O1, `drawLamps` in `render/signals.js`): one round lamp on each post, drawn over the finished picture, at least 8 pixels wide and as bright at night. Green: go. Red with a white bar: something is in the way. Yellow, our own: a path or one-way signal whose way is free, and which clears when a train comes. `free` in `sim/track/signals.js`: yellow as soon as one way through the block is free as far as the next signal, a platform or the end; red when none is. The arms move as before. With the Signals tool on, a white arrow at every signal, at every zoom.
+
+**The lesson** (O2, `sim/lesson.js`, `ui/lesson.js`): starts by itself when the second train is bought and the two share a line with two stations and nowhere to pass. On the guided start's card: a passing loop as near the middle as there is room, a one-way signal at the end of each of its tracks (trains keep left, unless a signal there says otherwise), then watching the lamps until a train has passed both. The player's own loop or other signals count too. Saved (v38); older games with two trains count as having had it. Done or skipped, it stays away in later games (setting `lesson`), until the guided start is chosen in New game.
+
+**Tests** `signals.test.js` (wait, go, stop, wait), `lesson.test.js` (straight and diagonal: both trains go on calling, none stuck, none touch); scenes signals, lesson, lessonphone.
+
+**Speed**, the version before and this one in turn on the same machine, twice each, with 200 trains and 4483 signals: 52 and 49 against 51 and 51 frames a second at 1x, 59 and 59 against 60 and 58 at 1/2, 60 and 58 against 59 and 53 at 1/4; a step of the game 1.8 and 2.0 ms against 1.9 and 2.2. No difference beyond what one run differs from the next.

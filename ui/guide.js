@@ -7,11 +7,13 @@ import { ICONS } from './icons.js';
 import { GUIDE_STEPS } from '../sim/guide.js';
 import { toScreen, landAt } from '../render/ghost.js';
 import { pxPlate, pxRing, pxArrow, RIM, GOLD } from '../render/marks.js';
+import { LESSON_STEPS } from '../sim/lesson.js';
+import { lessonNow, LESSON_ICON } from './lesson.js';
 import { stampedInit } from '../workers/load.js';
 
 const G = T.guide, ICON = { line: 'route', stations: 'station', depot: 'depot', train: 'trains', run: 'play', loop: 'turnloop', end: 'good' }, SNAP_PX = 30;
 
-export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, onDone }) {
+export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, onDone, lessons, onLesson }) {
   const el = document.createElement('div'); el.className = 'guide'; el.hidden = true; build.el.prepend(el);
   let shown = '', last = 0, job = null;                       // job: the search now running, { world, worker }
 
@@ -73,15 +75,19 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
     }
   }
 
-  let cur = null;
+  /** The lesson with the second train, once the guided start is over; not for who has had it or skipped it in another game. */
+  const taught = w => !!w && !w.guide.on && w.lesson.on && lessons();
+  const active = w => !!w && (w.guide.on || taught(w));
+  let cur = null, lesson = false;
   function update(t, force = false) {
     const w = getWorld(), on = !!w?.guide.on;
     if (job && (job.world !== w || !on)) { job.worker?.terminate(); job = null; }
     if (on && w.guide.looking && !job) look(w);
     if (!force && t - last < 200) return; last = t;
-    cur = on ? now(w) : null;
-    const i = cur && GUIDE_STEPS.indexOf(cur.step), h = !cur ? '' : `<i class="big">${ICONS[ICON[cur.step]]}</i><div><b>${G.titles[cur.step]}</b>${i < 0 ? '' : `<span class="pips" title="${G.stepOf(i + 1, GUIDE_STEPS.length)}">${GUIDE_STEPS.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</span>`}<p>${cur.text}</p></div>
-      <div class="side">${cur.at ? `<button data-guide="show" title="${G.showTip}">${G.show}</button>` : ''}${i < 0 ? `<button data-guide="goals" class="go">${G.goals}</button>` : `<button data-guide="skip" title="${G.skipTip}">${G.skip}</button>`}</div>`;
+    lesson = taught(w); cur = on ? now(w) : lesson ? lessonNow(w, build) : null;
+    const G = lesson ? { ...T.guide, ...T.lesson } : T.guide, STEPS = lesson ? LESSON_STEPS : GUIDE_STEPS, icon = lesson ? LESSON_ICON : ICON;
+    const i = cur && STEPS.indexOf(cur.step), h = !cur ? '' : `<i class="big">${ICONS[icon[cur.step]]}</i><div><b>${G.titles[cur.step]}</b>${i < 0 ? '' : `<span class="pips" title="${G.stepOf(i + 1, STEPS.length)}">${STEPS.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</span>`}<p>${cur.text}</p></div>
+      <div class="side">${cur.at ? `<button data-guide="show" title="${G.showTip}">${G.show}</button>` : ''}${i < 0 && lesson ? `<button data-guide="skip" class="go">${G.done}</button>` : i < 0 ? `<button data-guide="goals" class="go">${G.goals}</button>` : `<button data-guide="skip" title="${G.skipTip}">${G.skip}</button>`}</div>`;
     if (h !== shown) { shown = h; el.innerHTML = h; el.hidden = !h; }
     const press = cur?.press || ''; if ((document.body.dataset.guide || '') !== press) document.body.dataset.guide = press;
   }
@@ -89,25 +95,29 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
     const b = e.target.closest('button'), w = getWorld(); if (!b || !w) return; e.stopPropagation();
     if (b.dataset.guide === 'show' && cur?.at) { if (cur.step === 'loop' && innerWidth < 640) trains.open(null); return show(cur.at); }      // a phone has no room for the train's panel beside it
     if (b.dataset.guide === 'goals') { end(w); return onGoals(); }
-    if (b.dataset.guide === 'skip') end(w);
+    if (b.dataset.guide === 'skip') { if (!lesson) return end(w); w.lesson.stop(); onLesson(); update(0, true); }
   });
 
   const scr = (w, x, y) => toScreen(getCam(), (x + 0.5) * 16, (y + 0.5) * 16, landAt(w.map, (x + 0.5) * 16, (y + 0.5) * 16));
   /** The ring near canvas point (px, py), as a tile, or null. */
   function spot(px, py) {
-    const w = getWorld(), cam = getCam(); if (!w || !cam || cam.isMap || !cur?.marks.length || !w.guide.on) return null;
+    const w = getWorld(), cam = getCam(); if (!w || !cam || cam.isMap || !cur?.marks.length || !active(w)) return null;
     let best = null, near = SNAP_PX; for (const m of cur.marks) if (m.ring) { const [x, y] = scr(w, m.x, m.y), d = Math.hypot(x - px, y - py); if (d < near) { near = d; best = m; } }
     return best && { x: best.x, y: best.y };
   }
   /** The turning loop proposed near canvas point (px, py), or null. */
-  function loop(px, py) { const q = spot(px, py), s = q && getWorld().guide.state(); return (s?.step === 'loop' && s.loops.find(l => l.x === q.x && l.y === q.y)) || null; }
+  function loop(px, py) {
+    const q = spot(px, py); if (q && lesson) { const p = getWorld().lesson.state()?.at; return p && p.x === q.x && p.y === q.y ? p : null; }
+    const s = q && getWorld().guide.state(); return (s?.step === 'loop' && s.loops.find(l => l.x === q.x && l.y === q.y)) || null; }
+  /** The signal the lesson wants near canvas point (px, py), or null. */
+  function signal(px, py) { const q = lesson && spot(px, py), s = q && getWorld().lesson.state(); return (s?.step === 'signals' && s.signals.find(g => g.x === q.x && g.y === q.y)) || null; }
   /** The waypoints between the proposed start and end, if (gx, gy) is that end: they keep both ends straight for the stations. */
   function via(start, gx, gy) {
     const g = getWorld()?.guide, p = g?.on && g.state().step === 'line' && g.plan; if (!p || gx !== p.goal[0] || gy !== p.goal[1]) return [];
     const q = p.via.map(([x, y]) => ({ x, y })); return start.x === p.start[0] && start.y === p.start[1] ? q : q.slice(1);
   }
   function draw(ctx, t) {
-    const w = getWorld(), cam = getCam(); if (!w || !cam || !cur?.marks.length || !w.guide.on) return;
+    const w = getWorld(), cam = getCam(); if (!w || !cam || !cur?.marks.length || !active(w)) return;
     const hop = Math.round(Math.abs(Math.sin(t / 350)) * 4) * 2;
     ctx.save();
     for (const m of cur.marks) {
@@ -117,5 +127,5 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
     }
     ctx.restore();
   }
-  return { el, update, draw, spot, via, loop, get now() { return cur; } };
+  return { el, update, draw, spot, via, loop, signal, get now() { return cur; } };
 }

@@ -20,6 +20,7 @@ import { attachControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
 import { createGuide } from './ui/guide.js';
+import { drawLamps } from './render/signals.js';
 import { linesWanted } from './render/raillines.js';
 import { loadSettings, storeSettings } from './ui/settings.js';
 import { installCrashHandler } from './ui/bug.js';
@@ -72,7 +73,7 @@ const menu = createMenu({
   onTry: id => tryout.play(id),
   onClose: () => { tryout.stop(); resumeFrom('menu'); if (session.backdrop) menu.open('main'); },
   onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); if (k === 'sunlight' && settings.sunlight && session.wv) { session.wv.better = true; session.wv.prepare(); if (!session.wv.sunny) hud.notice(T.noSunlight, 8000); } if (k === 'sound' || k.startsWith('vol')) audio.setVolume(); },
-  onNotice: t => hud.notice(t, 7000), onNewGame: o => { if (o.guide) session.world.guide.start(); },
+  onNotice: t => hud.notice(t, 7000), onNewGame: o => { if (o.guide) { session.world.guide.start(); settings.lesson = true; storeSettings(settings); } },
 });
 
 // ---- building (the bar at the bottom; hidden on the start screen) ----
@@ -84,8 +85,9 @@ const trains = createTrains({ getWorld: () => (session.backdrop ? null : session
 const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, trains, notice: (t, ms = 3500) => hud.notice(t, ms), onTake: () => { while (build.cancel()); }, onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); } });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
-const guide = createGuide({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, build, trains, goTo: (x, y) => showTile(x, y), onGoals: () => moneyPanel.show('goals'), onDone: () => { settings.guide = false; storeSettings(settings); } });
-build.guided(guide.spot, guide.via, guide.loop);
+const guide = createGuide({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, build, trains, goTo: (x, y) => showTile(x, y), onGoals: () => moneyPanel.show('goals'), onDone: () => { settings.guide = false; storeSettings(settings); },
+  lessons: () => settings.lesson, onLesson: () => { settings.lesson = false; storeSettings(settings); } });
+build.guided(guide.spot, guide.via, guide.loop, guide.signal);
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { audio.unlock(); music.unlock(); }, { capture: true });
 const market = createMarket({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), onFind: () => trains.toggle('find') });
@@ -193,7 +195,7 @@ function frame(now) {
     if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null), wv.farms);
     birds.draw(screen.ctx, wv, wv.weather, wv.clock(), wv.year, wv.hour);
     skyfall.draw(screen.ctx, wv, wv.weather, Math.min(realDt, 0.1), wv.when ?? wv.tick, wv.hour);
-    if (w) trains.drawOrders(screen.ctx);
+    if (w) { drawLamps(screen.ctx, w, wv.cam); trains.drawOrders(screen.ctx); }
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
     if (w && !session.backdrop) drawLabels(screen.ctx, w, wv.cam);

@@ -295,8 +295,8 @@ export function createBuild({ getWorld, getCam }) {
     setTool,
     get state() { return st; },
     get route() { return route; },
-    /** The guided start (ui/guide.js): near(px, py) is its ring there, between(start, x, y) its waypoints, loop(px, py) the loop it proposes there. */
-    guided(near, between, loop) { route.near = stn.near = near; route.between = between; tpl.near = loop; },
+    /** The guided start (ui/guide.js): near(px, py) is its ring there, between(start, x, y) its waypoints, loop(px, py) the loop it proposes there, signal(px, py) the signal. */
+    guided(near, between, loop, signal) { sig.near = signal; route.near = stn.near = near; route.between = between; tpl.near = loop; },
     /** Is something chosen that Build would put down? */
     get fixed() { return !!(st.tool === 'template' ? tpl : own())?.fixed; },
     terraResult: () => terra.result && { status: terra.result.status, why: terra.result.why, at: terra.result.at, tiles: terra.tiles?.length },

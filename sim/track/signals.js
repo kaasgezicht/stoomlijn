@@ -108,7 +108,25 @@ export class Signals {
   /** The other end at a signal's point: the piece behind it, as a train enters it ({ x, y, p, s }), or null. */
   beyond(g) { const pt = this.world.graph.point(g.x, g.y, g.s, g.p); return pt.ends.find(e => e.x !== g.x || e.y !== g.y || e.p !== g.p) || null; }
   /**
-   * What a signal shows: { go, id }. go: a train has cleared it and is about to pass, or (block) the
+   * Is there a way free from signal g to the next signal, a platform or the end of the line, for a train that would come now? Ways
+   * through one block may differ: one that is free is enough. Kept until something moves.
+   */
+  free(g, q) {
+    const c = this.world.claims, st = this.world.stations; this.users();
+    if (this.freeAt !== this.useAt) { this.freeAt = this.useAt; this.ways = new Map(); }
+    const key = this.end(g.x, g.y, g.p, g.s), had = this.ways.get(key); if (had !== undefined) return had;
+    let ok = !this.taken(q, 0); const todo = ok ? [] : [q], seen = new Set();
+    while (todo.length && !ok) {
+      const n = todo.pop(), k = this.backOf(n); if (seen.has(k)) continue; seen.add(k);
+      if (this.barred(n) || c.owner(n, 0)) continue;
+      const pt = this.world.graph.point(n.x, n.y, otherSide(n.p, n.s), n.p), i = pt.ends.findIndex(e => e.x === n.x && e.y === n.y && e.p === n.p), on = (pt.partners[i] || []).map(j => pt.ends[j]);
+      ok = !!this.at(n) || !on.length || (!!st.stationAt(n.x, n.y) && on.some(e => !st.stationAt(e.x, e.y)));
+      for (const e of on) todo.push({ x: e.x, y: e.y, p: e.p, s: e.s });
+    }
+    this.ways.set(key, ok); return ok;
+  }
+  /**
+   * What a signal shows: { go, id, wait }. wait: a path signal that would clear for a train, if one came (yellow). go: a train has cleared it and is about to pass, or (block) the
    * block behind it is empty; id: the train that has the block, or that keeps a waiting train from
    * going (path), or 0.
    */
@@ -117,7 +135,7 @@ export class Signals {
     const c = this.world.claims, k = c.key(q), r = c.res.get(k), list = this.world.trains.list;
     if (r !== undefined && !this.world.trains.occ.has(k)) { const near = list.get(r), i = near.res.indexOf(k); if (i === 0 || near.res[i - 1] === c.key(g) || near.path.some(a => c.key(a) === c.key(g))) return { go: true, id: 0 }; }
     if (g.kind === 'block') { const id = this.taken(q, 0); return { go: !id, id }; }
-    this.users(); return { go: false, id: this.red.get(c.key(g)) || 0 };
+    this.users(); const id = this.red.get(c.key(g)) || 0; return { go: false, id, wait: !id && this.free(g, q) };
   }
 
   /** Signals on these pieces ([{ x, y, p }]) and their neighbours, to put back when lifting them is undone. */

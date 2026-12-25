@@ -2,15 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (24 Dec 2026):** all steps are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (25 Dec 2026):** all steps are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
 **Nothing: all steps are done.** What only the player can say or decide is under "Remaining, after the last step".
 
-Handover from N4 Music player (24 Dec 2026, PLAN §104, §28):
-- 14 free pieces in `sounds/music/`, list and licences in `data/music.json`; a new one goes there and in the README, a test compares them with the file. Player: `core/playlist.js`, `core/music.js`, `ui/musicpanel.js`. No save change (v37).
-- The composed piano music is gone. A new sound still has to be put in `core/mixer.js`.
-- Nobody has listened yet, to the music or the new river: for the player to check (moved to "Remaining").
+Handover from O1 and O2 Signals one can read (25 Dec 2026, PLAN §105, §28):
+- Lamps: `drawLamps` in `render/signals.js`; `world.signals.shows(g)` adds `wait` (yellow). The lesson: `sim/lesson.js`, shown by `ui/guide.js` with the words of `ui/lesson.js`. Save v38.
+- A new scene with two trains on one line gets the lesson's card once it has two stations: `game.world.lesson.stop()` puts it away.
 - If a scene fails only in the full check, look for a fixed wait first (scene `routes` had one).
 - `long1.test.js` hangs on a thin margin of iron: a slightly other route of the automatic player can leave it short for a train.
 - Before raising SAVE_VERSION again: `node tools/oldsave.js` keeps a save of the version that ends.
@@ -632,6 +631,12 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - Player in the game's own style: play, pause, next, back, the piece's name and maker, a bar to move in it, volume, shuffle, repeat. The list with a tick for each piece (off = never played), its order can be changed; all remembered on the device. A small button in the top bar menu, and the keys of a headset (Media Session).
 - Fades between pieces, softer while the game is paused; starts only after the first tap, as browsers ask. Adding the player's own files from the device: if it fits, else planned.
 - *Done when:* tests (list, order, ticks, all off = silence, licences complete for every file); a scene on a phone and a desk; the first download has not grown; the game plays on when a piece is missing or there is no network.
+
+## Phase O: Signals one can read (2 steps, added 25 Dec 2026, the player's wish)
+
+**O1 Lamps and arrows.** ✅ Done 25 Dec 2026 (PLAN §105). Refs: §27, §105. A lamp on every signal, clearly red, yellow (free, waits for a train) or green at every zoom and at night; an arrow at each signal while the Signals tool is on; the panel says why it is yellow.
+
+**O2 The second train's lesson.** ✅ Done 25 Dec 2026 (PLAN §105). Refs: §57, §105. With the second train on a single line: a passing loop, a signal on each of its tracks, watching the lamps; by mouse and by touch, can be skipped.
 
 ## Remaining, after the last step
 **Only you can say** (nothing to build until you do):

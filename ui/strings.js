@@ -175,8 +175,8 @@ export const T = {
     next: { 0: 'Tap again for a new one.', 1: 'Tap again to change the direction.', other: 'Tap again for both directions.', 2: 'Tap again to take them away.' },
     why: { noTrack: 'Tap on track.', end: 'Not at the end of a line.', switch: 'Not at a switch: one tile before it.', span: 'Not on a bridge or in a tunnel.', money: 'Not enough money: borrow more or wait for the fares.', kind: 'Unknown signal.',
       noSpot: 'No room for a signal there: drag along plain track.', thereAlready: 'Those signals are already there.' },
-    go: 'Clear.', stop: 'Red.', show: n => `Show train ${n}`,
-    state: { clear: 'No train is in the block behind it.', busy: n => `Train ${n} is in the block behind it.`, set: 'The way is set for the train coming.', waits: n => `A train waits: train ${n} is in its way.`, idle: 'It clears when a train comes and its way is free.' },
+    go: 'Green.', wait: 'Yellow.', stop: 'Red.', show: n => `Show train ${n}`,
+    state: { clear: 'No train is in the block behind it.', busy: n => `Train ${n} is in the block behind it.`, set: 'The way is set for the train coming.', waits: n => `A train waits: train ${n} is in its way.`, idle: 'The way is free: it turns green when a train comes.', shut: 'Every way behind it is taken.' },
   },
   trainList: {
     names: (l, more) => (more ? `${l.join(', ')} and ${more} more` : l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l.join('')),

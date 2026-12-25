@@ -43,7 +43,7 @@ export class TemplateTool {
   }
 
   tap(px, py) {
-    const own = this.near(px, py); if (own) { Object.assign(this, { name: LOOP, end: own.end, size: own.size, variant: own.variant, at: { x: own.x, y: own.y }, fixed: true, show: true, guided: true }); this.replan(); return; }
+    const own = this.near(px, py); if (own) { Object.assign(this, { name: own.name || LOOP, end: own.end, size: own.size, variant: own.variant, at: { x: own.x, y: own.y }, fixed: true, show: true, guided: true }); this.replan(); return; }
     this.guided = false;
     const w = this.world(), ring = w && this.ringAt(px, py), hit = w && pick(w.map, this.cam(), px, py);
     if (ring) { this.name = LOOP; this.end = ring; this.at = { x: ring.x, y: ring.y }; this.fixed = true; this.fit(); return; }

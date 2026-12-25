@@ -188,7 +188,7 @@ function tilesNear(w, n, v) {
 }
 
 /** Track that hangs together: a set of tile numbers each. */
-function networks(w) {
+export function networks(w) {
   const g = w.graph, at = new Map(), done = new Set(), out = [];
   for (const [id, e] of g.edges) for (const k of [e.a, e.b]) { if (!at.has(k)) at.set(k, []); at.get(k).push(id); }
   for (const id of g.edges.keys()) {

@@ -29,7 +29,7 @@ export function pieceNear(w, cam, px, py) {
 }
 
 export class SignalTool {
-  constructor({ world, cam }) { Object.assign(this, { world, cam, kind: 'block', every: 8, whole: false }); this.forget(); }
+  constructor({ world, cam }) { Object.assign(this, { world, cam, kind: 'block', every: 8, whole: false, near: () => null }); this.forget(); }      // near: the signal the lesson wants near a point
   forget() { this.from = null; this.plan = null; this.moved = false; this.msg = ''; this.line = null; }
   get fixed() { return !!this.plan; }
 
@@ -74,7 +74,8 @@ export class SignalTool {
   }
 
   tap(px, py) {
-    const w = this.world(), q = pieceNear(w, this.cam(), px, py); this.plan = this.line = null;
+    const w = this.world(), own = this.near(px, py), q = pieceNear(w, this.cam(), px, py); this.plan = this.line = null;
+    if (own) { this.kind = 'oneway'; this.whole = false; const r = w.builder.signals([{ ...own, kind: 'oneway' }]); this.msg = r.why ? this.red(S.why[r.why]) : `<b class="green">${S.did[1](S.kinds.oneway)}</b> <span class="cost">${B.money(r.cost)}</span>`; return; }
     if (!q) { this.msg = this.red(S.why.noTrack); return; }
     const g = { x: q.x, y: q.y, p: q.p, s: q.s }, [a, b] = PIECES[q.p].sides, away = s => (q.side > 0) === (s === b);     // which way has the tapped side on its left
     if (this.whole) { this.line = wholeLine(w, { x: q.x, y: q.y, p: q.p, s: away(b) ? a : b }); this.msg = ''; this.replan(); return; }
@@ -104,14 +105,14 @@ export class SignalTool {
   draw(ctx) {
     const w = this.world(), cam = this.cam(); if (!w || !cam) return;
     drawBlocks(ctx, w, cam);
-    if (cam.vis < 0.9) for (const g of w.signals.list.values()) signalMark(ctx, w, cam, g, '#ffffff');
+    for (const g of w.signals.list.values()) signalMark(ctx, w, cam, g, '#ffffff');
     if (this.plan) for (const g of this.plan.signals) signalMark(ctx, w, cam, g, this.plan.why ? '#ff7a5a' : '#8cf07c');
   }
 }
 
 /** A signal's panel: its kind and why it shows what it shows. */
 export function signalHtml(w, g) {
-  const { go, id } = w.signals.shows(g), tr = id && w.trains.list.get(id), path = g.kind !== 'block';
-  const why = go ? (path ? S.state.set : S.state.clear) : tr ? (path ? S.state.waits : S.state.busy)(tr.name) : S.state.idle;
-  return `<h3>${S.title[g.kind]}</h3><p class="live state"><i class="lamp ${go ? 'go' : ''}"></i><span><b class="${go ? 'green' : 'red'}">${go ? S.go : S.stop}</b> ${why}</span></p><p><small>${S.tips[g.kind]}</small></p>${tr ? `<div class="acts"><button data-train="${id}">${S.show(tr.name)}</button></div>` : ''}`;
+  const { go, id, wait } = w.signals.shows(g), tr = id && w.trains.list.get(id), path = g.kind !== 'block';
+  const why = go ? (path ? S.state.set : S.state.clear) : tr ? (path ? S.state.waits : S.state.busy)(tr.name) : wait ? S.state.idle : S.state.shut;
+  return `<h3>${S.title[g.kind]}</h3><p class="live state"><i class="lamp ${go ? 'go' : wait ? 'wait' : ''}"></i><span><b class="${go ? 'green' : wait ? 'gold' : 'red'}">${go ? S.go : wait ? S.wait : S.stop}</b> ${why}</span></p><p><small>${S.tips[g.kind]}</small></p>${tr ? `<div class="acts"><button data-train="${id}">${S.show(tr.name)}</button></div>` : ''}`;
 }

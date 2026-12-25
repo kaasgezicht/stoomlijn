@@ -17,6 +17,15 @@ export const COMPANY = {
     loopWait: 'The train is in the way. Let the time run until it has gone.', loopPut: v => `Tap the ring at ${v}: the loop goes there.`,
     end: 'The first passengers have been on board. The milestones show what to aim for next.',
   },
+  // the second train's lesson (PLAN §105)
+  lesson: {
+    titles: { loop: 'Two trains, one line', signals: 'Signals', run: 'Watch the lamps', end: 'Now you know signals' }, skipTip: 'End this lesson', done: 'Done',
+    loop: 'They can\'t pass each other yet. Give them a passing loop halfway. Press the Junctions tool.', loopPut: 'Tap the ring: the loop goes there.', build: 'Press the green button to build it.',
+    wait: 'A train is in the way. Let the time run until it has gone.', noRoom: 'They can\'t pass each other. Put a passing loop (Junctions) on a straight, free bit of the line.',
+    signals: 'Now a signal at the end of each track of the loop. Press the Signals tool.', put: 'Tap a ring. This track is for trains one way: the arrow shows which.', put2: 'And the other ring: the other track, the other way.',
+    run: 'Red: the line ahead is taken, the train waits in the loop. Yellow: free. Green: it may go.',
+    end: 'More trains? Every loop with its two signals lets one more on the line. Tap a signal to see why it is red.',
+  },
   fin: {
     title: 'Money', tip: 'Money: cash, loan and the books', cash: 'Cash', loan: 'Loan', of: m => `of ${m}`,
     borrow: s => `Borrow ${s}`, repay: s => `Repay ${s}`, borrowed: s => `Borrowed ${s}.`, repaid: s => `Repaid ${s}.`,

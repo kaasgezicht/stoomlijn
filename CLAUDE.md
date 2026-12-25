@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§104)
+## Decided (PLAN §9.1, §10–§105)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -49,7 +49,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - resources (PLAN §26): `sim/stores.js` wood, iron, coal, bills, market prices (`world.stores`) · `data/stores.json` · `ui/market.js` Market panel, stores in the top bar
 - routes (PLAN §26.5): `sim/rail/orders.js` stop lists, via points, platforms, Go to depot, plans (`world.orders`) · `sim/rail/wayfind.js` A* over the graph · `sim/rail/facing.js` the engine in front: loops, turning (`world.facing`, PLAN §101; `loopcases.js`) · `ui/orders.js` Route panel · `render/routeline.js`
 - building rails, tested (PLAN §82.1): `tests/sim/railplayer.js` does what the buttons do · `railjudge.js` built, rightly refused or wrong, the faults by name · `railcases.js`, `railmaps.js`, `railends.js` the cases · `railsurvey.js`, `railrecord.json` counts that may only go down · `rails1.test.js` known faults, must fail until mended · `rails4.test.js` slopes in turns, at switches, trains over them · `rails5.test.js` water, walls · `rails6.test.js` stations, yards · scenes rails, slopes, rivers, journey
-- keeping apart (PLAN §27): `sim/rail/claims.js` track claimed ahead (`world.claims`) · `sim/rail/switches.js` switch settings (base of Trains) · `sim/track/signals.js` signals, blocks, what they show (`world.signals`) · `sim/build/signalplan.js` rows, whole lines, taps (`builder.signals`) · `ui/signaltool.js` Signals tool, signal panel · `models/signals.js` · `render/signals.js` sprites, marks, block overlay · `tests/sim/layouts.js` random layouts, `bigNetwork` (hundreds of trains), `touching`
+- keeping apart (PLAN §27): `sim/rail/claims.js` track claimed ahead (`world.claims`) · `sim/rail/switches.js` switch settings (base of Trains) · `sim/track/signals.js` signals, blocks, what they show (`world.signals`) · `sim/build/signalplan.js` rows, whole lines, taps (`builder.signals`) · `ui/signaltool.js` Signals tool, signal panel · `models/signals.js` · `render/signals.js` sprites, lamps (PLAN §105), marks, block overlay · `tests/sim/layouts.js` random layouts, `bigNetwork` (hundreds of trains), `touching`
 - driving by hand (PLAN §67, §92): `sim/rail/driving.js` levers, calls, the way chosen, reversing, passing a red signal (`world.driving`, `tr.drive`) · `ui/cab.js` the cab (`game.cab`) · "Drive it out" in `ui/trainlist.js` · `jams.test.js`, scenes driving, jam
 - stuck trains (PLAN §31): `sim/rail/stuck.js` circles, lost, held up (`world.stuck`) · `sim/rail/lockrisk.js` layouts that can lock · `ui/trainlist.js` the list, alerts, messages · `render/alerts.js` their marks
 - track wear (PLAN §26.6): `sim/track/wear.js` (`world.wear`) · `sim/rail/repair.js` repair trains (`world.repair`) · `data/track.json` · `ui/repair.js` Repair panel, drag to select · `render/wearline.js` · `models/wagons/works.js`
@@ -84,7 +84,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - engines and their plans (PLAN §54): `sim/rail/roster.js` (`world.roster`)
 - wagons (PLAN §55, §74): `models/wagons/under.js` wheels, frames, bogies, letters · `side.js` coach sides, roofs, ends · `coach.js` · `timber.js` with its logs · `hopper.js` with coal and ore · `works.js` · `democoach.js` (atlas scene only) · `detailOf` in `models/detailed.js` the sprite of a moving load's step · scene wagons · `sim/rail/bays.js` where the crane, chute and pit work on a wagon · `ui/turntable.js` the turning previews in the store
 - milestones and upgrades (PLAN §56): `data/goals.json` · `sim/goals.js` (`world.goals`) · `sim/rail/upgrades.js` (`world.upgrades`, `map.steel`) · `ui/upgrades.js` store cards, Milestones tab
-- the guided start (PLAN §57): `sim/guide.js` steps, the first line proposed (`world.guide`) · `ui/guide.js` card, rings, near taps
+- the guided start (PLAN §57): `sim/guide.js` steps, the first line proposed (`world.guide`) · `ui/guide.js` card, rings, near taps · the second train's lesson (PLAN §105): `sim/lesson.js` (`world.lesson`), `ui/lesson.js`, scenes lesson, lessonphone
 - `ui/menu.js` menu overlay (PLAN §52) · `ui/backdrop.js` the landscape behind the start screen · `ui/settings.js` · `ui/bug.js` bug report + crash notice
 - the game as an app (PLAN §65): `manifest.json` · `sw.js` service worker, stores a version whole · `core/install.js` starts it, Install offer · `files.json` written by `tools/stamp.js` · `tools/icons.js`, `tools/appshots.js` → `icons/`
 - the testing switch (PLAN §60): `sim/testing.js`

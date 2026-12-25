@@ -117,3 +117,4 @@
 - 2026-12-24 N2: routes join track on or beside the tap at both ends (1,082 of 6,640 cases before, all now), Join track button, loops back to the own line, reasons; depots and stations open by their whole picture (PLAN §102).
 - 2026-12-24 N3: a slider for every source of sound with samples, in groups that fold; rivers as soft pink noise, people talking only close by, farm engines heard (PLAN §103).
 - 2026-12-24 N4: a music player with 14 free fantasy pieces (CC0, CC BY) in place of the made piano music: list with ticks and order, mixed order, move in a piece, own files, offline (PLAN §104). All steps done.
+- 2026-12-25 O1, O2: signals one can read: a red, yellow or green lamp at every zoom, arrows while the Signals tool is on, and a lesson with the second train: a passing loop with two signals (PLAN §105, save v38).

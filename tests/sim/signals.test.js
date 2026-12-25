@@ -30,10 +30,22 @@ test('path signals let two trains whose ways do not touch through one junction t
 
 test('a path signal: all of the way or nothing, and it shows clear only for the train that has its way', () => {
   const { w, ts: [a, b] } = station('path'); b.hold = true;
-  const g = w.signals.get(44, 44, 0, 0); assert.deepEqual(w.signals.shows(g), { go: false, id: 0 });
+  const g = w.signals.get(44, 44, 0, 0); assert.deepEqual(w.signals.shows(g), { go: false, id: 0, wait: true });
   run(w, 3000, () => w.signals.shows(g).go); assert.ok(head(a).x <= 44, 'before it gets there');
   assert.equal(w.claims.owner({ x: 90, y: 44, p: 0 }, 0), a.id, 'as far as the next signal'); assert.equal(w.claims.owner({ x: 91, y: 44, p: 0 }, 0), 0);
   run(w, 500, () => head(a).x > 47); assert.equal(w.signals.shows(g).go, false, 'red behind it');
+});
+
+test('red, yellow, green: a path signal rests at yellow while a way behind it is free, and at red when all are taken', () => {
+  const w = flatWorld('lamps'); lay(w, 4, 44, 2, 0, '110S'); lay(w, 60, 44, 2, 0, 'R S L 14S L S R');
+  const y2 = Math.max(...[...w.graph.pieceEdge.keys()].map(k => Math.floor(k / 12 / 160))), s = w.stations.add(66, 44, 4), far = w.stations.add(100, 44, 4); w.stations.add(66, y2, 4);
+  for (const y of [44, y2]) assert.equal(w.signals.add(72, y, 0, 0, 'path'), null); w.signals.add(50, 44, 0, 0, 'path'); w.signals.add(30, 44, 0, 0, 'block');
+  const g = w.signals.get(50, 44, 0, 0), seen = () => { const s = w.signals.shows(g); return s.go ? 'go' : s.wait ? 'wait' : 'stop'; };
+  assert.equal(seen(), 'wait'); assert.equal(w.signals.shows(w.signals.get(30, 44, 0, 0)).go, true, 'a block signal shows green as soon as its block is empty');
+  const d = w.stations.addDepot(4, 44), was = [], next = () => { const t = w.trains.buy(d.id, 'tank', ['coach']); w.orders.set(t, [{ id: s.id }, { id: far.id }]); run(w, 3000, () => { if (seen() !== was.at(-1)) was.push(seen()); return t.station === s.id && t.v === 0; }); t.hold = true; return t; };
+  const a = next(); assert.deepEqual(was, ['wait', 'go', 'stop', 'wait'], 'free, cleared, the train passing it, and free again by the other track');
+  const b = next(); assert.notEqual(head(a).y, head(b).y); assert.equal(seen(), 'stop', 'both tracks taken'); const before = w.hash(); seen(); assert.equal(w.hash(), before, 'looking changes nothing');
+  a.hold = false; run(w, 3000, () => head(a).x > 90); assert.equal(seen(), 'wait', 'and free when one has left');
 });
 
 test('a train takes the free platform, and waits at the signal when both are taken', () => {

@@ -10,7 +10,7 @@
 <link rel="icon" href="icons/tab-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/maskable-192.png">
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="9d6e087cb8">
+<meta name="version" content="39a11718da">
 <script type="importmap">
 {
  "imports": {
@@ -43,7 +43,7 @@
   "./data/track.json": "./data/track.json?v=7a80cfe6",
   "./data/upkeep.json": "./data/upkeep.json?v=86ca4189",
   "./data/villages.json": "./data/villages.json?v=3af06d99",
-  "./main.js": "./main.js?v=d1058b2d",
+  "./main.js": "./main.js?v=7fb08341",
   "./models/bulk/furnace.js": "./models/bulk/furnace.js?v=9d6610ee",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=91571c7e",
   "./models/bulk/loading.js": "./models/bulk/loading.js?v=60160895",
@@ -185,7 +185,7 @@
   "./render/screen.js": "./render/screen.js?v=06842c9c",
   "./render/season.js": "./render/season.js?v=532303d2",
   "./render/shrink.js": "./render/shrink.js?v=c3992cb5",
-  "./render/signals.js": "./render/signals.js?v=23ac72d5",
+  "./render/signals.js": "./render/signals.js?v=af8e6acd",
   "./render/skyfall.js": "./render/skyfall.js?v=186b9967",
   "./render/snow.js": "./render/snow.js?v=7c450084",
   "./render/stationlabels.js": "./render/stationlabels.js?v=f3fbd88d",
@@ -253,7 +253,8 @@
   "./sim/gen/village.js": "./sim/gen/village.js?v=84ee6867",
   "./sim/gen/water.js": "./sim/gen/water.js?v=c39012ed",
   "./sim/goals.js": "./sim/goals.js?v=7e05d10b",
-  "./sim/guide.js": "./sim/guide.js?v=74e14573",
+  "./sim/guide.js": "./sim/guide.js?v=715226bb",
+  "./sim/lesson.js": "./sim/lesson.js?v=b9ced452",
   "./sim/map.js": "./sim/map.js?v=65316424",
   "./sim/money.js": "./sim/money.js?v=018d3697",
   "./sim/news.js": "./sim/news.js?v=720f6b8f",
@@ -296,22 +297,22 @@
   "./sim/rail/yardplan.js": "./sim/rail/yardplan.js?v=e952c955",
   "./sim/regrow.js": "./sim/regrow.js?v=cc1035f7",
   "./sim/rng.js": "./sim/rng.js?v=0b6d79a0",
-  "./sim/save.js": "./sim/save.js?v=c3ec276c",
+  "./sim/save.js": "./sim/save.js?v=efaa1466",
   "./sim/stores.js": "./sim/stores.js?v=46ee5323",
   "./sim/testing.js": "./sim/testing.js?v=58193014",
   "./sim/track/bits.js": "./sim/track/bits.js?v=96d21c30",
   "./sim/track/graph.js": "./sim/track/graph.js?v=2a5ddf30",
   "./sim/track/lay.js": "./sim/track/lay.js?v=94bef4fa",
-  "./sim/track/signals.js": "./sim/track/signals.js?v=30435c64",
+  "./sim/track/signals.js": "./sim/track/signals.js?v=096b09d9",
   "./sim/track/spans.js": "./sim/track/spans.js?v=a9219ee2",
   "./sim/track/track.js": "./sim/track/track.js?v=fb43cfbf",
   "./sim/track/wear.js": "./sim/track/wear.js?v=bab55b34",
   "./sim/villages.js": "./sim/villages.js?v=76d1064c",
   "./sim/weather.js": "./sim/weather.js?v=4a261703",
-  "./sim/world.js": "./sim/world.js?v=db6f5bdd",
+  "./sim/world.js": "./sim/world.js?v=9cb628c9",
   "./ui/backdrop.js": "./ui/backdrop.js?v=467f87af",
   "./ui/bug.js": "./ui/bug.js?v=732ea4f1",
-  "./ui/build.js": "./ui/build.js?v=8d33bf56",
+  "./ui/build.js": "./ui/build.js?v=cd015f9d",
   "./ui/buildstatus.js": "./ui/buildstatus.js?v=b0ee3d8d",
   "./ui/cab.js": "./ui/cab.js?v=ae2b86ab",
   "./ui/consist.js": "./ui/consist.js?v=4f978884",
@@ -321,9 +322,10 @@
   "./ui/going.js": "./ui/going.js?v=b7c09504",
   "./ui/goods.js": "./ui/goods.js?v=9f3d7ab1",
   "./ui/graphs.js": "./ui/graphs.js?v=e77daf78",
-  "./ui/guide.js": "./ui/guide.js?v=b666b36a",
+  "./ui/guide.js": "./ui/guide.js?v=75057583",
   "./ui/hud.js": "./ui/hud.js?v=bcefd0b8",
   "./ui/icons.js": "./ui/icons.js?v=a643dd91",
+  "./ui/lesson.js": "./ui/lesson.js?v=b32392e9",
   "./ui/linesidetool.js": "./ui/linesidetool.js?v=d11ca1ba",
   "./ui/maplegend.js": "./ui/maplegend.js?v=d75608c0",
   "./ui/market.js": "./ui/market.js?v=f4e6f44a",
@@ -341,9 +343,9 @@
   "./ui/rating.js": "./ui/rating.js?v=68cc52ad",
   "./ui/repair.js": "./ui/repair.js?v=1fe0d204",
   "./ui/route.js": "./ui/route.js?v=51e3248d",
-  "./ui/settings.js": "./ui/settings.js?v=5bbd0e64",
+  "./ui/settings.js": "./ui/settings.js?v=a9165e7c",
   "./ui/shopparts.js": "./ui/shopparts.js?v=24dafb55",
-  "./ui/signaltool.js": "./ui/signaltool.js?v=b68b5101",
+  "./ui/signaltool.js": "./ui/signaltool.js?v=2a294e1b",
   "./ui/skin.js": "./ui/skin.js?v=2508bdd3",
   "./ui/soundpanel.js": "./ui/soundpanel.js?v=3ef91a55",
   "./ui/stationends.js": "./ui/stationends.js?v=f581f069",
@@ -351,10 +353,10 @@
   "./ui/stationtool.js": "./ui/stationtool.js?v=34127b22",
   "./ui/stationtracks.js": "./ui/stationtracks.js?v=74fcc8a5",
   "./ui/store.js": "./ui/store.js?v=f770ecb8",
-  "./ui/strings-company.js": "./ui/strings-company.js?v=571e67b2",
-  "./ui/strings-help.js": "./ui/strings-help.js?v=0e242985",
-  "./ui/strings.js": "./ui/strings.js?v=28101d86",
-  "./ui/templates.js": "./ui/templates.js?v=11759383",
+  "./ui/strings-company.js": "./ui/strings-company.js?v=37a700e4",
+  "./ui/strings-help.js": "./ui/strings-help.js?v=7cc7645f",
+  "./ui/strings.js": "./ui/strings.js?v=e051c068",
+  "./ui/templates.js": "./ui/templates.js?v=c7bad2f6",
   "./ui/terraform.js": "./ui/terraform.js?v=04984a7c",
   "./ui/trainlist.js": "./ui/trainlist.js?v=5a6146f3",
   "./ui/trains.js": "./ui/trains.js?v=8d4823e9",
@@ -374,7 +376,7 @@
 <!-- stamp:end -->
 <link rel="stylesheet" href="style.css?v=c926f034">
 <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ui/skin.css?v=5608debe">
+<link rel="stylesheet" href="ui/skin.css?v=93af417e">
 </head>
 <body>
 <div id="hud"></div>

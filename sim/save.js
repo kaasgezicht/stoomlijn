@@ -38,13 +38,15 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 37;
+export const SAVE_VERSION = 38;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v37 -> v38 (§105): the second train's lesson: over in a game that already has two trains
+  37: s => ({ ...s, v: 38, game: { ...s.game, lesson: { on: false, over: s.game.rail.trains.trains.length > 1, used: [] } } }),
   // v36 -> v37 (§97): no places of the player's own yet (game.places = Bookmarks.export(): [[name, x, y]])
   36: s => ({ ...s, v: 37, game: { ...s.game, places: [] } }),
   // v35 -> v36: the driver was not turning or passing a signal

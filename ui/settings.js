@@ -4,7 +4,7 @@ import { soundHTML, showLevel, resetSound, VOLUMES } from './soundpanel.js';
 import { MIX } from '../core/mixer.js';
 
 const KEY = 'stoomlijn.settings';
-export const DEFAULTS = { autosaveMin: 3, pauseHidden: true, edgePan: false, debug: false, sound: true, ...VOLUMES, ...MIX, guide: true, night: true, weather: true, sunlight: false, unlimited: false, railLines: true };
+export const DEFAULTS = { autosaveMin: 3, pauseHidden: true, edgePan: false, debug: false, sound: true, ...VOLUMES, ...MIX, guide: true, lesson: true, night: true, weather: true, sunlight: false, unlimited: false, railLines: true };
 
 export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; }

@@ -83,6 +83,14 @@ export async function run(page, { shot, expect }) {
   });
   await page.touchscreen.tap(...spot); await settle(page);
   expect(/Train 1 is in the block/.test(await page.textContent('#trains .panel')), `tapping it says why (${await page.textContent('#trains .panel')})`); await shot('-why');
+  // each lamp by its colour in the picture: the block with train 1 red, the empty ones green; one-way signals nobody comes to yellow
+  const lamps = await page.evaluate(async () => { const { lampOf } = await import('./render/signals.js'); return game.world.signals && [...game.world.signals.list.values()].map(g => `${g.kind} ${lampOf(game.world, g)}`); });
+  expect(lamps.includes('block stop') && lamps.includes('block go') && lamps.includes('oneway wait'), `red, green and yellow (${lamps})`);
+  const free = await page.evaluate(async () => {
+    const { signalSpots, lampOf } = await import('./render/signals.js'), c = game.view.cam, q = signalSpots(game.world, c).filter(o => lampOf(game.world, o.g) === 'wait').at(-1), r = document.getElementById('game').getBoundingClientRect();
+    return [r.left + q.x * r.width / c.W, r.top + q.y * r.height / c.H];
+  });
+  await page.touchscreen.tap(...free); await settle(page); expect(/Yellow\..*turns green when a train comes/.test(await page.textContent('#trains .panel')), `yellow says why (${await page.textContent('#trains .panel')})`); await shot('-yellow');
   await page.evaluate(() => { game.trains.open(null); game.view.cam.step(1); }); await settle(page); await shot('-far');
   // the three kinds side by side, at stop and at go
   await page.evaluate(async ({ x, y }) => {
@@ -90,7 +98,7 @@ export async function run(page, { shot, expect }) {
     for (const t of [...w.trains.list.values()]) { w.claims.release(t); w.trains.list.delete(t.id); } w.trains.refreshOcc();
     for (const g of [...w.signals.list.values()]) w.signals.remove(g.x, g.y, g.p, g.s);
     ['block', 'path', 'oneway'].forEach((k, i) => { w.signals.add(x + 5 + i * 5, y + 16, 0, 0, k); w.signals.add(x + 5 + i * 5, y + 22, 0, 2, k); });
-    const real = w.signals.shows.bind(w.signals); w.signals.shows = g => (g.y === y + 22 ? { go: true, id: 0 } : real(g) && { go: false, id: 0 });
+    w.signals.shows = g => (g.y === y + 22 ? { go: true, id: 0 } : { go: false, id: 0, wait: g.kind === 'path' });
     const cam = game.view.cam; cam.lookAtTile(x + 11, y + 19, 0); cam.y -= w.map.corner(x, y) * 8; cam.clamp(); cam.moved = true;
   }, at);
   await settle(page); await shot('-types');
