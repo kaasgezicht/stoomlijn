@@ -122,3 +122,4 @@
 - 2026-12-25 P1: a train without a route takes the free track of a passing place instead of standing nose to nose and turning back (`sim/rail/passing.js`, PLAN §106).
 - 2026-12-25 P2: in the improved lighting shadows go on up to the edge: what stands just outside the picture throws its shadow into it (`render/sunlight/around.js`, PLAN §107).
 - 2026-12-25 P3: zooming out, the finer picture stays longer and fades into the coarser one (`render/fade.js`, `cam.drawStep`, PLAN §108).
+- 2026-12-25 P4: no dark squares when zooming out fast: missing land shows its image of another size or the map's colours (PLAN §109).

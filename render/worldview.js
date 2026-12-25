@@ -120,6 +120,7 @@ export class WorldView {
         if (close) { const near = this.chunks.visible(r.ox, r.oy, r.ox + r.fw, r.oy + r.fh); this.built.ask(near, r.scale, r.oy + r.fh / 2 + (r.ox + r.fw / 2) / 2, r.oy + r.fh / 2 - (r.ox + r.fw / 2) / 2); this.green.ask(near, r.scale); }
         this.chunks.brief = cam.zooming && !cam.calm && cam.vis < r.scale - 1e-9;
         this.last = this.chunks.compose(f.frame, r.ox, r.oy, r.level, (sunny ? MARKED_LUTS : WATER_LUTS)[wf], close ? (cx, cy) => this.bareReady(cx, cy) : null, r.scale);
+        if (this.last.holes) this.mapView.under(f.frame, r.ox, r.oy, k); else this.mapView.ready();
         if (!close) this.farms.lay(f.frame, r.ox, r.oy);
         this.last.animals = close ? this.animals.near(r.ox, r.oy, r.fw, r.fh) : this.animals.draw(f.frame, r.ox, r.oy, af, 1, null, null, k);
         r.key = close && [r.ox, r.oy, r.fw, r.fh, r.scale, this.last.water ? wf : 0, signature(this.extra), this.farms.sig].join();

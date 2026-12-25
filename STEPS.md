@@ -2,10 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (25 Dec 2026):** phase P (the player's report of 25 Dec 2026, 5 steps) is open from P4 on; all steps before it are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (25 Dec 2026):** phase P (the player's report of 25 Dec 2026, 5 steps) is open from P5 on; all steps before it are done; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**P4 No black squares when zooming out fast** (phase P below), then P5.
+**P5 No stripes in the rain** (phase P below), then the benchmark; phase P is done with it.
+
+Handover from P4 No black squares (25 Dec 2026, PLAN §109, §28):
+- Land that has no image yet shows, in this order: its image of another size (`render/standin.js`), else the colours of the map (`under` in `render/mapview.js`). Nothing is left open.
+- For P5: look first at `shadows()` in `render/skyfall.js`, one dithered pattern scaled by the zoom without smoothing.
 
 Handover from P3 The lower detail later (25 Dec 2026, PLAN §108, §28):
 - `cam.drawStep()` is the step whose picture is drawn (`cam.res`), `cam.renderStep()` still the step the view counts as being at. Which is kept how long: `HOLD`, and `cam.least` where a phone is slow.
@@ -662,7 +666,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 
 **P3 The lower detail later, and softly.** Refs: §87, §59, §69, §108 · done 25 Dec 2026. Models change to the lower detail too soon while zooming out, and one sees it. Change at a further distance, and fade from the one to the other. Trains, buildings, trees, stations, machines and signals alike. Done when: strips of pictures through the zoom show no jump in size, colour or sharpness; frame time and memory measured before and after, still smooth on a phone.
 
-**P4 No black squares when zooming out fast.** Refs: §9.2, §87. Chunks that aren't ready show as black squares for a moment. Something fitting must stand there until they are: a coarser or finer image that is there already, or the map's colours. Done when: a scene zooms out as fast as fingers can, by touch and by wheel, on a cold cache, and no frame has a black or empty square.
+**P4 No black squares when zooming out fast.** Refs: §9.2, §87, §109 · done 25 Dec 2026. Chunks that aren't ready show as black squares for a moment. Something fitting must stand there until they are: a coarser or finer image that is there already, or the map's colours. Done when: a scene zooms out as fast as fingers can, by touch and by wheel, on a cold cache, and no frame has a black or empty square.
 
 **P5 No stripes in the rain.** Refs: §94. In rain there are horizontal stripes at certain zooms. Find them by measuring rows at every zoom between the steps, with and without improved lighting, on phone pixel ratios. Done when: no row stands out at any zoom, in rain, snow or a dull sky, in a scene that measures it.
 

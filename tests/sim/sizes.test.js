@@ -2,6 +2,7 @@
 // between two zooms nothing is drawn at another size than the frame it lies in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { MapView } from '../../render/mapview.js';
 import { standIn, layOther } from '../../render/standin.js';
 import { partFor, covers } from '../../render/fade.js';
 const { everything, offBy } = await import('../../tools/sizes.js');
@@ -60,4 +61,13 @@ test('an image of another size stands in for one that is not there', () => {
 test('where a picture shown smaller takes too long, the coarser one takes over sooner; one slow picture does nothing', () => {
   const c = new Camera(new TileMap(128, 128), 400, 700); c.vis = 1.3; assert.equal(c.res, 2); for (let i = 0; i < 100; i++) c.easier(i % 3 ? 8 : 60); assert.equal(c.res, 2);
   for (let i = 0; i < 41; i++) c.easier(40); assert.equal(c.res, 1); c.vis = 1.9; assert.equal(c.res, 2); for (let i = 0; i < 400; i++) c.easier(40); assert.ok(c.least < 1); c.vis = 2; assert.equal(c.res, 2);
+});
+
+test('where land is still being drawn the map shows its colours, at the right place, and only there', () => {
+  const map = new TileMap(64, 64), v = new MapView(map), W = 40, H = 30; v.px = { W: 130, H: 100, d: Uint32Array.from({ length: 13000 }, (_, i) => i + 1) }; v.q = 1 / 16; v.ox = 64 * 16; v.oy = 512;
+  for (const k of [1, 2, 4]) {
+    const f = { W, H, FB: new Uint32Array(W * H).fill(7), FD: new Float32Array(W * H).fill(-Infinity) }; f.FD[5] = 3; v.under(f, -20, 100, k); assert.equal(f.FB[5], 7, 'land that is there stays');
+    for (const [x, y] of [[0, 0], [39, 29], [17, 8]]) assert.equal(f.FB[y * W + x], Math.floor(((y + 100) * k + 512) / 16) * 130 + Math.floor(((x - 20) * k + 1024) / 16) + 1, `${k}: ${x}, ${y}`);
+  }
+  const f = { W, H, FB: new Uint32Array(W * H).fill(7), FD: new Float32Array(W * H).fill(-Infinity) }; v.under(f, -5000, 0, 1); assert.ok(f.FB.every(c => c === 7), 'outside the map nothing');
 });

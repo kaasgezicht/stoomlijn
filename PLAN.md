@@ -928,6 +928,8 @@ U3a, menus, Money and Market:
 - P3: where a picture takes over 24 ms time after time, the coarser one takes over sooner. Reason: smooth goes before sharp.
 - P3: the whole picture fades (a quarter of a second), not each thing by itself. Reason: land, trains and houses change together, and one copy costs almost nothing.
 - P3: while the view zooms, a picture is scaled and shown again for at least 50 ms before the next is made. Reason: the movement stays smooth; smoke and wheels go slower for that moment, which one doesn't see.
+- P4: what stands in for missing land is a rough image of the same place, not the picture from before or a plain colour. Reason: coast, woods and fields are where they belong at once, and it only gets sharper.
+- P4: land passed through while zooming out isn't drawn any more at the finer size, the next size is asked for instead. Reason: by the time it is ready one has gone past it, and it kept the workers from what is needed.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1871,3 +1873,14 @@ The player asked whether there are working signals: there were (§27), but one c
 **Measured**, every picture of a slow zoom from 4x to 1/4, laid over the one before (scene `zoomfade`), the most that changes from one to the next, before and after: phone by day 19.8 and 10.6, by night 13.5 and 7.3, desktop 18.9 and 8.3; what changes usually went from 8.9 to 5.3.
 
 **What it costs** (scene `zoomcost`, this machine). On a step the same as before. Between two steps more: on a phone's size at 3.9x 17 ms (was 11), at 1.95x 16 (4), at 1.3x 20 to 34 (4), at 0.65x 10 (4). In a pinch half of the pictures come within 16.5 ms as before, 95 of 100 within 30 to 35 (was 22 to 24). The frames kept hold 2.8 million pixels (was 1.3).
+
+## 109. No dark squares while the land is drawn (25 Dec 2026, step P4)
+**The fault.** The land is drawn in pieces by workers; a piece without an image showed the dark colour behind the map. Zooming out fast needs many at once: on an empty store up to 76% of a picture by day was dark on a phone, 68% on a desktop, in 19 or 20 pictures one after the other.
+
+**Now** a piece without an image shows, in this order:
+1. its image of another size, coarser enlarged or finer with pixels left out (`render/standin.js`, from P3);
+2. the colours of the map at that place (`under` in `render/mapview.js`), 2 pixels a tile, lit like the rest, by night too. The sea gets the colour it has from nearby, since the map's is darker.
+
+The map's picture is made ahead, 3 ms at a time, while no land is missing. While zooming out, pieces that are missing are asked for in the next coarser size at once.
+
+**Measured** (scene `zoomcold`: a pinch from 2x to 1/4 in 0.26 s on a phone's size, three quick clicks of the wheel on a desktop, by day and night, on an empty store, every picture read back): no picture with a dark square, at most 0.1% of the pixels have that colour. It costs 6 to 8 ms in a picture with missing land, nothing otherwise, and 2.2 MB on a middle-sized map.

@@ -18,6 +18,7 @@ const COL = {
   [GROUND.snow]: [238, 242, 247], [GROUND.water]: [59, 120, 166], [GROUND.earth]: [128, 85, 58],
   [GROUND.lane]: [150, 126, 92], [GROUND.wheat]: [206, 186, 84], [GROUND.plough]: [124, 88, 58], [GROUND.yard]: [98, 102, 110], [GROUND.street]: [140, 134, 126],
 };
+const abgr = ([r, g, b]) => (255 << 24 | b << 16 | g << 8 | r) >>> 0, SEA = abgr(COL[GROUND.water]), NEAR_SEA = abgr([103, 162, 198]);      // the map's water is darker than the water one sees from nearby
 const BUILT = [168, 62, 48];                                                 // roofs: villages show as red dots
 const FOREST = [[44, 98, 44], [30, 72, 46], [92, 120, 52], [56, 104, 46]];   // per tree kind, at 3 trees
 
@@ -66,8 +67,8 @@ export class MapView {
   /** Work on the next picture for some milliseconds; until it is ready the last one shows. */
   more(ms) { const until = performance.now() + ms; do if (this.work.next().done) { this.work = null; return; } while (performance.now() < until); }
   *steps() {
-    const m = this.map, stage = this.stage, img = new ImageData(m.w, m.h); yield* flatRows(m, stage, img.data); const iso = yield* this.isoSteps(img.data), canvas = new OffscreenCanvas(m.w, m.h);
-    canvas.getContext('2d').putImageData(img, 0, 0); this.canvas = canvas; this.iso = iso; this.made = stage;
+    const m = this.map, stage = this.stage, img = new ImageData(m.w, m.h); yield* flatRows(m, stage, img.data); const iso = yield* this.isoSteps(img.data), px = this.fresh, canvas = new OffscreenCanvas(m.w, m.h);
+    canvas.getContext('2d').putImageData(img, 0, 0); this.canvas = canvas; this.iso = iso; this.px = px; this.made = stage;
   }
 
   /** The tiles projected like the world (world screen px times q), back to front; cliffs below
@@ -93,7 +94,21 @@ export class MapView {
         }
       }
     }
-    const iso = new OffscreenCanvas(W, H); iso.getContext('2d').putImageData(img, 0, 0); return iso;
+    const iso = new OffscreenCanvas(W, H); iso.getContext('2d').putImageData(img, 0, 0); this.fresh = { d, W, H }; return iso;
+  }
+
+  /** Made ahead, a few milliseconds a picture, so that it is there when land is missing. */
+  ready(ms = 3) { if (!this.px) { this.work ||= this.steps(); this.more(ms); } }
+
+  /** Where a frame (corner ox, oy in its pixels, k world px each) has nothing yet, the colours of the map: land that is still being drawn (PLAN §109). */
+  under(frame, ox, oy, k) {
+    if (!this.px) { if (!this.work) this.work = this.steps(); while (this.work) this.more(Infinity); }
+    const { d, W, H } = this.px, { FB, FD } = frame, q = this.q, col = new Int32Array(frame.W);
+    for (let x = 0; x < frame.W; x++) { const u = Math.floor(((x + ox) * k + this.ox) * q); col[x] = u < 0 || u >= W ? -1 : u; }
+    for (let y = 0, i = 0; y < frame.H; y++) {
+      const v = Math.floor(((y + oy) * k + this.oy) * q); if (v < 0 || v >= H) { i += frame.W; continue; }
+      for (let x = 0; x < frame.W; x++, i++) if (FD[i] === -Infinity && col[x] >= 0) { const c = d[v * W + col[x]]; if (c) FB[i] = c === SEA ? NEAR_SEA : c; }
+    }
   }
 
   /** Screen px -> tile (fractional), at ground level. */
