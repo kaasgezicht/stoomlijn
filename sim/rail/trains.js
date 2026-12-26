@@ -90,7 +90,7 @@ export class Trains extends Switches {
   place(base, d) {
     const len = lengthOf(partsOf(base.loco, base.wagons));
     const tr = { ...base, depot: d.id, len, path: [{ x: d.x, y: d.y, p: d.p, s: otherSide(d.p, d.out) }],
-      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0, res: [], behind: 0, atRed: false, pull: 0, drive: null };
+      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0, res: [], behind: 0, atRed: false, pull: 0, drive: null, legs: [0, 0, 0] };
     this.refreshOcc();
     if (this.world.claims.owner(tr.path[0], tr.id)) return { why: 'depotBusy' };
     const r = advance(this.world, tr, len);
@@ -194,6 +194,7 @@ export class Trains extends Switches {
     if (end < Infinity) out.push({ at: end - 0.05, v: 0, kind: back && tr.drive ? 'back' : 'end' });
     const work = tr.drive ? Infinity : w.repair.target(tr, pieces, brake); if (work < Infinity) out.push({ at: Math.min(work, end), v: 0, kind: 'work' });
     const fill = tr.pull > 0 || tr.drive ? null : w.lineside.target(tr, pieces); if (fill) out.push({ at: Math.max(0, Math.min(fill.at, end - 0.06)), v: 0, kind: 'fill', id: fill.id });
+    if (tr.plan?.stop && !tr.drive && !(tr.pull > 0)) { const at = w.orders.toStop(tr, pieces); if (at < end) out.push({ at: Math.max(0, at), v: 0, kind: 'back' }); }      // it sets back from here (orders.js)
     if (tr.pull > 0) out.push({ at: tr.pull, v: 0, kind: 'pull' });           // drawing forward (drawup.js)
     let stn = null, stnEnd = 0, closed = false;      // the next station to call at: its platform end
     const route = routed(tr); let at0 = tr.at, goal = w.orders.goal(tr);
@@ -260,7 +261,7 @@ export class Trains extends Switches {
     if (stop && dist >= stop.at) { dist = Math.max(0, stop.at); tr.v = 0; }
     const was = tr.path[tr.path.length - 1], r = dist > 0 ? advance(w, tr, dist) : { moved: 0, end: false };
     for (let i = tr.path.length - 1; tr.path[i] !== was; i--) w.wear.pass(tr.path[i], mass / 1000 / PACE);
-    tr.lastMove = r.moved; if (tr.pull > 0) tr.pull = Math.max(1e-9, tr.pull - r.moved);
+    tr.lastMove = r.moved; w.facing.ran(tr, r.moved); if (tr.pull > 0) tr.pull = Math.max(1e-9, tr.pull - r.moved);
     if (tr.drive) { tr.drive.since += r.moved; w.driving.passed(tr, was); }
     tr.odo += tr.flip ? -r.moved : r.moved;                  // tiles the loco has rolled, + = chimney first (wheels, chuffs)
     w.upkeep.ran(tr, force, r.moved / PACE);
@@ -306,7 +307,7 @@ export class Trains extends Switches {
   /** Do what there is to do at station s, by the order's mode; off: a driver's stop that is not on its route (people only get off). */
   callAt(tr, s, off = false) {
     const w = this.world, mode = (!off && tr.orders[tr.at]?.mode) || 'auto', ind = w.industries.get(s.ind);
-    if (tr.station !== s.id) tr.pull = 0;
+    if (tr.station !== s.id) { tr.pull = 0; w.facing.called(tr); }
     tr.station = s.id; tr.blocked = 0;
     w.upkeep.call(tr, s);
     if (mode === 'none') return;
@@ -318,7 +319,7 @@ export class Trains extends Switches {
   export() {
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
-      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0, pull: t.pull, drive: t.drive && { ...t.drive },
+      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0, pull: t.pull, legs: [...t.legs], drive: t.drive && { ...t.drive },
       coal: t.coal, water: t.water, served: t.served, wear: t.wear, broke: t.broke, limp: t.limp, care: t.care, hurt: t.hurt, rescue: t.rescue, auto: t.auto, work: t.work, gang: t.gang, sent: t.sent, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) })) };
   }
   import(o) {
@@ -327,7 +328,7 @@ export class Trains extends Switches {
     this.switches = new Map(o.switches);
     for (const t of o.trains) {
       const len = lengthOf(partsOf(t.loco, t.wagons));
-      this.list.set(t.id, { ...t, len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0, odo: 0, ...this.world.orders.import(t) });
+      this.list.set(t.id, { ...t, legs: [...t.legs], len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0, odo: 0, ...this.world.orders.import(t) });
     }
     this.refreshOcc(); this.world.claims.restore();
   }

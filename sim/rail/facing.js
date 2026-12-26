@@ -2,8 +2,9 @@
 // their way it is a matter of cost (wayfind.js), looking past the next stop (late): one that would run backwards round after round turns
 // on the spot once and uses the loops from then on; with a loop at one end only it goes round that. A train without a route follows the
 // switches as they are set, except that it takes a loop rather than the end of the line (or a depot there), that it turns at a station when
-// it would go round backwards for ever, and that it finds its way to a depot when it is due there. Nothing here is stored: all follows
-// from the track, the stations and the train.
+// it would go round backwards for ever, and that it finds its way to a depot when it is due there. All follows
+// from the track, the stations and the train, but for what the player is told: once a game, when a train that is slower backwards has run most of
+// FEW legs that way, that it is (tr.legs: tiles since the last station, those with the engine at the back, legs mostly so; told, hint: its id).
 import { PIECES, otherSide } from '../track/bits.js';
 import { STOCK } from '../data.js';
 import { along, flipPiece, nextPiece, plen } from './path.js';
@@ -11,13 +12,24 @@ import { findWay, place, wallsOf } from './wayfind.js';
 import { stops } from './orders.js';
 
 const FAR = 400, NEAR = 80, WALK = 5000;                     // tiles looked at: ahead for a loop, back along the way it came; pieces for a whole round
-const TENDER = 60, TANK = 30;                                // what each arrival backwards counts for (tiles); an engine without a tender minds less
+const FEW = 4, SHORT = 10;                                   // legs with the engine at the back before the player hears of it; tiles: a leg shorter than that doesn't count
 const LATER = 0.9, ROUNDS = 20;                              // what the next leg counts for beside this one; rounds looked ahead
-const backCost = tr => (STOCK.locos[tr.loco].tenderFirst ? TENDER : TANK);
 
 export class Facing {
   /** @param {import('../world.js').World} world */
-  constructor(world) { this.world = world; this.key = ''; this.known = new Map(); this.stops = new Map(); this.values = new Map(); }
+  constructor(world) { this.world = world; this.key = ''; this.known = new Map(); this.stops = new Map(); this.values = new Map(); this.told = false; this.hint = 0; }
+
+  export() { return { told: this.told }; }
+  import(o) { this.told = !!o.told; }
+  /** How fast train tr may go with its engine at the back, if that is slower than in front; else 0. */
+  slower(tr) { const l = STOCK.locos[tr.loco]; return l.tenderFirst < l.vmax ? l.tenderFirst : 0; }
+  /** Train tr ran `moved` tiles. */
+  ran(tr, moved) { tr.legs[0] += moved; if (tr.flip) tr.legs[1] += moved; }
+  /** It called at another station than before. */
+  called(tr) {
+    const [all, back, n] = tr.legs, w = this.world; tr.legs = [0, 0, n + (all > SHORT && back > all / 2 ? 1 : 0)];
+    if (!this.told && tr.legs[2] >= FEW && tr.flip && this.slower(tr) && !w.guide.on && !w.lesson.on) { this.told = true; this.hint = tr.id; }
+  }
 
   /** Forget what was worked out when track, signals or stations have changed. */
   fresh() {
@@ -72,13 +84,14 @@ export class Facing {
   }
 
   /** A train without a route is about to leave a station: true if it turns on the spot first. It goes to a depot by itself when it is due there. */
-  leave(tr) { tr.depotRun = this.world.upkeep.due(tr); return !tr.depotRun && tr.flip && this.round(tr, tr.path[tr.path.length - 1]) && this.round(tr, flipPiece(tr.path[along(tr, tr.len).i])); }
-  /** Would train tr go round for ever from piece q on, by loops at both ends or on a ring, never to turn at the end of the line? */
-  round(tr, q) {
-    const been = new Set(), sig = this.world.signals;
+  leave(tr) { tr.depotRun = this.world.upkeep.due(tr); return !tr.depotRun && tr.flip && this.round(tr, tr.path[tr.path.length - 1]) && this.round(tr, flipPiece(tr.path[along(tr, tr.len).i]), true); }
+  /** Would train tr go round for ever from piece q on, by loops at both ends or on a ring, never to turn at the end of the line? calls: or does it come to another station that way (a ring with a line to a terminus)? */
+  round(tr, q, calls = false) {
+    const been = new Set(), sig = this.world.signals, st = this.world.stations; let other = false;
     for (let n = 0; n < WALK; n++) {
       const k = `${q.x},${q.y},${q.p},${q.s}`; if (been.has(k)) return true; been.add(k);
-      q = nextPiece(this.world, q, tr); if (!q || (sig.size && sig.barred(q))) return false;
+      if (calls) { const s = st.stationAt(q.x, q.y); other ||= !!s && s.id !== tr.station; }
+      q = nextPiece(this.world, q, tr); if (!q || (sig.size && sig.barred(q))) return other;
     }
     return false;
   }
@@ -96,13 +109,13 @@ export class Facing {
   worth(tr) {
     const w = this.world, L = tr.orders, n = L.length, goals = L.map(o => w.orders.goalsOf(tr, o)), used = L.map((_, i) => i).filter(i => goals[i].length), out = L.map(() => 0), m = used.length;
     if (m < 2) return out;
-    const leg = (i, from, opts) => findWay(w, tr, goals[used[(i + 1) % m]], { from, on: !stops(L[used[i]]), free: true, ...opts });
+    const leg = (i, from, opts) => findWay(w, tr, goals[used[(i + 1) % m]], { from, on: !stops(L[used[i]]), free: true, mind: true, setBack: stops(L[used[i]]), ...opts });
     const q = goals[used[0]][0], at0 = place(w.graph, { ...q, s: PIECES[q.p].sides[0] }), nodes = []; if (!at0) return out;
     let node = { e: at0.e, dir: at0.dir, at: at0.off + plen(q), flip: false };
     for (let i = 0; i < 2 * m; i++) { nodes[i % m] = node; node = leg(i % m, node)?.node; if (!node) return out; }       // the second time round as it always comes
     const cost = nodes.map((from, i) => [false, true].map(flip => [false, true].map(want => leg(i, { ...from, flip }, { want })?.cost ?? Infinity)));
-    const back = backCost(tr); let V = nodes.map(() => [0, 0]);
-    for (let k = 0; k < ROUNDS * m; k++) V = V.map((_, i) => [0, 1].map(f => (f && stops(L[used[i]]) ? back : 0) + Math.min(...[0, 1].map(t => cost[i][f][t] + LATER * V[(i + 1) % m][t]))));
+    let V = nodes.map(() => [0, 0]);
+    for (let k = 0; k < ROUNDS * m; k++) V = V.map((_, i) => [0, 1].map(f => Math.min(...[0, 1].map(t => cost[i][f][t] + LATER * V[(i + 1) % m][t]))));
     V.forEach(([a, b], i) => { if (Number.isFinite(b - a)) out[used[i]] = b - a; });
     return out;
   }
@@ -113,6 +126,4 @@ export class Facing {
     for (const [k, [d, e]] of at) { const o = at.get(`${e.id},${k.endsWith('0') ? 1 : 0}`); if (o && d > o[0]) least = Math.min(least, d - o[0] - e.len); }
     return least;
   }
-  /** Is there a loop near train tr that is too short for it? */
-  short(tr) { return [tr.path[tr.path.length - 1], flipPiece(tr.path[along(tr, tr.len).i])].some(q => this.loop(q, FAR) < tr.len + 0.5); }
 }

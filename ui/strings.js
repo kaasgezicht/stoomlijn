@@ -237,7 +237,7 @@ export const T = {
     summary: (seats, len, kmh) => `${seats} seats · ${len.toFixed(1)} tiles long · top speed ${kmh} km/h`,
     change: 'Change wagons', changeTip: 'Change the coaches while the train stands in the depot', apply: 'Apply', cancel: 'Cancel',
     changed: c => (c > 0 ? `Wagons changed: paid £${Math.round(c).toLocaleString('en')}.` : c < 0 ? `Wagons changed: £${Math.round(-c).toLocaleString('en')} back.` : 'Wagons changed.'),
-    tenderFirst: v => `tender first, ${v} km/h`, backwards: 'Engine at the back', backTip: 'A turning loop (Junctions) at both ends of the line keeps the engine in front.', backShort: 'The turning loop here is too short for this train: build a larger one.',
+    tenderFirst: v => `tender first, ${v} km/h`, backwards: 'Engine at the back', backSlow: (v, top) => `Slower this way: ${v} km/h at most, not ${top}.`, backHint: (n, v, top) => `Train ${n} runs with its engine at the back. That is slower: ${v} km/h at most, not ${top}.`,
     bought: n => `Train ${n} bought.`, boughtFirst: n => `Train ${n} bought. It leaves the depot by itself and stops at every station.`, train: n => `Train ${n}`,
     why: { plans: 'Buy the plans of this engine first.', iron: 'Not enough iron: bring it to a factory, or buy it on the market (map view).', noDepot: 'That depot is gone.', depotBusy: 'A train is in the way at the depot.', noRoom: 'Not enough track in front of the depot for this train.',
       tooLong: 'Too many coaches.', money: 'Not enough money: borrow more or wait for the fares.', unknown: 'Unknown engine or coach.', noTrain: 'That train is gone.', notInDepot: 'The train must stand in a depot to change its wagons.' },

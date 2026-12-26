@@ -2,10 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (26 Dec 2026):** phase Q (the player's wishes of 26 Dec 2026, 6 steps) is open from Q1 on; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (26 Dec 2026):** phase Q (the player's wishes of 26 Dec 2026, 6 steps) is open from Q2 on; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Q1 The engine in front, when it can** (phase Q below), then Q2 to Q6. Not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo.
+**Q2 The railway on the map** (phase Q below), then Q3 to Q6. Not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo.
+
+Handover from Q1 The engine in front (26 Dec 2026, PLAN §112, §28):
+- Trains with a route use loops and triangles wherever they lie, also by setting back on the line. Nothing is left open. The game from before phase Q is commit 8b0815f (for the benchmark after Q6).
+- `node tools/oldsave.js` has kept a save of v39: run it again before raising to v40 (Q6).
 
 Handover from P5 No stripes (25 Dec 2026, PLAN §110, §28):
 - Three causes of rows were measured and mended, but the player's own stripes were never seen here: ask whether they are gone. If not: a screenshot, with improved lighting on or off and the zoom.
@@ -676,7 +680,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 
 ## Phase Q: Clearer map, bar and trains (6 steps, added 26 Dec 2026, the player's wishes)
 
-**Q1 The engine in front, when it can.** Refs: §111.1, §100.1, §101, §106, §27, §31. When a train can drive with its engine in front, it does; when there is a loop it can turn on, it uses it. When it can't, the player gets a hint that trains running backwards are slower, and no more than that.
+**Q1 The engine in front, when it can.** Refs: §111.1, §100.1, §101, §106, §27, §31, §112 · done 26 Dec 2026. When a train can drive with its engine in front, it does; when there is a loop it can turn on, it uses it. When it can't, the player gets a hint that trains running backwards are slower, and no more than that.
 - Find out first where trains still run backwards although they need not: with and without a route; loops at one end, both ends, beside the line, halfway; triangles (wyes) and rings; loops behind a switch set the other way, behind signals, taken by another train; loops built after the train was bought; out of a depot; after Reverse, Go to depot and driving by hand. A table of these cases, before and after, as in §101.
 - Mend each case. A detour for it stays in proportion: never past a stop, never round for ever, no new jams.
 - The hint: once for a train that has run backwards for a while and has no way to turn, as a message that opens the train; in the train panel "Engine at the back" with how much slower it runs. It doesn't say how to solve it: the texts that tell the player to build loops go (`backTip`).

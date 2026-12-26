@@ -3,7 +3,7 @@
 // what it is doing, its profit this year and its running costs, by number, profit or trouble, each with
 // a button that shows it on the map. The messages, too, jump to the place.
 import { T } from './strings.js';
-import { MONEY } from '../sim/data.js';
+import { MONEY, STOCK } from '../sim/data.js';
 import { runningOf } from '../sim/money.js';
 import { lockRisks } from '../sim/rail/lockrisk.js';
 import { rescueCost } from '../sim/rail/rescue.js';
@@ -78,6 +78,8 @@ export class Watch {
     const keys = new Set(now.map(n => n.key)), news = now.filter(n => !this.said.has(n.key));
     for (const [k, t] of this.said) if (!keys.has(k) && w.tick - t > 600) this.said.delete(k);       // gone for a minute: it may be told again
     for (const n of now) this.said.set(n.key, w.tick);
+    const b = !news.length && w.facing.hint && w.trains.list.get(w.facing.hint); w.facing.hint = news.length ? w.facing.hint : 0;
+    if (b) return { text: R.backHint(b.name, w.facing.slower(b), STOCK.locos[b.loco].vmax), train: b.id };
     return news.length ? { text: news[0].text() + (news.length > 1 ? ' ' + L.more(news.length - 1) : ''), at: news[0].at } : null;
   }
 }

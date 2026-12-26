@@ -14,14 +14,24 @@ import { isYard } from './yardplan.js';
 import { seatsOf } from './passengers.js';
 import { carsLen } from './trains.js';
 import { findWay } from './wayfind.js';
+import { PIECES, otherSide } from '../track/bits.js';
 
 export const MODES = ['auto', 'full', 'unload', 'none', 'pass'], MAX_ORDERS = 24;
+const ROUND = 130, TIMES = 2.5;                              // to have the engine in front a way may be this many times as long as the plain one, and this many tiles more
 export const TURN_WAIT = 10, AGAIN = 25;                    // steps: standing before running back; between tries to fill up
 export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', plan: null, lost: false, job: new Map(), mending: 0 });
 /** Does the train stop for this order? */
 export const stops = o => o.mode !== 'pass';
 /** Does it find its own way? (Not while the player drives it.) */
 export const routed = tr => !tr.drive && (tr.orders.some(stops) || tr.depotRun !== '' || tr.job.size > 0);
+
+const same = (q, s) => q.x === s[0] && q.y === s[1] && q.p === s[2] && q.s === s[3];
+/** The place on a way where the head stops to set back: [x, y, p, s, tiles into that piece], or null. */
+function stopOf(way) {
+  if (!way.stop || way.turnNow) return null; const [e, dir, at] = way.stop; let d = 0;
+  for (const [x, y, p, s] of dir === 0 ? e.pieces : [...e.pieces].reverse().map(([x, y, p, s]) => [x, y, p, otherSide(p, s)])) { const l = PIECES[p].len; if (d + l >= at - 1e-6) return [x, y, p, s, Math.min(l, at - d)]; d += l; }
+  return null;
+}
 
 export class Orders {
   /** @param {import('../world.js').World} world */
@@ -75,6 +85,12 @@ export class Orders {
   restore(list) { for (const [id, orders, at, left] of list) { const tr = this.world.trains.list.get(id); if (tr && JSON.stringify(tr.orders) === left) { tr.at = at; this.set(tr, orders); } } }
 
   // ---- finding the way ----
+  /** Tiles from the head to where the plan has the train stop and set back, along pieces ([{ q, at }] of the claims, or its path). Infinity: not there. */
+  toStop(tr, pieces) {
+    const s = tr.plan?.stop; if (!s) return Infinity;
+    if (pieces === tr.path) { const q = tr.path.at(-1); return same(q, s) ? Math.abs(s[4] - tr.d) : Infinity; }
+    const a = pieces.find(o => same(o.q, s)); return a ? a.at + s[4] : Infinity;
+  }
   goals(tr, to = tr.orders[tr.at]?.id, lane = null) {
     const { stations: st, track, trains } = this.world;
     if (to === 'job') return [...tr.job.values()].map(([x, y, p]) => ({ x, y, p }));
@@ -82,6 +98,7 @@ export class Orders {
     const s = st.list.get(to), out = [];
     if (s && lane !== null && !this.lanes(s).includes(lane)) lane = null;       // that platform is gone
     if (s) for (const [x, y] of st.tiles(s)) if (lane === null || (s.axis ? x : y) === lane) { const p = s.axis ? 1 : 0; if (track.bitsAt(x, y) & (1 << p)) out.push({ x, y, p, whole: true }); }
+    if (s && lane !== null) out.beside = this.goals(tr, to);      // it would stop at the other platforms too, so no way leads through them
     return out;
   }
   /** The pieces an order leads to; any: whatever platform it names. */
@@ -104,11 +121,12 @@ export class Orders {
     for (let n = 0; n < tr.orders.length; n++, at = (at + 1) % tr.orders.length) {
       const o = tr.orders[at], goals = this.goalsOf(tr, o, any);
       if (!goals.length && !stops(o)) continue;              // its track is gone: on to the next
-      const late = opts.turn ? w.facing.late(tr, at) : 0;    // which end leads is settled standing still
-      const leg = findWay(w, tr, goals, { ...(way ? { from: way.node, on: true, avoid: opts.avoid } : opts), late });
+      const calm = !opts.avoid && !any, late = calm ? w.facing.late(tr, at) : 0;      // getting out of another's way comes before the engine in front
+      let leg = findWay(w, tr, goals, { ...(way ? { from: way.node, on: true, avoid: opts.avoid } : { ...opts, setBack: !!opts.turn && calm && tr.station > 0 }), late, mind: calm });
+      if (leg && !way && opts.turn && calm && leg.tiles > ROUND) { const plain = findWay(w, tr, goals, opts); if (plain && leg.tiles > TIMES * plain.tiles + ROUND) leg = plain; }      // not half the map round for it
       if (!leg) return way && { ...way, cut: true };
       if (!way) way = leg; else {
-        way = { ...leg, turns: way.turns, turnNow: way.turnNow, cut: way.cut };
+        way = { ...leg, turns: way.turns, turnNow: way.turnNow, cut: way.cut, stop: way.stop };
         if (!way.cut) for (const [k, v] of leg.turns) { if ((way.turns.get(k) ?? v) !== v) { way.cut = true; break; } way.turns.set(k, v); }
         way.cut ||= leg.cut;
       }
@@ -138,6 +156,7 @@ export class Orders {
       if (at !== tr.at) { tr.at = at; if (!tr.plan || tr.plan.cut) this.replan(tr); }
     }
     const goal = this.goal(tr);
+    if (still && tr.plan?.stop && this.toStop(tr, tr.path) < 0.1) return this.follow(tr, { turnNow: true });         // its tail is clear of the switch: back another way
     if (still && goal && tr.station === goal) { tr.wait = AGAIN; w.trains.callAt(tr, w.stations.list.get(goal)); tr.calling = true; return true; }   // its only stop
     if (tr.plan?.version === w.graph.version) return false;
     if (tr.lost && tr.lost === w.graph.version && !still) return true;
@@ -153,7 +172,7 @@ export class Orders {
     return this.follow(tr, way);
   }
   follow(tr, way) {
-    tr.lost = false; tr.plan = { version: this.world.graph.version, turns: way.turnNow ? new Map() : way.turns, cut: way.cut };
+    tr.lost = false; tr.plan = { version: this.world.graph.version, turns: way.turnNow ? new Map() : way.turns, cut: !!way.cut, stop: stopOf(way) };
     if (!way.turnNow) return false;
     tr.wait = TURN_WAIT; tr.turn = true;
     return true;
@@ -176,8 +195,9 @@ export class Orders {
 
   /** Coming to a switch: plan again with the trains as they are now, so it takes the track that is free. */
   choose(tr) {
+    if (tr.plan?.stop) return false;                         // on its way to where it sets back: it keeps to that
     const way = this.way(tr);
-    if (way) tr.plan = { version: this.world.graph.version, turns: way.turns, cut: way.cut };
+    if (way) tr.plan = { version: this.world.graph.version, turns: way.turns, cut: way.cut, stop: null };
     return !!way;
   }
   /** Long before a red signal: another way on that has no train on it, if there is one. */
@@ -215,10 +235,10 @@ export class Orders {
   export(tr) {
     const v = this.world.graph.version;
     return { orders: tr.orders.map(o => [o.id, o.mode, o.lane ?? null, o.via ?? null]), at: tr.at, any: tr.any, calling: tr.calling, depotRun: tr.depotRun,
-      job: [...tr.job.values()], mending: tr.mending, turns: tr.plan?.version === v ? [...tr.plan.turns] : null, cut: !!tr.plan?.cut, lost: tr.lost === v ? 1 : tr.lost === -v ? -1 : 0 };
+      job: [...tr.job.values()], mending: tr.mending, turns: tr.plan?.version === v ? [...tr.plan.turns] : null, cut: !!tr.plan?.cut, stop: tr.plan?.version === v ? tr.plan.stop || null : null, lost: tr.lost === v ? 1 : tr.lost === -v ? -1 : 0 };
   }
   import(o) {
     const v = this.world.graph.version, key = q => this.world.trains.key(...q);
-    return { job: new Map(o.job.map(q => [key(q), q])), mending: o.mending, orders: o.orders.map(([id, mode, lane, via]) => (via ? { id, mode, via } : { id, mode, lane })), at: o.at, any: o.any, calling: o.calling, depotRun: o.depotRun, plan: o.turns && { version: v, turns: new Map(o.turns), cut: o.cut }, lost: o.lost ? o.lost * v : false };
+    return { job: new Map(o.job.map(q => [key(q), q])), mending: o.mending, orders: o.orders.map(([id, mode, lane, via]) => (via ? { id, mode, via } : { id, mode, lane })), at: o.at, any: o.any, calling: o.calling, depotRun: o.depotRun, plan: o.turns && { version: v, turns: new Map(o.turns), cut: o.cut, stop: o.stop }, lost: o.lost ? o.lost * v : false };
   }
 }

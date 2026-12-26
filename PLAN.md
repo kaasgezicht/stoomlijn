@@ -932,6 +932,13 @@ U3a, menus, Money and Market:
 - P4: land passed through while zooming out isn't drawn any more at the finer size, the next size is asked for instead. Reason: by the time it is ready one has gone past it, and it kept the workers from what is needed.
 - P5: the shadows of clouds are soft now instead of dotted. Reason: dots can't be scaled to every zoom without stripes, and a cloud's edge is soft.
 - P5: `bay` stays for the land and the sprites. Reason: there it only roughens a little, and changing it would redraw everything.
+- Q1: a train sets back on the open line (runs past a loop, stops, goes back into it), but only on its way from a station, once a leg. Reason: a loop before a station can't be used otherwise; more often would hinder other trains.
+- Q1: a tile with the engine at the back counts as five, for a tank engine as two. Reason: on short lines (some 100 tiles) the loops are then used too, as the player asked. It costs calls: 2.0 instead of 2.6 in 1000 steps on such a line with one train. With several trains on one line there were 8 % more calls in all.
+- Q1: a way with the engine in front may be at most 2.5 times as long as the plain way, plus 130 tiles. Reason: not half the map round for it.
+- Q1: at a loop at one end a train turns on the spot when it comes with its engine at the back. Reason: round the loop it would leave backwards as well.
+- Q1: without a route a train follows the switches and doesn't set back. Reason: it has nowhere to go to; the player works the switches.
+- Q1: the hint comes once a game, not once a train, and not during the guided start or the signals lesson. Reason: with twenty trains it would be a nuisance; the panel of each train says it always.
+- Q1: How to play still names the turning loop. Reason: who opens it asks for an explanation.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1912,3 +1919,33 @@ The player's wishes of 26 Dec 2026. Choices made while planning, to confirm:
 4. **Signals (Q4).** Turning is free: it was paid for already. The i button is one part, made here and used again in Q5 and Q6.
 5. **Store (Q5).** The i button opens a text in the card itself, no window on top.
 6. **Top bar (Q6).** The date and time go from the bar altogether. They are still to be read in the Money panel, and the news moves to the menu beside the messages. Tenths are left out and large stores shortened (1.2K).
+
+## 112. The engine in front, when it can (26 Dec 2026, step Q1)
+**What failed** (19 sorts of line, `tests/sim/frontcases.js`; share of the way with the engine at the back, one train with a route):
+
+| Line | Before | Now |
+|---|---|---|
+| a loop before each station, 114 tiles apart | 50 % | 22 % |
+| the same, 198 tiles apart | 50 % | 13 % |
+| a loop before one, past the other | 50 % | 12 % |
+| a triangle before each | 50 % | 17 % |
+| a triangle past one, a loop past the other | 50 % | 7 % |
+| a loop past a station halfway | 50 % | 22 % |
+| a ring with a line to a terminus, no route | 100 %, for ever | 51 % |
+| a loop past one station | 50 %, one trip in two backwards out of the loop | 50 %, always in front out of the loop, 14 % more calls |
+| loops past both, rings, double track | 0 % | 0 % |
+| no loop; a triangle halfway; triangles past both, 72 tiles apart | 50 % | 50 %: it can't, or not in proportion |
+
+**Why.** A train could turn only in a station or at the end of the track. A loop that it comes to backwards, or a triangle without a free end, was of no use to it. And arriving backwards counted as 60 tiles, however long the way.
+
+**How.**
+- `wayfind.js`: `setBack` lets a way run past a switch until the tail is 0.5 tiles clear of it, and go back over another branch, once a leg. `mind`: each tile with the engine at the back counts for more. Turning towards the front costs 60 tiles instead of 135 where that leads another way back (not at a plain end of the line: trains ran to the buffer stop and through the depot there). No way leads on past its own stop, nor through another platform of it.
+- `orders.js`: `plan.stop` is where the head stands to set back (`toStop`, a target in `trains.js`). `late` counts under way too. A train that gets out of another's way (`any`, `avoid`) thinks of nothing else: otherwise more trains locked.
+- `facing.js`: `leave` turns a train without a route that would go round a ring backwards for ever, if another station lies the other way. `called`, `ran`: legs mostly backwards, for the hint.
+- Save v39: trains add `stop`, `legs`; `game.facing.told`.
+
+**The player sees**: "Engine at the back. Slower this way: 45 km/h at most, not 100." in the train panel, and once a game a message with the same, after four legs mostly backwards. It names no cure.
+
+**Traffic.** 432 runs with two and three trains: 54 end locked (before 56), 8 % more calls. 120 random networks with 8 trains: 1 % less distance, 469 trains standing at the end against 467. 150 trains: a step takes as long as before (3.0 ms).
+
+**Tests** front, facing, turnloop; scenes front, frontdesk.

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from '../../sim/world.js';
 import { lengthOf, partsOf } from '../../sim/rail/trains.js';
+import { flipPiece } from '../../sim/rail/path.js';
 import { layPath } from '../../sim/track/lay.js';
 import { RailPlayer, field } from './railplayer.js';
 import { build, run } from './loopcases.js';
@@ -17,8 +18,18 @@ for (const route of [true, false]) test(`loops at both ends, ${route ? 'with' : 
 });
 
 test('a loop at one end only: the train goes round it, and is backwards about half the way, as without one', () => {
-  for (const route of [true, false]) for (const back of [false, true]) { const r = run({ ends: 'east', route, back }); assert.ok(r.loops, 'round the loop'); assert.ok(r.tender > 0.4 && r.tender < 0.6, `${r.tender}`); assert.ok(r.calls > 15); }
+  for (const back of [false, true]) { const r = run({ ends: 'east', route: false, back }); assert.ok(r.loops, 'round the loop'); assert.ok(r.tender > 0.4 && r.tender < 0.6, `${r.tender}`); assert.ok(r.calls > 15); }
   const none = run({ ends: '' }); assert.ok(none.tender < 0.6 && !none.loops);
+  // with a route it never leaves the end with the loop backwards: round the loop when it came in front, turned on the spot when not (PLAN §112)
+  for (const back of [false, true]) {
+    const r = run({ ends: 'east', back }); assert.ok(r.tender > 0.4 && r.tender < 0.6, `${r.tender}`); assert.ok(r.calls > 15);
+    const { w, tr, a, b } = build({ ends: 'east', back }); let was = 0, all = 0, wrong = 0, legs = 0, round = false;
+    for (let i = 0; i < 12000; i++) {
+      w.step(); if (Math.abs(tr.path.at(-1).y - 64) > 3 && tr.path.at(-1).x > 90) round = true; if (tr.station && tr.station !== was) { if (tr.station === a.id && was === b.id) { legs++; assert.ok(wrong < 1, `leg ${legs}: ${wrong.toFixed(1)} of ${all.toFixed(1)} tiles backwards`); } was = tr.station; all = wrong = 0; }
+      all += tr.lastMove; if (tr.flip) wrong += tr.lastMove;
+    }
+    assert.ok(legs > 6); if (back) assert.ok(round, 'round the loop when it comes with the engine in front');
+  }
 });
 
 test('a train without a route sets the switch into the loop itself', () => {
@@ -26,8 +37,8 @@ test('a train without a route sets the switch into the loop itself', () => {
   for (let i = 0; i < 3000 && ahead() === before; i++) w.step(); assert.notEqual(ahead(), before, 'set by the train');
 });
 
-test('a loop too short for the train is told, one that fits is not', () => {
-  for (const [car, cars, short] of [['coach', 2, false], ['longCoach', 10, true]]) { const { w, tr } = build({ n: 90, b: 100 }); tr.wagons = Array(cars).fill(car); tr.len = lengthOf(partsOf(tr.loco, tr.wagons)); assert.equal(w.facing.short(tr), short, `${tr.len}`); }
+test('a loop too short for the train is known to be, one that fits is not', () => {
+  for (const [car, cars, short] of [['coach', 2, false], ['longCoach', 10, true]]) { const { w, tr } = build({ n: 90, b: 100 }); tr.wagons = Array(cars).fill(car); tr.len = lengthOf(partsOf(tr.loco, tr.wagons)); const q = [tr.path.at(-1), flipPiece(tr.path[0])], round = Math.min(...q.map(p => w.facing.loop(p))); assert.equal(round < tr.len + 0.5, short, `${tr.len}`); }
 });
 
 test('a depot with a loop behind it: a train sent there stops in it, and goes on', () => {

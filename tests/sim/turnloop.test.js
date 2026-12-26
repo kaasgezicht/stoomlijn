@@ -62,8 +62,8 @@ test('a train with a route takes the loop rather than turn on the spot, when it 
     const { w, d } = line('route', near ? 60 : 130); w.builder.loop(atEnd(w, 'small', true));
     const a = w.stations.add(12, 40, 4), b = w.stations.add(50, 40, 4), tr = w.trains.buy(d.id, 'mixed', ['coach', 'coach']);
     w.orders.set(tr, [{ id: b.id, mode: 'auto' }, { id: a.id, mode: 'auto' }]);
-    let calls = 0, was = 0, flips = 0; for (let i = 0; i < 9000 && calls < 3; i++) { const f = tr.flip; w.step(); if (tr.station === b.id && was !== b.id) calls++; was = tr.station || was; if (tr.flip !== f && tr.path.at(-1).x > 30) flips++; }
-    assert.ok(calls >= 2, `it keeps calling (${calls})`); assert.equal(flips === 0, near, near ? 'round the loop' : 'too far off: on the spot');
+    let calls = 0, was = 0, flips = 0, far = 0; for (let i = 0; i < 9000 && calls < 3; i++) { const f = tr.flip; w.step(); far = Math.max(far, tr.path.at(-1).x); if (tr.station === b.id && was !== b.id) calls++; was = tr.station || was; if (tr.flip !== f && !f && tr.path.at(-1).x > 30) flips++; }      // with the engine at the back turning on the spot is right: it leaves in front (PLAN §112)
+    assert.ok(calls >= 2, `it keeps calling (${calls})`); assert.ok(!near || flips === 0, 'round the loop'); assert.ok(near || far < 80, `too far off: on the spot (${far})`);
   }
 });
 
