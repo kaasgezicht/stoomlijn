@@ -15,8 +15,8 @@ export async function run(page, { shot, expect }) {
     window.cold = async (name, how, ms, n) => {
       const out = []; best[name] = { bad: -1, cv: new OffscreenCanvas(600, 600) };
       V.chunks.cache.clear(); V.chunks.bytes = 0; V.chunks.queue.clear(); V.dirty = true; if (how === 'pinch') c.pinchStart(c.W / 2, c.H / 2); const t0 = performance.now(), from = c.vis;
-      for (let end = false, turned = 0; !end;) {
-        const t = performance.now() - t0; end = t > ms + 700;
+      for (let end = false, turned = 0, shown = 0; !end; shown++) {      // on a busy machine in no fewer than 12 pictures, or there is nothing to watch
+        const t = Math.min(performance.now() - t0, shown * ms / 12 + (shown > 12 ? 700 : 0)); end = t > ms + 700 && shown > 24 || shown > 200;
         if (how === 'pinch') { if (t <= ms) c.pinchMove(Math.max(0.27 / from, Math.pow(0.27 / from, t / ms)), c.W / 2, c.H / 2); else if (c.pinch) c.pinchEnd(); }
         else while (turned < n && t >= turned * ms / n) { turned++; document.elementFromPoint(innerWidth / 2, innerHeight / 2).dispatchEvent(new WheelEvent('wheel', { deltaY: 100, clientX: innerWidth / 2, clientY: innerHeight / 2, bubbles: true, cancelable: true })); }
         await new Promise(r => requestAnimationFrame(r)); if (c.isMap) continue;

@@ -92,12 +92,14 @@ export async function run(page, { shot, expect }) {
   expect(spot[2] >= 5, `found land to hide behind (${spot})`);
   await look(spot[0], spot[1], 1);
   await settle(page); await page.waitForTimeout(100);
+  await page.evaluate(() => { game.settings.weather = false; }); await page.waitForTimeout(200);      // a cloud's shadow would tint the colour that is counted
   const outline = await page.evaluate(() => {
     const c = document.getElementById('game'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 0xff && d[i + 1] === 0xea && d[i + 2] === 0xa8) n++;
     return n;
   });
-  expect(outline > 20, `the hidden sprite shows an outline through the mountain (${outline} px, ${spot[2]} levels of land in front)`);
+  await page.evaluate(() => { game.settings.weather = true; });
+  expect(outline > 40, `the hidden sprite shows an outline through the mountain (${outline} px, ${spot[2]} levels of land in front)`);
   await shot('-xray');
   await page.evaluate(() => { game.view.sprites = []; });
 
