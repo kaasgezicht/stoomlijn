@@ -1,5 +1,6 @@
 // What the player reads in Find, the message log and "How to play" (PLAN §97): part of T (ui/strings.js).
 export const HELP = {
+  aboutTip: 'What is this?',
   // the tabs of the panel top right
   lists: { list: 'Trains', find: 'Find', news: 'Messages', tip: 'Trains, find a place, messages' },
   find: {

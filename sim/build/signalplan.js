@@ -67,6 +67,21 @@ export function planSignals(w, chain, kind, every) {
 }
 
 /**
+ * Signal g turned to the other side of its joint, for trains the other way: { changes (for the builder), to: the signal it becomes }, or
+ * { why }: 'pair' (one for each way already), 'span', or 'coming' with the train's id: a one-way signal lets nothing past from behind, and
+ * that train has claimed its way past it and may not be able to stop.
+ */
+export function turnPlan(w, g) {
+  const sig = w.signals, o = sig.beyond(g); if (!o || sig.get(g.x, g.y, g.p, g.s) !== g) return { why: 'noTrack' };
+  if (sig.get(o.x, o.y, o.p, o.s)) return { why: 'pair' };
+  const why = sig.whyNot(o.x, o.y, o.p, o.s); if (why) return { why };
+  const k = w.claims.key(o), tr = g.kind === 'oneway' && w.trains.list.get(w.claims.res.get(k));
+  if (tr) { const i = tr.res.indexOf(k), from = i > 0 ? tr.res[i - 1] : w.claims.key(tr.path[tr.path.length - 1]); if (from === w.claims.key(g)) return { why: 'coming', id: tr.id }; }
+  const to = { x: o.x, y: o.y, p: o.p, s: o.s, kind: g.kind };
+  return { changes: [{ x: g.x, y: g.y, p: g.p, s: g.s, kind: null }, to], to };
+}
+
+/**
  * What a tap at a joint does: nothing there -> a signal for direction a, then only for b, then both,
  * then none. a, b: the two ends that meet there, the tapped side's first. Another kind there is
  * changed first. Returns the changes for builder.signals.

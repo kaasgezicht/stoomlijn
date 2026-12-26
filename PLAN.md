@@ -949,6 +949,10 @@ U3a, menus, Money and Market:
 - Q3: the names also show at the 1/4 zoom, and fade where the stations' own signs begin. Reason: the map view has one size, so what has no room there needs a place to appear.
 - Q3: stations aren't named on the map. Reason: they were not asked for, and mostly have the name of the village or works beside them.
 - Q3: a tap on a name goes to that place. Reason: the name lies beside the mark, and a tap would else lead to the land under it.
+- Q4: a one-way signal can't be turned while a train has claimed its way past it; the panel says which train. Reason: no train may pass a one-way signal from behind, and that train may not be able to stop. Every other signal can always be turned.
+- Q4: a turned signal stands on the other side of the same joint, and Undo takes the turn back. Reason: so it is the same spot, and a slip of the finger costs nothing.
+- Q4: while a signal's panel is open, its arrow shows over it. Reason: without it the turn is hard to see on a phone.
+- Q4: the text on what a kind of signal does moved from the panel into the i button. Reason: the panel stays small; who knows it needn't read it again.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1977,3 +1981,8 @@ The player's wishes of 26 Dec 2026. Choices made while planning, to confirm:
 - The marks of villages and works are drawn again over the railway's lines, which could hide a mine's mark.
 - **Measured**: placing takes 0.02 ms on a map of 512 (9 marks) and 0.08 ms on one of 2048 (70 marks, 61 names).
 - **Tests** mapnames (100 worlds; four sizes of map, two screens, three zooms); scene mapnames.
+
+## 115. A signal turned, and the i button (26 Dec 2026, step Q4)
+- **Turning** (`turnPlan` in `sim/build/signalplan.js`, `builder.turnSignal`): free, one step for Undo, nothing new in the save. Refused: a pair (one for each way already), a bridge or tunnel on the other side, and a one-way signal a train has claimed its way past (claimed means it may be too fast to stop). Claims keep trains apart whatever the signals say, so a turn can't make a crash.
+- **The i button** (`info(key, html)` in `ui/parts.js`): one part for every panel, 44 px, its text opens in place under its row (class `withinfo`), by tap, mouse and keys. Which are open is kept there, so a panel drawn afresh keeps them; another panel closes them. A panel drawn afresh also gives the keys back to the button that had them.
+- **Tests** turnsignal: each kind, undo, pair, the train about to pass, signals turned at random in traffic (nothing touches, no train stops harder than without). Scene signalturn: phone, desk.

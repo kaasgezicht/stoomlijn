@@ -1,6 +1,21 @@
+// The i button (`info`), one part for every panel (PLAN §115), and
 // ?view=parts: every part of the interface in every state on one page (docs/style.md "The interface"). A page for
 // whoever makes the game, like ?view=gallery, so its labels are here and not in ui/strings.js.
 import { ICONS } from './icons.js';
+import { T } from './strings.js';
+
+const open = new Set();
+/**
+ * The i button: opens and closes a short text in place, right under the row it stands in (the row: class "withinfo"). key: which one, so it
+ * stays open when a panel is drawn afresh; html: the text. Works by tap, mouse and keys, everywhere, without a listener of one's own.
+ */
+export const info = (key, html) => `<button class="info" data-info="${key}" aria-expanded="${open.has(key)}" aria-label="${T.aboutTip}" title="${T.aboutTip}">${ICONS.info}</button><div class="infotext sunk" role="note"${open.has(key) ? '' : ' hidden'}>${html}</div>`;
+/** Close them all (another panel opens). */
+export const closeInfo = () => open.clear();
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-info]'); if (!b) return; const key = b.dataset.info, on = !open.has(key);
+  if (on) open.add(key); else open.delete(key); b.setAttribute('aria-expanded', on); b.nextElementSibling.hidden = !on; if (on) b.nextElementSibling.scrollIntoView({ block: 'nearest' });
+});
 
 const STATES = [['Normal', ''], ['Pressed', 'class="held"'], ['Chosen', 'class="on"'], ['Off', 'disabled'], ['Too dear', 'class="dear" disabled']];
 const row = (name, html) => `<section><h4>${name}</h4><div class="parts">${html}</div></section>`;
@@ -26,6 +41,7 @@ export function openParts() {
     ${row('Fields', '<input value="The Flying Lamb" size="16"><select><option>Continent</option><option>Islands</option></select>')}
     ${row('Bars', [92, 55, 18].map((v, i) => `<span class="bar" style="width:110px"><i style="width:${v}%;background:${['#7dbd5a', '#ddb954', '#dd6450'][i]}"></i></span>`).join('') + '<progress max="100" value="60"></progress>')}
     ${row('Badge, signs', `<b class="badge">3</b><i class="ico good"></i><i class="ico warn"></i><i class="ico info"></i><i class="ico coin"></i><i class="ico lock"></i>`)}
+    ${row('The i button', `<div class="withinfo" style="width:300px"><button>Something to press</button>${info('parts', 'What it is and what it does, in place.')}</div>`)}
     ${row('Frames', '<div class="tray">Tray</div><div class="sunk">Window</div><div class="sign">Sign</div>')}
     ${row('Paper, price tags', `<button class="card" style="width:120px"><b>To pick</b><small>Something to buy</small><span class="tag">£900</span></button><button class="card on" style="width:120px"><b>Picked</b><small>Gold and sunk</small><span class="tag">£900</span></button><span class="tag">£2,400</span><span class="tag dear">£9,000</span>`)}
     ${row('Lettering', '<b class="title">Oakhurst Junction</b><span>Pixel letters for titles, buttons and prices. Longer text like this stays in a plain font.</span>')}

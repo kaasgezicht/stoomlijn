@@ -10,7 +10,9 @@ import { pieceLine } from '../render/wearline.js';
 import { drawBlocks, signalMark } from '../render/signals.js';
 import { piecesOf, PIECES, MID } from '../sim/track/bits.js';
 import { SIGNALS } from '../sim/track/signals.js';
-import { SPACINGS, chainTo, wholeLine, planSignals, cycle } from '../sim/build/signalplan.js';
+import { SPACINGS, chainTo, wholeLine, planSignals, cycle, turnPlan } from '../sim/build/signalplan.js';
+import { act } from './shopparts.js';
+import { info } from './parts.js';
 import { flipPiece } from '../sim/rail/path.js';
 
 const S = T.signals, B = T.build;
@@ -110,9 +112,14 @@ export class SignalTool {
   }
 }
 
-/** A signal's panel: its kind and why it shows what it shows. */
+/** A signal's panel: its kind, why it shows what it shows, and a button that turns it round. */
 export function signalHtml(w, g) {
   const { go, id, wait } = w.signals.shows(g), tr = id && w.trains.list.get(id), path = g.kind !== 'block';
   const why = go ? (path ? S.state.set : S.state.clear) : tr ? (path ? S.state.waits : S.state.busy)(tr.name) : wait ? S.state.idle : S.state.shut;
-  return `<h3>${S.title[g.kind]}</h3><p class="live state"><i class="lamp ${go ? 'go' : wait ? 'wait' : ''}"></i><span><b class="${go ? 'green' : wait ? 'gold' : 'red'}">${go ? S.go : wait ? S.wait : S.stop}</b> ${why}</span></p><p><small>${S.tips[g.kind]}</small></p>${tr ? `<div class="acts"><button data-train="${id}">${S.show(tr.name)}</button></div>` : ''}`;
+  return `<h3>${S.title[g.kind]}</h3><p class="live state"><i class="lamp ${go ? 'go' : wait ? 'wait' : ''}"></i><span><b class="${go ? 'green' : wait ? 'gold' : 'red'}">${go ? S.go : wait ? S.wait : S.stop}</b> ${why}</span></p>${turnHtml(w, g)}${tr ? `<div class="acts"><button data-train="${id}">${S.show(tr.name)}</button></div>` : ''}`;
+}
+/** Its direction: the button, or why it can't be turned, with the i button. */
+function turnHtml(w, g) {
+  const { why, id } = turnPlan(w, g), say = why && (why === 'coming' ? S.coming(w.trains.list.get(id).name) : why === 'pair' ? S.pair : S.cantTurn[why] || S.why[why]);
+  return `<div class="withinfo">${why === 'pair' ? `<p>${say}</p>` : act('turnSignal', 'round', S.flip, { cls: 'go', off: !!why })}${info('signal', `<p>${S.about.way}${g.kind === 'oneway' ? '' : ` ${S.about.behind}`}</p><p>${S.about[g.kind]}</p>`)}</div>${why && why !== 'pair' ? `<p><small>${say}</small></p>` : ''}`;
 }

@@ -9,6 +9,7 @@
 // demolishing refunds part, undo gives back or takes back exactly what the action moved. The same
 // Stations and depots placed with the tools are on the same undo list (`station`, `depot`). The same
 // goes for wood and iron ('wood', 'iron'; PLAN §26): a check's `bill`. The Costs slider scales both.
+import { turnPlan } from './signalplan.js';
 import { checkPlan, piecesOn } from './plan.js';
 import { COSTS } from './costs.js';
 import { FLAG, GROUND } from '../map.js';
@@ -225,6 +226,12 @@ export class Builder {
     this.setSignals(list); this.spend(cost);
     this.push({ kind: 'signals', old, cost });
     return { cost };
+  }
+  /** Turn a signal round, free of charge: { signal: the one that stands there now } or { why, id }. */
+  turnSignal(g) {
+    const r = turnPlan(this.world, g); if (r.why) return r;
+    this.setSignals(r.changes); this.push({ kind: 'signals', old: [{ ...g }, { ...r.to, kind: null }], cost: 0 });
+    return { signal: this.world.signals.get(r.to.x, r.to.y, r.to.p, r.to.s) };
   }
   setSignals(list) { const sig = this.world.signals; for (const g of list) if (g.kind) sig.add(g.x, g.y, g.p, g.s, g.kind); else sig.remove(g.x, g.y, g.p, g.s); }
 

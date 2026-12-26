@@ -31,6 +31,8 @@ import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, s
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
 import { canRepair } from '../sim/rail/repair.js';
 import { signalHtml } from './signaltool.js';
+import { closeInfo } from './parts.js';
+import { signalMark } from '../render/signals.js';
 import { ratingHtml } from './rating.js';
 import { labelAt } from '../render/stationlabels.js';
 import { drawRoute } from '../render/routeline.js';
@@ -131,7 +133,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   function show() {
     // the title and the × stay in view while the rest scrolls
     const h = st.mode ? html().replace(/^\s*(<h3[^]*?<\/h3>|<form[^]*?<\/form>)?/, (_, t = '') => `<header>${t}<button class="close" data-act="close" title="${R.close}">${ICONS.cancel}</button></header>`) : '';
-    if (h !== st.shown && !(st.down && st.shown && h)) { keepStrip(panel, () => { panel.innerHTML = h; }); st.shown = h; turnTick(panel, performance.now()); }
+    if (h !== st.shown && !(st.down && st.shown && h)) { const f = document.activeElement, key = panel.contains(f) && ['act', 'info'].find(k => f.dataset[k]), v = key && f.dataset[key]; keepStrip(panel, () => { panel.innerHTML = h; }); st.shown = h; if (key) panel.querySelector(`[data-${key}="${v}"]`)?.focus({ preventScroll: true }); turnTick(panel, performance.now()); }
     if (st.mode === 'find') finder.fill(panel);
     panel.classList.toggle('finding', st.mode === 'find'); panel.classList.toggle('shop', st.mode === 'store' || st.mode === 'edit');
     panel.hidden = !st.mode;
@@ -139,7 +141,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     el.hidden = !world();
     const w = world(), n = w ? w.stuck.list.length : 0, b = el.querySelector('.badge'); if (b.textContent !== String(n)) b.textContent = n; b.hidden = !n;
   }
-  const open = (mode, id = 0) => { st.mode = mode; st.id = id; st.renaming = st.via = st.selling = false; unplan(); show(); if (mode === 'station') ends.reveal(panel); };
+  const open = (mode, id = 0) => { closeInfo(); st.mode = mode; st.id = id; st.renaming = st.via = st.selling = false; unplan(); show(); if (mode === 'station') ends.reveal(panel); };
   panel.addEventListener('submit', e => {
     e.preventDefault();
     const w = world(); if (w) w.stations.rename(st.id, e.target.elements.n.value);
@@ -174,6 +176,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     const tr = w.trains.list.get(st.id);
     if (st.mode === 'orders' && tr && ordersClick(w, tr, b)) return show();
     switch (b.dataset.act) {
+      case 'turnSignal': { const r = w.builder.turnSignal(st.id); if (r.signal) { st.id = r.signal; onBuilt(); } return show(); }
       case 'orders': return open('orders', st.id);
       case 'repair': return open('repair', st.id);
       case 'repairClear': if (tr) w.repair.clear(tr); return show();
@@ -232,6 +235,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   /** The open Route, or the track's wear, over the world or the map. */
   function drawOrders(ctx) {
     if (st.mode === 'find') return finder.draw(ctx);
+    if (st.mode === 'signal' && world() && getCam() && !getCam().isMap && st.id.kind) return signalMark(ctx, world(), getCam(), st.id, '#ffffff');
     if (st.mode === 'repair' && world() && getCam()) return drawWear(ctx, world(), getCam());
     const w = world(), cam = getCam(), tr = w && st.mode === 'orders' && w.trains.list.get(st.id); if (!tr || !cam) return;
     const at = new Map(); tr.orders.forEach((o, i) => { const k = o.via ? o.via.join() : o.id; at.set(k, [...(at.get(k) || []), i + 1]); });

@@ -2,13 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (26 Dec 2026):** phase Q (the player's wishes of 26 Dec 2026, 6 steps) is open from Q4 on; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (26 Dec 2026):** phase Q (the player's wishes of 26 Dec 2026, 6 steps) is open from Q5 on; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Q4 A tapped signal can be turned; the i button** (phase Q below), then Q5 and Q6. Not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo.
+**Q5 The i button in the store** (phase Q below), then Q6. Not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo.
 
-Handover from Q3 Names for the works and on the map (26 Dec 2026, PLAN §114, §28):
-- Nothing is left open.
+Handover from Q4 A tapped signal can be turned; the i button (26 Dec 2026, PLAN §115, §28):
+- Nothing is left open. The i button for Q5 and Q6: `info(key, html)` in `ui/parts.js`, in a row with the class `withinfo`.
+- `ui/strings.js` is nearly full (337 lines): the texts of Q5 and Q6 go in another strings file.
 - The game from before phase Q is commit 8b0815f (for the benchmark after Q6). `node tools/oldsave.js` has kept a save of v39: run it again before raising to v40 (Q6).
 
 Handover from P5 No stripes (25 Dec 2026, PLAN §110, §28):
@@ -696,7 +697,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - On the map: names beside the marks, never over each other; when there is no room, villages and works with a station go first and the rest appears on zooming in. Also used in panels, Find, news, routes and messages.
 - Done when: names are unique on 100 worlds; no two overlap on a phone and a desktop at each map size; old saves load; scenes.
 
-**Q4 A tapped signal can be turned; the i button.** Refs: §111.4, §27.4, §105, §51. A tap on a signal shows "Switch signal direction"; beside it an i button that explains it.
+**Q4 A tapped signal can be turned; the i button.** Refs: §111.4, §27.4, §105, §51, §115 · done 26 Dec 2026. A tap on a signal shows "Switch signal direction"; beside it an i button that explains it.
 - The button turns the signal to the other side of its joint, at no cost, also when trains are near: never a crash; when it can't, it says why. A signal pair (both ways) says so instead.
 - The i button is one part for the whole interface (`ui/parts.js`): opens and closes a short text in place, by tap, mouse and keys, 44 px to touch. Here it tells what the direction means and what this kind of signal does.
 - Done when: tests (turned, refused, trains near), the lesson about signals still runs, scenes on a phone and a desktop.
