@@ -45,9 +45,9 @@ export async function run(page, { shot, expect }) {
   expect(await go('y > 24 && x > 38'), 'the train goes into the loop'); await settle(page); await shot('-train');
   expect(await go('y === 20 && x < 24') && await page.evaluate(() => !T.flip && game.world.trains.speedKmh(T) > 30), 'and comes out, engine in front');
 
-  // its panel says so when the engine is at the back, and why; in the loop it is still right
+  // its panel says so when the engine is at the back, and how much slower it is; in the loop it is still right
   await page.evaluate(() => { const w = game.world; for (let i = 0; i < 3000 && !(T.flip && T.v > 0.5); i++) w.step(); game.trains.open('train', T.id); }); await frames(page); await page.waitForTimeout(300); await shot('-back');
-  expect(await page.evaluate(() => /Engine at the back.*both ends/s.test(document.querySelector('#trains').innerText)), 'the panel tells how to keep the engine in front'); await page.evaluate(() => game.trains.open(null));
+  expect(await page.evaluate(() => { const t = document.querySelector('#trains .back')?.innerText; return /Engine at the back/.test(t) && /Slower this way: \d+ km\/h at most, not \d+/.test(t) && !/loop|Junctions/i.test(t); }), 'the panel says that it is slower, and by how much, not what to do'); await page.evaluate(() => game.trains.open(null));
 
   // on a computer, by mouse: beside a line that goes on, and a diagonal line's end; red against the depot's line
   await page.setViewportSize({ width: 1280, height: 800 });
