@@ -80,7 +80,7 @@ const menu = createMenu({
 const build = createBuild({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam });
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
 const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), openOne: (mode, id) => trains.open(mode, id) });
-const trains = createTrains({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: (t, ms = 3500) => hud.notice(t, ms),
+const trains = createTrains({ onMap: (x, y) => railOverlay.map.stationAt(x, y), getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: (t, ms = 3500) => hud.notice(t, ms),
   alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); }, onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals'), messages });
 const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, trains, notice: (t, ms = 3500) => hud.notice(t, ms), onTake: () => { while (build.cancel()); }, onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); } });
 /** Bring a tile into the middle of the view, at least at half size. */
@@ -202,7 +202,7 @@ function frame(now) {
     if (w && !build.state.tool) { if (!trains.tracks.plan) trains.ends.draw(screen.ctx); trains.tracks.draw(screen.ctx, wv.cam); }
     build.draw(screen.ctx); if (!menu.isOpen) guide.draw(screen.ctx, now);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
-    document.body.classList.toggle('onmap', mapped); mapLegend.update(mapped ? wv.map : null); market.update(performance.now(), mapped);
+    document.body.classList.toggle('onmap', mapped); mapLegend.update(mapped ? w : null); market.update(performance.now(), mapped);
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
     ambience.update(session.backdrop ? null : w, () => ({ cam: wv.cam, hour: wv.hour ?? 12, stage: wv.year, weather: wv.weather, t: wv.clock(), herd: wv.animals.inEar(wv.cam), engines: wv.farms.running(), paused: loop.speed === 0 }));
   }

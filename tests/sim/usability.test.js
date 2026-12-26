@@ -15,6 +15,7 @@ import { BLOCK_COLOURS, BUSY } from '../../render/signals.js';
 import { SHARED } from '../../render/routeline.js';
 import { GOLD } from '../../render/marks.js';
 import { PLACES, SHAPES } from '../../render/places.js';
+import { RAIL, TRAIN, STATION, DEPOT } from '../../render/railmap.js';
 
 const world = () => new World('find', { size: 256 });
 
@@ -57,7 +58,7 @@ const lab = ([r, g, b]) => { const q = x => Math.cbrt(Math.max(0, x)), l = q(0.4
 const apart = (a, b, eye) => { const p = lab(seen(a, EYES[eye])), q = lab(seen(b, EYES[eye])); return 100 * Math.hypot(...p.map((v, i) => v - q[i])); };
 
 test('lines that differ only in colour can be told apart by colour-blind eyes', () => {
-  for (const [what, set] of Object.entries({ wear: WEAR_COLOURS, blocks: [...BLOCK_COLOURS, BUSY], route: [GOLD, SHARED] })) for (const eye of Object.keys(EYES))
+  for (const [what, set] of Object.entries({ wear: WEAR_COLOURS, railway: [RAIL, TRAIN, STATION, DEPOT], blocks: [...BLOCK_COLOURS, BUSY], route: [GOLD, SHARED] })) for (const eye of Object.keys(EYES))
     set.forEach((a, i) => set.slice(i + 1).forEach(b => assert.ok(apart(a, b, eye) >= 12, `${what}: ${a} and ${b} to ${eye}: ${apart(a, b, eye).toFixed(1)}`)));
   const light = WEAR_COLOURS.map(c => lab(seen(c, EYES.all))[0]); assert.ok(light.every((v, i) => !i || v < light[i - 1] - 0.05), 'the more worn, the darker');
 });

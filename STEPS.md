@@ -2,14 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (26 Dec 2026):** phase Q (the player's wishes of 26 Dec 2026, 6 steps) is open from Q2 on; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (26 Dec 2026):** phase Q (the player's wishes of 26 Dec 2026, 6 steps) is open from Q3 on; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Q2 The railway on the map** (phase Q below), then Q3 to Q6. Not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo.
+**Q3 Names for the works, and names on the map** (phase Q below), then Q4 to Q6. Not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo.
 
-Handover from Q1 The engine in front (26 Dec 2026, PLAN §112, §28):
-- Trains with a route use loops and triangles wherever they lie, also by setting back on the line. Nothing is left open. The game from before phase Q is commit 8b0815f (for the benchmark after Q6).
-- `node tools/oldsave.js` has kept a save of v39: run it again before raising to v40 (Q6).
+Handover from Q2 The railway on the map (26 Dec 2026, PLAN §113, §28):
+- Names on the map (Q3) must keep clear of the plates and marks: `RailMap.spots` has the plates as drawn, `marksOf` the marks, `aside` moves one box off another.
+- The game from before phase Q is commit 8b0815f (for the benchmark after Q6). `node tools/oldsave.js` has kept a save of v39: run it again before raising to v40 (Q6).
 
 Handover from P5 No stripes (25 Dec 2026, PLAN §110, §28):
 - Three causes of rows were measured and mended, but the player's own stripes were never seen here: ask whether they are gone. If not: a screenshot, with improved lighting on or off and the zoom.
@@ -686,7 +686,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - The hint: once for a train that has run backwards for a while and has no way to turn, as a message that opens the train; in the train panel "Engine at the back" with how much slower it runs. It doesn't say how to solve it: the texts that tell the player to build loops go (`backTip`).
 - Done when: every case with a usable loop, triangle or ring ends with the engine in front within a round and stays so; random networks have no more stuck trains than before; the hint comes once, and never when the train will turn by itself; scenes on a phone and a desktop; old saves load.
 
-**Q2 The railway on the map.** Refs: §111.2, §9.2, §53, §86, §109. The map view shows the player's track as lines, with stations and depots.
+**Q2 The railway on the map.** Refs: §111.2, §9.2, §53, §86, §109, §113 · done 26 Dec 2026. The map view shows the player's track as lines, with stations and depots.
 - All track, bridges and tunnels too (tunnels dashed), readable on land, water, woods and snow, at every map size, by day and night; trains stay visible on it.
 - A tap on a station opens it. The legend names the lines. It also shows while the view glides between map and world, without a jump.
 - Done when: a large network (5,000 tiles) costs under 1 ms a picture and is up to date right after building and demolishing; scenes on a phone and a desktop.

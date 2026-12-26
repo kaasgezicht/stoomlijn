@@ -48,7 +48,7 @@ const R = T.rail, money = T.build.money;
 
 /** Is it in trouble (an alert), or held at a red signal for a while? */
 const jammed = (w, tr) => !tr.drive && (tr.atRed && tr.blocked > 300 || w.stuck.list.some(a => a.kind !== 'failed' && (a.ids.includes(tr.id) || a.behind.includes(tr.id))));
-export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {}, onDrive = () => {}, onGoals = () => {}, messages }) {
+export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {}, onDrive = () => {}, onGoals = () => {}, onMap = () => null, messages }) {
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
   const panel = el.querySelector('.panel');
@@ -227,8 +227,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     const w = world(), tr = w.trains.list.get(st.id), q = trackNear(w, getCam(), px, py), ok = q && tr && w.orders.addVia(tr, q.x, q.y, q.p);
     notice(ok ? T.orders.viaAdded(tr.orders.length) : q ? T.orders.full : T.orders.viaNo); if (ok) st.via = false; show(); return true;
   }
-  /** A tap on the map view: true if it added a stop or a via point. */
-  function mapTap(px, py) { const w = world(); if (w && st.mode === 'orders' && st.via) return addVia(px, py); const s = w && st.mode === 'orders' && stationNear(w, getCam(), px, py); if (s) addStop(s); return !!s; }
+  /** A tap on the map view: true if it added a stop or a via point, or opened a station. */
+  function mapTap(px, py) { const w = world(); if (!w) return false; if (st.mode === 'orders' && st.via) return addVia(px, py); const s = w.stations.list.get(onMap(px, py)); if (s) st.mode === 'orders' ? addStop(s) : open('station', s.id); return !!s; }
   /** The open Route, or the track's wear, over the world or the map. */
   function drawOrders(ctx) {
     if (st.mode === 'find') return finder.draw(ctx);

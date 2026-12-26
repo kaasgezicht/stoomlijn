@@ -939,6 +939,10 @@ U3a, menus, Money and Market:
 - Q1: without a route a train follows the switches and doesn't set back. Reason: it has nowhere to go to; the player works the switches.
 - Q1: the hint comes once a game, not once a train, and not during the guided start or the signals lesson. Reason: with twenty trains it would be a nuisance; the panel of each train says it always.
 - Q1: How to play still names the turning loop. Reason: who opens it asks for an explanation.
+- Q2: all stations look the same on the map, also those for wood, coal and iron (they were brown and grey bands). Reason: two more marks in the legend, and they stand beside their works anyway.
+- Q2: trains are light blue arrows the way they go, instead of dark strokes. Reason: a stroke of three pixels can't be seen on a line; black and brown vanish on its edge.
+- Q2: a station's plate steps aside for the mark of its village or works. Reason: on a phone they lie on top of each other otherwise.
+- Q2: a tap on a depot's plate goes to that place, as before. Reason: only stations were asked for, and they lie close together.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1949,3 +1953,13 @@ The player's wishes of 26 Dec 2026. Choices made while planning, to confirm:
 **Traffic.** 432 runs with two and three trains: 54 end locked (before 56), 8 % more calls. 120 random networks with 8 trains: 1 % less distance, 469 trains standing at the end against 467. 150 trains: a step takes as long as before (3.0 ms).
 
 **Tests** front, facing, turnloop; scenes front, frontdesk.
+
+## 113. The railway on the map (26 Dec 2026, step Q2)
+`render/railmap.js`, drawn by `RailOverlay.flat` over the map picture and with the strength at which the map shows, so it fades with it when the view glides (from 1/4 down).
+- **Lines** (`linesOf`): each edge of the track graph becomes the few points where it bends or its slope changes (3 world units off at most), pale with a dark edge; a tunnel is a run of its own, dashed. Kept per edge, and the graph makes new edges only near what changed, so building and demolishing show in the next picture.
+- They lie on a canvas of their own, made again only when the view or the graph changes; given back on leaving the map.
+- **Plates**: stations blue, depots brown, smaller from 60 stations on. `aside` moves one off the mark of a village or works (`marksOf` in `mapview.js`). A tap within 20 px opens the station (`stationAt`, also for a train's route).
+- **Trains**: light blue arrows, or strokes along the cars once an engine is longer than 6 px.
+- **Legend**: railway, stations, depots, trains, once there is track. Its size (`--legend`, `--legendw`) places the Market and Find buttons; on a phone's side they stand next to it (they covered the build bar before).
+- **Measured**: 6,054 tiles: 0.1 ms a picture at rest; 1.3 to 1.9 ms while the view glides in a browser without a graphics card, of which 0.2 ms is ours.
+- **Tests** railmap, usability (the colours, to colour-blind eyes); scene railmap.

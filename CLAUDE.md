@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§112)
+## Decided (PLAN §9.1, §10–§113)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -35,7 +35,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `sim/rng.js` sfc32 · `sim/data.js` content from `data/*.json` (JSON import, frozen) · `sim/clock.js` calendar · `sim/world.js` state, step, hash, toSave/fromSave · `sim/save.js` save format + migrations
 - `sim/map.js` TileMap (corner heights, ground, flags, events, `objects` + `sites` from the seed) · `sim/noise.js` · `sim/gen/testmap.js` (A3 map, tests only)
 - `sim/gen/` world generator: `index.js` stages · `params.js` shapes, sliders, presets · `shape.js` heights, lake basins · `water.js` drainage, lakes · `carve.js` rivers, valleys · `lakes.js` fills them, digs shallow basins (scene dugouts; `GEN_VERSION`, `OLDEST` in `params.js`) · `forest.js` trees · sites: `siteutil.js` survey/claim, `village.js`, `industry.js`, `scenery.js` farms, ponds, rocks
-- `core/worldgen.js` + `workers/gen.worker.js` generator in a worker · `ui/newgame.js` New game panel · `ui/preview.js` its map preview (exact map, flat, legend, reused by Start) · `render/places.js` the coloured marks of villages and industries (preview and map view) · `ui/maplegend.js` their legend
+- `core/worldgen.js` + `workers/gen.worker.js` generator in a worker · `ui/newgame.js` New game panel · `ui/preview.js` its map preview (exact map, flat, legend, reused by Start) · `render/places.js` the coloured marks of villages and industries (preview and map view) · `ui/maplegend.js` their legend · `render/railmap.js` the railway on the map view (`game.rail.map`, PLAN §113, scene railmap)
 - `render/voxel.js` voxel models → sprites · `render/atlas.js` · `render/frame.js` depth compositor, xray outlines, see-through glass · `render/font.js`
 - `render/terrain.js` chunk rasterizer · `shrink.js` cut and made smaller for the zooms further out · `terrainfx.js` shadows, rock layers, water codes · `water.js` water colours · `trees.js` where each tree, bush and rock stands · `objects.js` buildings, pixels owned per tile · `props.js` both into chunks + shadows · `animals.js` (drawn per frame) · `render/chunks.js` workers, LRU cache, compose · `workers/chunk.worker.js`
 - `render/screen.js` size follows the window · `render/worldview.js` · `render/camera.js` (`drawStep` which step's picture, PLAN §108) · `render/fade.js` from one level of detail to the next, `standin.js` a chunk's image of another size · `render/mapview.js` (`under`: its colours where land is missing, PLAN §109, scene zoomcold) · `render/gallery.js`

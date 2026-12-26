@@ -11,11 +11,11 @@ import { MID, PIECES, otherSide, headingOut } from '../sim/track/bits.js';
 import { pointBack } from '../sim/rail/path.js';
 import { partsOf } from '../sim/rail/trains.js';
 import { STOCK } from '../sim/data.js';
-import { layoutOf } from '../sim/rail/stations.js';
 import { stationSprites } from './stations.js';
 import { walkerSprites } from './walkers.js';
 import { toScreen, landAt } from './ghost.js';
 import { Steam } from './steam.js';
+import { RailMap, trainMark, TRAIN, COACH } from './railmap.js';
 import { crowdSprites, doorSprites, drawPopups } from './people.js';
 import { woodSprites } from './gantry.js';
 import { bulkSprites } from './bulk.js';
@@ -111,14 +111,14 @@ export function railSprites(world, atlas, cam, alpha) {
 
 /** Smoke puffs and zoomed-out marks, drawn over the frame. */
 export class RailOverlay {
-  constructor() { this.steam = new Steam(); this.last = 0; }
+  constructor() { this.steam = new Steam(); this.map = new RailMap(); this.last = 0; }
 
   draw(ctx, world, cam, level, alpha, now, selected = null, hour = null, claims = selected, farms = null) {
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0; this.last = now;
     ctx.save();
     // sprites down to 1/4; on the map (and while the frame fades into it) trains are marks
     const fade = cam.isMap ? 1 : 1 - cam.frameAlpha;
-    if (fade > 0) { ctx.globalAlpha = fade; this.flat(ctx, world, cam, alpha, selected); ctx.globalAlpha = 1; }
+    if (fade > 0) { ctx.globalAlpha = fade; this.flat(ctx, world, cam, alpha, selected); ctx.globalAlpha = 1; } else this.map.drop();
     if (!cam.isMap) {
       this.steam.draw(ctx, world, cam, dt, t => trainNear(world, cam, t) && carsOf(world, t, (1 - alpha) * t.lastMove), hour, farms);
       drawPopups(ctx, world, cam, id => { const t = world.trains.list.get(id); return t ? carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco) : null; });
@@ -128,23 +128,15 @@ export class RailOverlay {
     ctx.restore();
   }
 
-  /** Zoomed out: platforms as pale bands, trains as coloured strokes along their cars. */
+  /** The map: the railway (railmap.js), and the trains on it: coloured strokes along their cars, or an arrow where they would be too small. */
   flat(ctx, world, cam, alpha, selected) {
-    const st = world.stations, w = Math.max(2, 10 * cam.vis);
-    for (const s of st.list.values()) for (const { o, side } of layoutOf(s).lanes) {
-      const colour = s.cls === 'wood' ? '#96603a' : s.cls === 'bulk' ? '#464a54' : '#f0e8d2';
-      const t = st.tiles(s, o), a = t[0], b = t[t.length - 1], z = world.track.pieceZ(a[0], a[1], s.axis)[0] * 2, off = side * 0.35;
-      const A = toScreen(cam, (a[0] + (s.axis ? 0.5 + off : 0.1)) * TILE, (a[1] + (s.axis ? 0.1 : 0.5 + off)) * TILE, z);
-      const B = toScreen(cam, (b[0] + (s.axis ? 0.5 + off : 0.9)) * TILE, (b[1] + (s.axis ? 0.9 : 0.5 + off)) * TILE, z);
-      pxLine(ctx, [A, B], colour, w * 1.4);
-    }
+    this.map.draw(ctx, world, cam); const w = Math.max(4, 10 * cam.vis), long = 2 * TILE * cam.vis > 6;
     for (const t of world.trains.list.values()) {
       if (!trainNear(world, cam, t)) continue;
-      const cars = carsOf(world, t, (1 - alpha) * t.lastMove);
-      for (const c of cars) {
-        const dx = Math.cos(c.th) * c.len * 7, dy = Math.sin(c.th) * c.len * 7;
-        pxLine(ctx, [toScreen(cam, c.X - dx, c.Y - dy, c.Z), toScreen(cam, c.X + dx, c.Y + dy, c.Z)], t.id === selected ? GOLD : c.loco ? '#1b1b20' : '#7a4a30', Math.max(4, w));
-      }
+      const lag = (1 - alpha) * t.lastMove;
+      if (!long) { const [p, q] = [0, 1].map(b => toScreen(cam, ...pointBack(world.track, t, lag + b * Math.min(1, t.len)))); trainMark(ctx, ...p, p[0] - q[0], p[1] - q[1], t.id === selected); continue; }
+      const cars = carsOf(world, t, lag).map(c => { const dx = Math.cos(c.th) * c.len * 7, dy = Math.sin(c.th) * c.len * 7; return { loco: c.loco, pts: [toScreen(cam, c.X - dx, c.Y - dy, c.Z), toScreen(cam, c.X + dx, c.Y + dy, c.Z)] }; });
+      for (const c of cars) pxEdge(ctx, c.pts, w); for (const c of cars) pxLine(ctx, c.pts, t.id === selected ? GOLD : c.loco ? TRAIN : COACH, w);
     }
   }
 

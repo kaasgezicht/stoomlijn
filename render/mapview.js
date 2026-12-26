@@ -53,6 +53,16 @@ function* flatRows(m, stage, d) {
   }
 }
 
+/** Where the marks of the villages and works lie on the screen, those in sight: [{ p, x, y, r (half its size), edge, w, h (with the edge) }]. */
+export function marksOf(map, cam, places = placesOf(map)) {
+  const r0 = Math.max(4, Math.min(cam.W, cam.H) / 130), edge = Math.max(1, r0 / 4), out = [];
+  for (const p of places) {
+    const X = p.x * TILE, Y = p.y * TILE, [x, y] = toScreen(cam, X, Y, landAt(map, X, Y)), r = r0 * (1 + 0.25 * (p.v?.level || 0)), w = r + edge;
+    if (x > -r0 && y > -r0 && x < cam.W + r0 && y < cam.H + r0) out.push({ p, x, y, r, edge, w, h: w });
+  }
+  return out;
+}
+
 export class MapView {
   constructor(map) {
     this.map = map;
@@ -119,12 +129,8 @@ export class MapView {
 
   /** A mark per village (bigger as it grows) and industry, on the land at the middle of its plot. */
   drawPlaces(ctx, cam) {
-    const r = Math.max(4, Math.min(cam.W, cam.H) / 130);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    for (const p of this.places) {
-      const X = p.x * TILE, Y = p.y * TILE, [x, y] = toScreen(cam, X, Y, landAt(this.map, X, Y));
-      if (x > -r && y > -r && x < cam.W + r && y < cam.H + r) drawPlace(ctx, p.type, x, y, r * (1 + 0.25 * (p.v?.level || 0)), Math.max(1, r / 4));
-    }
+    for (const { p, x, y, r, edge } of marksOf(this.map, cam, this.places)) drawPlace(ctx, p.type, x, y, r, edge);
   }
 
   /** The map image in the camera's view (any scale); bg fills the screen first. With an outline

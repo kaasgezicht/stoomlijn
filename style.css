@@ -226,7 +226,8 @@ body:has(#build:not([hidden])) #ver { display: none; }
 @media (max-width: 640px) { #hud .stores { display: none; } }
 
 /* the market (PLAN §26): a button under the map view's legend, the panel in the legend's place */
-#market { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(var(--hud) + 164px); z-index: 3; }
+#market { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(var(--hud) + var(--legend, 146px) + 14px); z-index: 3; }
+@media (max-height: 480px) { #maplegend { font-size: 11px; line-height: 15px; gap: 0 8px; padding: 2px 8px; } #maplegend span { height: 16px; } #market:not(.up) { top: calc(var(--hud) + 6px); left: calc(var(--legendw, 160px) + 18px + env(safe-area-inset-left)); } }      /* a phone on its side: beside it */
 #market .open { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: bold; }
 #market.up { top: calc(var(--hud) + 6px); }
 #market .panel { position: relative; box-sizing: border-box; width: min(340px, calc(100vw - 24px)); max-height: calc(var(--vh) - var(--hud) - var(--bar) - 30px); overflow-y: auto; touch-action: pan-y;

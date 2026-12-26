@@ -126,3 +126,4 @@
 - 2026-12-25 P5: three causes of horizontal rows in the weather mended: dots, cloud shadows, scaling between zooms (PLAN §110).
 - 2026-12-26 Plan: phase Q added, six wishes of the player (engine in front, railway and names on the map, signals to turn, i buttons, goods in the top bar).
 - 2026-12-26 Q1: trains use loops and triangles wherever they lie, by setting back on the line; a hint that backwards is slower; save v39 (PLAN §112).
+- 2026-12-26 Q2: the railway on the map: lines, tunnels dashed, stations, depots, trains; a tap opens a station (PLAN §113).
