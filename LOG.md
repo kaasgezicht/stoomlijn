@@ -130,4 +130,4 @@
 - 2026-12-26 Q3: every mine, sawmill, workshop and factory has a name after its place; names of villages and works on the map (PLAN §114).
 - 2026-12-26 Q4: a tapped signal can be turned, free; the i button, one part for every panel (PLAN §115).
 - 2026-12-26 Q5: an i button for every engine and wagon in the store: what it is for, good and less good at, its limits (PLAN §116).
-- 2026-12-26 Q6: wood, iron and coal in the top bar instead of the date, each with a panel, graphs and an i button; save v40 (PLAN §117). Phase Q done.
+- 2026-12-26 Q6: wood, iron and coal in the top bar instead of the date, each with a panel, graphs and an i button; save v40 (PLAN §117). Phase Q done. Benchmark three times in turns with the game from before phase Q: no difference beyond that between runs (1x 58.8–59.8 fps before, 59.8–60.2 now; draw p95 8.1–10.3 and 8.7–9.1 ms; 1/2 4.9–7.2 and 6–8.5 ms; 1/4 9.2–10.1 and 9.3–10.2 ms). Both draw slower on this machine than bench/baseline.json.
