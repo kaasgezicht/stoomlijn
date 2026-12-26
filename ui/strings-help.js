@@ -1,6 +1,6 @@
 // What the player reads in Find, the message log and "How to play" (PLAN §97): part of T (ui/strings.js).
 export const HELP = {
-  aboutTip: 'What is this?',
+  aboutTip: 'What is this?', newsMenu: 'News and messages',
   // the tabs of the panel top right
   lists: { list: 'Trains', find: 'Find', news: 'Messages', tip: 'Trains, find a place, messages' },
   find: {
@@ -32,7 +32,7 @@ export const HELP = {
       ['route', 'A first line', ['Route: tap where the line starts, then where it goes. Press the green button to build it.', 'Station: drag along straight track beside a village. Put one at both ends.', 'Depot: tap a gold circle where a line ends.']],
       ['trains', 'Trains', ['Tap the depot, then Store: choose an engine, add wagons and buy.', 'Tap a train for its panel. Route sets where it stops: tap the stations in turn. Without a route it stops everywhere.', 'A turning loop (Junctions) at both ends of a line keeps the engine in front: trains go round it by themselves.', 'Drive lets you take the controls yourself.']],
       ['signals', 'More than one train', ['Signals keep trains apart: only one train at a time between two signals. Red: something is in the way. Yellow: free, waiting for a train. Green: go.', 'On a single line, give trains a passing loop (Junctions) with a signal at both ends.', 'A red number on the Trains button means that trains are stuck. The list says why, and what helps.']],
-      ['wrench', 'Upkeep', ['Trains burn coal and need water: their depot has both, and so do water towers and coal stages.', 'Track wears and slows trains. A train with a works wagon mends it: open its Repair and drag over the track.', 'Iron, wood and coal are in the Market, on the map.']],
+      ['wrench', 'Upkeep', ['Trains burn coal and need water: their depot has both, and so do water towers and coal stages.', 'Track wears and slows trains. A train with a works wagon mends it: open its Repair and drag over the track.', 'Wood, iron and coal are in the bar at the top: tap one for more. The Market on the map sells them.']],
       ['good', 'Growing', ['Good service makes villages grow. Milestones (tap your money) open new stations and works.', 'Wood goes from sawmills to workshops, coal and iron from mines to factories.', 'You can\'t lose. Short of money? Borrow in the Money panel.']],
     ],
     keys: [

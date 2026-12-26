@@ -19,7 +19,7 @@ const train = () => ['mixed', 'first', 'coach', 'brake'].map(k => stockArt(k)).j
 const board = () => `<div class="board"><h1>${T.title}</h1></div><div class="scene front">${train()}</div>`;
 const item = (attrs, icon, text, sub = '') => `<button ${attrs}>${ICONS[icon]}<span>${text}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
 
-export function createMenu({ session, settings, music, onOpen, onClose, onSettings, onTry, onNotice = () => {}, onNewGame = () => {} }) {
+export function createMenu({ session, settings, music, onOpen, onClose, onSettings, onTry, onNews = () => {}, onNotice = () => {}, onNewGame = () => {} }) {
   const el = document.getElementById('menu');
   let view = null, inGame = false, msg = null, doomed = null;      // doomed: the save whose Delete was pressed once
 
@@ -46,6 +46,7 @@ export function createMenu({ session, settings, music, onOpen, onClose, onSettin
         ${item(`data-act="loadlist" ${saves.length ? '' : 'disabled'}`, 'load', T.loadGame)}
         ${view === 'pause' ? item('data-act="export"', 'exportFile', T.exportFile) : ''}
         <label class="btn">${ICONS.importFile}<span>${T.importFile}</span><input type="file" data-act="import" accept=".stoom,.stoombug,.json,.gz" hidden></label>
+        ${view === 'pause' ? item('data-act="news"', 'info', T.newsMenu) : ''}
         ${item('data-act="music"', 'note', T.music.title, music.playing && music.list.on ? esc(music.list.piece?.title ?? '') : '')}
         <div class="pair">${item('data-act="settings"', 'gear', T.settings)}${item('data-act="help"', 'help', T.help.title)}</div>
         ${installing.ready ? item('data-act="install"', 'install', T.install) : ''}
@@ -101,6 +102,7 @@ export function createMenu({ session, settings, music, onOpen, onClose, onSettin
     msg = null;
     try {
       if (act === 'close') close();
+      else if (act === 'news') { close(); onNews(); }
       else if (act === 'back') open(home());
       else if (act === 'new' || act === 'loadlist' || act === 'settings' || act === 'music' || act === 'help' || act === 'bug') open(act);
       else if (act.startsWith('m:')) { tunes.act(act.slice(2), b.dataset.id); tunes.tick(el); }

@@ -1,18 +1,18 @@
-// The top bar (date, speed buttons, cash: opens the Money panel), the debug overlay and notices.
+// The top bar (cash: opens the Money panel; wood, iron and coal: a tap on one opens its panel, PLAN §117; speed buttons), the debug overlay
+// and notices.
 import { T } from './strings.js';
-import { dateOf, lightHour, SPEEDS } from '../sim/clock.js';
-import { storesHtml } from './market.js';
+import { SPEEDS } from '../sim/clock.js';
+import { barGoods } from './goodpanel.js';
 import { ICONS } from './icons.js';
 
 const $ = (sel) => document.querySelector(sel), FAST = SPEEDS.filter(s => s > 0);
 
-export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews, onNote = () => {} }) {
+export function createHud({ onSpeed, onZoom, onMenu, onMoney, onGood, onNote = () => {} }) {
   const bar = $('#hud'); let speed = 1, pace = 1;              // now, and when it runs
   bar.innerHTML = `
     <button class="menu" data-menu title="${T.menu}">${ICONS.menu}</button>
-    <button class="date" id="date" data-news title="${T.village.newsTip}"></button>
     <button class="cash" id="cash" data-money title="${T.fin.tip}" hidden></button>
-    <span class="stores" id="stores" hidden></span>
+    <button class="stores" id="stores" title="${T.good.tip}" hidden></button>
     <span class="speeds">${SPEEDS.map(s =>
       `<button data-speed="${s}" title="${T.speedTip(s)}">${s === 0 ? ICONS.pause : s + '×'}</button>`).join('')}</span>
     <span class="speeds two"><button data-play title="${T.playTip}"></button><button data-pace title="${T.paceTip}"></button></span>
@@ -32,7 +32,8 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews, onNote = (
     if (e.target.closest('[data-pace]')) onSpeed(speed ? FAST[(FAST.indexOf(pace) + 1) % FAST.length] : pace);
     if (e.target.closest('[data-menu]') && onMenu) onMenu();
     if (e.target.closest('[data-money]') && onMoney) onMoney();
-    if (e.target.closest('[data-news]') && onNews) onNews();
+    // one button, wide enough for a finger; which good: the one under it, or the nearest (by keys: the last one looked at)
+    if (e.target.closest('#stores') && onGood) { const near = q => { const r = q.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - e.clientX); }; onGood(e.detail ? [...bar.querySelectorAll('[data-good]')].sort((a, b) => near(a) - near(b))[0]?.dataset.good : null); }
   });
   const dbg = $('#debug'), note = $('#note');
   let noteUntil = 0, noteTap = null;
@@ -52,16 +53,8 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onNews, onNote = (
         this.lastCash = c; cash.hidden = c === null;
         if (c !== null) { const brief = T.moneyBrief(c); cash.innerHTML = brief ? `<span class="full">${T.build.money(c)}</span><span class="brief">${brief}</span>` : T.build.money(c); cash.classList.toggle('neg', c < 0); }
       }
-      const st = $('#stores'), goods = c === null ? '' : storesHtml(world);
+      const st = $('#stores'), goods = c === null ? '' : barGoods(world);
       if (goods !== this.lastGoods) { this.lastGoods = goods; st.hidden = !goods; st.innerHTML = goods; }
-      const d = dateOf(world.tick);
-      const h = lightHour(world.tick), hh = String(Math.floor(h)).padStart(2, '0'), mm = String(Math.floor(h % 1 * 60)).padStart(2, '0');
-      const txt = `${d.day + 1} ${T.months[d.month]} ${d.year}|${hh}:${mm}|${T.seasons[d.season]}`;
-      if (txt !== this.lastDate) {
-        this.lastDate = txt;
-        const [a, b, c] = txt.split('|');
-        $('#date').innerHTML = `<span>${a}</span><span>${b}<span class="season"> · ${c}</span></span>`;
-      }
     },
     /** A line at the bottom for a while; onTap: what a tap on it does; good: news, not a warning. A short note doesn't push away one that can be tapped. */
     notice(text, ms = 2500, onTap = null, good = false) {

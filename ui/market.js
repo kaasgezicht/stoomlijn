@@ -51,6 +51,8 @@ export function createMarket({ getWorld, notice, onFind = () => {} }) {
     el,
     /** Per frame: isMap says whether the map view is open; the numbers refresh 4 times a second. */
     update(now, isMap) { if (isMap !== map) { map = isMap; if (!map) open = false; show(); } else if (map && now - last > 250) { last = now; show(); } },
+    /** Open it (as soon as the map view is there). */
+    show() { open = true; if (map) show(); },
     get open() { return open; },
   };
 }

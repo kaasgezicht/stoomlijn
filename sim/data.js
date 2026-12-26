@@ -98,7 +98,7 @@ export const UPKEEP = freeze(upkeep);
 export const TRACK = freeze(track);
 
 /**
- * The company's stores and the market (PLAN §26). start (t); yield: t in the stores per t delivered;
+ * The company's stores and the market (PLAN §26). start (t); low (t): hardly any left; yield: t in the stores per t delivered;
  * market: price (£ a tonne to buy), sell (what selling pays of that), lots (t a button trades), move
  * (the price's change per 10 t), back (share of the way back to normal a day), min and max (× the
  * price); build: goods per tile of track or span, per station by class, per depot.

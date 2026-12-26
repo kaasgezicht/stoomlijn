@@ -46,8 +46,8 @@ export async function run(page, { shot, expect }) {
   await page.evaluate(() => look(S.x + 3, S.y, 0)); await settle(page);
   const parts = await page.evaluate(async () => { const { stationSprites } = await import('./render/stations.js'), out = []; stationSprites(game.world, S, o => out.push(o.name), true); return out.filter(n => n?.startsWith('station.town.')).length; });
   expect(parts > 0, `the station building is a town's (${parts} parts)`); await shot('-station');
-  await page.click('#date'); await frames(page); text = await panel(); expect(/News/.test(text) && (text.match(new RegExp(set.name, 'g')) || []).length === 3, `three pieces of news (${text})`); await shot('-news');
+  await page.click('#hud [data-menu]'); await page.click('#menu [data-act="news"]'); await frames(page); text = await panel(); expect(/News/.test(text) && (text.match(new RegExp(set.name, 'g')) || []).length === 3, `three pieces of news (${text})`); await shot('-news');
   await page.evaluate(() => look(5, 5, 1)); await page.click('#trains [data-place]'); await frames(page);
   expect(await page.evaluate(() => { const c = game.view.cam, X = V.cx * 16, Y = V.cy * 16; return Math.hypot(c.x - X + Y, c.y - (X + Y) / 2) < 400; }), 'a tap on it goes there');
-  await page.click('#date'); await page.evaluate(() => { const w = game.world; w.map.sites.villages.forEach((v, i) => { if (v !== V) w.villages.grow(v, i % 4); }); }); await page.click('[data-zoom="map"]'); await page.waitForTimeout(700); await settle(page); await shot('-map');
+  await page.click('#trains .close'); await page.evaluate(() => { const w = game.world; w.map.sites.villages.forEach((v, i) => { if (v !== V) w.villages.grow(v, i % 4); }); }); await page.click('[data-zoom="map"]'); await page.waitForTimeout(700); await settle(page); await shot('-map');
 }

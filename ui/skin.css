@@ -39,7 +39,7 @@ svg.px { display: block; flex: none; image-rendering: pixelated; }
 #trains .panel, #money, #market .panel, #menu .panel, #crash { border: 10px solid transparent; border-image: var(--panel) 40 / 10px; background: var(--boards) padding-box; }
 #build .dock, #build .palette .row, #build .pop, #build .status, #build .profile, #maplegend { border: 6px solid transparent; border-image: var(--tray) 24 / 6px; background: var(--boards) padding-box; }
 #note, #banner { border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); }
-#hud .date, #hud .cash, #hud .stores { border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; padding: 2px 6px; }
+#hud .cash, #hud .stores { border: 4px solid transparent; border-image: var(--inset) 16 fill / 4px; padding: 2px 6px; }
 #hud { background: var(--boards) 0 0 / 96px 48px; box-shadow: 0 2px 0 #b38a33, 0 4px 0 #100c10; }
 
 /* ---- the driver's cab ---- */
@@ -85,13 +85,13 @@ i.good { background-image: var(--i-good); } i.warn { background-image: var(--i-w
 /* ---- always on the screen ---- */
 #hud .menu { padding: 0 4px; display: grid; place-items: center; } #hud button svg { width: 16px; height: 16px; }
 #hud .speeds { gap: 2px; } #hud .speeds button { display: grid; place-items: center; min-width: 40px; }
-#hud .date, #hud .cash { color: var(--cream); } #hud .cash { display: flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 400; } #hud .cash[hidden] { display: none; }
+#hud .stores { color: var(--cream); background: none; } #hud .stores[hidden] { display: none; } @media (max-width: 640px) { #hud .stores { font: var(--px-small)/1 var(--px-font); padding: 0 2px; } } #hud .cash { display: flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 400; } #hud .cash[hidden] { display: none; }
 #hud .cash::before { content: ''; width: 16px; height: 16px; background: var(--i-coin) center / 16px no-repeat; } #hud .cash.neg::before { background-image: var(--i-dear); }
-@media (hover: hover) { #hud .date:hover, #hud .cash:hover { border-image-source: var(--inset); color: #fff; } }
-#hud .date:active, #hud .cash:active { border-image-source: var(--inset); border-width: 4px; }
+@media (hover: hover) { #hud .stores:hover, #hud .cash:hover { border-image-source: var(--inset); color: #fff; } }
+#hud .stores:active, #hud .cash:active { border-image-source: var(--inset); border-width: 4px; }
 #build .dock, #build .palette .row, #build .pop { padding: 0; gap: 2px; }
 #build button { padding: 0 2px; gap: 2px; min-width: 48px; min-height: 48px; } #build button svg { width: 32px; height: 32px; }
-#hud .date { font: var(--px-small)/1 var(--px-font); gap: 2px; text-align: left; } #trains .toggle small { display: none; font: var(--px)/1 var(--px-font); }
+#trains .toggle small { display: none; font: var(--px)/1 var(--px-font); }
 @media (min-width: 1000px) { #trains .toggle small { display: block; } }
 #build button small { font: var(--px-small)/1 var(--px-font); opacity: 1; }
 #build .status { padding: 0 4px; }
@@ -100,8 +100,8 @@ i.good { background-image: var(--i-good); } i.warn { background-image: var(--i-w
 #note { display: flex; align-items: center; gap: 8px; padding: 2px 8px; line-height: 1.1; } #note::before { content: ''; flex: none; width: 16px; height: 16px; background: var(--i-info) center / 16px no-repeat; }
 #note.tap::before { background-image: var(--i-warn); } #note.good::before { background-image: var(--i-good); }
 #banner button { margin-left: 8px; }
-@media (pointer: coarse) { #hud button, #hud .date, #hud .cash { min-height: 44px; box-sizing: border-box; } #hud .speeds button { min-width: 44px; } }
-@media (max-height: 480px) { #hud button, #hud .date, #hud .cash { min-height: 40px; padding-top: 0; padding-bottom: 0; } }          /* a phone on its side: every pixel of height counts */
+@media (pointer: coarse) { #hud button, #hud .cash { min-height: 44px; box-sizing: border-box; } #hud .speeds button { min-width: 44px; } }
+@media (max-height: 480px) { #hud button, #hud .cash { min-height: 40px; padding-top: 0; padding-bottom: 0; } }          /* a phone on its side: every pixel of height counts */
 @media (max-width: 520px) { #build .dock button { padding: 0; min-width: 46px; min-height: 46px; } }
 /* the guided start (PLAN §57): a sign on top of the build bar; what to press next shines */
 #build .guide { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: min(560px, 100%); padding: 2px 4px; border: 6px solid transparent; border-image: var(--sign) 24 fill / 6px; color: var(--cream); } #build .guide[hidden] { display: none; }
@@ -273,3 +273,5 @@ canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; curso
 .shelf { grid-auto-flow: dense; } .shelf .item:has(> .info[aria-expanded="true"]) { grid-column: 1 / -1; }
 .item > .card > .tag { align-self: flex-start; margin-left: 2px; } .item > .card.engine > b:last-of-type { margin-bottom: 4px; } .item > .card.engine > b + .tag { margin-top: 12px; margin-bottom: 2px; } .item > .card.engine > small { align-self: flex-start; margin-left: 6px; }
 .item > .infotext { padding: 6px 8px; border: 6px solid transparent; border-image: var(--paper) 24 fill / 6px; color: var(--paper-ink); text-align: left; } #trains .item > .infotext p { font-size: 14px; line-height: 1.4; color: var(--paper-ink); } .item > .infotext b { font-weight: 600; }
+/* a good's page (ui/goodpanel.js) */
+#money .withinfo > .purse { display: flex; box-sizing: border-box; min-height: 46px; } #money .purse svg { width: 24px; height: 24px; } #money .acts [data-act=market] { display: flex; align-items: center; justify-content: center; gap: 8px; } #money .acts svg { width: 16px; height: 16px; }

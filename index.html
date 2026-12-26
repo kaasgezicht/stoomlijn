@@ -10,7 +10,7 @@
 <link rel="icon" href="icons/tab-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/maskable-192.png">
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="290bf0d0d1">
+<meta name="version" content="b4aac1bc0b">
 <script type="importmap">
 {
  "imports": {
@@ -39,11 +39,11 @@
   "./data/ratings.json": "./data/ratings.json?v=856a742c",
   "./data/stations.json": "./data/stations.json?v=85de4c2e",
   "./data/stock.json": "./data/stock.json?v=80c7bdfa",
-  "./data/stores.json": "./data/stores.json?v=b7ce9cdf",
+  "./data/stores.json": "./data/stores.json?v=546b2c19",
   "./data/track.json": "./data/track.json?v=7a80cfe6",
   "./data/upkeep.json": "./data/upkeep.json?v=86ca4189",
   "./data/villages.json": "./data/villages.json?v=3af06d99",
-  "./main.js": "./main.js?v=00ffc74a",
+  "./main.js": "./main.js?v=c3db5809",
   "./models/bulk/furnace.js": "./models/bulk/furnace.js?v=9d6610ee",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=91571c7e",
   "./models/bulk/loading.js": "./models/bulk/loading.js?v=60160895",
@@ -243,7 +243,7 @@
   "./sim/build/terraform.js": "./sim/build/terraform.js?v=71553e90",
   "./sim/build/turnloop.js": "./sim/build/turnloop.js?v=7f53522d",
   "./sim/clock.js": "./sim/clock.js?v=bd0002be",
-  "./sim/data.js": "./sim/data.js?v=ac1f01e5",
+  "./sim/data.js": "./sim/data.js?v=4bb0424a",
   "./sim/gen/carve.js": "./sim/gen/carve.js?v=a289708d",
   "./sim/gen/forest.js": "./sim/gen/forest.js?v=a853ab4d",
   "./sim/gen/index.js": "./sim/gen/index.js?v=0644a8fe",
@@ -304,8 +304,8 @@
   "./sim/rail/yardplan.js": "./sim/rail/yardplan.js?v=e952c955",
   "./sim/regrow.js": "./sim/regrow.js?v=cc1035f7",
   "./sim/rng.js": "./sim/rng.js?v=0b6d79a0",
-  "./sim/save.js": "./sim/save.js?v=98c3caf7",
-  "./sim/stores.js": "./sim/stores.js?v=46ee5323",
+  "./sim/save.js": "./sim/save.js?v=ce3684c9",
+  "./sim/stores.js": "./sim/stores.js?v=e2522e9a",
   "./sim/testing.js": "./sim/testing.js?v=58193014",
   "./sim/track/bits.js": "./sim/track/bits.js?v=96d21c30",
   "./sim/track/graph.js": "./sim/track/graph.js?v=2a5ddf30",
@@ -327,18 +327,19 @@
   "./ui/draw.js": "./ui/draw.js?v=bc5ee8ec",
   "./ui/find.js": "./ui/find.js?v=9467718f",
   "./ui/going.js": "./ui/going.js?v=b7c09504",
+  "./ui/goodpanel.js": "./ui/goodpanel.js?v=7542f20f",
   "./ui/goods.js": "./ui/goods.js?v=d53589ca",
-  "./ui/graphs.js": "./ui/graphs.js?v=e77daf78",
+  "./ui/graphs.js": "./ui/graphs.js?v=6b0df160",
   "./ui/guide.js": "./ui/guide.js?v=75057583",
-  "./ui/hud.js": "./ui/hud.js?v=bcefd0b8",
+  "./ui/hud.js": "./ui/hud.js?v=287eb69f",
   "./ui/icons.js": "./ui/icons.js?v=a643dd91",
   "./ui/lesson.js": "./ui/lesson.js?v=b32392e9",
   "./ui/linesidetool.js": "./ui/linesidetool.js?v=d11ca1ba",
   "./ui/maplegend.js": "./ui/maplegend.js?v=be38c02d",
-  "./ui/market.js": "./ui/market.js?v=f4e6f44a",
-  "./ui/menu.js": "./ui/menu.js?v=943755e6",
+  "./ui/market.js": "./ui/market.js?v=04196501",
+  "./ui/menu.js": "./ui/menu.js?v=9fc4b621",
   "./ui/messages.js": "./ui/messages.js?v=42d1b2b4",
-  "./ui/money.js": "./ui/money.js?v=184f6ff0",
+  "./ui/money.js": "./ui/money.js?v=801ab507",
   "./ui/musicpanel.js": "./ui/musicpanel.js?v=85f2a977",
   "./ui/newgame.js": "./ui/newgame.js?v=7f09413c",
   "./ui/orders.js": "./ui/orders.js?v=b4f2e8a3",
@@ -361,8 +362,8 @@
   "./ui/stationtracks.js": "./ui/stationtracks.js?v=74fcc8a5",
   "./ui/stockinfo.js": "./ui/stockinfo.js?v=51709930",
   "./ui/store.js": "./ui/store.js?v=7a2b2058",
-  "./ui/strings-company.js": "./ui/strings-company.js?v=37a700e4",
-  "./ui/strings-help.js": "./ui/strings-help.js?v=c263b81d",
+  "./ui/strings-company.js": "./ui/strings-company.js?v=fa41a14a",
+  "./ui/strings-help.js": "./ui/strings-help.js?v=a47d5424",
   "./ui/strings-stock.js": "./ui/strings-stock.js?v=7168291f",
   "./ui/strings.js": "./ui/strings.js?v=5701c2db",
   "./ui/templates.js": "./ui/templates.js?v=c7bad2f6",
@@ -383,9 +384,9 @@
 }
 </script>
 <!-- stamp:end -->
-<link rel="stylesheet" href="style.css?v=0afb1732">
+<link rel="stylesheet" href="style.css?v=6f9d5bd6">
 <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ui/skin.css?v=0cb60c1f">
+<link rel="stylesheet" href="ui/skin.css?v=e2b33190">
 </head>
 <body>
 <div id="hud"></div>

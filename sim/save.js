@@ -38,7 +38,7 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 39;
+export const SAVE_VERSION = 40;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
@@ -47,6 +47,8 @@ export class SaveError extends Error {}
 const MIGRATIONS = {
   // v38 -> v39 (§112): trains add stop (where the plan has it stop to set back: [x, y, p, s, tiles into it] or null) and legs ([tiles since the last station, those
   // with the engine at the back, how many legs were mostly so]); game.facing.told: the player has heard that this is slower
+  // v39 -> v40: the stores keep their months, and what was bought and sold
+  39: s => { const st = s.game.wood.stores, none = () => ({ wood: 0, iron: 0, coal: 0 }), more = b => ({ ...b, bought: none(), sold: none() }); return { ...s, v: 40, game: { ...s.game, wood: { ...s.game.wood, stores: { ...st, month: more(st.month), last: more(st.last), months: [] } } } }; },
   38: s => ({ ...s, v: 39, game: { ...s.game, facing: { told: false }, rail: { ...s.game.rail, trains: { ...s.game.rail.trains, trains: s.game.rail.trains.trains.map(t => ({ ...t, stop: null, legs: [0, 0, 0] })) } } } }),
   // v37 -> v38 (§105): the second train's lesson: over in a game that already has two trains
   37: s => ({ ...s, v: 38, game: { ...s.game, lesson: { on: false, over: s.game.rail.trains.trains.length > 1, used: [] } } }),

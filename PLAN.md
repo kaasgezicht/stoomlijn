@@ -957,6 +957,11 @@ U3a, menus, Money and Market:
 - Q5: a card's price stands at its left, the i button at its right; "Plans" stands above the price of an engine whose plans aren't bought. Reason: both fit then in a card half a phone wide.
 - Q5: the i button says how many tonnes an engine pulls up the steepest slope, not its tractive effort. Reason: that is what a player wants to know; the bars above the shelf show the rest.
 - Q5: a line of history only for the five engines after real ones. Reason: the other four are of no particular make.
+- Q6: wood, iron and coal are one button, wide enough for a finger; the good nearest to the tap opens, and tabs in its panel lead to the other two. Reason: three buttons of 44 px don't fit in one row on a phone.
+- Q6: on a phone each amount stands under its picture. Reason: beside it there is no room next to the cash.
+- Q6: an amount turns red below 10 t, one lot on the market. Reason: that is less than most things to build take.
+- Q6: "came in" counts what was bought and "went out" what was sold. Reason: so the two graphs agree with each other.
+- Q6: the date stands at the foot of the first page of the Money panel; "News and messages" is in the menu, and stays a tab beside the list of trains. Reason: the menu is where the player looks for what isn't in the bar.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1995,3 +2000,10 @@ The player's wishes of 26 Dec 2026. Choices made while planning, to confirm:
 - **Every card** of the store and of Change wagons has one (`withInfo` in `ui/stockinfo.js`, with `info` of §115): what it is for, good, less good, and its limits: speed (and with the engine at the back), hills, coal and water; for wagons what they carry, where it is loaded and unloaded, length and weight.
 - **Figures** come from `data/stock.json`; the words are in `ui/strings-stock.js` (`T.stockInfo`). Hills: `slopeLoad` in `sim/rail/trains.js`, the load at which the engine's pull just holds on the steepest slope (2.5 %); with more, trains crawl at 8 km/h.
 - **Tests** stockinfo: a text for everything in the data, what the words claim (strongest, cheapest, …) checked against the data, real trains up the slope with a little less and a little more than said. Scene stockinfo: 360 px by touch, a desk by keys.
+
+## 117. Wood, iron and coal in the top bar (26 Dec 2026, step Q6)
+- **The bar** (`ui/hud.js`): the date and time are gone; `barGoods` in `ui/goodpanel.js` shows the three amounts at every width, in whole tonnes, short from a thousand on (`brief`: 1.2K, 34K; rounded down). The bar is as high as before.
+- **The panel** is a page of the Money panel's frame (`moneyPanel.good(kind)`): in store, the i button (what it is, what it is for, how to get it, with the share from `data/stores.json`), the price now and what selling pays, a way to the market, and two graphs: in store, and what came in and went out.
+- **The months** (`world.stores.months`, 240 at most): at the end of each month what is in store, hauled in, used up, bought and sold. **Save v40** (`stores.months`; `month` and `last` have `bought` and `sold`); older games start with none.
+- `graph()` takes `unit` and `say`, for graphs that don't show pounds.
+- **Tests** goods; scene goods (360 px by touch, a desk by mouse and keys), topbar at five sizes.

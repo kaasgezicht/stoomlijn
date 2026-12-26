@@ -44,6 +44,14 @@ export const COMPANY = {
     trainsHow: 'What each train earned less its costs, its price included.', stationsHow: 'Half of what a trip earns counts for where it began, half for where it ended.',
     income: 'Income', costs: 'Costs', incomeTip: 'Fares, freight pay and the goods you deliver', costsTip: 'Building, trains, repairs, running costs and coal, in money and in goods', times: f => `×${f < 1 ? f.toFixed(2) : f.toFixed(1)}`,
   },
+  // wood, iron and coal, from the top bar (PLAN §117)
+  good: {
+    tip: 'Wood, iron and coal in store', price: 'Price a tonne', sells: m => `Selling pays ${m}.`, toMarket: 'To the market', noGraph: 'After the first month a graph shows here how it goes.',
+    store: 'In store, month by month', flow: 'In and out, each month', in: 'Came in', out: 'Went out', share: f => (f >= 1 ? 'All' : f === 0.5 ? 'Half' : `${Math.round(f * 100)}%`),
+    what: { wood: 'Wood: logs sawn into planks and beams.', iron: 'Iron: made from ore, for rails and machines.', coal: 'Coal: what the engines burn.' },
+    use: { wood: 'You need it for track, bridges, stations and depots.', iron: 'You need it for track, engines, wagons and repairs, and for large bridges.', coal: 'Every engine takes it on at depots and stations.' },
+    get: { wood: s => `Bring logs from a sawmill to a wood workshop: ${s.toLowerCase()} of it goes into your stores. Or buy it on the market.`, iron: s => `Bring iron ore from a mine to a factory: ${s.toLowerCase()} of it goes into your stores. Or buy it on the market.`, coal: s => `Bring coal from a mine to a factory: ${s.toLowerCase()} of it goes into your stores. Or buy it on the market.` },
+  },
   // villages and news (PLAN §38)
   village: {
     levels: ['hamlet', 'village', 'town', 'city'], info: (l, n) => `A ${l} with ${n} homes.`,

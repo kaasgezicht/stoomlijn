@@ -1,5 +1,6 @@
 {
   "start": { "wood": 400, "iron": 300, "coal": 100 },
+  "low": 10,
   "yield": { "wood": 1, "iron": 0.5, "coal": 0.5 },
   "market": { "price": { "wood": 90, "iron": 150, "coal": 70 }, "sell": 0.55, "lots": [10, 50], "move": 0.03, "back": 0.05, "min": 0.4, "max": 3 },
   "build": {

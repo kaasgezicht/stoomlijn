@@ -15,8 +15,8 @@ export async function run(page, { shot, expect }) {
     game.view.cam.lookAtTile(46, 60, 1);
   });
   const boxes = () => page.evaluate(() => {
-    const seen = q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length), b = e => { const r = e.getBoundingClientRect(); return { n: e.title || e.id || e.className, l: r.left, t: r.top, r: r.right, b: r.bottom, cut: e.scrollWidth > e.clientWidth + 1 }; };
-    return { bar: [...seen('#hud > button, #hud > .stores, #hud .speeds button'), ...seen('#trains .toggle')].map(b), tap: seen('#hud button, #trains .toggle').map(b), hung: seen('#note, #trains .panel, #build').map(b), hud: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud')) };
+    const seen = q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length), b = e => { const r = e.getBoundingClientRect(); return { n: e.title || e.id || e.className, l: r.left, t: r.top, r: r.right, b: r.bottom, cut: e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll('[data-good]')].some(q => q.getBoundingClientRect().right > r.right - 3) }; };
+    return { bar: [...seen('#hud > button, #hud .speeds button'), ...seen('#trains .toggle')].map(b), tap: seen('#hud button, #trains .toggle').map(b), hung: seen('#note, #trains .panel, #build').map(b), hud: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud')) };
   });
   const over = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5, clash = L => L.flatMap((a, i) => L.slice(i + 1).filter(b => over(a, b)).map(b => `${a.n} over ${b.n}`));
   const sound = (B, W, H, was, what) => {
@@ -32,11 +32,11 @@ export async function run(page, { shot, expect }) {
     if (H === 390) expect(await page.evaluate(() => { const p = document.querySelector('#trains .panel').getBoundingClientRect(); return ['orders', 'toDepot', 'hold', 'turn'].every(a => document.querySelector(`#trains [data-act="${a}"]`).getBoundingClientRect().bottom <= p.bottom); }), 'on its side the train\'s first four buttons show without scrolling');
     await shot(`-${W}-full`);
   }
-  // by touch at 390: two buttons for the speeds, the amounts and the clock open their panels, the Trains button its list
+  // by touch at 390: two buttons for the speeds, the amounts open their panels, the Trains button its list
   await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => { game.trains.open(null); document.getElementById('note').hidden = true; }); await page.waitForTimeout(300);
   const speed = () => page.evaluate(() => game.loop.speed), seq = []; for (const b of ['play', 'pace', 'pace', 'pace', 'pace', 'play', 'play', 'play']) { await page.tap(`#hud [data-${b}]`); seq.push(await speed()); }
   expect(seq.join() === '1,2,4,1,2,0,2,0', `play, faster and pause by touch (${seq})`);
   await page.tap('#cash'); await frames(page); expect(/98,765,432/.test(await page.textContent('#money')), 'a tap on the brief amount shows all of it'); await page.tap('#money .close');
-  await page.tap('#date'); await frames(page); expect(await page.evaluate(() => game.trains.state.mode === 'news'), 'the clock opens the news'); await page.tap('#trains .toggle'); await frames(page); expect(await page.evaluate(() => game.trains.state.mode === 'list'), 'the Trains button its list');
+  await page.tap('#hud [data-menu]'); await page.waitForSelector('#menu [data-act="news"]'); await page.tap('#menu [data-act="news"]'); await frames(page); expect(await page.evaluate(() => game.trains.state.mode === 'news'), 'the menu opens the news'); await page.tap('#trains .toggle'); await frames(page); expect(await page.evaluate(() => game.trains.state.mode === 'list'), 'the Trains button its list');
   await shot();
 }

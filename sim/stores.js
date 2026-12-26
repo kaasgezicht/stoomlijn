@@ -8,8 +8,10 @@
 import { STORES as D } from './data.js';
 import { TICKS_PER_DAY, TICKS_PER_MONTH } from './clock.js';
 
-export const GOODS = ['wood', 'iron', 'coal'], LOTS = D.market.lots;
+export const GOODS = ['wood', 'iron', 'coal'], LOTS = D.market.lots, KEEP = 240, LOW = D.low;      // months kept; hardly any left (t)
 const each = v => Object.fromEntries(GOODS.map(k => [k, v])), r1 = v => Math.round(v * 10) / 10;
+
+const FLOWS = ['in', 'out', 'bought', 'sold'], fresh = () => Object.fromEntries(FLOWS.map(f => [f, each(0)]));
 
 /** Bills added up: billOf([bill, times], ...), each part rounded to 0.1 t. */
 export function billOf(...parts) {
@@ -26,7 +28,8 @@ export class Stores {
     this.have = Object.fromEntries(Object.entries(D.start).map(([k, n]) => [k, Math.round(n * Math.max(1, world.money.costs))]));      // more where everything takes more
     this.level = each(1);                      // the market's prices, times the base price
     this.autoCoal = true;                      // buy coal when an engine needs it and there is none
-    this.month = { in: each(0), out: each(0) }; this.last = { in: each(0), out: each(0) };   // hauled in, used up
+    this.month = fresh(); this.last = fresh();   // hauled in, used up, bought, sold
+    this.months = [];                          // [{ m (which month, as in books.js), have (at its end), ...FLOWS }], each { wood, iron, coal }, oldest first
   }
 
   // ---- bills ----
@@ -47,7 +50,7 @@ export class Stores {
     let got = own;
     if (this.autoCoal && t - own > 1e-6) {
       const price = this.price('coal'), n = Math.min(t - own, Math.max(0, this.world.money.cash) / price / per);
-      if (n > 0) { this.world.money.book('market', -n * per * price, train); this.shift('coal', n * per); this.month.out.coal += n * per; got += n; }
+      if (n > 0) { this.world.money.book('market', -n * per * price, train); this.shift('coal', n * per); this.month.out.coal += n * per; this.month.bought.coal += n * per; got += n; }
     }
     return got;
   }
@@ -62,28 +65,35 @@ export class Stores {
   /** Buy n tonnes. Returns null, or why not. */
   buy(kind, n) {
     if (!this.world.money.pay(this.quote(kind, n), 'market')) return 'money';
-    this.have[kind] += n; this.shift(kind, n);
+    this.have[kind] += n; this.month.bought[kind] += n; this.shift(kind, n);
     return null;
   }
   /** Sell n tonnes. Returns null, or why not. */
   sell(kind, n) {
     if (this.have[kind] < n) return kind;
     this.world.money.book('market', this.quote(kind, n, true));
-    this.have[kind] -= n; this.shift(kind, -n);
+    this.have[kind] -= n; this.month.sold[kind] += n; this.shift(kind, -n);
     return null;
   }
 
   step(w) {
     if (w.tick % TICKS_PER_DAY) return;
     for (const k of GOODS) { const l = this.level[k]; this.level[k] = Math.abs(l - 1) < 0.002 ? 1 : l + (1 - l) * D.market.back; }
-    if (w.tick % TICKS_PER_MONTH === 0) { this.last = this.month; this.month = { in: each(0), out: each(0) }; }
+    if (w.tick % TICKS_PER_MONTH === 0) {
+      const tidy = b => Object.fromEntries(GOODS.map(k => [k, r1(b[k])]));
+      this.months.push({ m: w.tick / TICKS_PER_MONTH - 1, have: tidy(this.world.real?.have ?? this.have), ...Object.fromEntries(FLOWS.map(f => [f, tidy(this.month[f])])) }); if (this.months.length > KEEP) this.months.shift();
+      this.last = this.month; this.month = fresh();
+    }
   }
 
-  export() { return { have: this.world.real?.have ?? this.have, level: this.level, autoCoal: this.autoCoal, month: this.month, last: this.last }; }
+  export() { return { have: this.world.real?.have ?? this.have, level: this.level, autoCoal: this.autoCoal, month: this.month, last: this.last,
+    months: this.months.map(e => [e.m, ...['have', ...FLOWS].flatMap(f => GOODS.map(k => e[f][k]))]) }; }
   import(o) {
     const nums = b => Object.fromEntries(GOODS.map(k => { if (!Number.isFinite(b?.[k])) throw new Error(`the ${k} stock is damaged`); return [k, b[k]]; }));
-    const book = b => ({ in: nums(b.in), out: nums(b.out) });
+    const book = b => Object.fromEntries(FLOWS.map(f => [f, nums(b[f])])), heads = ['have', ...FLOWS], n = GOODS.length;
     this.have = nums(o.have); this.level = nums(o.level); this.autoCoal = !!o.autoCoal; this.month = book(o.month); this.last = book(o.last);
+    if (!Array.isArray(o.months) || o.months.some(e => !Array.isArray(e) || e.length !== 1 + heads.length * n || !e.every(Number.isFinite))) throw new Error('the months of the stores are damaged');
+    this.months = o.months.map(e => ({ m: e[0], ...Object.fromEntries(heads.map((f, i) => [f, Object.fromEntries(GOODS.map((k, j) => [k, e[1 + i * n + j]]))])) }));
   }
 }
 

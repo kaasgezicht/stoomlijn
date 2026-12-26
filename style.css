@@ -9,9 +9,7 @@ html, body { margin: 0; height: 100%; background: #1c2226; color: #f1ead8; font:
 #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 10px; align-items: center;
   padding: calc(2px + env(safe-area-inset-top)) calc(66px + env(safe-area-inset-right)) 2px calc(6px + env(safe-area-inset-left));
   z-index: 2; }
-#hud .date { display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; white-space: nowrap; background: none; }
 #hud .speeds.two, #hud .brief { display: none; }
-@media (hover: hover) { #hud .date:hover { border-color: #56616a; } }
 #hud .speeds { display: flex; gap: 4px; }
 button { font: inherit; color: inherit;
   padding: 3px 9px; min-width: 38px; cursor: pointer; touch-action: manipulation; }
@@ -65,9 +63,6 @@ button { font: inherit; color: inherit;
   #hud .demo { display: none; }
   #build .status { font-size: 12px; }
   #build .status .cost { display: none; }
-}
-@media (max-width: 430px) {
-  #hud .season { display: none; }
 }
 @media (min-width: 1000px) { #hud { padding-right: calc(130px + env(safe-area-inset-right)); } #trains .toggle { grid-auto-flow: column; gap: 8px; padding: 0 10px 0 6px; } }
 @media (max-width: 380px) { #hud .cash::before { display: none; } }
@@ -223,7 +218,10 @@ body:has(#build:not([hidden])) #ver { display: none; }
 .stores { display: flex; gap: 10px; font-variant-numeric: tabular-nums; }
 .stores[hidden] { display: none; }
 .stores span { display: inline-flex; align-items: center; gap: 4px; } .stores svg { width: 16px; height: 16px; opacity: .85; }
-@media (max-width: 640px) { #hud .stores { display: none; } }
+#hud .stores b { font-weight: 400; } .stores .low, #money .purse.low b { color: #ff8a7e; } #money .when { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; } #money .when svg { width: 16px; height: 16px; }
+/* on a phone each amount stands under its picture, so the bar stays one row */
+@media (max-width: 640px) { #hud .stores { gap: 6px; } #hud .stores span { flex-direction: column; gap: 1px; min-width: 22px; } }
+@media (max-width: 380px) { #hud .stores { gap: 3px; } }
 
 /* the market (PLAN §26): a button under the map view's legend, the panel in the legend's place */
 #market { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(var(--hud) + var(--legend) + 14px); z-index: 3; }

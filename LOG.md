@@ -130,3 +130,4 @@
 - 2026-12-26 Q3: every mine, sawmill, workshop and factory has a name after its place; names of villages and works on the map (PLAN §114).
 - 2026-12-26 Q4: a tapped signal can be turned, free; the i button, one part for every panel (PLAN §115).
 - 2026-12-26 Q5: an i button for every engine and wagon in the store: what it is for, good and less good at, its limits (PLAN §116).
+- 2026-12-26 Q6: wood, iron and coal in the top bar instead of the date, each with a panel, graphs and an i button; save v40 (PLAN §117). Phase Q done.
