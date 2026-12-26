@@ -2,10 +2,10 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (25 Dec 2026):** phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (26 Dec 2026):** phase Q (the player's wishes of 26 Dec 2026, 6 steps) is open from Q1 on; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-No step is open: phase P is done. Ask the player what comes next (ideas not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo).
+**Q1 The engine in front, when it can** (phase Q below), then Q2 to Q6. Not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo.
 
 Handover from P5 No stripes (25 Dec 2026, PLAN §110, §28):
 - Three causes of rows were measured and mended, but the player's own stripes were never seen here: ask whether they are gone. If not: a screenshot, with improved lighting on or off and the zoom.
@@ -673,6 +673,40 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 **P4 No black squares when zooming out fast.** Refs: §9.2, §87, §109 · done 25 Dec 2026. Chunks that aren't ready show as black squares for a moment. Something fitting must stand there until they are: a coarser or finer image that is there already, or the map's colours. Done when: a scene zooms out as fast as fingers can, by touch and by wheel, on a cold cache, and no frame has a black or empty square.
 
 **P5 No stripes in the rain.** Refs: §94, §110 · done 25 Dec 2026. In rain there are horizontal stripes at certain zooms. Find them by measuring rows at every zoom between the steps, with and without improved lighting, on phone pixel ratios. Done when: no row stands out at any zoom, in rain, snow or a dull sky, in a scene that measures it.
+
+## Phase Q: Clearer map, bar and trains (6 steps, added 26 Dec 2026, the player's wishes)
+
+**Q1 The engine in front, when it can.** Refs: §111.1, §100.1, §101, §106, §27, §31. When a train can drive with its engine in front, it does; when there is a loop it can turn on, it uses it. When it can't, the player gets a hint that trains running backwards are slower, and no more than that.
+- Find out first where trains still run backwards although they need not: with and without a route; loops at one end, both ends, beside the line, halfway; triangles (wyes) and rings; loops behind a switch set the other way, behind signals, taken by another train; loops built after the train was bought; out of a depot; after Reverse, Go to depot and driving by hand. A table of these cases, before and after, as in §101.
+- Mend each case. A detour for it stays in proportion: never past a stop, never round for ever, no new jams.
+- The hint: once for a train that has run backwards for a while and has no way to turn, as a message that opens the train; in the train panel "Engine at the back" with how much slower it runs. It doesn't say how to solve it: the texts that tell the player to build loops go (`backTip`).
+- Done when: every case with a usable loop, triangle or ring ends with the engine in front within a round and stays so; random networks have no more stuck trains than before; the hint comes once, and never when the train will turn by itself; scenes on a phone and a desktop; old saves load.
+
+**Q2 The railway on the map.** Refs: §111.2, §9.2, §53, §86, §109. The map view shows the player's track as lines, with stations and depots.
+- All track, bridges and tunnels too (tunnels dashed), readable on land, water, woods and snow, at every map size, by day and night; trains stay visible on it.
+- A tap on a station opens it. The legend names the lines. It also shows while the view glides between map and world, without a jump.
+- Done when: a large network (5,000 tiles) costs under 1 ms a picture and is up to date right after building and demolishing; scenes on a phone and a desktop.
+
+**Q3 Names for the works, and names on the map.** Refs: §111.3, §19, §59, §97. Every coal mine, iron mine, sawmill, wood workshop and factory gets its own name after where it lies, and the map shows the names, those of villages too.
+- After the nearest village, the land (hill, river, lake, wood, coast) or the side it lies on: "Dunmere Colliery", "Mill Beck Sawmill". Unique on a map, the same for a seed, also in old saves; stations already named keep their name.
+- On the map: names beside the marks, never over each other; when there is no room, villages and works with a station go first and the rest appears on zooming in. Also used in panels, Find, news, routes and messages.
+- Done when: names are unique on 100 worlds; no two overlap on a phone and a desktop at each map size; old saves load; scenes.
+
+**Q4 A tapped signal can be turned; the i button.** Refs: §111.4, §27.4, §105, §51. A tap on a signal shows "Switch signal direction"; beside it an i button that explains it.
+- The button turns the signal to the other side of its joint, at no cost, also when trains are near: never a crash; when it can't, it says why. A signal pair (both ways) says so instead.
+- The i button is one part for the whole interface (`ui/parts.js`): opens and closes a short text in place, by tap, mouse and keys, 44 px to touch. Here it tells what the direction means and what this kind of signal does.
+- Done when: tests (turned, refused, trains near), the lesson about signals still runs, scenes on a phone and a desktop.
+
+**Q5 The i button in the store.** Refs: §111.5, §51, §54, §55, §71. Every engine and wagon in the store has an i button that says what it does.
+- In plain words: what it is for, what it carries and for which works, what it is good and bad at, its limits (length, hills, coal, speed backwards), for the wagons also where they are loaded and unloaded. Figures from the data, not typed in the text. The real engines get a line of history.
+- Done when: a test finds a text for everything in `data/stock.json`; it fits without scrolling sideways at 360 px; scenes.
+
+**Q6 The top bar: goods instead of the date.** Refs: §111.6, §64, §26, §40. The date and time leave the bar; wood, iron and coal stand in it, small, and the bar gets no higher.
+- Fits in one row from 360 px on, with cash, menu and speed. A good turns red when there is hardly any left.
+- A tap opens a panel for that good: how much there is, a graph over the months of what is in store, came in and went out, the price, a way to the market, and an i button that says what it is, what it is for and how to get it.
+- The months are kept in the save (SAVE_VERSION up, with a migration; `node tools/oldsave.js` first).
+- The news, which opened from the date, gets a place elsewhere; so does the date, for who looks for it.
+- Done when: the bar is one row and as high as before at 360, 412, 844 and 1280 px; tests of the months and of old saves; the guided start and How to play fit; scenes. Then the benchmark, compared with the last one.
 
 ## Remaining, after the last step
 **Only you can say** (nothing to build until you do):

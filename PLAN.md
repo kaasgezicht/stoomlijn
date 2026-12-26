@@ -1903,3 +1903,12 @@ The map's picture is made ahead, 3 ms at a time, while no land is missing. While
 The soft pattern is scaled once for a zoom and kept (`scaled` in `render/skyfall.js`): scaled anew for each picture it cost 3 to 5 frames a second on this machine, which has no graphics card.
 
 **End of phase P, the benchmark** (the game before phase P, then now; same machine, by turns, two or more runs each): 1x 58.6 to 59.4 and 58.8 frames a second, 1/2 59.3 to 59.8 and 56.3 to 57.8, 1/4 58.5 to 59.5 and 58.5 to 59.0; drawing p50 2.6 to 3.1 and 3.4 to 3.7 ms, 3.3 to 3.4 and 3.0 to 3.1, 4.6 to 5.1 and 4.4 to 5.4. The machine was slower this day than at the end of the phases before (then 60 frames, 1.5/1.6/2.0 ms), for the old game too.
+
+## 111. Clearer map, bar and trains (26 Dec 2026, phase Q)
+The player's wishes of 26 Dec 2026. Choices made while planning, to confirm:
+1. **Engine in front (Q1).** First, since it is a fault in play. The hint only states the fact (backwards is slower, by how much); the player asked not to be told the solution. The guided start keeps its step about loops, as that is the tutorial and can be skipped; the texts in the train panel that tell what to build go.
+2. **Railway on the map (Q2).** Every line in one colour with a dark edge; stations as plates, depots smaller. Not coloured by route: with many trains that becomes a tangle.
+3. **Names (Q3).** Made from the seed and the map, so they need no room in the save. Villages keep their names and show on the map too. Works can't be renamed by the player for now.
+4. **Signals (Q4).** Turning is free: it was paid for already. The i button is one part, made here and used again in Q5 and Q6.
+5. **Store (Q5).** The i button opens a text in the card itself, no window on top.
+6. **Top bar (Q6).** The date and time go from the bar altogether. They are still to be read in the Money panel, and the news moves to the menu beside the messages. Tenths are left out and large stores shortened (1.2K).
