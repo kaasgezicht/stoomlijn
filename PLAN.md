@@ -1898,4 +1898,8 @@ The map's picture is made ahead, 3 ms at a time, while no land is missing. While
 - The shadows of clouds are soft, one repeating pattern without seams; the smallest lumps fade away further out, in the improved lighting too.
 - A picture shown at another size than it is made is softened (`render/fade.js`), and the improved lighting then leaves out its steps and dots (`uSmooth`).
 
-**Measured** (scene `rainrows`, 26 zooms): rows in the shadows of clouds from 1/2 to 4x at most 0.17 (was 0.28 to 0.49), at 1/4 0.53 (was 0.93).
+**Measured** (scene `rainrows`, 26 zooms): rows in the shadows of clouds from 1/2 to 4x at most 0.21 (was 0.28 to 0.49), at 1/4 0.53 (was 0.93). In steady rain without the drops the rows are more even than without rain at every zoom, in both kinds of lighting.
+
+The soft pattern is scaled once for a zoom and kept (`scaled` in `render/skyfall.js`): scaled anew for each picture it cost 3 to 5 frames a second on this machine, which has no graphics card.
+
+**End of phase P, the benchmark** (the game before phase P, then now; same machine, by turns, two or more runs each): 1x 58.6 to 59.4 and 58.8 frames a second, 1/2 59.3 to 59.8 and 56.3 to 57.8, 1/4 58.5 to 59.5 and 58.5 to 59.0; drawing p50 2.6 to 3.1 and 3.4 to 3.7 ms, 3.3 to 3.4 and 3.0 to 3.1, 4.6 to 5.1 and 4.4 to 5.4. The machine was slower this day than at the end of the phases before (then 60 frames, 1.5/1.6/2.0 ms), for the old game too.

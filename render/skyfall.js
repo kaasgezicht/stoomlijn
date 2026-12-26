@@ -42,11 +42,17 @@ export class Skyfall {
   }
 
   shadows(ctx, cam, much, tick) {
-    if (much < 0.02) return; const v = cam.vis, k = v * GRAIN, go = tick / 10 * 5, was = ctx.imageSmoothingEnabled, p = Math.max(0, Math.min(1, (v - 0.55) / 0.45));      // further out the smallest lumps would be flat streaks of a few pixels: they fade away
-    this.patterns ||= [false, true].map(f => ctx.createPattern(clouds(f), 'repeat'));      // one fill each: no seams between the times it comes again
-    const at = new DOMMatrix([k, 0, 0, k, wrap((go - cam.x) * v + cam.W / 2, TW * v), wrap((go * 0.2 - cam.y) * v + cam.H / 2, TH * v)]); ctx.imageSmoothingEnabled = true;
-    for (const [i, part] of [1 - p, p].entries()) if (part) { this.patterns[i].setTransform(at); ctx.globalAlpha = Math.min(1, much) * part; ctx.fillStyle = this.patterns[i]; ctx.fillRect(0, 0, cam.W, cam.H); }
-    ctx.imageSmoothingEnabled = was;
+    if (much < 0.02) return; const v = cam.vis, { cv, P } = this.scaled(v), w = cv.width * P, h = cv.height * P, go = tick / 10 * 5, was = ctx.imageSmoothingEnabled;
+    const x0 = Math.round(wrap(wrap(go - cam.x, TW) * v + cam.W / 2, w)) - w, y0 = Math.round(wrap(wrap(go * 0.2 - cam.y, TH) * v + cam.H / 2, h)) - h;
+    ctx.globalAlpha = Math.min(1, much); ctx.imageSmoothingEnabled = false; for (let y = y0; y < cam.H; y += h) for (let x = x0; x < cam.W; x += w) if (x + w > 0 && y + h > 0) ctx.drawImage(cv, x, y, w, h); ctx.imageSmoothingEnabled = was;
+  }
+
+  /** The pattern at a zoom, softened once and kept while that lasts: pixels of P x P on the screen, a whole number of them, so that nothing is scaled unevenly. */
+  scaled(v) {
+    if (this.kept?.v === v) return this.kept; const P = Math.max(1, Math.ceil(v)), w = Math.round(TW * v / P), h = Math.round(TH * v / P), cv = this.kept?.cv || new OffscreenCanvas(w, h); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'), p = Math.max(0, Math.min(1, (v - 0.55) / 0.45)), at = new DOMMatrix([w * GRAIN / TW, 0, 0, h * GRAIN / TH, 0, 0]);      // p: further out the smallest lumps would be flat streaks of a few pixels: they fade away
+    g.globalCompositeOperation = 'lighter'; for (const [i, part] of [1 - p, p].entries()) if (part) { const q = g.createPattern(clouds(!!i), 'repeat'); q.setTransform(at); g.globalAlpha = part; g.fillStyle = q; g.fillRect(0, 0, w, h); }
+    return this.kept = { v, cv, P };
   }
 
   rain(ctx, view, w, dt, L) {
