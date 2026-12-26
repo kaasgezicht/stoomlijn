@@ -12,6 +12,7 @@ import { consistHtml } from './consist.js';
 import { shortHtml } from './orders.js';
 import { upgradeCards } from './upgrades.js';
 import { turnHtml } from './turntable.js';
+import { withInfo } from './stockinfo.js';
 import { art, stockArt } from './portrait.js';
 import { tag, tags, lackOf, lackHtml, buyButton, fig, change } from './shopparts.js';
 
@@ -30,8 +31,8 @@ export function depotHtml(w, id, stateOf) {
 const best = k => Math.max(...Object.values(STOCK.locos).map(l => l[k]));
 function engineCard(w, k, on) {
   const l = STOCK.locos[k], own = w.roster.has(k), p = own ? w.money.cost(l.price) : w.roster.price(k);
-  return `<button class="card engine${on ? ' on' : ''}${own ? '' : ' locked'}" data-loco="${k}" aria-pressed="${on}" title="${R.locoInfo[k]}"><span class="scene">${stockArt(k, own ? '' : 'shade')}${own ? '' : '<i class="ico lock"></i>'}</span><b>${R.locos[k]}</b>
-    ${tag(`${own ? '' : `${D.plans} `}${money(p)}`, !w.money.can(p))}</button>`;
+  return withInfo('loco', k, `<button class="card engine${on ? ' on' : ''}${own ? '' : ' locked'}" data-loco="${k}" aria-pressed="${on}" title="${R.locoInfo[k]}"><span class="scene">${stockArt(k, own ? '' : 'shade')}${own ? '' : '<i class="ico lock"></i>'}</span><b>${R.locos[k]}</b>
+    ${own ? '' : `<small>${D.plans}</small>`}${tag(money(p), !w.money.can(p))}</button>`);
 }
 /** The chosen engine on the turntable, what it is and what it can do, beside the best of each. */
 function showroom(k) {

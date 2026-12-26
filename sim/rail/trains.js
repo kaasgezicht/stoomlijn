@@ -16,6 +16,7 @@ import { STOCK } from '../data.js';
 import { RUN_DT, PACE } from '../clock.js';
 import { otherSide, turn } from '../track/bits.js';
 import { SWITCH_KMH } from '../track/graph.js';
+import { MAX_GRADE } from '../track/track.js';
 import { plen, advance, reverse, trim } from './path.js';
 import { Switches } from './switches.js';
 import { ironOf, fresh } from './upkeep.js';
@@ -33,6 +34,8 @@ const G = 9.81, ROLL = 0.002, GRADE_PER_Q = 0.0125;        // a quarter level pe
 const KMH = 1 / 3.6, TILE_M = 16, CREEP = 8 * KMH;
 export const SIGHT_KMH = 15, SIGHT = SIGHT_KMH * KMH;      // on sight, past a signal at red (driving.js)
 
+/** Tonnes an engine pulls up the steepest slope (track.js MAX_GRADE) without slipping. */
+export const slopeLoad = k => STOCK.locos[k].te / (G * (MAX_GRADE * GRADE_PER_Q + ROLL)) - STOCK.locos[k].mass;
 /** The cars of a consist, front to back: [{ model, len, loco }]. */
 export function partsOf(loco, wagons) {
   const out = STOCK.locos[loco].parts.map(p => ({ ...p, loco: true }));

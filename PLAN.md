@@ -953,6 +953,10 @@ U3a, menus, Money and Market:
 - Q4: a turned signal stands on the other side of the same joint, and Undo takes the turn back. Reason: so it is the same spot, and a slip of the finger costs nothing.
 - Q4: while a signal's panel is open, its arrow shows over it. Reason: without it the turn is hard to see on a phone.
 - Q4: the text on what a kind of signal does moved from the panel into the i button. Reason: the panel stays small; who knows it needn't read it again.
+- Q5: an opened card takes the whole width of the shelf, with its text under it on the same paper; more than one can be open. Reason: half a phone is too narrow to read in, and two cards can so be compared.
+- Q5: a card's price stands at its left, the i button at its right; "Plans" stands above the price of an engine whose plans aren't bought. Reason: both fit then in a card half a phone wide.
+- Q5: the i button says how many tonnes an engine pulls up the steepest slope, not its tractive effort. Reason: that is what a player wants to know; the bars above the shelf show the rest.
+- Q5: a line of history only for the five engines after real ones. Reason: the other four are of no particular make.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1986,3 +1990,8 @@ The player's wishes of 26 Dec 2026. Choices made while planning, to confirm:
 - **Turning** (`turnPlan` in `sim/build/signalplan.js`, `builder.turnSignal`): free, one step for Undo, nothing new in the save. Refused: a pair (one for each way already), a bridge or tunnel on the other side, and a one-way signal a train has claimed its way past (claimed means it may be too fast to stop). Claims keep trains apart whatever the signals say, so a turn can't make a crash.
 - **The i button** (`info(key, html)` in `ui/parts.js`): one part for every panel, 44 px, its text opens in place under its row (class `withinfo`), by tap, mouse and keys. Which are open is kept there, so a panel drawn afresh keeps them; another panel closes them. A panel drawn afresh also gives the keys back to the button that had them.
 - **Tests** turnsignal: each kind, undo, pair, the train about to pass, signals turned at random in traffic (nothing touches, no train stops harder than without). Scene signalturn: phone, desk.
+
+## 116. The i button in the store (26 Dec 2026, step Q5)
+- **Every card** of the store and of Change wagons has one (`withInfo` in `ui/stockinfo.js`, with `info` of §115): what it is for, good, less good, and its limits: speed (and with the engine at the back), hills, coal and water; for wagons what they carry, where it is loaded and unloaded, length and weight.
+- **Figures** come from `data/stock.json`; the words are in `ui/strings-stock.js` (`T.stockInfo`). Hills: `slopeLoad` in `sim/rail/trains.js`, the load at which the engine's pull just holds on the steepest slope (2.5 %); with more, trains crawl at 8 km/h.
+- **Tests** stockinfo: a text for everything in the data, what the words claim (strongest, cheapest, …) checked against the data, real trains up the slope with a little less and a little more than said. Scene stockinfo: 360 px by touch, a desk by keys.

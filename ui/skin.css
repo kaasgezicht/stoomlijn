@@ -268,3 +268,8 @@ canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; curso
 .withinfo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; } .withinfo > :first-child { flex: 1; margin: 0; min-height: 44px; } .withinfo > p:first-child { display: flex; align-items: center; }
 .info { flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; } .info svg { width: 24px; height: 24px; } .info[aria-expanded="true"] { --face: var(--on); --down: var(--on); }
 .infotext { flex: 0 0 100%; box-sizing: border-box; padding: 8px 10px; } .infotext[hidden] { display: none; } .infotext p { margin: 0 0 6px; } .infotext p:last-child { margin: 0; }
+/* a card in the store with its i button in the corner; open, the card takes the whole shelf and the text lies under it on the same paper */
+.item { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; } .item > .card { grid-area: 1 / 1; } .item > .info { grid-area: 1 / 1; place-self: end; margin: 0 4px 4px 0; z-index: 1; }
+.shelf { grid-auto-flow: dense; } .shelf .item:has(> .info[aria-expanded="true"]) { grid-column: 1 / -1; }
+.item > .card > .tag { align-self: flex-start; margin-left: 2px; } .item > .card.engine > b:last-of-type { margin-bottom: 4px; } .item > .card.engine > b + .tag { margin-top: 12px; margin-bottom: 2px; } .item > .card.engine > small { align-self: flex-start; margin-left: 6px; }
+.item > .infotext { padding: 6px 8px; border: 6px solid transparent; border-image: var(--paper) 24 fill / 6px; color: var(--paper-ink); text-align: left; } #trains .item > .infotext p { font-size: 14px; line-height: 1.4; color: var(--paper-ink); } .item > .infotext b { font-weight: 600; }
