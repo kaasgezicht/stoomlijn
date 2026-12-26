@@ -13,17 +13,19 @@ const over = (a, b) => Math.abs(a.x - b.x) < a.w + b.w && Math.abs(a.y - b.y) < 
 
 /**
  * Which names fit, and where: [{ id, name, x, y (its middle), w, h (half its size) }]. marks: [{ x, y, w, h, id, name, first (higher: before others) }],
- * blocks: other boxes to keep off, wide(name): half its width, size: the picture's, was: Map id -> the way it lay last time, tried first.
+ * blocks: other boxes to keep off, wide(name): half its width, size: the picture's, was: Map id -> the way it lay last time, tried first,
+ * crosses(box): does something lie there that is better left in sight (the railway)?
  */
-export function placeNames(marks, blocks, wide, { W, H: tall }, was = new Map()) {
+export function placeNames(marks, blocks, wide, { W, H: tall }, was = new Map(), crosses = () => false) {
   const out = [], all = [...marks, ...blocks];
   for (const m of [...marks].sort((a, b) => b.first - a.first)) {
-    if (!m.name) continue; const w = wide(m.name), spots = ways(m, w), last = was.get(m.id), order = [0, 1, 2, 3]; if (last > 0) { order.splice(last, 1); order.unshift(last); }
-    for (const k of order) {
-      const b = { id: m.id, name: m.name, x: spots[k][0], y: spots[k][1], w: w + PAD, h: H + PAD, way: k, mark: m }; if (b.x - w < 2 || b.x + w > W - 2 || b.y - H < 2 || b.y + H > tall - 2) continue;
-      if (all.some(q => q !== m && over(b, q)) || out.some(q => over(b, q))) continue;
-      out.push(b); break;
-    }
+    if (!m.name) continue; const w = wide(m.name), last = was.get(m.id), fits = [];
+    ways(m, w).forEach(([x, y], way) => {
+      const b = { id: m.id, name: m.name, x, y, w: w + PAD, h: H + PAD, way, mark: m }; if (x - w < 2 || x + w > W - 2 || y - H < 2 || y + H > tall - 2) return;
+      if (!all.some(q => q !== m && over(b, q)) && !out.some(q => over(b, q))) fits.push(b);
+    });
+    const rank = b => (crosses(b) ? 10 : 0) + (b.way === last ? -1 : b.way);
+    if (fits.length) out.push(fits.map(b => [rank(b), b]).sort((a, b) => a[0] - b[0])[0][1]);
   }
   return out;
 }
@@ -53,11 +55,13 @@ export class MapNames {
     return this.ids;
   }
 
-  /** plates: the boxes of stations and depots as drawn (RailMap.boxes). */
-  draw(ctx, world, cam, plates) {
+  /** rails: the RailMap, with the boxes of stations and depots as drawn and its lines; covered: boxes of what lies over the picture (buttons). */
+  draw(ctx, world, cam, rails, covered = []) {
     this.shown = []; const a = MapNames.alpha(cam.vis); if (a <= 0) return; const served = this.served(world);
     const marks = marksOf(world.map, cam).map(m => { const v = m.p.v, id = v ? `v${v.id}` : `i${m.p.i.id}`; return { ...m, id, name: v ? v.name : m.p.i.name, ink: v ? INK.village : INK.works, first: (served.has(id) ? 10 : 0) + (v ? 1 + (v.level || 0) : 0) }; });
-    this.shown = placeNames(marks, plates, n => this.pic(n, INK.village).w, cam, this.was); this.was = new Map(this.shown.map(b => [b.id, b.way]));
+    const at = [cam.x, cam.y, cam.vis, cam.W, cam.H, world.graph.version, rails.boxes.length, marks.length, ...marks.map(m => m.first), ...covered.flatMap(b => [b.x, b.y, b.w, b.h])].join();
+    if (this.at0 !== at || this.of !== world) { this.at0 = at; this.of = world; this.placed = placeNames(marks, [...rails.boxes, ...covered], n => this.pic(n, INK.village).w, cam, this.was, b => rails.crosses(b)); }
+    this.shown = this.placed; this.was = new Map(this.shown.map(b => [b.id, b.way]));
     ctx.save(); ctx.globalAlpha = a; for (const b of this.shown) { const { c, w } = this.pic(b.name, b.mark.ink); ctx.drawImage(c, Math.round((b.x - w - 4) / 2) * 2, Math.round((b.y - 12) / 2) * 2); } ctx.restore();
   }
 

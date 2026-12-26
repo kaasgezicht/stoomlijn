@@ -8,6 +8,7 @@ import { World } from '../../sim/world.js';
 import { flatWorld } from './layouts.js';
 import { layPath } from '../../sim/track/lay.js';
 import { placeNames, MapNames } from '../../render/mapnames.js';
+import { RailMap } from '../../render/railmap.js';
 import { marksOf } from '../../render/mapview.js';
 import { Camera } from '../../render/camera.js';
 import { search } from '../../ui/find.js';
@@ -61,5 +62,8 @@ test('where there is room for one only, the one with a station has it; a name st
   for (const [a, b] of [[10, 0], [0, 10]]) assert.deepEqual(placeNames([mark('a', 50, 12, a), mark('b', 50, 24, b)], [], () => 20, size).map(o => o.id), [a ? 'a' : 'b']);
   const m = mark('a', 100, 100, 0), box = { x: 125, y: 100, w: 8, h: 8 }, big = { W: 300, H: 200 }, one = placeNames([m], [box], () => 20, big)[0]; assert.equal(one.way, 1, 'left, as the right is taken');
   assert.equal(placeNames([m], [], () => 20, big, new Map([['a', 1]]))[0].way, 1, 'and it stays there');
+  const rails = new RailMap(); rails.segs = [[110, 60, 150, 140]]; assert.equal(placeNames([m], [], () => 20, big, new Map(), b => rails.crosses(b))[0].way, 1, 'it leaves a line in sight where it can');
+  rails.segs = [[0, 100, 300, 100], [100, 0, 100, 200]]; assert.equal(placeNames([m], [], () => 20, big, new Map(), b => rails.crosses(b)).length, 1, 'and is there all the same where it can not');
+  assert.ok(!rails.crosses({ x: 60, y: 60, w: 30, h: 30 }) && rails.crosses({ x: 80, y: 60, w: 30, h: 30 }));
   assert.deepEqual([0.05, 0.25, 0.4, 1].map(MapNames.alpha), [1, 1, 0, 0]);
 });

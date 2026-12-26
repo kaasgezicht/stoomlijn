@@ -24,7 +24,14 @@ export function createMapLegend() {
   let shown = null, counts = null, fits = false, measured = 0;
   /** Its size, for the buttons that stand below or beside it; again after a turn of the phone, or once a panel no longer hides it. */
   const measure = () => { if (fits || !shown || !el.offsetHeight) return; fits = true; measured = innerWidth * 1e5 + innerHeight; for (const [k, v] of [['--legend', el.offsetHeight], ['--legendw', el.offsetWidth]]) document.body.style.setProperty(k, `${v}px`); };
+  let boxes = [], next = 0, of = '';
   return {
+    /** What lies over the picture, as boxes in its pixels (middle, half the size), for the names to keep off; looked at twice a second. */
+    over(now, { canvas, W, H }) {
+      const at = `${W},${H},${document.body.className}`; if (now < next && at === of) return boxes; next = now + 500; of = at; const c = canvas.getBoundingClientRect(), k = W / c.width;
+      boxes = [...document.querySelectorAll('#hud, #maplegend, #market .buttons button, #market .panel, #trains .panel, #build, #zoom button')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => ({ x: ((r.left + r.right) / 2 - c.left) * k, y: ((r.top + r.bottom) / 2 - c.top) * k, w: r.width / 2 * k, h: r.height / 2 * k }));
+      return boxes;
+    },
     update(world) {
       const map = world?.map || null, n = world?.graph.edges.size ? [world.stations.list.size, world.stations.depots.size, world.trains.list.size] : null, key = map && String(n), size = innerWidth * 1e5 + innerHeight;
       if (map && (map !== shown || key !== counts || size !== measured)) fits = false;

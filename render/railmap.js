@@ -30,20 +30,20 @@ function thin(pts) {
 }
 
 export class RailMap {
-  constructor() { this.known = new WeakMap(); this.spots = this.boxes = []; this.key = ''; this.canvas = null; this.times = 0; }
+  constructor() { this.known = new WeakMap(); this.spots = this.boxes = this.segs = []; this.key = ''; this.canvas = null; this.times = 0; }
 
   /** Not on the map: the picture's room is given back. */
-  drop() { this.canvas = null; this.key = ''; this.spots = this.boxes = []; }
+  drop() { this.canvas = null; this.key = ''; this.spots = this.boxes = this.segs = []; }
 
   /** The lines of the whole network on the picture. */
   paint(ctx, world, cam) {
-    const plain = [], under = [];
+    const plain = [], under = []; this.segs = [];
     for (const e of world.graph.edges.values()) {
       let ls = this.known.get(e); if (!ls) this.known.set(e, ls = linesOf(world.track, e));
       for (const l of ls) {
         const pts = l.pts.map(p => toScreen(cam, ...p)); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
         for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-        if (x1 > -8 && y1 > -8 && x0 < cam.W + 8 && y0 < cam.H + 8) (l.tunnel ? under : plain).push(pts);
+        if (x1 > -8 && y1 > -8 && x0 < cam.W + 8 && y0 < cam.H + 8) { (l.tunnel ? under : plain).push(pts); for (let i = 1; i < pts.length; i++) this.segs.push([...pts[i - 1], ...pts[i]]); }
       }
     }
     for (const p of under) pxEdge(ctx, p, 2); for (const p of under) pxLine(ctx, p, RAIL, 2, { dash: DASH });
@@ -61,7 +61,7 @@ export class RailMap {
   }
 
   draw(ctx, world, cam) {
-    const st = world.stations; this.spots = this.boxes = []; if (!world.graph.edges.size) return;
+    const st = world.stations; this.spots = this.boxes = []; if (!world.graph.edges.size) this.segs = []; if (!world.graph.edges.size) return;
     this.lines(ctx, world, cam); const marks = marksOf(world.map, cam); for (const m of marks) drawPlace(ctx, m.p.type, m.x, m.y, m.r, m.edge);      // again, over the lines
     const small = st.list.size > CROWD, box = (kind, id, p) => { const [w, h] = SIZE[kind].map(v => v + (small ? 2 : 4)); return { kind, id, w, h, x: p[0], y: p[1] }; };
     const S = [...st.list.values()].map(s => box('station', s.id, toScreen(cam, ...middle(world, s)))).filter(b => seen(b, cam));
@@ -70,6 +70,14 @@ export class RailMap {
     for (const b of D) { for (const m of marks) aside(b, m); if (!small) for (const s of S) aside(b, s); }
     for (const b of D) plate(ctx, 'depot', b.x, b.y, small); for (const b of S) plate(ctx, 'station', b.x, b.y, small);
     this.spots = S; this.boxes = [...S, ...D];
+  }
+
+  /** Does a line run through box b (its middle, half its size)? */
+  crosses(b) {
+    return this.segs.some(([x0, y0, x1, y1]) => {
+      let a = 0, z = 1; for (const [p, d, m, h] of [[x0, x1 - x0, b.x, b.w], [y0, y1 - y0, b.y, b.h]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(p - m) > h) return false; continue; } const u = (m - h - p) / d, v = (m + h - p) / d; a = Math.max(a, Math.min(u, v)); z = Math.min(z, Math.max(u, v)); }
+      return a <= z;
+    });
   }
 
   /** The station whose plate is at (px, py) or close by, as it was drawn last. */

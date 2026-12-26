@@ -24,18 +24,23 @@ export async function run(page, { shot, expect }) {
     const { toScreen } = await import('./render/ghost.js'), c = game.view.cam, m = game.world.map, [sx, sy] = toScreen(c, (x + 0.5) * 16, (y + 0.5) * 16, m.corner(x, y) * 8), d = document.getElementById('game').getContext('2d').getImageData(Math.round(sx) - r, Math.round(sy) - r, 2 * r, 2 * r).data;
     let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 244 && d[i + 2] === 214) n++; return n;
   }, [x, y, r]);
-  expect(await ink(200, 240) > 0 && await ink(320, 240) > 0 && await ink(240, 200) > 0, 'the lines are on the map'); expect(await ink(300, 200) === 0, 'and only there');
+  // the first of some tiles that no name lies over (names go over lines where there is no other room)
+  const open = tiles => page.evaluate(async tiles => { const { toScreen } = await import('./render/ghost.js'), m = game.world.map; return tiles.find(([x, y]) => { const [sx, sy] = toScreen(game.view.cam, (x + 0.5) * 16, (y + 0.5) * 16, m.corner(x, y) * 8); return !game.names.shown.some(n => Math.abs(n.x - sx) < n.w + 5 && Math.abs(n.y - sy) < n.h + 5); }); }, tiles);
+  const row = (x0, x1, y) => Array.from({ length: Math.ceil((x1 - x0) / 10) }, (_, k) => [x0 + 10 * k, y]), on = [await open(row(160, 236, 240)), await open(row(250, 350, 240)), await open([160, 170, 180, 190, 200, 210, 220].map(y => [240, y]))];
+  expect(on.every(Boolean), `every part of the line is somewhere in sight (${JSON.stringify(on)})`); for (const q of on) expect(await ink(...q) > 0, `the line is on the map at ${q}`); expect(await ink(300, 200) === 0, 'and only there');
   expect(/Railway[\s\S]*Stations\s*3[\s\S]*Depots\s*2[\s\S]*Trains\s*1/.test(await page.innerText('#maplegend')), `the legend names them (${await page.innerText('#maplegend')})`); await shot();
+  const free = await page.evaluate(() => { const r = document.getElementById('game').getBoundingClientRect(), B = [...document.querySelectorAll('#maplegend, #market button, #build, #zoom button')].map(e => e.getBoundingClientRect()); return game.names.shown.filter(n => B.some(b => n.x + n.w - 2 + r.left > b.left && n.x - n.w + 2 + r.left < b.right && n.y + n.h - 2 + r.top > b.top && n.y - n.h + 2 + r.top < b.bottom)).map(n => n.name); });
+  expect(!free.length, `no name lies under a button (${free})`);
   const room = () => page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), a = r('#maplegend'), b = r('#market .open'), c = r('#build'); return { gap: b.top - a.bottom, low: c.top - r('#market').bottom }; });
   let q = await room(); expect(q.gap >= 0 && q.low >= 0, `the buttons stand under the legend (${JSON.stringify(q)})`);
   // up to date in the next picture
   await page.evaluate(async () => { const { layPath } = await import('./sim/track/lay.js'); for (let y = 260; y < 264; y++) for (let x = 140; x < 260; x++) { game.world.map.setCorner(x, y, 8); game.world.map.setFlags(x, y, 0); } layPath(game.world.track, { x: 150, y: 261, side: 2, h: 0, z: 32 }, '90S'); }); await frames(page);
-  expect(await ink(200, 261) > 0, 'new track shows at once'); await page.evaluate(() => { const t = game.world.track; for (let x = 150; x < 240; x++) t.remove(x, 261, 0); }); await frames(page); expect(await ink(200, 261) === 0, 'and goes at once');
+  const fresh = await open(row(155, 236, 261)); expect(await ink(...fresh) > 0, 'new track shows at once'); await page.evaluate(() => { const t = game.world.track; for (let x = 150; x < 240; x++) t.remove(x, 261, 0); }); await frames(page); expect(await ink(...fresh) === 0, 'and goes at once');
   // still: the lines are not made again
   expect(await page.evaluate(async () => { const m = game.rail.map, n = m.times; for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame); return m.times === n; }), 'a view at rest makes nothing again');
   // by night, in winter, on a phone's side
   await page.evaluate(() => { game.hour = 23; }); await frames(page); await shot('-night');
-  await page.evaluate(async () => { game.hour = 12; const { TICKS_PER_MONTH } = await import('./sim/clock.js'); game.view.when = Math.round(10.2 * TICKS_PER_MONTH); }); await page.waitForTimeout(1500); await frames(page); expect(await ink(200, 240) > 0, 'to be seen on snow'); await shot('-winter'); await page.evaluate(() => { game.view.when = null; });
+  await page.evaluate(async () => { game.hour = 12; const { TICKS_PER_MONTH } = await import('./sim/clock.js'); game.view.when = Math.round(10.2 * TICKS_PER_MONTH); }); await page.waitForTimeout(1500); await frames(page); expect(await ink(...on[1]) > 0, 'to be seen on snow'); await shot('-winter'); await page.evaluate(() => { game.view.when = null; });
   // while it glides out of the world: lines and land move as one, and nothing jumps
   await page.evaluate(() => { const c = game.view.cam; window.OUT = [c.x, c.y, c.vis, c.zoom]; c.x = -60 * 16; c.y = 210 * 16; c.vis = 0.17; c.free = true; c.zoom = 0; c.zooming = true; }); await frames(page); await shot('-glide');
   await page.evaluate(() => { const c = game.view.cam; [c.x, c.y, c.vis, c.zoom] = OUT; c.free = c.zooming = false; c.snap(); c.moved = true; }); await frames(page);

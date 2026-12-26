@@ -199,7 +199,7 @@ function frame(now) {
     if (w) { drawLamps(screen.ctx, w, wv.cam); trains.drawOrders(screen.ctx); }
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
-    if (w && !session.backdrop) { drawLabels(screen.ctx, w, wv.cam); if (trains.finding) mapNames.hide(); else mapNames.draw(screen.ctx, w, wv.cam, railOverlay.map.boxes); }
+    if (w && !session.backdrop) { drawLabels(screen.ctx, w, wv.cam); if (trains.finding) mapNames.hide(); else mapNames.draw(screen.ctx, w, wv.cam, railOverlay.map, mapLegend.over(now, screen)); }
     if (w && !build.state.tool) { if (!trains.tracks.plan) trains.ends.draw(screen.ctx); trains.tracks.draw(screen.ctx, wv.cam); }
     build.draw(screen.ctx); if (!menu.isOpen) guide.draw(screen.ctx, now);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
