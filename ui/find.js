@@ -27,7 +27,7 @@ export function listAll(w, group = 'all') {
   add('trains', () => [...w.trains.list.values()].filter(t => t.path.length).map(t => ({ icon: 'trains', name: T.rail.train(t.name), sub: T.rail.locos[t.loco], x: t.path.at(-1).x, y: t.path.at(-1).y })));
   add('stations', () => [...w.stations.list.values()].map(s => { const [X, Y] = stationMid(w, s); return { icon: 'station', name: s.name, sub: T.build.classes[s.cls], x: Math.floor(X / 16), y: Math.floor(Y / 16) }; }).sort(by));
   add('villages', () => (w.map.sites.villages || []).map(v => ({ icon: 'house', name: v.name, sub: T.village.levels[villageLevel(v)], x: Math.floor(v.cx ?? v.x), y: Math.floor(v.cy ?? v.y) })).sort(by));
-  add('works', () => placesOf(w.map).filter(p => p.type !== 'village').map(p => ({ icon: PICT[p.type], name: F.works[p.type], sub: nearest(w, p.x, p.y) ? F.near(nearest(w, p.x, p.y).v.name) : F.kinds.works, x: Math.floor(p.x), y: Math.floor(p.y) })).sort(by));
+  add('works', () => placesOf(w.map).filter(p => p.type !== 'village').map(p => ({ icon: PICT[p.type], name: p.i.name || F.works[p.type], sub: nearest(w, p.x, p.y) ? F.worksNear(F.works[p.type], nearest(w, p.x, p.y).v.name) : F.works[p.type], x: Math.floor(p.x), y: Math.floor(p.y) })).sort(by));
   return out;
 }
 /** Those that match what was typed: every word somewhere in the name or kind; names that begin with it first. */
@@ -90,8 +90,8 @@ export function createFinder({ getWorld, getCam, place, notice }) {
     const at = hits.map(h => ({ h, p: toScreen(c, (h.x + 0.5) * 16, (h.y + 0.5) * 16, landAt(w.map, (h.x + 0.5) * 16, (h.y + 0.5) * 16)) })), taken = [];
     ctx.save();
     for (const { p } of at) { pxRing(ctx, ...p, 14, 14, 6, RIM); pxRing(ctx, ...p, 14, 14, 2, GOLD); }
-    if (at.length <= NAMED) for (const { h, p: [x, y] } of at) { const y1 = [y - 30, y + 30].find(v => !taken.some(([a, b]) => Math.abs(a - x) < 110 && Math.abs(b - v) < 26)); if (y1 === undefined) continue; taken.push([x, y1]); pxPlate(ctx, h.name, x, y1); }
+    if (at.length <= NAMED) for (const { h, p: [x, y] } of at) { ctx.font = "18.7px 'Jersey 10', system-ui, sans-serif"; const w = ctx.measureText(h.name).width / 2 + 10, y1 = [y - 30, y + 30].find(v => !taken.some(([a, b, q]) => Math.abs(a - x) < w + q && Math.abs(b - v) < 26)); if (y1 === undefined) continue; taken.push([x, y1, w]); pxPlate(ctx, h.name, x, y1); }
     ctx.restore();
   }
-  return { html, fill, draw, get hits() { return hits; } };
+  return { html, fill, draw, /** Is it looking for something, so that finds are named on the map? */ get busy() { return !!text.trim() || group !== 'all'; }, get hits() { return hits; } };
 }

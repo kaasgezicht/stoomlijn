@@ -127,3 +127,4 @@
 - 2026-12-26 Plan: phase Q added, six wishes of the player (engine in front, railway and names on the map, signals to turn, i buttons, goods in the top bar).
 - 2026-12-26 Q1: trains use loops and triangles wherever they lie, by setting back on the line; a hint that backwards is slower; save v39 (PLAN §112).
 - 2026-12-26 Q2: the railway on the map: lines, tunnels dashed, stations, depots, trains; a tap opens a station (PLAN §113).
+- 2026-12-26 Q3: every mine, sawmill, workshop and factory has a name after its place; names of villages and works on the map (PLAN §114).

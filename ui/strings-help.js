@@ -6,7 +6,7 @@ export const HELP = {
     type: 'Name or kind', open: 'Find', openTip: 'Find a train, station or place (F)',
     groups: { all: 'All', trains: 'Trains', stations: 'Stations', villages: 'Villages', works: 'Works', own: 'My places' },
     kinds: { own: 'My place', works: 'Works' }, works: { sawmill: 'Sawmill', workshop: 'Wood workshop', coalmine: 'Coal mine', ironmine: 'Iron mine', factory: 'Factory' },
-    near: v => `Near ${v}`, place: 'My place', keep: 'Save this place', nameIt: 'Name of this place', kept: n => `Saved: ${n}.`, notKept: 'Give the place a name first.',
+    near: v => `Near ${v}`, worksNear: (kind, v) => `${kind} near ${v}`, place: 'My place', keep: 'Save this place', nameIt: 'Name of this place', kept: n => `Saved: ${n}.`, notKept: 'Give the place a name first.',
     full: n => `${n} places saved: that is all that fit`, offMap: 'The middle of the view is outside the map.', drop: 'Forget this place', dropped: n => `Forgotten: ${n}.`,
     more: n => `Show ${n} more`, none: t => `Nothing found for “${t}”.`,
     empty: { all: 'Nothing here yet.', trains: 'No trains yet.', stations: 'No stations yet.', own: 'No places saved yet. Move the view to one and press Save this place.' },

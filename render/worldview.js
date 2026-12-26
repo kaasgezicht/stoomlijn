@@ -5,7 +5,7 @@ import { Frame } from './frame.js';
 import { Camera } from './camera.js';
 import { ChunkCache } from './chunks.js';
 import { MapView } from './mapview.js';
-import { pick } from './ghost.js';
+import { pick, landAt } from './ghost.js';
 import { WATER_LUTS, MARKED_LUTS, waterFrame } from './water.js';
 import { Animals } from './animals.js';
 import { Farms } from './farms/index.js';
@@ -262,6 +262,9 @@ export class WorldView {
     const hit = pick(this.map, this.cam, px, py), [tx, ty] = hit ? [hit.X / 16, hit.Y / 16] : this.mapView.toTile(this.cam, px, py), X = tx * 16, Y = ty * 16;
     this.cam.fly(1, X - Y, (X + Y) / 2);
   }
+
+  /** From the map to the middle of tile (x, y), at full size. */
+  goTo(x, y) { const X = x * 16, Y = y * 16; this.cam.fly(1, X - Y, (X + Y) / 2 - landAt(this.map, X, Y)); }
 
   info() {
     const c = this.cam;

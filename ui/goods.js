@@ -17,18 +17,18 @@ const capOf = (tr, c) => tr.wagons.reduce((a, k) => a + (STOCK.wagons[k].cargo =
 /** The text of a wood or coal and iron station. */
 export function yardHtml(w, s) {
   const i = w.industries.get(s.ind), C = CARGO[i.type], cap = Math.round(w.industries.cap(i)), kind = MINES[i.type];
-  const wood = s.cls === 'wood', k = (wood ? w.gantry.cranes : w.bulk.machines).get(s.id), t = k?.train && w.trains.list.get(k.train), lines = [];
+  const wood = s.cls === 'wood', k = (wood ? w.gantry.cranes : w.bulk.machines).get(s.id), t = k?.train && w.trains.list.get(k.train), lines = [], at = w.industries.site(s.ind)?.name || R.industry[i.type];
   let info, yard, waits;
   if (wood) {
     const saw = i.type === 'sawmill';
-    info = R.woodInfo(s.len, R.industry[i.type], saw); yard = R.yard(Math.round(i.stock), cap);
+    info = R.woodInfo(s.len, at, saw); yard = R.yard(Math.round(i.stock), cap);
     lines.push((saw ? R.makes : R.uses)(r1(saw ? w.industries.rate(i) : C.use * i.level), i.level));
     if (saw) { const q = w.industries.woods(i); lines.push(R.woods(q.trees, CARGO.woods.reach, q.f)); } waits = saw ? R.noLogs : R.yardFull;
     if (saw && i.stock >= w.industries.cap(i) - 0.01) lines.push(R.sawsStop);
     if (!saw && !w.industries.busy(i)) lines.push(R.pitStops);
   } else {
     const type = kind ? 'mine' : 'factory', idle = w.industries.idleWhy(i);
-    info = R.bulkInfo[type](s.len, R.industry[i.type]);
+    info = R.bulkInfo[type](s.len, at);
     yard = kind ? R.bunker[kind](Math.round(i.stock), cap) : R.works(Math.round(i.stock), Math.round(i.iron), cap);
     lines.push((kind ? R.winds : R.smelts)(r1(w.industries.rate(i)), i.level)); waits = kind ? R.bunkerEmpty : R.worksFull;
     if (idle) lines.push(R.idle[idle]);

@@ -13,6 +13,7 @@ import { Rng } from '../rng.js';
 import { survey } from './siteutil.js';
 import { placeVillages } from './village.js';
 import { placeIndustries } from './industry.js';
+import { nameWorks } from './worksnames.js';
 import { nameVillages } from './names.js';
 import { placeFarms, lakeDucks, placeRocks } from './scenery.js';
 
@@ -80,7 +81,7 @@ export function generate(size, seed, gen = defaultGen(), progress = () => {}) {
   const ind = placeIndustries(m, sv, rng.fork('industries'), { sawmill: want.industries, ...Object.fromEntries(Object.entries(PER_TYPE).map(([t, k]) => [t, want[k]])) }, objects, sites);
   const farms = placeFarms(m, sv, rng.fork('farms'), objects, sites);
   lakeDucks(m, sites);
-  nameVillages(sites.villages, rng.fork('names'));
+  nameVillages(sites.villages, rng.fork('names')); nameWorks(m, sites, rng.fork('works'));
   const rocks = placeRocks(m, s);
   m.setSites(objects, sites);
   m.genInfo = { riverTiles, lakes: lakeCount, lakeTiles: lakeTileCount, treeTiles: fo.tiles, trees: fo.trees,

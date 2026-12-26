@@ -1,7 +1,7 @@
 // Catchment and names of stations (PLAN §2.2, §19; D1). The catchment is the rectangle round a
 // station's lanes and building, `reach` tiles wide (by class); the villages and industries whose
 // sites overlap it are served. A station is named once, when it is built:
-// - on an industry's track row it belongs to that industry: "<nearest village> Colliery";
+// - on an industry's track row it belongs to that industry and has its name (sim/gen/worksnames.js), else "<nearest village> Colliery";
 // - in a village's catchment it takes the village's name ("Ashby"); a second one gets a direction
 //   ("Ashby North"), then "Ashby Road";
 // - with no village in reach: the nearest village and a word for the place: "Fenton Halt" for a
@@ -76,7 +76,7 @@ export function stationName(world, s, stations) {
   if (s.ind >= 0) {
     const ind = m.sites.industries.find(i => i.id === s.ind), v = nearestVillage(world, ind.x + ind.w / 2, ind.y + ind.h / 2);
     const word = NAMES.industries[ind.type];
-    return free([v ? `${v.name} ${word}` : word], stations, s);
+    return free([ind.name || (v ? `${v.name} ${word}` : word)], stations, s);
   }
   const served = catchment(world, s).villages[0];
   if (served) return free([served.name, `${served.name} ${P[direction(served.cx, served.cy, cx, cy)]}`, `${served.name} ${P.road}`], stations, s);

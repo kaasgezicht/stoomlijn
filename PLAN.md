@@ -943,6 +943,12 @@ U3a, menus, Money and Market:
 - Q2: trains are light blue arrows the way they go, instead of dark strokes. Reason: a stroke of three pixels can't be seen on a line; black and brown vanish on its edge.
 - Q2: a station's plate steps aside for the mark of its village or works. Reason: on a phone they lie on top of each other otherwise.
 - Q2: a tap on a depot's plate goes to that place, as before. Reason: only stations were asked for, and they lie close together.
+- Q3: a works within 40 tiles of a village has that village's name, if no other of its kind has it; else it is named after the land around it (lake, coast, river, hill, wood), else after the side of the village. Reason: names then say where a place is, and each stays short.
+- Q3: the words are Colliery, Ironstone Pits, Sawmill, Wood Yard and Ironworks. Reason: stations at the works already had these.
+- Q3: a new station at a works takes the name of the works; those already there keep theirs. Reason: one place, one name; and nothing the player knows changes.
+- Q3: the names also show at the 1/4 zoom, and fade where the stations' own signs begin. Reason: the map view has one size, so what has no room there needs a place to appear.
+- Q3: stations aren't named on the map. Reason: they were not asked for, and mostly have the name of the village or works beside them.
+- Q3: a tap on a name goes to that place. Reason: the name lies beside the mark, and a tap would else lead to the land under it.
 
 ## 30. Many trains (22 Dec 2026, step E3)
 - **The simulation** looks things up instead of searching: the points of the track, each piece's place on its edge, where the trains are (noted once per step) and who is in a block. Results are exactly the same as before.
@@ -1963,3 +1969,11 @@ The player's wishes of 26 Dec 2026. Choices made while planning, to confirm:
 - **Legend**: railway, stations, depots, trains, once there is track. Its size (`--legend`, `--legendw`) places the Market and Find buttons; on a phone's side they stand next to it (they covered the build bar before).
 - **Measured**: 6,054 tiles: 0.1 ms a picture at rest; 1.3 to 1.9 ms while the view glides in a browser without a graphics card, of which 0.2 ms is ours.
 - **Tests** railmap, usability (the colours, to colour-blind eyes); scene railmap.
+
+## 114. Names for the works, and names on the map (26 Dec 2026, step Q3)
+- **Names** (`sim/gen/worksnames.js`, words in `data/names.json` under `land`): made as the last thing in the generator with a random stream of their own, from the land as made. So the land and the village names stay as they were, old saves get them too, and nothing goes into the save. The works nearest to a village chooses first. Unique also among 200 works.
+- **Where they are used**: `site.name` in the station's panel, the Station tools, Find ("Coal mine near Netherby" under it, so the kind can still be typed), and through the station's name in routes, news and messages.
+- **On the map** (`render/mapnames.js`, `game.names`): `placeNames` tries right, left, below and above each mark, and leaves a name out where it would lie over another name, a mark or a plate. Order: with a station, larger villages, works. A name keeps its side while the view moves. Villages white, works pale gold, letters with a dark edge, kept as pictures. While Find names its finds, only those show.
+- The marks of villages and works are drawn again over the railway's lines, which could hide a mine's mark.
+- **Measured**: placing takes 0.02 ms on a map of 512 and under 0.5 ms on one of 2048.
+- **Tests** mapnames (100 worlds; four sizes of map, two screens, three zooms); scene mapnames.

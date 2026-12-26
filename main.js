@@ -30,6 +30,7 @@ import { drawCatchment } from './ui/stationtool.js';
 import { createTrains } from './ui/trains.js';
 import { createCab } from './ui/cab.js';
 import { createMoney } from './ui/money.js';
+import { MapNames } from './render/mapnames.js';
 import { createMapLegend } from './ui/maplegend.js';
 import { createMarket } from './ui/market.js';
 import { setUnlimited } from './sim/testing.js';
@@ -91,11 +92,11 @@ build.guided(guide.spot, guide.via, guide.loop, guide.signal);
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { audio.unlock(); music.unlock(); }, { capture: true });
 const market = createMarket({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), onFind: () => trains.toggle('find') });
-const railOverlay = new RailOverlay(), skyfall = new Skyfall(), birds = new Birds(), hearths = new Hearths(), mapLegend = createMapLegend();
+const railOverlay = new RailOverlay(), skyfall = new Skyfall(), birds = new Birds(), hearths = new Hearths(), mapLegend = createMapLegend(), mapNames = new MapNames();
 
 // ---- the camera follows whichever game is running ----
 const controls = attachControls(screen.canvas, () => session.wv?.cam, {
-  onMapClick: (x, y) => { if (!trains.mapTap(x, y)) session.wv.mapClick(x, y); }, settings, blocked: () => menu.isOpen,
+  onMapClick: (x, y) => { if (trains.mapTap(x, y)) return; const at = mapNames.at(x, y); if (at) session.wv.goTo(...at); else session.wv.mapClick(x, y); }, settings, blocked: () => menu.isOpen,
   onTap: (x, y) => { if (build.state.tool || !trains.tap(x, y)) build.tap(x, y); }, onPan: () => trains.stopFollow(), onHover: (x, y) => build.hover(x, y), toolDrag: (x, y, ph) => (build.state.tool ? build : trains).toolDrag(x, y, ph),
   keyTaken: e => !menu.isOpen && (cab.key(e, true) || build.key(e, true)),
 });
@@ -198,7 +199,7 @@ function frame(now) {
     if (w) { drawLamps(screen.ctx, w, wv.cam); trains.drawOrders(screen.ctx); }
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
-    if (w && !session.backdrop) drawLabels(screen.ctx, w, wv.cam);
+    if (w && !session.backdrop) { drawLabels(screen.ctx, w, wv.cam); if (trains.finding) mapNames.hide(); else mapNames.draw(screen.ctx, w, wv.cam, railOverlay.map.boxes); }
     if (w && !build.state.tool) { if (!trains.tracks.plan) trains.ends.draw(screen.ctx); trains.tracks.draw(screen.ctx, wv.cam); }
     build.draw(screen.ctx); if (!menu.isOpen) guide.draw(screen.ctx, now);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
@@ -242,7 +243,7 @@ window.game = { cab,
   get world() { return session.world; },
   get view() { return session.wv; },
   get genMs() { return genMs; },
-  build, trains, messages, guide, audio, ambience, tryout, music, hud, rail: railOverlay,
+  build, trains, messages, guide, audio, ambience, tryout, music, hud, rail: railOverlay, names: mapNames,
   // track for tests: game.track.lay(x, y, h, 'S S R 2S', z?) from a tile and heading; z in quarter levels
   get track() {
     const w = session.world;

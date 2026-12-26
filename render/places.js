@@ -12,10 +12,10 @@ export const SHAPES = {
   factory: ['.......', '#..#..#', '##.##.#', '#######', '#######', '#######', '#######'],
 };
 
-/** Every village and industry of a map: [{ type, x, y, v (the village) }] at the middle of its plot (tiles). */
+/** Every village and industry of a map: [{ type, x, y, v (the village) or i (the industry) }] at the middle of its plot (tiles). */
 export const placesOf = m => [
   ...(m.sites.villages || []).map(v => ({ type: 'village', x: v.cx ?? v.x + v.w / 2, y: v.cy ?? v.y + v.h / 2, v })),
-  ...(m.sites.industries || []).map(i => ({ type: i.type, x: i.x + i.w / 2, y: i.y + i.h / 2 }))];
+  ...(m.sites.industries || []).map(i => ({ type: i.type, x: i.x + i.w / 2, y: i.y + i.h / 2, i }))];
 
 /** Draw one place's mark at (x, y) on a 2D context, r: half its size, edge: the outline's width. */
 export function drawPlace(g, type, x, y, r, edge) {

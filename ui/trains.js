@@ -114,7 +114,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
       const c = catchment(w, s), ind = s.ind >= 0 && w.map.sites.industries.find(i => i.id === s.ind);
-      const serves = [...c.villages.map(v => v.name), ...(ind ? [R.industry[ind.type]] : [])];
+      const serves = [...c.villages.map(v => v.name), ...(ind ? [ind.name || R.industry[ind.type]] : [])];
       const name = st.renaming ? `<form class="rename"><input name="n" maxlength="${NAME_MAX}" value="${s.name.replace(/"/g, '&quot;')}" aria-label="${R.rename}"><button class="go">${R.ok}</button></form>`
         : `<h3 class="sign">${s.name}</h3>`;
       if (isYard(s.cls)) return `${name}${yardHtml(w, s)}${ratingHtml(w, s, st.rated)}<div class="acts wrap">${act('rename', 'pen', R.rename)}</div>`;
@@ -283,6 +283,6 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     get panelOf() { return ['train', 'orders', 'repair'].includes(st.mode) ? st.id : null; },       // the train whose panel is open
     get selected() { return this.panelOf ?? (st.follow || null); },
     /** The station whose panel is open, or null. */
-    get station() { return openStation(); },
+    get station() { return openStation(); }, get finding() { return st.mode === 'find' && finder.busy; },
   };
 }

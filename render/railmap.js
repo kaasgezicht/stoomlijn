@@ -5,6 +5,7 @@ import { PIECES, MID, otherSide } from '../sim/track/bits.js';
 import { TILE } from '../sim/map.js';
 import { toScreen } from './ghost.js';
 import { marksOf } from './mapview.js';
+import { drawPlace } from './places.js';
 
 export const RAIL = '#fff4d6', STATION = '#2f6fd0', DEPOT = '#a8562a', TRAIN = '#28d0ff', COACH = '#1c8fb0';
 const FLAT = 3, DASH = [6, 4], CROWD = 60, NEAR = 20, SIZE = { station: [4, 2], depot: [2, 2] };      // world px a line may differ from the track; a tunnel's dashes; from how many stations on they are drawn smaller; a tap's reach; half a plate (screen px)
@@ -29,10 +30,10 @@ function thin(pts) {
 }
 
 export class RailMap {
-  constructor() { this.known = new WeakMap(); this.spots = []; this.key = ''; this.canvas = null; this.times = 0; }
+  constructor() { this.known = new WeakMap(); this.spots = this.boxes = []; this.key = ''; this.canvas = null; this.times = 0; }
 
   /** Not on the map: the picture's room is given back. */
-  drop() { this.canvas = null; this.key = ''; }
+  drop() { this.canvas = null; this.key = ''; this.spots = this.boxes = []; }
 
   /** The lines of the whole network on the picture. */
   paint(ctx, world, cam) {
@@ -60,15 +61,15 @@ export class RailMap {
   }
 
   draw(ctx, world, cam) {
-    const st = world.stations; this.spots = []; if (!world.graph.edges.size) return;
-    this.lines(ctx, world, cam); const marks = marksOf(world.map, cam);
+    const st = world.stations; this.spots = this.boxes = []; if (!world.graph.edges.size) return;
+    this.lines(ctx, world, cam); const marks = marksOf(world.map, cam); for (const m of marks) drawPlace(ctx, m.p.type, m.x, m.y, m.r, m.edge);      // again, over the lines
     const small = st.list.size > CROWD, box = (kind, id, p) => { const [w, h] = SIZE[kind].map(v => v + (small ? 2 : 4)); return { kind, id, w, h, x: p[0], y: p[1] }; };
     const S = [...st.list.values()].map(s => box('station', s.id, toScreen(cam, ...middle(world, s)))).filter(b => seen(b, cam));
     const D = [...st.depots.values()].map(d => box('depot', d.id, toScreen(cam, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, world.track.pieceZ(d.x, d.y, d.p)[0] * 2 + 3))).filter(b => seen(b, cam));
     for (const b of S) for (const m of marks) aside(b, m);
     for (const b of D) { for (const m of marks) aside(b, m); if (!small) for (const s of S) aside(b, s); }
     for (const b of D) plate(ctx, 'depot', b.x, b.y, small); for (const b of S) plate(ctx, 'station', b.x, b.y, small);
-    this.spots = S;
+    this.spots = S; this.boxes = [...S, ...D];
   }
 
   /** The station whose plate is at (px, py) or close by, as it was drawn last. */

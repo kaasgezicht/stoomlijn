@@ -77,7 +77,7 @@ export class StationTool {
     if (p.why) return `<b class="red">${B.status.red}</b> ${B.placeWhy[p.why] || p.why}`;
     const w = this.world(), s = p.result, old = p.id && w.stations.list.get(p.id);
     const row = isYard(s.cls) && rowIndustry(w, this.press.x, this.press.y, s.cls);
-    const served = row ? [T.rail.industry[row.type]] : catchment(w, s).villages.map(v => v.name);
+    const served = row ? [row.name || T.rail.industry[row.type]] : catchment(w, s).villages.map(v => v.name);
     const what = old ? B.stnJoin[p.kind](old.name, s.len) : B.stnNew(B.classes[s.cls], s.len);
     const serves = served.length ? B.serves(served.join(', ')) : B.servesNone;
     const go = this.fixed ? '' : ` <span class="cost">${B.stnPress}</span>`;

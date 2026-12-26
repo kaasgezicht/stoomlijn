@@ -4,5 +4,13 @@
   "tails": ["by", "bury", "combe", "cote", "dale", "den", "field", "ford", "ham", "hurst", "leigh", "ley", "mere", "moor", "stead", "stow", "thorpe", "ton", "well", "wick", "worth"],
   "before": ["Little", "Great", "Upper", "Lower", "Long", "East", "West", "Nether"],
   "places": { "north": "North", "south": "South", "east": "East", "west": "West", "road": "Road", "halt": "Halt", "summit": "Summit", "bridge": "Bridge" },
-  "industries": { "sawmill": "Sawmill", "coalmine": "Colliery", "ironmine": "Ironstone Pits", "workshop": "Wood Yard", "factory": "Ironworks" }
+  "industries": { "sawmill": "Sawmill", "coalmine": "Colliery", "ironmine": "Ironstone Pits", "workshop": "Wood Yard", "factory": "Ironworks" },
+  "land": {
+    "lake": ["Heron Mere", "Reedmere", "Stillwater", "Swan Mere", "Bittern Mere", "Lily Tarn", "Grey Tarn", "Otter Pool", "Silver Mere", "Moss Tarn", "Long Water", "Teal Pool"],
+    "coast": ["Gull Point", "Sandy Cove", "Saltmarsh", "Seal Bay", "Cliff End", "Shingle Bank", "Curlew Sands", "Breakwater", "Lantern Head", "Tern Bay", "Samphire Creek", "Strand End"],
+    "river": ["Mill Beck", "Otter Beck", "Willow Brook", "Alder Ford", "Kingfisher Reach", "Stony Ford", "Trout Beck", "Rushbrook", "Weir End", "Oxbow", "Watersmeet", "Cress Brook"],
+    "hill": ["Crow Hill", "Windy Bank", "High Fell", "Long Ridge", "Beacon Hill", "Stone Edge", "Lark Rise", "Gorse Hill", "Kestrel Crag", "Barrow Top", "Sheep Fell", "Black Edge"],
+    "wood": ["Badger Wood", "Oakshaw", "Hazel Copse", "Birch Holt", "Owl Wood", "Bramble Dell", "Deer Leap", "Foxholt", "Ashgrove", "Pine End", "Rook Wood", "Fern Hollow"],
+    "open": ["Four Winds", "Cold Harbour", "Broad Acre", "Larkfield", "Hare Common", "Thistle Down", "Nine Elms", "Clover Lea", "Hay Meadow", "Plover Green", "Barley Mow", "World's End"]
+  }
 }
