@@ -63,7 +63,7 @@ test('where there is room for one only, the one with a station has it; a name st
   const m = mark('a', 100, 100, 0), box = { x: 125, y: 100, w: 8, h: 8 }, big = { W: 300, H: 200 }, one = placeNames([m], [box], () => 20, big)[0]; assert.equal(one.way, 1, 'left, as the right is taken');
   assert.equal(placeNames([m], [], () => 20, big, new Map([['a', 1]]))[0].way, 1, 'and it stays there');
   const rails = new RailMap(); rails.segs = [[110, 60, 150, 140]]; assert.equal(placeNames([m], [], () => 20, big, new Map(), b => rails.crosses(b))[0].way, 1, 'it leaves a line in sight where it can');
-  rails.segs = [[0, 100, 300, 100], [100, 0, 100, 200]]; assert.equal(placeNames([m], [], () => 20, big, new Map(), b => rails.crosses(b)).length, 1, 'and is there all the same where it can not');
+  rails.segs = [[0, 100, 300, 100], [100, 0, 100, 200]]; for (const keep of [false, true]) assert.equal(placeNames([{ ...m, keep }], [], () => 20, big, new Map(), b => rails.crosses(b)).length, +keep, 'where it can not: only for a place with a station');
   assert.ok(!rails.crosses({ x: 60, y: 60, w: 30, h: 30 }) && rails.crosses({ x: 80, y: 60, w: 30, h: 30 }));
   assert.deepEqual([0.05, 0.25, 0.4, 1].map(MapNames.alpha), [1, 1, 0, 0]);
 });
