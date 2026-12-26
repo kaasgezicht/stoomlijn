@@ -1975,5 +1975,5 @@ The player's wishes of 26 Dec 2026. Choices made while planning, to confirm:
 - **Where they are used**: `site.name` in the station's panel, the Station tools, Find ("Coal mine near Netherby" under it, so the kind can still be typed), and through the station's name in routes, news and messages.
 - **On the map** (`render/mapnames.js`, `game.names`): `placeNames` tries right, left, below and above each mark, and leaves a name out where it would lie over another name, a mark or a plate. Order: with a station, larger villages, works. A name keeps its side while the view moves. Villages white, works pale gold, letters with a dark edge, kept as pictures. While Find names its finds, only those show.
 - The marks of villages and works are drawn again over the railway's lines, which could hide a mine's mark.
-- **Measured**: placing takes 0.02 ms on a map of 512 and under 0.5 ms on one of 2048.
+- **Measured**: placing takes 0.02 ms on a map of 512 (9 marks) and 0.08 ms on one of 2048 (70 marks, 61 names).
 - **Tests** mapnames (100 worlds; four sizes of map, two screens, three zooms); scene mapnames.
