@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§117)
+## Decided (PLAN §9.1, §10–§118)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -95,5 +95,6 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `bash tools/check.sh [--fast]` all checks, failures only · `node tools/shot.js [scene]` → `shots/`
 - `node tools/bake-atlas.js` after changing `models/` · `node tools/bench.js [--save] [--no-track] [--trains 100] [--grand] [--cities]` at phase end
 - `node tools/rails.js [group] [--few] [--codes] [--say fault n] [--record]` what the building tools refuse, by fault
+- `node tools/pace.js [seed ...]` when a company reaches each stage and what it has used by then (PLAN §118)
 - `node tools/oldsave.js` keeps a save of this version for the tests: run it before raising `SAVE_VERSION`
 - Console: `game.info()`, `game.world.map`, `game.view.cam`

@@ -2,10 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (26 Dec 2026):** phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap, 7 steps) is planned and open from S1 on; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase Q is done.** No step is planned: ask the player what comes next. Not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo.
+**Phase S, step S1: a tap on track shows its wear.** Then S2 to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. Nothing of phase S is built yet.
+
+Handover from planning phase S (26 Dec 2026, PLAN §118):
+- The questions have been asked and answered (§118, top). §118.8 lists choices to confirm; build them as written unless the player says otherwise.
+- `node tools/pace.js` measures when each stage is reached and what has been used by then.
+- Not planned yet: seasons that matter, engines in their own year, scenarios, a timetable, turntables, a photo mode, moving saves between devices, more cargo; better service and faster works (upgrades the player didn't choose).
 
 Handover from Q6 The top bar: goods instead of the date (26 Dec 2026, PLAN §117, §28):
 - Nothing is left open. The benchmark against the game from before phase Q is in LOG.md.
@@ -711,6 +716,41 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - The months are kept in the save (SAVE_VERSION up, with a migration; `node tools/oldsave.js` first).
 - The news, which opened from the date, gets a place elsewhere; so does the date, for who looks for it.
 - Done when: the bar is one row and as high as before at 360, 412, 844 and 1280 px; tests of the months and of old saves; the guided start and How to play fit; scenes. Then the benchmark, compared with the last one.
+
+## Phase S: One thing after another (7 steps, added 26 Dec 2026, the player's wish)
+
+**S1 A tap on track shows its wear.** Refs: §118.6, §26.6, §102, §115. The panel Track, with the stretch coloured in the world.
+- Last in line for a tap: signals, switches, trains, stations, villages and all else go first, and a tap on open land near track still means the land.
+- Wear of the piece and the worst of its stretch, the speed allowed now, when trains get slower, iron to mend it; the button to mend it for who has a repair train (until S3: one with a works wagon); an i button.
+- Done when: tests (which piece a tap means on two layers, at switches, at each zoom; numbers agree with `wear.limit`; the mend button picks the stretch); the scenes for taps still pass; scene on a phone and a desktop, by day and night, with new and worn track; a picture drawn with the panel open costs under 1 ms more.
+
+**S2 The repair engine: how it looks.** Refs: §118.5, §68, §69, §71, §73, §87, docs/style.md. A crane tank engine after a real one, at every zoom and in the store.
+- Photographs and measures of real ones first; one recipe for every size, as the other engines; wheels and rods move; the crane can turn and lift (steps, for S3).
+- Done when: pictures at all zooms and headings beside the tank engine, by day and night; `tools/sizes.js` agrees; the atlas grows by no more than one engine does. It isn't for sale yet.
+
+**S3 The repair engine at work.** Refs: §118.5, §26.6, §48, §51, §54, §27, §31. Its own locomotive instead of a works wagon.
+- In the store, without wagons; only repairs; home when done; the crane moves while it mends; the i button's text, How to play, messages and the track office speak of the repair engine.
+- The works wagon can't be bought any more; trains that have one keep working, Clone leaves it out. The automatic player buys a repair engine.
+- Done when: tests (mends, waits for iron, gets out of the way, old saves with works wagons); random networks have no more stuck trains than before; money after six years within 10 % of before, or prices set right; scenes.
+
+**S4 One thing after another, and the supplies.** ⚠ Refs: §118.2, §118.3, §118.4, §56, §23, §25, §26, §45, §57, §60. Stages in the simulation, what is hidden until then, the larger start.
+- `sim/stages.js` (`world.stages`), its rules in `data/stages.json`; `unlockOf` and the locked texts go; iron and coal apart (one kind of station, two openings; the tool is called Iron until coal is there); a factory works with ore alone.
+- Bar, store, wagons, plans and upgrades show only what is open; Milestones shows the next stage; "Everything open" in New game; the starting supplies can't be sold.
+- `node tools/oldsave.js`, then SAVE_VERSION up with a migration: nothing an old game could use is lost.
+- Done when: tests of each opening, both ways in, maps without some works, old saves of every version; with `tools/pace.js` on six worlds: signals before the second train, wood after 5 to 25 minutes, at least 5 minutes between two stages, iron left when iron opens between 150 and 400 t, nothing at 0 before its stage; the build bar on a phone at each stage.
+
+**S5 Each new thing introduced.** Refs: §118.1, §118.3, §118.4, §57, §105, §97. A stage opens with something to do, not to read.
+- When a stage opens: one message; its button shines until it is used; "Show me" goes to the nearest works that suit; a card with two or three short steps, like the second train's lesson, that follows what the player does and can be put away. Never while another card is there. How to play keeps what was told.
+- "Your iron is running low", once for each good (§118.4).
+- Done when: no two cards or messages of this kind at once in a whole game; each card ends in whatever order things are done; no text over two short lines, none tells how to solve a puzzle; scenes of each stage on a phone and a desktop.
+
+**S6 Upgrades that go with it.** Refs: §118.7, §56, §26.6, §36, §47. The five of §118.7, each with something to see.
+- Stronger brakes change how far trains look ahead (§27): bought while trains run, no train may pass a signal or a stop.
+- Done when: tests of each (what it does, undo, saves); each pays itself back in a normal game but not at once; pictures before and after; frame time as before.
+
+**S7 The whole game, played through.** Refs: §118, §99, §22.6. From the first line to coal, by the automatic player and by touch.
+- Six worlds, normal and long, easy and hard: when each stage opens, what is in store, money each half hour; set the numbers right and write them in §118. One scene plays the first half hour by touch.
+- Done when: no stage out of the bounds of S4; money after six years no more than 15 % from before phase S, or a reason in the plan; no stuck trains; old saves of every version play on. Then the benchmark, compared in turns with the game from before phase S (commit `e198cb6`).
 
 ## Remaining, after the last step
 **Only you can say** (nothing to build until you do):

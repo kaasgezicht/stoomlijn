@@ -2007,3 +2007,83 @@ The player's wishes of 26 Dec 2026. Choices made while planning, to confirm:
 - **The months** (`world.stores.months`, 240 at most): at the end of each month what is in store, hauled in, used up, bought and sold. **Save v40** (`stores.months`; `month` and `last` have `bought` and `sold`); older games start with none.
 - `graph()` takes `unit` and `say`, for graphs that don't show pounds.
 - **Tests** goods; scene goods (360 px by touch, a desk by mouse and keys), topbar at five sizes.
+
+## 118. One thing after another: progression, the repair engine, wear on a tap (planned 26 Dec 2026, phase S)
+The player's wish of 26 Dec 2026: first rails between towns, a little later wood, then iron and coal, so that there is progress without too much at once; starting supplies that make up for iron and coal coming later; upgrades are nice to have; the repair train a locomotive of its own; a tap on track shows how worn it is.
+
+**The player's answers:** wood, iron and coal open one at a time, after goals · all extra supplies at the start (no deliveries, no cheap market) · the repair engine is a crane engine, all in one, without wagons · upgrades: better track, better engines, "unlock signals early game". Not chosen, so not planned: better service (waiting rooms, gas light), faster works.
+
+### 118.1 What good progression is (read 26 Dec 2026)
+- **One thing at a time, spread out, and learnt by doing.** George Fan on Plants vs. Zombies: let the player do and not read, spread the mechanics (money matters only after level 10), show a thing once, few words (eight at most on the screen), messages that don't stop the game, tips only for who needs them. Players want to learn more once they care about the game. [Ten tips](https://gamedeveloper.com/design/gdc-2012-10-tutorial-tips-from-i-plants-vs-zombies-i-creator-george-fan)
+- **No step much steeper than the last, and each step wants the next.** Factorio changed its science packs because the third one suddenly asked too much; the new recipes make the player want what comes after. [Friday Facts 275](https://factorio.com/blog/post/fff-275)
+- **Goals more than size alone, and a choice.** Cities: Skylines II gives points for building as well as for growing, to spend in the order one likes, so nobody has to grow a huge city first. [Diary 10](https://colossalorder.fi/news/development-diary-10-game-progression/)
+- **Small bumps feel better than a straight line**, and several small gates better than one hard one. [SimCity BuildIt, one writer's study](https://www.gamedeveloper.com/design/progression-control-in-sim-city-buildit)
+- **Not too slow either.** New things until late, but a thin beginning loses players, and what was explained must be there to read again. [Late mechanics, one writer's notes](https://saschb2b.github.io/game-mechanics/concepts/late-introduced-mechanics)
+
+### 118.2 How it goes now, measured
+Automatic player, 4 worlds of 256² (d1, s1, b2, g7), minutes at 1x. It is no person: it builds fast and never looks around, so a player will be slower.
+- **Wood opens after 4 to 9 minutes** (200 passengers), in three of the four worlds with a single train running, just when the second train and its lesson about signals come. Coal and iron open together (200 t of logs).
+- **Iron runs short first**, not coal: with 300 t at the start all is spent after about two lines, and 150 to 430 t was bought before iron opened (g7 never got that far). Coal (100 t) lasts 80 to 130 minutes.
+- **Track is first worn after 77 to 114 minutes**, so upkeep comes late by itself.
+- With stores that never run out (`node tools/pace.js`) and the openings of §118.3:
+
+| used by then | wood | iron | coal | minutes |
+|---|---|---|---|---|
+| first line | 137-234 t | 149-216 t | 0 | 0 |
+| wood opens | 171-386 t | 221-429 t | 0-10 t | 5-25 |
+| iron opens | 501-595 t | 628-647 t | 11-45 t | 32-55 |
+| first mine line built | 684-859 t | 829-972 t | 26-54 t | 45-60 |
+
+(g7 finds no wood line in this run; its numbers count for the first two rows only.)
+
+### 118.3 The stages
+| Stage | Opens when | What is new |
+|---|---|---|
+| 1 Passengers | the start | track, routes, junctions, halts, stations, depots; coaches; the two small engines and the 4-4-0 |
+| 2 Signals | the first 50 passengers (the first milestone, after 2-3 minutes) | the Signals tool; ready before the second train, whose lesson (§105) then explains them |
+| 3 Wood | two trains and 3 villages served, **or** 1,000 passengers | wood stations, timber wagons, plans of the goods engine; then: treated sleepers |
+| 4 Iron | 100 t of logs brought, **or** 4,000 passengers | stations at iron mines and factories, hoppers, the repair engine; then: steel rails, stronger brakes |
+| 5 Coal | 100 t of iron ore brought, **or** 10,000 passengers | stations at coal mines, coal stages, plans of the heavy engines; then: better firing |
+- **"Or"** keeps anyone from getting stuck: who only wants passengers gets there too. A stage whose works aren't on the map, or can't be used without another, is passed over.
+- **What isn't open isn't in the way:** its tool, wagons and upgrades aren't in the bar and the store. The Milestones tab names the next stage and how far one is; the panel of a works says when it opens. Never a locked button in the build bar.
+- **Never two at once:** a stage waits until the last one has been open for 5 minutes of play at 1x. The repair engine also opens as soon as any track is half worn, whatever the stage.
+- **The top bar** keeps wood, iron and coal from the start: the player asked for them there, and they are used from the first line on. The market too: it is the way out when something runs short.
+- **"Everything open"**: a switch in New game for who knows the game. Off by default. The testing switch opens all, as now.
+- **Old saves**: what a game could use stays usable. A game of v40 or older gets every stage open that it had reached under the old rules, and iron and coal together.
+
+### 118.4 The supplies
+- **At the start 600 t of wood, 900 t of iron and 150 t of coal** (now 400, 300, 100). To be settled in S4 with `tools/pace.js`. Aim: when iron opens there is still iron for the mine line (some 200 to 300 t), but not for much more: running low is what makes iron worth bringing.
+- **They can't be sold**: 900 t of iron would be worth some £35,000 on the market. Only what lies above the part of the start not yet used can be sold.
+- The milestones that gave wood and iron give money of the same worth: the player chose one supply at the start and no deliveries.
+- **A word when it runs low**, once for each good (at a quarter of the start, before anything is refused): "Your iron is running low." A tap opens its panel. With its stage open, the panel says where it comes from (it does already). For coal also that the game buys it by itself. It never tells which line to build.
+
+### 118.5 The repair engine
+- **A crane tank engine**: a small steam engine with a crane on it, tools and some rails; such engines were really built. Look for a real one with photographs, as in §71, and don't take a name for granted.
+- `data/stock.json`: an engine with `works: true` that takes no wagons. First guess: 42 t, 50 km/h, £6,000 and 50 t of iron (a tank engine and a works wagon now cost £5,000 and 50 t).
+- **It only repairs.** No route, no passengers; it waits in a depot, goes out, mends, goes home. Its panel opens with Repair. While it mends, the crane turns and lifts a rail.
+- **The works wagon goes from the store.** Trains that have one keep it and go on mending (old saves); Clone leaves it out.
+- One more train on the line: today's trains with a works wagon mend while they carry people. So look at jams on single lines, the track office (§48) and the automatic player, which gives each train a works wagon.
+
+### 118.6 Track, tapped
+- A tap on track, when nothing else is meant (§102: things on it, stations, trains and villages go first), opens a small panel **Track**: how worn that piece is, as a bar and in per cent; how fast trains may go there now, and at what wear they get slower; the worst piece between here and the next switch or station; how much iron mending takes. The i button says what wear is.
+- That stretch shows in the colours of wear (`render/wearline.js`) as long as the panel is open.
+- With a repair engine: a button that has it mend this stretch. Without one: only what is so.
+- Not while building, driving, or choosing track in Repair or Route.
+
+### 118.7 Upgrades
+Bought in the store as now (§56), each once, each with a goal of its stage. At most two new ones at a time and too dear to take both at once, so that there is a choice. Each has something to see, not only a number.
+| Upgrade | Stage | What it does | To see |
+|---|---|---|---|
+| Treated sleepers | wood | track wears 25 % slower | darker sleepers |
+| Steel rails | iron | another 35 % slower | brighter rails |
+| Stronger brakes | iron | trains brake a quarter harder: they run on longer before a stop | brake hoses on engines and wagons, if it costs little |
+| Better firing | coal | a fifth less coal and water | thinner smoke |
+| Second repair crew | 100 pieces mended | mends twice as fast | two people beside the crane engine |
+Those of today (junction and grand stations, faster machinery, steel arch) stay with their goals. "Unlock signals early" is read as: signals are the first thing to open (stage 2), for nothing, not something to buy.
+
+### 118.8 Choices made while planning, to confirm
+1. Signals open at 50 passengers, before the second train. Reason: the lesson about them starts with the second train.
+2. What isn't open is hidden, not greyed. Reason: fewer buttons at the start is the point of it.
+3. The starting supplies can't be sold. Reason: they would be the quickest money in the game.
+4. The crane engine takes no wagons at all. Reason: "dedicated"; a train that does both is what it replaces.
+5. All numbers above are first guesses until S4 and S7 have measured them.
