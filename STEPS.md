@@ -5,7 +5,7 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap, 7 steps) is planned and open from S1 on; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Step T1: signals in tight places** (below, before "Phase S"; PLAN §120, planned, nothing built yet; ask the player about §120.6 first).
+**Step T1: signals in tight places** (below, before "Phase S"; PLAN §120, planned, nothing built yet; "Another close by" is confirmed, the other choices of §120.6 are built as written unless the player says otherwise).
 
 Then **Phase S, step S1: a tap on track shows its wear**, and S2 to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. Nothing of phase S is built yet.
 

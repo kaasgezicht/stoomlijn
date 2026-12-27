@@ -2157,9 +2157,10 @@ A small panel beside the signal, never over it, always whole on the screen and c
 - `render/signals.js`: `signalMark` new, with the room to the next joint.
 - The second train's lesson (§105) keeps its rings; its words about the arrow still fit.
 
-### 120.6 Choices made while planning, to confirm
+### 120.6 Choices made while planning
+Number 3 is confirmed. The others were shown to the player or stand here only; build them as written unless the player says otherwise.
 1. Delete without asking. Reason: Undo is one tap away.
 2. A second tap on the same place opens the menu and no longer turns the signal. Reason: a tap then always means the same.
-3. "Another close by" was not asked for in so many words. Reason: on a diagonal at 1x the joints are 8 px apart, too close for any finger.
+3. "Another close by": **confirmed by the player** ("Add it to the plan"). Reason: on a diagonal at 1x the joints are 8 px apart, too close for any finger.
 4. Both directions stays possible, from the menu. Reason: the tap that made them goes.
 5. Without the tool, a tap on a signal opens its panel as now (what it shows and why). Reason: looking is not building.
