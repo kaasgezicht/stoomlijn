@@ -5,7 +5,14 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S7 on, S1 to S6 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase S, step S7: the whole game, played through**, the last one (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. S1 to S6 are built.
+**No step is open.** Phase S is done; all of the plan is built. What is left is in "Remaining, after the last step". Ask the player what comes next.
+
+Handover from S7 The whole game, played through (27 Dec 2026, PLAN §118.4, §118.5, §118.10):
+- Found by playing whole games and mended: the repair engine let others by without end, waited for trains that waited for it, and could not reach the track at the buffers; the lesson about signals never came after the guided start (turning loops counted as a passing place); the store warned of platforms a train never calls at. New: a tapped thing stays in sight beside its panel on a phone, and on its side a tool in use has the bar to itself.
+- **Not within the bounds of S4:** iron left when iron opens is above 400 t in g7, at long in d1 (455) and k4 (402), and in most worlds on hard and relaxed. **More than 15 % more money than before phase S** in every world on normal. The numbers and reasons are in PLAN §118.4. Both went to "Remaining".
+- `tools/bench.js --trains` measured a network standing still since trains without stops wait (§119): it lets them run now and prints how many moved.
+- Nothing new is saved; saves stay v43, and those of every older version play on (`oldsaves.test.js`).
+- Checks, run in parts instead of one `tools/check.sh`: all 997 tests pass, all 134 scenes pass; pictures, version and file lengths in order. The benchmark is in LOG.md.
 
 Handover from S6 Upgrades that go with it (27 Dec 2026, PLAN §118.7 "As built"):
 - What an upgrade changes is a factor in `data/goals.json`, multiplied in `sim/rail/upgrades.js` (`world.upgrades.wear`, `.brake`, `.burn`, `.mend`, `.speed`). A milestone's `opens` may be a list (`opensOf`).
@@ -815,7 +822,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Stronger brakes change how far trains look ahead (§27): bought while trains run, no train may pass a signal or a stop.
 - Done when: tests of each (what it does, undo, saves); each pays itself back in a normal game but not at once; pictures before and after; frame time as before.
 
-**S7 The whole game, played through.** Refs: §118, §99, §22.6. From the first line to coal, by the automatic player and by touch.
+**S7 The whole game, played through. ✔ (27 Dec 2026)** Refs: §118, §99, §22.6. From the first line to coal, by the automatic player and by touch.
 - Carried over from T0: three trains on one loop with a single platform at one end lock (PLAN §121.3); does the lesson or `lockrisk.js` say so in time?
 - Carried over from T1: on a phone on its side the build bar leaves 85 px of the map (§120.7); make it lower there for every tool.
 - Carried over from S1: on a phone a panel lies over the upper half of the map, and what was tapped there is hidden under it (track, trains, stations alike); let the map move just enough, or the panel stand lower.
@@ -834,7 +841,12 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
   - Does a session of 30 minutes go by without having to ask how something works (M1)?
 - 60 fps on your Mac at 2048² (A3).
 
+- After phase S (PLAN §118): do you become rich too soon on normal? A company of the automatic player has £240,000 to £1,450,000 after six hours, mostly 1.3 to 2.4 times as much as before phase S, because the starting supplies are larger. Smaller supplies, or milestones that pay less, would slow it down.
+- May a line be shut for up to 24 minutes at 1x while the repair engine mends all of it (§118.5)? Shorter means a shorter lift, or mending in stretches with trains let by in between.
+
 **Known and left**, each small, with the reason in PLAN §99:
+- In a world like g7 (four villages) and on hard and relaxed more than 400 t of iron is left when iron opens (§118.4).
+- The two upgrades of iron can both be bought at once (§118.7).
 - Chuffs keep time with the drawn wheels, which are big for the model's size (about 4 beats a second at 100 km/h). Only if it bothers: change the wheel size in `data/stock.json` together with the models.
 - Scene `signals` once lost a tap in a full check with three browsers side by side. If it does it again: wait for the same words, as was done for `guide` (L2c).
 - About one planned lake in twelve stays dry: too small, or against a river.

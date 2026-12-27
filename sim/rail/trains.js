@@ -307,7 +307,7 @@ export class Trains extends Switches {
     } else if (kind === 'train') {
       tr.behind = stop.id; tr.atRed = false;
       const o = this.list.get(stop.id), busy = routed(tr) && o && (o.v > 0.1 || o.load || o.wait > 0 || this.world.repair.spot(o));
-      tr.blocked += busy ? 0.1 : 1;                          // patient while the other one is getting on with it
+      tr.blocked = Math.max(0, tr.blocked) + (busy ? 0.1 : 1);                          // patient while the other one is getting on with it
       if (tr.blocked <= (hasCrane(tr) ? 0.1 : o && !o.hold && tr.id < o.id ? 3 : 1) * GIVE_UP) return;       // the younger one goes back first
       tr.blocked = 0;
       if (routed(tr)) this.world.orders.giveUp(tr); else { tr.wait = 1; tr.turn = true; }

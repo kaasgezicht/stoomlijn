@@ -21,20 +21,21 @@ export const setUp = page => page.evaluate(async () => {
   const c = game.view.cam; c.lookAtTile(x + 31, y + 8, innerWidth < 640 ? 1 : 0); c.y -= hi * 8; c.clamp(); c.moved = true; return '';
 });
 
-export async function play(page, tap, { shot, expect }) {
+export async function play(page, tap, ctx) { const why = await setUp(page); ctx.expect(!why, why); await settle(page); await steps(page, tap, ctx); }
+/** The lesson itself, from its first page; window.S: the trains. */
+export async function steps(page, tap, { shot, expect }) {
   const press = async sel => { const p = await middle(page, sel); expect(p.free, `${sel} can be pressed`); await tap(p.x, p.y); await wait(page); };
   const says = async re => { for (let k = 0; k < 50 && !re.test(await text(page)); k++) await wait(page, 100); const t = await text(page); expect(re.test(t), `${re}: ${t}`); }, shines = () => page.evaluate(() => document.body.dataset.guide);
   const go = async (dx = 0) => { if (await page.evaluate(() => !!game.guide.now.at)) { await press('#build [data-guide="show"]'); await wait(page, 500); await settle(page); }
     const p = await page.evaluate(() => { const [x, y] = game.guide.now.at, c = game.view.cam, X = (x + 0.5) * 16, Y = (y + 0.5) * 16, Z = game.world.map.corner(x, y) * 8, cv = document.getElementById('game'), r = cv.getBoundingClientRect(), px = r.left + (c.W / 2 + (X - Y - c.x) * c.vis) * r.width / c.W, py = r.top + (c.H / 2 + ((X + Y) / 2 - Z - c.y) * c.vis) * r.height / c.H; return { x: px, y: py, free: document.elementFromPoint(px, py) === cv }; });
     expect(p.free, `the place is in view (${await text(page)})`); await tap(p.x + dx, p.y); await wait(page); };
-  const why = await setUp(page); expect(!why, why); await settle(page);
   await says(/Two trains, one line.*passing loop/); expect(await shines() === 'template', 'the Junctions tool shines'); await shot('');
   await press('#build [data-tool="template"]'); await says(/Tap the ring/); await go(8); await wait(page, 400);
   for (let n = 0; n < 40 && await page.evaluate(() => game.build.state.check?.status === 'red'); n++) { await says(/train is in the way/); await page.evaluate(() => { for (let i = 0; i < 100; i++) game.world.step(); }); await wait(page, 100); }
   await says(/green button/); await shot('-loop'); await press('#build [data-act="build"]');
   await says(/Signals.*Press the Signals tool/); expect(await shines() === 'signals', 'the Signals tool shines'); await press('#build [data-tool="signals"]'); await says(/Tap a ring/); await shot('-signals');
-  await go(6); expect(await page.evaluate(() => game.world.signals.size) === 1, `one signal (${await page.textContent('#build .status')})`); await says(/other ring/); await shot('-one'); await go(-6);
-  const g = await page.evaluate(() => [...game.world.signals.list.values()].map(g => [g.y, g.s, g.kind])); expect(g.length === 2 && g[0][0] !== g[1][0] && g[0][1] !== g[1][1] && g.every(q => q[2] === 'oneway'), `a signal on each track, opposite ways (${JSON.stringify(g)})`);
+  await page.evaluate(() => { window.HAD = new Set(game.world.signals.list.keys()); }); await go(6); expect(await page.evaluate(() => game.world.signals.size - HAD.size) === 1, `one signal (${await page.textContent('#build .status')})`); await says(/other ring/); await shot('-one'); await go(-6);
+  const g = await page.evaluate(() => [...game.world.signals.list].filter(([k]) => !HAD.has(k)).map(([, g]) => [g.y, g.s, g.kind])); expect(g.length === 2 && g[0][0] !== g[1][0] && g[0][1] !== g[1][1] && g.every(q => q[2] === 'oneway'), `a signal on each track, opposite ways (${JSON.stringify(g)})`);
   await press('#build [data-act="cancel"]'); await says(/Watch the lamps/);
   expect(await page.evaluate(() => { const w = game.world; for (let i = 0; i < 12000; i++) { w.step(); if (S.some(t => t.atRed && w.signals.at(t.path.at(-1))?.kind === 'oneway')) return true; } return false; }), 'a train waits at red for the other');
   await settle(page); await shot('-run');

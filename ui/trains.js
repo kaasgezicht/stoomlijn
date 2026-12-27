@@ -45,6 +45,7 @@ import { thingAt, FINGER, MOUSE } from './worldtap.js';
 import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { NAME_MAX } from '../sim/rail/stations.js';
+import { createRoom } from './makeroom.js';
 
 /** ' · 12 getting off · 30 getting on' while a train stands at a platform. */
 const doorsText = (w, tr) => { const e = w.passengers.exchange(tr.id); return e ? [e.off && T.rail.gettingOff(e.off), e.on && T.rail.gettingOn(e.on)].filter(Boolean).map(s => ` · ${s}`).join('') : ''; };
@@ -257,14 +258,14 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     const w = world(), cam = getCam(); if (!w || !cam || cam.isMap) return false;
     if (st.mode === 'orders' && st.via) return addVia(px, py);
     if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || labelAt(px, py) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
-    const sign = labelAt(px, py); if (sign) { open('station', sign.id); return true; }
+    const sign = labelAt(px, py); if (sign) { const p = cam.toWorld(px, py); open('station', sign.id); room.see(...cam.toScreen(...p)); return true; }
     const css = cam.W / (document.getElementById('game').clientWidth || cam.W), t = thingAt(w, cam, px, py, css * (matchMedia('(pointer: coarse)').matches ? FINGER : MOUSE)); if (!t) return false;
     if (t.kind === 'track' && (st.mode === 'orders' || st.mode === 'repair' || [...w.trains.list.values()].some(tr => tr.drive))) return false;       // choosing track or stops, or driving
-    open(t.kind, ['signal', 'track'].includes(t.kind) ? t.of : t.of.id);
+    const p = cam.toWorld(px, py); open(t.kind, ['signal', 'track'].includes(t.kind) ? t.of : t.of.id); room.see(...cam.toScreen(...p));      // a station's ends have moved the map already (stationends.js)
     return true;
   }
 
-  let lastLive = 0;
+  let lastLive = 0; const room = createRoom({ el: () => panel, getCam });
   return {
     el, tap, open, mapTap, drawOrders, ends, tracks,
     /** Escape: throw a planned length away, or close the panel. True if there was one. */
@@ -284,17 +285,17 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
         const e = newsWatch.news(w); if (e && st.mode !== 'news') alert(e.text, () => (e.goal ? onGoals() : place(e.at)), true);
       }
       if (st.mode) turnTick(panel, performance.now());
-      const tr = st.follow && w.trains.list.get(st.follow);
+      room.update(now); const tr = st.follow && w.trains.list.get(st.follow);
       if (st.follow && !tr) st.follow = 0;
       if (tr && cam && !cam.isMap) {
         const loco = carsOf(w, tr, (1 - alpha) * tr.lastMove).find(c => c.loco);
-        cam.x = loco.X - loco.Y; cam.y = (loco.X + loco.Y) / 2 - loco.Z; cam.stopGlide(); cam.clamp(); cam.moved = true;
+        const [ox, oy] = room.aside(cam); cam.x = loco.X - loco.Y - ox; cam.y = (loco.X + loco.Y) / 2 - loco.Z - oy; cam.stopGlide(); cam.clamp(); cam.moved = true;
       }
     },
     /** Follow a train (the one the player drives). */
     follow(id) { st.follow = id; },
     /** The player dragged the map: stop following. */
-    stopFollow() { if (st.follow) { st.follow = 0; show(); } },
+    stopFollow() { room.stop(); if (st.follow) { st.follow = 0; show(); } },
     get panelOf() { return ['train', 'orders', 'repair'].includes(st.mode) ? st.id : null; },       // the train whose panel is open
     get selected() { return this.panelOf ?? (st.follow || null); },
     /** The station whose panel is open, or null. */

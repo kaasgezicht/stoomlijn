@@ -1876,6 +1876,8 @@ The player asked whether there are working signals: there were (§27), but one c
 
 **Speed**, the version before and this one in turn on the same machine, twice each, with 200 trains and 4483 signals: 52 and 49 against 51 and 51 frames a second at 1x, 59 and 59 against 60 and 58 at 1/2, 60 and 58 against 59 and 53 at 1/4; a step of the game 1.8 and 2.0 ms against 1.9 and 2.2. No difference beyond what one run differs from the next.
 
+**Turning loops are no place to pass** (S7, 27 Dec 2026): the guided start ends in a turning loop at both ends, whose two tracks were taken for a passing place, so the lesson never came after it. `turning()` in `sim/rail/lockrisk.js` tells them apart.
+
 ## 106. The free track (25 Dec 2026, step P1)
 **The fault.** A train without a route followed the switch as it was set, onto a track where another train stood facing it, though the track beside it was free and its signal green. It stopped nose to nose, waited 4 seconds and turned back. Trains with a route did not do this: they plan again before every switch.
 
@@ -2084,6 +2086,48 @@ Automatic player, 4 worlds of 256² (d1, s1, b2, g7), minutes at 1x. It is no pe
 
 - **g7 is out of bounds** (150 to 400 t): there the automatic player finds no place for a third line, builds nothing for half an hour and so keeps its iron. Less at the start would leave k4 and b2 with too little for a mine line.
 
+**Measured again at the end of phase S (S7, 27 Dec 2026)**, the automatic player, minutes at 1x, tons of iron left when iron opens:
+
+| World | Normal: wood, iron, coal | iron left | Long: wood, iron, coal | iron left | Hard: wood, iron, coal | iron left | Relaxed: wood, iron, coal | iron left |
+|---|---|---|---|---|---|---|---|---|
+| d1 | 8, 25, 69 | 320 | 8, 32, 69 | 455 | 8, 34, 73 | 600 | 8, 15, 42 | 448 |
+| s1 | 7, 30, 67 | 389 | 7, 31, 68 | 389 | 13, 20, 87 | 702 | 7, 15, 41 | 411 |
+| b2 | 20, 43, 79 | 182 | 24, 32, 131 | 385 | 24, 32, 142 | 508 | 8, 17, 44 | 343 |
+| k4 | 10, 37, 79 | 196 | 15, 40, 82 | 402 | 18, 27, 115 | 555 | 8, 17, 39 | 353 |
+| h1 | 15, 28, 58 | 389 | 15, 28, 103 | 389 | 15, 28, 103 | 514 | 15, 28, 43 | 500 |
+| g7 | 12, 36, 86 | 649 | 12, 36, 86 | 649 | 12, 36, 86 | 857 | 12, 36, 86 | 697 |
+
+- Signals open after 2 to 3 minutes everywhere, before the second train. At least 5 minutes lie between two stages. No good is at 0 before its stage.
+- **The supplies stay as they are.** On normal, five of six worlds are within 150 to 400 t. Out of it: g7 at every setting, d1 (455 t) and k4 (402 t) at long, and most worlds on hard and relaxed. On hard the start is about 1.3 times as large, as building costs are; the automatic player builds less there, so more is left. Less at the start would leave b2 and k4 short of iron for a mine line on normal.
+- **g7**: four villages, and the only second line is longer than the 170 tiles the automatic player allows itself. A player can build it: then 343 t is left when iron opens, within the bounds.
+- The first half hour by touch on a phone (scene halfhour): guided start done after 12 minutes, wood opens after 22, the first logs are in after 24, £24,500 in hand, no loan, nobody stuck.
+
+**Money**, thousands of £ less the loan. On normal, each half hour:
+
+| World | ½ h | 1 | 1½ | 2 | 2½ | 3 | 3½ | 4 | 4½ | 5 | 5½ | 6 h |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| d1 | 18 | 84 | 120 | 190 | 275 | 386 | 508 | 604 | 727 | 833 | 947 | 1061 |
+| s1 | 27 | 47 | 26 | 68 | 90 | 190 | 299 | 370 | 473 | 584 | 684 | 782 |
+| b2 | 20 | 31 | 34 | 20 | 141 | 265 | 405 | 501 | 624 | 756 | 868 | 981 |
+| g7 | 81 | 113 | 133 | 143 | 160 | 176 | 183 | 197 | 213 | 220 | 232 | 243 |
+| h1 | 37 | 62 | 138 | 277 | 400 | 551 | 704 | 865 | 1007 | 1155 | 1305 | 1448 |
+| k4 | 29 | 30 | 62 | 115 | 223 | 314 | 432 | 554 | 672 | 789 | 873 | 962 |
+
+After six years, before phase S (`e198cb6`) and now:
+
+| World | Normal | Long | Hard | Relaxed |
+|---|---|---|---|---|
+| d1 | 548, 1061 | 59, 285 | ran out of money, 93 | 1578, 1866 |
+| s1 | 386, 782 | ran out of money, 138 | ran out of money, 10 | 1027, 1775 |
+| b2 | 543, 981 | -9, 235 | 5, -18 | 1629, 1958 |
+| g7 | 181, 243 | 108, 149 | 43, 101 | 341, 398 |
+| h1 | 596, 1448 | 4, 543 | 68, 667 | 1800, 2295 |
+| k4 | 691, 962 | 55, 275 | -35, 188 | 1514, 1757 |
+
+- **That is far more than 15 % more, and the reason is the start, not the income.** What a company earns in a year at the end is about the same (d1 £195,000 and £221,000, b2 £225,000 and £220,000, s1 £190,000 and £211,000). It gets there an hour to an hour and a half sooner: with the larger supplies nobody has to buy iron on the market for the first lines, and milestones pay money instead of goods. The player asked for the one large supply at the start.
+- Hard stays hard: b2 and s1 end near nothing after six years.
+- **No train was stuck at the end of any month** in these 24 games (before: one to three months in nearly every one). A message "held up" can still come up while a repair engine works.
+
 ### 118.5 The repair engine
 - **A crane tank engine**: a small steam engine with a crane on it, tools and some rails; such engines were really built. Look for a real one with photographs, as in §71, and don't take a name for granted.
 - `data/stock.json`: an engine with `works: true` that takes no wagons. First guess: 42 t, 50 km/h, £6,000 and 50 t of iron (a tank engine and a works wagon now cost £5,000 and 50 t).
@@ -2101,6 +2145,14 @@ Automatic player, 4 worlds of 256² (d1, s1, b2, g7), minutes at 1x. It is no pe
 - **Money**, thousands of £ less the loan after six years, before (engine with works wagon) and now. One train on the line: d1 392 and 405, s1 258 and 269, a1 249 and 247, g1 295 and 299. Two trains: d1 161 and 143, s1 150 and 147, a1 128 and 129, g1 166 and 167. In d1 the game before still had 138 worn pieces to mend.
 - **Twelve random networks** with 5 to 16 trains and four repair trains, before and now: trains waiting in a circle 3142 and 2143 (counted each second), held up 34,600 and 30,600, tiles run by the others the same or more, nothing touches.
 - **Found on the way**: at a platform that ends exactly at the buffers, a train could turn round for ever without calling, by rounding (`bufferplatform.test.js`). And a train on its way to a depot that waits at a red signal now also looks for a way back.
+
+**Its turn, and the end of the line (S7, 27 Dec 2026).** The whole games showed repair engines that hardly got to work, and trains held up by it:
+- It let others by without end when two trains took turns on a single line. After about a hundred seconds of that it now waits for its turn at the red signal and lets nobody by until it has had it (`TURN`, `orders.js`).
+- Worn track at the buffers behind a platform was out of the crew's reach. Where the track ends they now walk up to 32 tiles past a standing train (`END`, `repair.js`).
+- It waited out of courtesy for a train that stood at red because of the engine itself: both waited, up to a hundred seconds. Such a train no longer counts as coming (`clear`, `aside.js`).
+- In a saved moment of d1 it was done after 58 steps instead of 24,506.
+- **Two trains on a line in d1**, the 11 to 12 % lost in S3 and S3b: £183,000 after six years now, £156,000 before phase S. s1 173 and 148, a1 158 and 126, g1 195 and 164. One train: d1 424 and 392, s1 282 and 258, a1 260 and 249, g1 311 and 295. Price and time a piece stay as they are.
+- **Still long:** a line worn from end to end is mended in one go, 5.3 seconds a piece with the rolling, and trains behind it can stand up to 24 minutes at 1x (before phase S at most 12). The three seconds of the lift stay, so that it can be followed; the second crew halves them, and mending sooner keeps it short.
 
 **As built, its looks (S2, 27 Dec 2026).** After real ones; photographs were looked at, nothing was copied:
 - Andrew Barclay 880 of 1902, "Glenfield No. 1", an 0-4-0 crane tank (ribblesteam.org.uk): green lined in cream, a turning jib of 16 ft for 5 tons with a large spoked gear wheel, maroon wheels, red rods. The colours, the gear wheel and the wheels come from it.
@@ -2142,7 +2194,7 @@ Those of today (junction and grand stations, faster machinery, steel arch) stay 
 | Better firing | 200 t of coal | £2,500 | about £850 |
 | Second repair crew | 100 pieces mended | £2,500, 5 t wood | about £1,700 once there is track to mend |
 - Measured with the automatic player on four worlds, four years each, with one upgrade from the start and without (`upgradepay.test.js` keeps one world). Each is earned back in one to five years, the brakes in d1 last.
-- **"Too dear to take both at once" could not be met together with "pays itself back":** a company has £60,000 when iron opens, and an upgrade that brings £1,000 a year can't cost that much. Paying back went first. Carried to S7, which sets the numbers.
+- **"Too dear to take both at once" could not be met together with "pays itself back":** a company has £60,000 when iron opens, and an upgrade that brings £1,000 a year can't cost that much. Paying back went first. **Settled in S7: the prices stay.** A choice between two that both pay is a matter of order; a price of £30,000 would make neither worth buying.
 - Three milestones are new: iron ore, coal, pieces mended. Saves are v43; what an older game has reached counts without its reward.
 - All track changes at once when sleepers or rails are bought, old and new, worn track too (rust still covers steel). Undo puts everything back.
 - The second crew: one with the lifted rail, one who goes on hammering at the other rail; they ride at the cab, the first two before the smokebox.
@@ -2195,6 +2247,12 @@ The player: "I also want a cool repair train animation that is simple but somewh
 - **Sound**: `spike` and `derrick` in `core/synth.js`; Sound settings have a slider "Track repairs" among the trains. The blows are set a moment ahead, so that they fall when they are seen. Not at 4x speed.
 - By hand (an old works wagon, or no room for the crane): two men hammer beside the piece, which turns new at the end; no lift.
 - A picture with three repair engines at work takes as long as with them at rest (scene mending): 3.2 ms at 1x, 2.2 at 2x, about 4.7 at 4x.
+
+### 118.10 Room for the map on a phone (S7, 27 Dec 2026)
+- **What was tapped stays in sight.** On an upright phone a panel lies over the upper half, and the track, train or station tapped there was under it. The map now slides just far enough that it stands between the panel and the tools (`ui/makeroom.js`); dragging the map stops the slide. A followed train runs in that free part. Where the panel leaves too little, it is made lower: the train panel without its picture, all of them 70 px less.
+- **On its side** (480 px high or less): with a tool in use the other tools fold away and its own buttons stand beside it. Cancel, or a tap on the tool, brings them back. Not while the guided start points at a tool. The map keeps at least 165 px at 844 x 390 (was 85) and 146 px at 667 x 375 (was 5), for every tool.
+- The store warned of platforms too short at stations the wagons never call at (a timber train and the passenger stations); it now looks only at those that suit them.
+- Test `makeroom.test.js`, scenes phoneroom, halfhour.
 
 ## 119. Trains do the switching (26 Dec 2026)
 The player: "Trains tend to not set the switches by themselves so they run loops. It's very confusing. I just want the trains to do the switching, like in factorio."
@@ -2279,6 +2337,7 @@ Number 3 is confirmed. The others were shown to the player or stand here only; b
 - A one-way signal is also refused by changing a signal's kind, when a train is coming against it or its joint has a pair.
 - On a low screen (480 px) the row of tools hides while the menu is open: the build bar left 85 px of the map there.
 - The signal picked without the tool (§115) shows the larger of the new arrows, white.
+- Since S7 the other tools have room on a low screen too: §118.10.
 
 ## 121. The safety brake, only when there is a train (27 Dec 2026, step T0)
 The player, driving by hand: "I can't drive my train further because it says 'Train ahead: the safety brake is on' even though I could fit through."
@@ -2303,5 +2362,6 @@ The player, driving by hand: "I can't drive my train further because it says 'Tr
 - `driving.traffic(tr, see)`: the first train on the way and how far, the train on each way before the next switch, and whether the other side is free. The cab shows it (scene cabtraffic).
 - **Measured.** Random networks, old against new: standing for good 75 and 75 of 150 trains, 77 and 77 of 150, 102 and 102 of 140; run as far, within 1 %. Five years with the automatic player: d1 £353,000 and £356,000, b2 £319,000 and £349,000; in s1 its second works line comes at another moment.
 - **A loop with two platforms at one end only is too small for three trains**: two in the loop, one at the single platform, and nobody can go. Before, 21 of 26 moments for the third to set out ended so, now 25 of 26. The test had one of the lucky ones; it now has two platforms at both ends, and five moments.
+- **The player is told in time** (S7, `stuck.test.js`): the warning that these trains can lock each other in comes as soon as the third gets its route, not with two trains, and not when the loop has one-way signals.
 - The automatic player tries again the next month when a train was just passing where it wanted to build, not after three.
 - Two scenes were staged anew, their checks kept: in manytrains the two trains that meet first are read from the game (now 1 and 3); in signals the train ahead stops two tiles earlier, as its rear now frees the block sooner.

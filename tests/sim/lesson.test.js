@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { flatWorld, lay, touching } from './layouts.js';
 import { World } from '../../sim/world.js';
 import { anchorAt, planTemplate } from '../../sim/build/templates.js';
+import { planLoop, headAt } from '../../sim/build/turnloop.js';
 import { readSave } from '../../sim/save.js';
 
 /** A line with a station near each end and a depot at one or both. diag: its middle runs diagonally. */
@@ -34,6 +35,14 @@ for (const diag of [false, true]) test(`the lesson, done as it says, keeps two t
 test('it does not start on two lines apart, on track with a place to pass, nor with a third train', () => {
   const far = line(); far.w.stations.addDepot(133, 44); lay(far.w, 4, 70, 2, 0, '60S'); const d = far.w.stations.addDepot(4, 70); far.buy(); far.w.trains.buy(d.id, 'tank', []); run(far.w, 50); assert.equal(far.L.on, false);
   const wide = line(); lay(wide.w, 50, 44, 2, 0, 'R S L 14S L S R'); wide.buy(); run(wide.w, 400); wide.buy(); run(wide.w, 50); assert.equal(wide.L.on, false);
+});
+
+// Found by playing the first half hour (S7): the guided start ends with a turning loop at both ends, one of them round the platform, and that counted as a place to pass: the lesson never came.
+test('turning loops are no place to pass: with the two of the guided start the lesson still comes, and leads to a passing loop', () => {
+  const { w, buy, L } = line(), at = (x, side, h) => ({ ...headAt(anchorAt(w.track, x, 44)), side, h });
+  for (const [x, side, h] of [[15, 0, 4], [116, 2, 0]]) { const p = [false, true].map(m => planLoop(w.track, at(x, side, h), 'small', m)).find(p => !p.error && w.builder.check(p.pieces, p.spans, p.signals).status !== 'red'); assert.ok(p, `a loop at ${x}`); assert.notEqual(w.builder.loop(p).status, 'red'); }
+  assert.equal(w.signals.size, 4); buy(); run(w, 400); assert.equal(L.on, false); buy(); run(w, 20); assert.equal(L.on, true, 'it comes'); const s = L.state(); assert.equal(s.step, 'loop'); assert.ok(s.at.x > 30 && s.at.x < 100, `on the open line (${s.at.x})`);
+  loop(w); assert.equal(L.state().step, 'signals'); assert.ok(L.state().signals.every(g => g.x > 30 && g.x < 110));
 });
 
 test('the player’s own way: another loop, signals of another kind, on the right; undone it goes back a step; a train sold it waits', () => {

@@ -12,7 +12,7 @@ import { plen, along, flipPiece, nextPiece } from './path.js';
 import { findWay } from './wayfind.js';
 
 const R = TRACK.repair, NEAR = 0.05;
-const NEXT = NEAR * 3, OFF = 0.01, ROOM = 0.15, CLOSE = 2, WALK = 12; // tiles: how near it stands to what it mends; that count as under it; its tail is clear of it by; how near a train in front of it is, how far its crew walks (beyond)
+const NEXT = NEAR * 3, OFF = 0.01, ROOM = 0.15, CLOSE = 2, WALK = 12, END = 32; // tiles: how near it stands to what it mends; that count as under it; its tail is clear of it by; how near a train in front of it is, how far its crew walks (beyond), and to the end of a line
 /** Is it the repair engine, with the crane? */
 export const hasCrane = tr => !!STOCK.locos[tr.loco].works;
 export const canRepair = tr => hasCrane(tr) || tr.wagons.some(w => STOCK.wagons[w].works);
@@ -88,12 +88,16 @@ export class Repair {
     if (q && tr.job.has(C.key(q)) && res.includes(C.key(q)) && !C.owner(q, tr.id)) return { key: C.key(q), q, hand: false };
     const c = tr.lost ? this.under(tr)[0] : null, k = c ? c.key : this.beyond(tr); return k === null ? null : { key: k, q: null, hand: true };      // it can't get off it, or not past another
   }
-  /** A piece of the job that a train standing right in front keeps it from: under that train or past it, as far as the crew walks. On a single line the two could never change places. Its key, or null. */
+  /**
+   * A piece of the job that a train standing right in front keeps it from: under that train or past it, as far as the crew walks. On a single line the two could never change places. Its key, or null.
+   * At the end of a line they walk further, along a long platform to the buffers: trains that wait there for the line come and go by turns, and there would never be room.
+   */
   beyond(tr) {
-    const w = this.world; let q = tr.path[tr.path.length - 1], at = plen(q) - tr.d, met = false;
-    while (at < WALK && (q = nextPiece(w, q, tr))) {
+    const w = this.world; let q = tr.path[tr.path.length - 1], at = plen(q) - tr.d, met = false, far = null;
+    while (at < END) {
+      q = nextPiece(w, q, tr); if (!q) return far;
       const o = w.trains.list.get(w.claims.owner(q, tr.id)), k = w.claims.key(q); if (o && (o.v > 0 || !(met ||= at < CLOSE))) return null;
-      if (tr.job.has(k)) return met ? k : null; at += plen(q);
+      if (tr.job.has(k)) { if (!met) return null; if (at < WALK) return k; far ??= k; } at += plen(q);
     }
     return null;
   }

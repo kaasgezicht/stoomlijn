@@ -3,7 +3,7 @@
 // player may do things in another order or elsewhere. It starts by itself, once a game, when the second train is there and the line
 // between two stations has nowhere to pass. It builds nothing. Saved: whether it is on, over, and which signals have been passed.
 import { networks } from './guide.js';
-import { singleLines } from './rail/lockrisk.js';
+import { singleLines, turning } from './rail/lockrisk.js';
 import { anchorAt, planTemplate } from './build/templates.js';
 import { isYard } from './rail/yardplan.js';
 import { STOCK } from './data.js';
@@ -38,10 +38,10 @@ export class Lesson {
     const w = this.world, W = w.map.w, ts = running(w), st = [...w.stations.list.values()].filter(s => !isYard(s.cls));
     return networks(w).find(n => ts.filter(t => n.has(t.path.at(-1).y * W + t.path.at(-1).x)).length > 1 && st.filter(s => n.has(s.y * W + s.x)).length > 1) || null;
   }
-  /** Is there track side by side anywhere on it? */
+  /** Is there track side by side anywhere on it, to pass on? A loop to turn round in is not. */
   wide(n) {
     const g = this.world.graph, { part, tracks } = singleLines(g), W = this.world.map.w;
-    return [...part].some(([id, p]) => tracks.get(p) > 1 && g.nodes.get(id).ends.some(e => n.has(e.y * W + e.x)));
+    return [...part].some(([id, p]) => tracks.get(p) > 1 && !turning(g, p) && g.nodes.get(id).ends.some(e => n.has(e.y * W + e.x)));
   }
 
   /** What to do now: { step (LESSON_STEPS or 'end'), at: a loop's place or null, signals: those still wanted (step signals) or the loop's two (run) }, or null. */
@@ -61,7 +61,7 @@ export class Lesson {
   pairs(n) {
     const by = new Map(), W = this.world.map.w, longest = Math.max(...[...this.world.trains.list.values()].map(t => t.len));
     for (const e of this.world.graph.edges.values()) if (e.a !== e.b && e.len > longest && e.pieces.length > 2 * CLEAR + 2 && n.has(e.pieces[0][1] * W + e.pieces[0][0])) { const k = `${Math.min(e.a, e.b)},${Math.max(e.a, e.b)}`; by.set(k, [...(by.get(k) || []), e]); }
-    return [...by.values()].filter(l => l.length === 2).sort((p, q) => q[0].len + q[1].len - p[0].len - p[1].len);
+    const { part } = singleLines(this.world.graph); return [...by.values()].filter(l => l.length === 2 && !turning(this.world.graph, part.get(l[0].a))).sort((p, q) => q[0].len + q[1].len - p[0].len - p[1].len);
   }
   /** The signals of such a pair, one way on each track: { signals: the two, want: those not there yet }. Trains keep left, unless a signal already says otherwise. */
   signalled(pair) {

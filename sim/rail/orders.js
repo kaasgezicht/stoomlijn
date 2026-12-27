@@ -19,7 +19,7 @@ import { hasCrane } from './repair.js';
 import { PIECES, otherSide } from '../track/bits.js';
 
 export const MODES = ['auto', 'full', 'unload', 'none', 'pass'], MAX_ORDERS = 24;
-const LOOK = 25, LONG = 40;                                  // a repair engine lets others by first: steps between looks, and how many before it goes all the same
+const LOOK = 25, LONG = 40, TURN = -1200;                                  // a repair engine lets others by first: steps between looks, and how many before it goes all the same; then it waits for its turn at red (tr.blocked counts up from TURN) and lets nobody by until it is over
 const ROUND = 130, TIMES = 2.5;                              // to have the engine in front a way may be this many times as long as the plain one, and this many tiles more
 export const TURN_WAIT = 10, AGAIN = 25;                    // steps: standing before running back; between tries to fill up
 export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', plan: null, lost: false, job: new Map(), mending: 0 });
@@ -210,7 +210,7 @@ export class Orders {
   /** Does a repair engine that wants to set out let others by first? */
   lets(tr) {
     if (!hasCrane(tr) || tr.any || tr.plan.stop || tr.behind || clear(this.world, tr)) return false;
-    if (++tr.blocked > LONG) { tr.blocked = 0; return false; }
+    if (tr.blocked < 0) return false; if (++tr.blocked > LONG) { tr.blocked = TURN; return false; }
     tr.wait = LOOK; return true;
   }
   /** Coming to a switch: plan again with the trains as they are now, so it takes the track that is free. */

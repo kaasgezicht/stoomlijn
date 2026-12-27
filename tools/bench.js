@@ -29,7 +29,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-await page.goto(`http://127.0.0.1:${PORT}/index.html?map=2048&seed=bench&speed=${process.env.SPEED ?? 1}${process.env.HOUR ? `&hour=${process.env.HOUR}` : ''}${process.env.WEATHER ? `&weather=${process.env.WEATHER}` : ''}${process.env.MONTH ? `&month=${process.env.MONTH}` : ''}`);
+await page.goto(`http://127.0.0.1:${PORT}/index.html?map=2048&seed=bench&open=1&speed=${process.env.SPEED ?? 1}${process.env.HOUR ? `&hour=${process.env.HOUR}` : ''}${process.env.WEATHER ? `&weather=${process.env.WEATHER}` : ''}${process.env.MONTH ? `&month=${process.env.MONTH}` : ''}`);
 await page.waitForFunction(() => window.game?.view);
 
 const NO_TRACK = process.argv.includes('--no-track');   // the same flight over bare land, to compare
@@ -66,10 +66,11 @@ const result = await page.evaluate(async ([legs, noTrack, trains, grand, cities]
     m.heights.fill(4); m.ground.fill(0); m.setSites([], { ...m.sites, industries: [], villages: m.sites.villages });
     for (let i = 0; i < m.flags.length; i++) m.flags[i] &= 0x3f00;                     // trees and rocks stay
     m.changed(0, 0, m.w - 1, m.h - 1);
+    w.orders.idle = () => false;                                                      // trains without stops run on, as in tests/sim/wander.js: most of them have none here
     const net = bigNetwork(w, 1, { x0: 200, y0: 200, signals: 'path' });
     for (let i = 0; w.trains.list.size < trains && i < 6000; i++) { if (i % 10 === 0) net.add(); w.step(); }
-    const ms = []; for (let i = 0; i < 300; i++) { const t = performance.now(); w.step(); ms.push(performance.now() - t); }
-    out.trains = { n: w.trains.list.size, signals: w.signals.size, stepP50: pct(ms, 0.5), stepP95: pct(ms, 0.95) };
+    const ms = [], all = [...w.trains.list.values()], went = new Set(); for (let i = 0; i < 300; i++) { const t = performance.now(); w.step(); ms.push(performance.now() - t); for (const tr of all) if (tr.v > 0) went.add(tr); }
+    out.trains = { n: all.length, went: went.size, idle: all.filter(tr => !tr.orders?.length).length, signals: w.signals.size, stepP50: pct(ms, 0.5), stepP95: pct(ms, 0.95) };
     legs = [1, 4].flatMap(sp => legs.map(l => ({ ...l, speed: sp, name: `${l.name} ${sp}×` })));
   } else if (!noTrack) for (let y = 296; y <= 416 && w.track.count < 5000; y += 10) for (let x = 300; x < 1400 && w.track.count < 5000; x += 20) {
     const p = planPieces(w.track, { ...headOnGround(w.map, x, y, 0) }, [['20S']]);
@@ -110,7 +111,7 @@ result.machine = 'headless Chromium (software rendering); compare like with like
 
 const file = join(ROOT, 'bench/baseline.json');
 console.log(`map 2048² generated in ${result.genMs} ms · ${result.workers} workers · heap ${result.heapMB} MB · track ${result.track.tiles} tiles, ${result.track.edges} edges, laid in ${result.track.layMs} ms`);
-if (TRAINS) console.log(`${result.trains.n} trains, ${result.trains.signals} signals; a step takes p50/p95 ${result.trains.stepP50}/${result.trains.stepP95} ms`);
+if (TRAINS) console.log(`${result.trains.n} trains (${result.trains.went} moved within half a minute, ${result.trains.idle} without stops), ${result.trains.signals} signals; a step takes p50/p95 ${result.trains.stepP50}/${result.trains.stepP95} ms`);
 if (CITIES) console.log(`cities: ${JSON.stringify(result.cities)}`);
 if (GRAND) console.log(`station: ${JSON.stringify(result.grand)}`);
 const base = !TRAINS && !GRAND && !CITIES && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;

@@ -71,3 +71,13 @@ test('the messages come back after loading, and looking changes nothing', () => 
   const u = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), w.map); for (let i = 0; i < 700; i++) { u.step(); v.step(); }
   assert.equal(u.stuck.list.length, 1); assert.deepEqual(u.stuck.list[0].ids, w.stuck.list[0].ids); assert.equal(u.hash(), v.hash());
 });
+
+test('three trains, a loop, two platforms at one end only (PLAN §121.3): told as soon as the third gets its route, not for two, nor once the loop has one-way signals', () => {
+  for (const [signals, warns] of [['', true], ['path', true], ['oneway', false]]) {
+    const L = line(signals, 1), { w, ts, A, B } = L, add = [-1, 1].flatMap(q => [1, 2].map(n => [q, n])).find(([q, n]) => { const p = w.builder.planTracks(A.id, q, n, true); return !p.why && p.throat?.joined === 2; });
+    assert.ok(add, 'room for a second platform'); assert.ok(!w.builder.addTracks(A.id, add[0], add[1], true).why); assert.equal(w.stations.list.get(A.id).tracks.length, 2);
+    const more = () => { let t; for (let i = 0; i < 100 && !(t = w.trains.clone(ts[0].id)).id; i++) L.run(50); assert.ok(t.id, t.why); ts.push(t); };
+    more(); assert.deepEqual(risks(w), [], `${signals}: two trains are safe`); more(); const r = risks(w); assert.equal(w.stuck.list.length, 0, 'nothing has locked yet');
+    if (warns) { assert.equal(r.length, 1, signals); assert.equal(r[0].most, 2); assert.equal(r[0].trains.length, 3); } else { assert.deepEqual(r, []); L.run(6000); assert.ok(alive(L), 'and they run'); assert.deepEqual(w.stuck.list, []); }
+  }
+});

@@ -284,3 +284,17 @@ canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; curso
 #sigmenu:not(:has(.grid)) { width: 170px; }
 @media (max-height: 480px) { body:has(#sigmenu:not([hidden])) #build .dock { display: none; } #sigmenu { width: 280px; } }      /* a phone on its side: the tools make room while it is open */
 .goal small.or { margin: 3px 0; opacity: .7; } .goal.next { border-top: 0; }
+
+/* a phone on its side (PLAN §120.7): the tool in use stands alone, its own buttons beside it; a tap on it, or Cancel, brings the others back. What the guided start points at is never folded away */
+@media (max-height: 480px) {
+  body:not(:is([data-guide=route], [data-guide=station], [data-guide=depot], [data-guide=template], [data-guide=signals], [data-guide=wood], [data-guide=bulk])) #build .dock:has([data-tool].on) [data-tool]:not(.on) { display: none; }
+  #build { flex-flow: row wrap; align-items: flex-end; } #build > :is(.guide, .status, .profile) { flex: none; margin-right: 100%; }      /* each on a line of its own */
+  #build > .dock { order: 1; } #build > :is(.toolbar, .drawbar, .palette) { order: 2; }
+}
+@media (max-height: 480px) and (max-width: 760px) { #build :is(.toolbar, .drawbar) button small { display: none; } }
+
+/* a phone upright (PLAN §118.10): under a panel a strip of the map stays free, and what was tapped slides into it (ui/makeroom.js); the train itself is there to be seen, so its picture in the panel goes, as on a low screen */
+@media (max-width: 640px) and (min-height: 481px) {
+  #trains:not(:has(.shop, .finding)) { max-height: max(170px, calc(var(--vh) - var(--hud) - var(--bar) - 98px)); }
+  #trains .panel:not(.shop):has(> .state) > .strip { display: none; }
+}

@@ -38,6 +38,20 @@ export function singleLines(graph) {
 }
 
 /**
+ * Is this part (singleLines) one loop to turn round in, and not two tracks beside each other? A train can run on round it, but for the one switch where it comes back to itself;
+ * on two tracks side by side there are two such switches, one at each end. The guided start's loops are such, also round a platform (PLAN §105).
+ */
+export function turning(graph, p) {
+  const { single, part, tracks } = singleLines(graph); if (tracks.get(p) !== 2) return false; let shut = 0;
+  for (const [id, q] of part) {
+    if (q !== p) continue; const pt = graph.nodes.get(id), at = [];
+    for (const e of graph.edges.values()) if (e.a !== e.b && !single.has(e.id) && (e.a === id || e.b === id)) { const [x, y, k] = e.a === id ? e.pieces[0] : e.pieces[e.pieces.length - 1]; at.push(pt.ends.findIndex(n => n.x === x && n.y === y && n.p === k)); }
+    if (at.length === 2 && !pt.partners[at[0]]?.includes(at[1])) shut++;
+  }
+  return shut < 2;
+}
+
+/**
  * Where the trains' rounds can lock: [{ trains (ids), most (as many as can never lock), at (a tile) }],
  * one for each set of trains, the tightest place. rounds: train id -> orders.round(train).
  */

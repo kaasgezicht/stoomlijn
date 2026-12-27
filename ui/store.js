@@ -10,6 +10,7 @@ import { carsLen } from '../sim/rail/trains.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { consistHtml } from './consist.js';
 import { shortHtml } from './orders.js';
+import { suits } from '../sim/rail/allstops.js';
 import { upgradeCards } from './upgrades.js';
 import { turnHtml } from './turntable.js';
 import { withInfo } from './stockinfo.js';
@@ -50,7 +51,7 @@ function trainsHtml(w, st) {
   }
   const price = w.trains.price(st.loco, st.ed.wagons), bill = w.trains.bill(st.loco, st.ed.wagons), lack = lackOf(w, price, bill), len = carsLen(st.loco, st.ed.wagons);
   return `${shelf}
-    ${STOCK.locos[st.loco].works ? `<h4>${D.newTrain}</h4><div class="scene strip"><span class="car engine" title="${R.locos[st.loco]}">${stockArt(st.loco)}</span></div><p class="alone"><small>${D.alone}</small></p>` : consistHtml(st.ed, w, w.money.cash - price, shortHtml(w, [...w.stations.list.values()].filter(s => !isYard(s.cls) && s.len < len).map(s => s.id)), true)}
+    ${STOCK.locos[st.loco].works ? `<h4>${D.newTrain}</h4><div class="scene strip"><span class="car engine" title="${R.locos[st.loco]}">${stockArt(st.loco)}</span></div><p class="alone"><small>${D.alone}</small></p>` : consistHtml(st.ed, w, w.money.cash - price, shortHtml(w, [...w.stations.list.values()].filter(s => !isYard(s.cls) && suits(st.ed.wagons, s) && s.len < len).map(s => s.id)), true)}
     <div class="till"><button data-act="depot">${D.back}</button><span class="tags">${tags(w, price, bill)}${lackHtml(lack) || `<small class="lack">${R.iron(bill.iron, Math.floor(w.stores.have.iron))}</small>`}</span>${buyButton('buy', R.buy, lack)}</div>`;
 }
 

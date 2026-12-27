@@ -41,13 +41,13 @@ export function aside(world, tr) {
   return { ...way, cut: true, stop: [e, dir, Math.max(off, Math.min(r[0] + tr.len + CLEAR, r[1] - r[2]))] };
 }
 
-/** May repair engine tr set out? Not while it is in nobody's way and a train comes along the track it would run onto. */
+/** May repair engine tr set out? Not while it is in nobody's way and a train comes along the track it would run onto. One that stands because of it does not come. */
 export function clear(world, tr) {
   const { claims, orders, trains } = world, mine = tr.path.slice(held(tr)), h = mine[mine.length - 1], first = [];
   for (let q = h, at = plen(h) - tr.d; at < FIRST && (q = nextPiece(world, q, tr)); at += plen(q)) first.push(q);
   const keys = q => [q.p, ...claims.crossing(q)].map(p => claims.key({ ...q, p })), here = new Set(mine.flatMap(keys)), next = new Set(first.flatMap(keys));
   for (const o of trains.list.values()) {
-    let q = o.path[o.path.length - 1]; if (o === tr || o.hold || !o.plan || !orders.routed(o) || Math.hypot(q.x - h.x, q.y - h.y) > SEES) continue;
+    let q = o.path[o.path.length - 1]; if (o === tr || o.hold || !o.plan || !orders.routed(o) || (o.behind === tr.id && o.v === 0) || Math.hypot(q.x - h.x, q.y - h.y) > SEES) continue;
     const goal = orders.goal(o); let comes = false, over = false;
     for (let at = -o.d, there = false; at < SEES && q; q = nextPiece(world, q, o)) {
       const k = claims.key(q), s = goal ? world.stations.stationAt(q.x, q.y)?.id === goal : false; if (there && !s) break;       // it stops there

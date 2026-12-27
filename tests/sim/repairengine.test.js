@@ -124,3 +124,27 @@ test('two trains on a single line: they wait for it, all is mended in one go, an
   const { w, a } = play('d1', 5, { grow: true }), crane = [...w.trains.list.values()].find(t => t.loco === 'crane'); assert.ok(a.lines[0].grown && crane);
   assert.ok(w.office.mended > 150, `${w.office.mended} mended`); assert.ok(w.wear.stages[3] < 5, `worn out: ${w.wear.stages}`); assert.equal(w.stuck.list.length, 0); const m = w.money.total; assert.ok(m.fares > 150000, `fares ${m.fares}`);
 });
+
+// Found in whole games (S7). Two trains, two platforms at both ends: the engine let others by for ever, for one of them was always coming; and worn track at the buffers behind two platforms with a train at each could not be got at.
+for (const x of [16, 22, 28]) test(`two trains by turns on a single line, worn track at the buffers past their platforms (${x}): the engine gets its turn at any moment, and nobody waits long`, () => {
+  for (const delay of [0, 300, 600, 900, 1200, 1500, 1800, 2100]) {
+    const { w, d, wear, job } = setup('90S', 5), a = w.stations.add(x, 20, 8), b = w.stations.add(78, 20, 6), o = w.trains.buy(d.id, 'tank', ['coach', 'coach']); assert.ok(a.id && b.id && o.id);
+    for (const s of [a, b]) { const p = [-1, 1].flatMap(q => [1, 2].map(n => [q, n])).find(([q, n]) => { const r = w.builder.planTracks(s.id, q, n, true); return !r.why && r.throat?.joined === 2; }); assert.ok(p, 'room for a second track'); assert.ok(!w.builder.addTracks(s.id, p[0], p[1], true).why); }
+    w.orders.set(o, [{ id: a.id }, { id: b.id }]); run(w, 3000, () => o.station === b.id); const t = w.trains.clone(o.id); assert.ok(t.id, t.why); t.at = 1; run(w, 6000 + delay);
+    const c = w.stations.addDepot(94, 20), tr = w.trains.buy(c.id, 'crane', []); assert.ok(tr.id, `${c.why} ${tr.why}`); wear(6, 9, 0.7); job(tr, 6, 9);
+    let most = 0; const still = new Map(), n = run(w, 9000, () => { for (const q of [o, t]) { still.set(q.id, q.v ? 0 : (still.get(q.id) || 0) + 1); most = Math.max(most, still.get(q.id)); } return !tr.job.size; });
+    assert.equal(tr.job.size, 0, `after ${delay}: all mended`); assert.ok(n < 6000 && most < 900, `after ${delay}: ${n} steps, a train stood ${most}`); assert.equal(w.stuck.list.length, 0);
+  }
+});
+
+// Found in world h1 (S7): a train at red just within the 120 tiles it sees ahead counted as coming, though it stood there because of the engine.
+test('it lets nobody by who stands at red because of it: they would wait for each other', () => {
+  const { w, d } = setup('100S R 2S R 2S R 2S R 80S'), a = w.stations.add(12, 20, 4), o = w.trains.buy(d.id, 'tank', ['coach']); assert.ok(o.id);
+  const e = [...w.graph.edges.values()].sort((p, q) => q.len - p.len)[0], at = k => e.pieces[k][0] === 24 && e.pieces[k][1] === 20, i = e.pieces.findIndex((_, k) => at(k)), up = e.pieces[i + 1][0] > 24, line = up ? e.pieces : [...e.pieces].reverse();      // from the start on
+  const end = line.at(-1), b = w.stations.add(end[0] + 8, end[1], 4), c = w.stations.addDepot(end[0], end[1]); assert.ok(b.id && c.id, `${b.why} ${c.why}`);
+  w.orders.set(o, [{ id: a.id }, { id: b.id }]); const s24 = line.find(q => q[0] === 24 && q[1] === 20); assert.ok(!w.signals.whyNot(24, 20, 0, 0) && !w.signals.whyNot(24, 20, 0, 2)); w.signals.add(24, 20, 0, 0, 'block'); assert.ok(s24);
+  run(w, 9000, () => o.station === a.id && o.v === 0); const tr = w.trains.buy(c.id, 'crane', []); assert.ok(tr.id, tr.why); const n0 = line.findIndex(q => q[0] === 24 && q[1] === 20);
+  for (let k = n0 + 90; k < line.length - 14; k += 2) { const key = w.trains.key(line[k][0], line[k][1], line[k][2]); w.wear.set(key, TRACK.life * 0.7); assert.ok(w.repair.add(tr, key)); }
+  let idle = 0, most = 0, red = 0; run(w, 20000, () => { const waits = o.behind === tr.id && o.v === 0; if (waits) red++; idle = tr.v === 0 && w.repair.state(tr) === 'way' && waits ? idle + 1 : 0; most = Math.max(most, idle); return !tr.job.size; });
+  assert.equal(tr.job.size, 0); assert.ok(red > 500, `the train waits at red for it (${red})`); assert.ok(most < 60, `it stood ${most} steps for one that waits for it`);
+});
