@@ -213,6 +213,9 @@ export class Track {
     for (const f of this.listeners) f(null);           // null: rebuild everything
   }
 
+  /** Is there track in the n x n tiles from (x0, y0)? */
+  any(x0, y0, n) { for (let y = y0; y < Math.min(this.h, y0 + n); y++) for (let k = y * this.w + x0, e = y * this.w + Math.min(this.w, x0 + n); k < e; k++) if (this.bits[k] | this.bits1[k]) return true; return false; }
+
   /** The track data for drawing tiles x0..x0+n-1 (and pad around): off-map tiles have none. */
   area(x0, y0, n, pad) {
     const an = n + 2 * pad, N = an * an, bits = new Uint16Array(N), zE = new Uint8Array(N).fill(NONE), zS = new Uint8Array(N).fill(NONE);
@@ -227,7 +230,7 @@ export class Track {
       if (this.spanOf[t]) ids.add(this.spanOf[t]);
     }
     const spans = [...ids].sort((a, b) => a - b).map(id => ({ ...this.spans.get(id) }));
-    return any ? { pad, an, bits, zE, zS, zE1, zS1, worn, spans } : null;
+    return any ? { pad, an, bits, zE, zS, zE1, zS1, worn, made: this.made || 0, spans } : null;
   }
 
   hash() {

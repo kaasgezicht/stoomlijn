@@ -140,7 +140,7 @@ export class World {
     try { w.stations.import(g.rail.stations); w.lineside.import(g.rail.lineside); w.roster.import(g.rail.roster); w.trains.import(g.rail.trains); w.office.import(g.rail.office); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
     try { w.money.import(g.money); w.passengers.import(g.pax); w.ratings.import(g.pax.ratings); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }
     try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); w.industries.wood = g.wood.delivered; w.bulk.import(g.wood.bulk); w.stores.import(g.wood.stores); } catch (e) { throw new SaveError(`its industries are damaged (${e.message})`); }
-    try { w.goals.import(g.goals); w.stages.import(g.stages); w.upgrades.import(g.upgrades); w.guide.import(g.guide); w.lesson.import(g.lesson); w.intro.import(g.intro); w.facing.import(g.facing); w.bookmarks.import(g.places); } catch (e) { throw new SaveError(e.message); }
+    try { w.stages.import(g.stages); w.goals.import(g.goals); w.upgrades.import(g.upgrades); w.guide.import(g.guide); w.lesson.import(g.lesson); w.intro.import(g.intro); w.facing.import(g.facing); w.bookmarks.import(g.places); } catch (e) { throw new SaveError(e.message); }
     w.meta = s.meta;
     return w;
   }

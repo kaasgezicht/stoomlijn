@@ -4,12 +4,16 @@ import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { GOALS, STAGES, STOCK, TRACK } from '../sim/data.js';
 import { STAGE } from '../sim/stages.js';
-import { GOAL, GOAL_LIST } from '../sim/goals.js';
-import { UPGRADES } from '../sim/rail/upgrades.js';
+import { GOAL, GOAL_LIST, opensOf } from '../sim/goals.js';
+import { UPGRADES, MADE } from '../sim/rail/upgrades.js';
+import { layPath } from '../sim/track/lay.js';
 import { TileMap } from '../sim/map.js';
 import { Track } from '../sim/track/track.js';
 import { drawTrack } from '../render/track.js';
-import { art, artOf } from './portrait.js';
+import { doubled } from '../render/frame.js';
+import { hoseSprites } from '../render/hoses.js';
+import { CREW } from '../render/mendsprites.js';
+import { art, artOf, stockParts, putParts, fineParts } from './portrait.js';
 import { tags, lackOf, lackHtml, buyButton, tag } from './shopparts.js';
 
 const U = T.upgrades, D = T.depot, money = T.build.money, th = 0, along = (names, step = 16) => names.map((name, i) => ({ name, th, X: (i - (names.length - 1) / 2) * step, Y: 0 }));
@@ -21,11 +25,28 @@ function bridge(f) {
   const b = { x: -Math.round(f.W / 2) - 8, y: 24, w: f.W, h: f.H };
   drawTrack(m.chunkData(0, 0), b, f.FB, f.FD, new Uint8Array(f.W * f.H), () => false);
 }
+/** A stretch of track so made (upgrades.js MADE), as the world draws it. */
+function line(f, made) {
+  const m = new TileMap(16, 16), t = new Track(m); m.track = t; m.heights.fill(0); layPath(t, { x: 4, y: 7, side: 2, h: 0, z: 0 }, '5S'); t.made = made;
+  drawTrack(m.chunkData(0, 0), { x: -Math.round(f.W / 2) - 8, y: 24, w: f.W, h: f.H }, f.FB, f.FD, new Uint8Array(f.W * f.H), () => false);
+}
+/** A little pale smoke over an engine's chimney. */
+function wisps(f, m) {
+  const c = STOCK.locos.mixed.chimney || 12, [p] = stockParts('mixed'), x0 = 210 + p.X - p.Y + (Math.cos(p.th) - Math.sin(p.th)) * c, y0 = 150 + (p.X + p.Y) / 2 + (Math.cos(p.th) + Math.sin(p.th)) * c / 2 - 21;
+  for (const [x, y, r] of [[1, -3, 1.6], [4, -8, 2.2], [8, -12, 1.8]]) for (let j = -r * m; j <= r * m; j++) for (let i = -r * m; i <= r * m; i++) if (i * i + j * j <= r * r * m * m) f.FB[Math.round((y0 + y) * m + j) * f.W + Math.round((x0 + x) * m + i)] = i + j < 0 ? 0xfff0ecea : 0xffd4ceca;
+}
+/** Parts of a train with something more, more(frame, pixels a unit). */
+const scene = (key, parts, o, more = () => {}) => { const m = fineParts(parts) ? 2 : 1; return artOf(`${key} ${m}`, f => { putParts(f, parts, 210, 150, m); more(f, m); }, { ...o, m }); };
 const PICS = {
   junction: o => art('up.junction', along(['station.junction.endL', 'station.junction.door', 'station.junction.endR']), o),
   grand: o => art('up.grand', along(['station.grand.endL', 'station.grand.tower', 'station.grand.endR']), o),
   machines: o => art('up.machines', [{ name: 'gantry.bridge1', th: 0 }, { name: 'gantry.trolley', th: 0, Z: 0 }], o),
   steel: o => artOf('up.steel', bridge, o),
+  sleepers: o => artOf('up.sleepers', f => line(f, MADE.sleepers), o),
+  rails: o => artOf('up.rails', f => line(f, MADE.rails), o),
+  brakes: o => scene('up.brakes', stockParts('tank'), o, (f, m) => { const l = []; hoseSprites(stockParts('tank').map((p, i) => ({ ...p, Z: 0, len: STOCK.locos.tank.parts[i].len })), l); for (const h of l) h.live(f, (210 + h.X - h.Y) * m, (150 + (h.X + h.Y) / 2 - h.Z) * m, h.X + h.Y + h.Z + 20, m); }),
+  firing: o => scene('up.firing', stockParts('mixed'), o, wisps),
+  crew: o => scene('up.crew', stockParts('crane'), o, (f, m) => [[-42, 7, 0], [-33, 9, 1], [33, 8, 0], [42, 9, 1]].forEach(([x, y, who]) => { const s = CREW[who].stand[0]; f.comp(m > 1 ? doubled(s) : s, (210 + x) * m, (150 + y) * m, 500); })),
 };
 
 /** How far milestone g is: words and a bar. */
@@ -66,11 +87,11 @@ export function stageWaits(id) { const s = STAGE[id]; return s ? T.growth.waits(
 export function goalsHtml(w) {
   const open = GOAL_LIST.filter(g => !w.goals.has(g.id)), done = GOAL_LIST.filter(g => w.goals.has(g.id));
   const pays = g => { const r = w.goals.reward(g); return r ? tag(`+${money(r)}`) : ''; };
-  const row = (g, got) => `<div class="goal${got ? ' got' : ''}"><i class="ico ${got ? 'good' : 'clock'}"></i><div><b>${U.titles[g.id]}</b>${got ? `<small>${U.goals[g.kind](g.need)}</small>` : progress(w, g)}${g.opens ? `<small class="opens">${U.opens(U.opened[g.opens])}</small>` : ''}</div><span class="tags">${pays(g)}</span></div>`;
+  const row = (g, got) => `<div class="goal${got ? ' got' : ''}"><i class="ico ${got ? 'good' : 'clock'}"></i><div><b>${U.titles[g.id]}</b>${got ? `<small>${U.goals[g.kind](g.need)}</small>` : progress(w, g)}${g.opens ? `<small class="opens">${U.opens(opensOf(g).map(k => U.opened[k]).join(T.growth.and))}</small>` : ''}</div><span class="tags">${pays(g)}</span></div>`;
   return `${nextHtml(w)}<p><small>${U.how}</small></p>${officeNext(w)}${open.length ? open.map(g => row(g, false)).join('') : `<p>${U.all}</p>`}${done.length ? `<h4>${U.reached(done.length, GOAL_LIST.length)}</h4>${done.map(g => row(g, true)).join('')}` : ''}`;
 }
 /** A milestone's news, with what it brought. */
 export function goalText(id, w) {
   const g = GOAL[id], r = w ? w.goals.reward(g) : 0, got = r ? money(r) : '';
-  return `${U.news(U.goals[g.kind](g.need), got)}${g.opens ? ` ${U.next[g.opens]}` : ''}`;
+  return `${U.news(U.goals[g.kind](g.need), got)}${g.opens ? ` ${opensOf(g).length > 1 ? U.several(opensOf(g).map(k => U.opened[k]).join(T.growth.and)) : U.next[g.opens]}` : ''}`;
 }

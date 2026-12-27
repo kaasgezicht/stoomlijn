@@ -41,14 +41,16 @@ const RUST = ['#3a1a10', '#5e2a17', '#80391e', '#a04d29', '#bf6a3c'], WEED = ram
 const mix = (a, b, t) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16);
   const ch = s => Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t);
   return '#' + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0'); };
-const LOOKS = [0, 1, 2, 3].map(wr => ({
-  ballast: ramp(BASE.ballast.map(c => mix(c, '#5b4a34', wr * 0.13))), sleeper: ramp(BASE.sleeper.map(c => mix(c, '#2a2420', wr * 0.14))),
-  rail: ramp(BASE.rail.map((c, i) => mix(c, RUST[i] || RUST[4], wr * 0.3 * (i < 3 ? 1 : 0.85)))),
+// made: what the company buys (track.made, sim/rail/upgrades.js MADE): 1 tarred sleepers, 2 steel rails
+const TARRED = BASE.sleeper.map((c, i) => mix(c, ['#0e0c0e', '#171417', '#201c1f', '#2a2528', '#353033'][i], 0.8)), STEEL = BASE.rail.map((c, i) => mix(c, ['#3c4250', '#5c6474', '#7f899b', '#b4c0d2', '#e4ebf5'][i], 0.8));
+const LOOKS = [0, 1, 2, 3].map(made => [0, 1, 2, 3].map(wr => ({
+  ballast: ramp(BASE.ballast.map(c => mix(c, '#5b4a34', wr * 0.13))), sleeper: ramp((made & 1 ? TARRED : BASE.sleeper).map(c => mix(c, '#2a2420', wr * 0.14))),
+  rail: ramp((made & 2 ? STEEL : BASE.rail).map((c, i) => mix(c, RUST[i] || RUST[4], wr * 0.3 * (i < 3 ? 1 : 0.85)))),
   weeds: [0, 0.06, 0.17, 0.34][wr],
-}));
+})));
 export const WEEDS = WEED;
-/** Colours for a wear stage 0..3. */
-export const trackLook = wear => LOOKS[Math.max(0, Math.min(3, wear | 0))];
+/** Colours for a wear stage 0..3 of track so made. */
+export const trackLook = (wear, made = 0) => LOOKS[made & 3][Math.max(0, Math.min(3, wear | 0))];
 
 /** Do two pieces of one layer share a tile with these bits? */
 export const jointIn = bits => { const a = bits & 63, b = bits >> 6; return (a & (a - 1)) !== 0 || (b & (b - 1)) !== 0; };
@@ -77,7 +79,7 @@ export function view(d) {
   // tile -> the span on its layer 1
   const spanAt = new Map();
   for (const sp of t.spans || []) for (const q of spanPieces(sp)?.pieces || []) spanAt.set(q.y * 100000 + q.x, sp);
-  return { bitsAt, sideZ, wearAt, spans: t.spans || [], spanAt: (x, y) => spanAt.get(y * 100000 + x) || null };
+  return { bitsAt, sideZ, wearAt, made: t.made || 0, spans: t.spans || [], spanAt: (x, y) => spanAt.get(y * 100000 + x) || null };
 }
 
 /** Tangent at the end of piece (x, y, p) at side s, pointing along u (the travel direction there). */
@@ -98,7 +100,7 @@ export function courseOf(v, x, y, p) {
   if (sp?.kind === 'tunnel') return null;                     // underground: only the portals show (bridges.js)
   const A = [MID[sa][0] * TILE, MID[sa][1] * TILE], B = [MID[sb][0] * TILE, MID[sb][1] * TILE];
   const len = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / len, (B[1] - A[1]) / len];
-  return { sa, sb, A, B, za, zb, sp, ta: endTangent(v, x, y, p, sa, u, true), tb: endTangent(v, x, y, p, sb, u, false), wear: v.wearAt(x, y, p) };
+  return { sa, sb, A, B, za, zb, sp, ta: endTangent(v, x, y, p, sa, u, true), tb: endTangent(v, x, y, p, sb, u, false), wear: v.wearAt(x, y, p), made: v.made };
 }
 
 /** The curve of a course: n + 1 points and the length up to each. */
@@ -120,8 +122,8 @@ export function curveOf({ A, B, ta, tb }, n = 48) {
 const ROUGH = [0.34, 0.3, 0.12, 0.04, 0.04];         // ballast top, shoulder, sleeper, rail top, rail side
 const SHAPES = new Map(), MAX_SHAPES = 2000;
 
-function shapeOf(p, dz, ta, tb, wear, L, lit, TOP, flat) {
-  const key = `${p},${dz},${ta[0].toFixed(5)},${ta[1].toFixed(5)},${tb[0].toFixed(5)},${tb[1].toFixed(5)},${wear | 0},${flat ? 1 : 0}`;
+function shapeOf(p, dz, ta, tb, wear, made, L, lit, TOP, flat) {
+  const key = `${p},${dz},${ta[0].toFixed(5)},${ta[1].toFixed(5)},${tb[0].toFixed(5)},${tb[1].toFixed(5)},${wear | 0},${made},${flat ? 1 : 0}`;
   let sh = SHAPES.get(key);
   if (sh) return sh;
   if (SHAPES.size >= MAX_SHAPES) SHAPES.clear();
@@ -223,7 +225,7 @@ export function drawTrack(d, b, col, dep, wat, inShade, only = null) {
 
   function drawPiece(x, y, p, first) {
     const q0 = courseOf(v, x, y, p); if (!q0) return;
-    const { sa, sb, A, B, za, zb, sp, ta, tb, wear } = q0, L = trackLook(wear), sh = shapeOf(p, zb - za, ta, tb, wear, L, lit, TOP, !!sp);
+    const { sa, sb, A, B, za, zb, sp, ta, tb, wear, made } = q0, L = trackLook(wear, made), sh = shapeOf(p, zb - za, ta, tb, wear, made, L, lit, TOP, !!sp);
     // the stamp, moved to this tile: whole pixels and whole world units, so nothing shifts
     const ox = x * TILE, oy = y * TILE, dpx = (ox - oy) | 0, dpy = ((ox + oy) / 2 - za) | 0, dD = ox + oy + za, I = sh.iv, F = sh.fv;
     // a stamp's samples stay within a tile of its own: pieces further out only bring banks

@@ -30,6 +30,7 @@ import { MACHINES, stepOf } from '../models/machines.js';
 import { hasJib, cranes } from './jib.js';
 import { mendSprites } from './mendsprites.js';
 import { mendOf } from './mending.js';
+import { hoseSprites } from './hoses.js';
 import { REST } from '../models/locos/cranetank.js';
 import { DETAILED, detailOf } from '../models/detailed.js';
 import { isYard } from '../sim/rail/yardplan.js';
@@ -109,6 +110,7 @@ export function railSprites(world, atlas, cam, alpha) {
     trolleySprite(world, t, alpha, add);
     const cs = carsOf(world, t, lag); doorSprites(world, t, cs, alpha, person);
     const m = res >= 1 ? mendOf(world, t, alpha, cs) : null; for (const c of cs) { if (hasJib(c.model)) mendSprites(cranes.pose ? { pose: cranes.pose(world, t), men: [] } : m || { pose: REST, men: [] }, c, res, close, out); add(c.model, c.th, c.X, c.Y, c.Z, c.loco ? ph : wheelPhase(t, lag, c.wheel || WHEEL), rolled(t, lag)); }
+    if (res >= 2 && world.upgrades.has('brakes')) hoseSprites(cs, out);
     if (m && !cs.some(c => hasJib(c.model))) mendSprites(m, null, res, close, out);
   }
   return out;

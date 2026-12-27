@@ -2,15 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S6 on, S1 to S5 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S7 on, S1 to S6 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase S, step S6: upgrades that go with it**, then S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. S1 to S5 are built.
+**Phase S, step S7: the whole game, played through**, the last one (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. S1 to S6 are built.
 
-Handover from S5 Each new thing introduced (27 Dec 2026, PLAN §118.3 "The introductions, as built"):
-- Nothing is left open. New things S6 brings that a player should hear once go through `Once` in `ui/teller.js` (a kind, its rank, how long), never straight to `hud.notice`: that keeps messages one at a time.
-- Saves are v42; `tests/sim/saves/` has one of it.
-- Checks, run in parts instead of one `tools/check.sh`: all 975 tests pass; pictures, version and file lengths in order; all 131 scenes have passed: 128 in the full run, `growth` after a fix (newer news had to wait for older), `mending` and `rolling` when run alone (they measure times, on a busy machine).
+Handover from S6 Upgrades that go with it (27 Dec 2026, PLAN §118.7 "As built"):
+- What an upgrade changes is a factor in `data/goals.json`, multiplied in `sim/rail/upgrades.js` (`world.upgrades.wear`, `.brake`, `.burn`, `.mend`, `.speed`). A milestone's `opens` may be a list (`opensOf`).
+- **One point of the plan is not met:** "too dear to take both at once". The two upgrades of iron cost £5,500 together, and a company has some £60,000 then; dearer ones would not pay themselves back, which the step asks for. Carried over to S7.
+- Saves are v43; `tests/sim/saves/` has one of it.
+- Checks, run in parts instead of one `tools/check.sh`: all 987 tests pass, all 132 scenes pass; pictures, version and file lengths in order. A frame takes as long as before (1.8 and 1.7 ms at 2x, 2.5 and 2.5 at 4x).
 
 Handover from S4 One thing after another, and the supplies (27 Dec 2026, PLAN §118.4 "As built"):
 - `new World(...)` has everything open unless `open: false`; the game passes that, tests and scenes don't (a scene that wants the stages exports `stages = true`). `world.stages` answers what is open and what comes next.
@@ -809,7 +810,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Carried over from S4: a stage opens with one message now (`T.growth.opened`, news kind 'stage'), and low supplies are told once (`stores.warned`, main.js); S5 must keep these from meeting each other and its cards. `world.stages.last` says when the last one opened.
 - Done when: no two cards or messages of this kind at once in a whole game; each card ends in whatever order things are done; no text over two short lines, none tells how to solve a puzzle; scenes of each stage on a phone and a desktop.
 
-**S6 Upgrades that go with it.** Refs: §118.7, §56, §26.6, §36, §47. The five of §118.7, each with something to see.
+**S6 Upgrades that go with it. ✔ (27 Dec 2026)** Refs: §118.7, §56, §26.6, §36, §47. The five of §118.7, each with something to see.
 - Carried over from S3b: the second repair crew is drawn too: `mendOf` (render/mending.js) makes the men in a loop over two, `post(s, m)` says where each stands; blows and sparks follow `HITS`.
 - Stronger brakes change how far trains look ahead (§27): bought while trains run, no train may pass a signal or a stop.
 - Done when: tests of each (what it does, undo, saves); each pays itself back in a normal game but not at once; pictures before and after; frame time as before.
@@ -819,6 +820,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Carried over from T1: on a phone on its side the build bar leaves 85 px of the map (§120.7); make it lower there for every tool.
 - Carried over from S1: on a phone a panel lies over the upper half of the map, and what was tapped there is hidden under it (track, trains, stations alike); let the map move just enough, or the panel stand lower.
 - Carried over from S3b: with two trains on a line world d1 earns 11 to 12 % less in six years than before S3 (the time a piece takes: `steps` in data/track.json, the engine's price and cost: data/stock.json).
+- Carried over from S6: the two upgrades of iron can both be bought at once (£5,500 when a company has some £60,000); dearer ones would never pay themselves back (PLAN §118.7 "As built"). See whether money or the upgrades should change.
 - Six worlds, normal and long, easy and hard: when each stage opens, what is in store, money each half hour; set the numbers right and write them in §118. One scene plays the first half hour by touch.
 - Carried over from S4: in world g7 649 t of iron is left when iron opens (aim 150 to 400): the automatic player builds no third line there (PLAN §118.4 "As built"). Look whether a player could, and settle the supplies with the rest of the numbers.
 - Done when: no stage out of the bounds of S4; money after six years no more than 15 % from before phase S, or a reason in the plan; no stuck trains; old saves of every version play on. Then the benchmark, compared in turns with the game from before phase S (commit `e198cb6`).

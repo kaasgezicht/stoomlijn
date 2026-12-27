@@ -6,7 +6,7 @@ import { siteFrame, tripOf } from '../render/woodwork.js';
 import { busy } from '../render/villagers.js';
 import { flockOf, airy, birdAt, CELL } from '../render/birds.js';
 import { Wear } from '../sim/track/wear.js';
-import { strokesOf, pieceTime } from '../render/mending.js';
+import { strokesOf } from '../render/mending.js';
 import { coverAt, iceAt } from '../render/snow.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { MINES } from '../sim/rail/industries.js';
@@ -69,8 +69,8 @@ export function scapeOf(world, { cam, hour = 12, stage = 8, weather = QUIET, t =
   // a repair train at work: the crane's rattle, a blow for every stroke of the men, a moment ahead so that each falls when it is seen (render/mending.js); at 4x it would only be noise
   const mends = new Map(); if (!paused && speed < 4) for (const tr of world.trains.list.values()) {
     if (!(tr.mending > 0)) continue; const [x, y] = Wear.piece(world, world.repair.spot(tr)?.key ?? -1), X = (x + 0.5) * TILE, Y = (y + 0.5) * TILE; if (!(x >= 0)) continue; const Z = landZ(map, X, Y); if (hearing(cam, X, Y, Z).gain < 0.05) continue;
-    const m = strokesOf(world, tr), was = prev?.mends?.get(tr.id), from = was && was.key === m.key && was.to >= m.t ? was.to : m.t, to = m.t + 0.35 * speed / pieceTime(); mends.set(tr.id, { key: m.key, to: m.short ? m.t : to }); if (m.short) continue;
-    if (m.lifts) hum('derrick', X, Y, Z, 0.3); for (const [h] of m.hits) if (h > from && h <= to) { const s = hearing(cam, X, Y, Z); now.push({ name: 'spike', gain: s.gain * 0.45, pan: s.pan, after: (h - m.t) * pieceTime() / speed }); }
+    const m = strokesOf(world, tr), was = prev?.mends?.get(tr.id), from = was && was.key === m.key && was.to >= m.t ? was.to : m.t, to = m.t + 0.35 * speed / world.repair.time; mends.set(tr.id, { key: m.key, to: m.short ? m.t : to }); if (m.short) continue;
+    if (m.lifts) hum('derrick', X, Y, Z, 0.3); for (const [h] of m.hits) if (h > from && h <= to) { const s = hearing(cam, X, Y, Z); now.push({ name: 'spike', gain: s.gain * 0.45, pan: s.pan, after: (h - m.t) * world.repair.time / speed }); }
   }
   return { loops, calls, now, toll, signals, carry, mends };
 }

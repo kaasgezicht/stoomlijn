@@ -126,12 +126,16 @@ export class Repair {
     if (c.q) this.world.claims.hold(tr, c.key);
     const bill = { iron: this.iron(c.key) };
     if (this.world.stores.short(bill)) return true;
-    if (++tr.mending < R.steps) return true;
+    if ((tr.mending += this.world.upgrades.mend) < R.steps) return true;
     this.world.stores.take(bill); this.world.wear.set(c.key, 0); this.world.office.mended++;
     tr.mending = 0; tr.job.delete(c.key);
     if (hasCrane(tr) || !this.under(tr).length) this.ended(tr);
     return true;
   }
+  /** Where a standing train is in its piece, 0..1; alpha: between the last step and this one. */
+  part(tr, alpha = 1) { const n = this.world.upgrades.mend; return Math.max(0, Math.min(1, (tr.mending - (1 - alpha) * n) / (R.steps - n))); }
+  /** Seconds of game time a piece takes. */
+  get time() { return R.steps / this.world.upgrades.mend / 10; }
   /** What a train with a job is doing: 'iron' (none), 'work', 'way', or null. */
   state(tr) {
     if (!tr.job.size) return null;

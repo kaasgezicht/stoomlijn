@@ -3,11 +3,14 @@
     { "id": "first", "kind": "people", "need": 50, "money": 1000 },
     { "id": "wood", "kind": "people", "need": 200, "money": 3500 },
     { "id": "places", "kind": "places", "need": 4, "money": 3000 },
-    { "id": "bulk", "kind": "logs", "need": 200, "money": 6000 },
+    { "id": "bulk", "kind": "logs", "need": 200, "money": 6000, "opens": "sleepers" },
     { "id": "town", "kind": "level", "need": 2, "money": 3000, "opens": "junction" },
     { "id": "people", "kind": "people", "need": 2000, "money": 3000 },
     { "id": "steel", "kind": "freight", "need": 500, "money": 9000, "opens": "steel" },
     { "id": "reach", "kind": "places", "need": 8, "money": 8000, "opens": "machines" },
+    { "id": "ore", "kind": "ore", "need": 200, "money": 4000, "opens": ["rails", "brakes"] },
+    { "id": "coal", "kind": "coal", "need": 200, "money": 4000, "opens": "firing" },
+    { "id": "mended", "kind": "mended", "need": 100, "money": 2000, "opens": "crew" },
     { "id": "crowd", "kind": "people", "need": 10000, "money": 8000 },
     { "id": "city", "kind": "level", "need": 3, "money": 12000, "opens": "grand" }
   ],
@@ -15,6 +18,11 @@
     "junction": { "goal": "town", "price": 8000 },
     "machines": { "goal": "reach", "price": 15000, "bill": { "wood": 10, "iron": 30 }, "speed": 1.5 },
     "steel": { "goal": "steel", "price": 12000, "bill": { "iron": 40 } },
-    "grand": { "goal": "city", "price": 25000 }
+    "grand": { "goal": "city", "price": 25000 },
+    "sleepers": { "goal": "bulk", "price": 2000, "bill": { "wood": 10 }, "wear": 0.75 },
+    "rails": { "goal": "ore", "price": 3000, "bill": { "iron": 10 }, "wear": 0.65 },
+    "brakes": { "goal": "ore", "price": 2500, "bill": { "iron": 5 }, "brake": 1.25 },
+    "firing": { "goal": "coal", "price": 2500, "burn": 0.8 },
+    "crew": { "goal": "mended", "price": 2500, "bill": { "wood": 5 }, "mend": 2 }
   }
 }

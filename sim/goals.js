@@ -1,11 +1,13 @@
 // Milestones (PLAN §56): what the company has done, each once: passengers carried, villages served, logs and coal and iron
-// brought, how big a served village has grown. Reaching one pays (with the Income slider and the pace), goes into the
-// news, and may open an upgrade in the store (upgrades.js). What else opens as a company grows: stages.js. The list is data/goals.json. Saved: those reached, the villages a train has served,
+// brought, pieces mended, how big a served village has grown. Reaching one pays (with the Income slider and the pace), goes into the
+// news, and may open upgrades in the store (upgrades.js). What else opens as a company grows: stages.js. The list is data/goals.json. Saved: those reached, the villages a train has served,
 // tonnes of coal and iron brought.
 import { GOALS } from './data.js';
 import { villageLevel } from './villages.js';
 
 const EVERY = 10;                                                    // steps between looks
+/** What goal g opens in the store: kinds of upgrades. */
+export const opensOf = g => [g.opens || []].flat();
 export const GOAL_LIST = GOALS.list, GOAL = Object.fromEntries(GOALS.list.map(g => [g.id, g]));
 
 export class Goals {
@@ -20,7 +22,7 @@ export class Goals {
   /** How far the company is with goal g, up to g.need. */
   got(g) {
     const w = this.world;
-    const n = g.kind === 'people' ? w.passengers.carried : g.kind === 'places' ? this.places.size : g.kind === 'logs' ? w.industries.wood : g.kind === 'freight' ? this.tonnes
+    const n = g.kind === 'people' ? w.passengers.carried : g.kind === 'places' ? this.places.size : g.kind === 'logs' ? w.industries.wood : g.kind === 'freight' ? this.tonnes : g.kind === 'ore' ? w.stages.ore : g.kind === 'coal' ? Math.max(0, this.tonnes - w.stages.ore) : g.kind === 'mended' ? w.office.mended
       : Math.max(0, ...w.villages.list.filter(v => this.places.has(v.id)).map(villageLevel));
     return Math.min(g.need, n);
   }

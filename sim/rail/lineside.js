@@ -107,7 +107,7 @@ export class Lineside {
       const at = start + plen(q) / 2 + off; if (at < least || (best && best.at <= at)) return;
       for (const id of ids) if (this.wants(tr, this.list.get(id))) { best = { at, id }; return; }
     };
-    const least = tr.v > 0.5 ? (tr.v * tr.v) / (2.6 * STOCK.locos[tr.loco].brake) / 16 - 0.05 : -0.02;       // too late to stop for it now
+    const least = tr.v > 0.5 ? (tr.v * tr.v) / (2.6 * this.world.upgrades.brakeOf(tr)) / 16 - 0.05 : -0.02;       // too late to stop for it now
     let back = tr.d;                                         // what the head has passed already
     for (let i = tr.path.length - 1; i >= 0; i--) { look(tr.path[i], -back); if (i) back += plen(tr.path[i - 1]); }
     for (const { q, at } of pieces) if (at > 0) look(q, at);

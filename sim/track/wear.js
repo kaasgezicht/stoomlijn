@@ -35,7 +35,7 @@ export class Wear {
     const [x, y] = Wear.piece(this.world, key); this.world.map.changed(x - 1, y - 1, x + 1, y + 1);
   }
   /** A train of t tonnes comes onto piece q. */
-  pass(q, t) { const key = this.world.trains.key(q.x, q.y, q.p); this.set(key, Math.min(TRACK.life, (this.tonnes.get(key) || 0) + t * this.world.money.pacing)); }
+  pass(q, t) { const key = this.world.trains.key(q.x, q.y, q.p); this.set(key, Math.min(TRACK.life, (this.tonnes.get(key) || 0) + t * this.world.money.pacing * this.world.upgrades.wear)); }
 
   /** Stages of the pieces on a tile, two bits each (track.area: the drawing). */
   looks(x, y) { let v = 0; if (this.tonnes.size) for (let p = 0; p < 12; p++) v |= this.stage(this.world.trains.key(x, y, p)) << (p * 2); return v; }

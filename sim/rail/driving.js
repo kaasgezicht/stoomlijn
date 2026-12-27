@@ -66,7 +66,7 @@ export class Driving {
     }
   }
   /** Tiles it needs to stop with the brake full on. */
-  brakingTiles(tr) { return tr.v * tr.v / (2 * STOCK.locos[tr.loco].brake) / 16; }
+  brakingTiles(tr) { return tr.v * tr.v / (2 * this.world.upgrades.brakeOf(tr)) / 16; }
 
   /**
    * What the driver sees ahead (at: tiles from the head), each the first one or null: sw { at, key, ways: [{ dir (-1 left, 0, 1 right), to }], dir (the set one) },

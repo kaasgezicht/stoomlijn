@@ -226,7 +226,7 @@ export class Trains extends Switches {
   }
 
   run(tr) {
-    const spec = STOCK.locos[tr.loco], brake = spec.brake, w = this.world, res = tr.res, had = tr.v > 0 ? res : [];
+    const spec = STOCK.locos[tr.loco], w = this.world, brake = w.upgrades.brakeOf(tr), res = tr.res, had = tr.v > 0 ? res : [];
     if (tr.v === 0 && tr.atRed && tr.behind && !tr.hold && !tr.wait && w.tick % 5 !== tr.id % 5) { tr.blocked++; tr.lastMove = 0; return; }   // at a red signal it asks twice a second
     w.claims.release(tr); tr.behind = 0; tr.atRed = false;                      // claimed again below, if it goes on
     // a station it has wholly left can be called at again

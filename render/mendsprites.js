@@ -1,4 +1,4 @@
-// What render/mending.js works out, as entries of the world view's `extra`: the crane and the rail on its hook with their shadows, the two men, the piece of
+// What render/mending.js works out, as entries of the world view's `extra`: the crane and the rail on its hook with their shadows, the men, the piece of
 // track without its rail (finetrack.js mend). At 2x and 4x straight into the picture; at 1x small sprites.
 import { hasJib, jibSprite, drawJib, jibShadow, railSprite, drawRail, railShadow } from './jib.js';
 import { finestOf, lively, sizeOf } from './life.js';
@@ -24,7 +24,7 @@ export function mendSprites(m, c, res, close, out) {
   }
   if (m.patch && S > 1) out.push({ mends: m.patch, spr: EMPTY, live: () => {}, X: 0, Y: 0, Z: 0 });
   for (const p of m.men) {
-    const spr = CREW[p.m][pixOf(p.pose)][Math.cos(p.th) - Math.sin(p.th) >= 0 ? 0 : 1], name = `crew${p.m}.${p.pose}`, still = `crew${p.m}.stand`;
+    const spr = CREW[p.m % 2][pixOf(p.pose)][Math.cos(p.th) - Math.sin(p.th) >= 0 ? 0 : 1], name = `crew${p.m % 2}.${p.pose}`, still = `crew${p.m % 2}.stand`;
     out.push({ ...lively(spr, S > 1 ? finestOf(close, [name, still], p.th, S) : null, p.X, p.Y, p.Z), name: 'crew', man: p });
   }
 }

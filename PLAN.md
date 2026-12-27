@@ -2133,6 +2133,21 @@ Bought in the store as now (§56), each once, each with a goal of its stage. At 
 | Second repair crew | 100 pieces mended | mends twice as fast | two people beside the crane engine |
 Those of today (junction and grand stations, faster machinery, steel arch) stay with their goals. "Unlock signals early" is read as: signals are the first thing to open (stage 2), for nothing, not something to buy.
 
+**As built (S6, 27 Dec 2026).**
+| Upgrade | Opens with | Price | What it brings a company of three to six trains in a year |
+|---|---|---|---|
+| Treated sleepers | 200 t of logs | £2,000, 10 t wood | £1,000 or more |
+| Steel rails | 200 t of iron ore | £3,000, 10 t iron | £2,500 or more without the sleepers, less with them |
+| Stronger brakes | 200 t of iron ore | £2,500, 5 t iron | about £1,000 |
+| Better firing | 200 t of coal | £2,500 | about £850 |
+| Second repair crew | 100 pieces mended | £2,500, 5 t wood | about £1,700 once there is track to mend |
+- Measured with the automatic player on four worlds, four years each, with one upgrade from the start and without (`upgradepay.test.js` keeps one world). Each is earned back in one to five years, the brakes in d1 last.
+- **"Too dear to take both at once" could not be met together with "pays itself back":** a company has £60,000 when iron opens, and an upgrade that brings £1,000 a year can't cost that much. Paying back went first. Carried to S7, which sets the numbers.
+- Three milestones are new: iron ore, coal, pieces mended. Saves are v43; what an older game has reached counts without its reward.
+- All track changes at once when sleepers or rails are bought, old and new, worn track too (rust still covers steel). Undo puts everything back.
+- The second crew: one with the lifted rail, one who goes on hammering at the other rail; they ride at the cab, the first two before the smokebox.
+- Hoses show at 2x and 4x; a frame takes as long as before.
+
 ### 118.8 Choices made while planning, to confirm
 1. Signals open at 50 passengers, before the second train. Reason: the lesson about them starts with the second train.
 2. What isn't open is hidden, not greyed. Reason: fewer buttons at the start is the point of it.

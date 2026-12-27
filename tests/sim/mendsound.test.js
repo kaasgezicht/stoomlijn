@@ -12,7 +12,7 @@ const { scapeOf } = await import('../../core/soundscape.js');
 const { Ambience } = await import('../../core/ambience.js');
 const { sourceOf, SOURCES } = await import('../../core/mixer.js');
 const { Steam } = await import('../../render/steam.js');
-const { HITS, pieceTime } = await import('../../render/mending.js');
+const { HITS } = await import('../../render/mending.js');
 const { carsOf } = await import('../../render/trains.js');
 
 /** A repair engine at the first step of a piece. */
@@ -26,7 +26,7 @@ function site() {
 function listen(speed, every) {
   const { w, tr, cam } = site(), heard = [], loops = new Set(), left = tr.job.size; let prev = null, clock = 0, last = -1;
   while (tr.job.size === left && clock < 60) {
-    const s = scapeOf(w, { cam, hour: 12, stage: 8, herd: [], speed, paused: !speed }, prev), t = tr.mending / (TRACK.repair.steps - 1); prev = s; for (const n of s.now) if (n.name === 'spike') heard.push(t + (n.after || 0) * speed / pieceTime()); for (const k in s.loops) loops.add(k);
+    const s = scapeOf(w, { cam, hour: 12, stage: 8, herd: [], speed, paused: !speed }, prev), t = tr.mending / (TRACK.repair.steps - 1); prev = s; for (const n of s.now) if (n.name === 'spike') heard.push(t + (n.after || 0) * speed / w.repair.time); for (const k in s.loops) loops.add(k);
     clock += every; for (let i = Math.floor(clock * 10 * speed); last < i; last++) w.step(); if (!speed && clock > 3) break;
   }
   return { heard, loops };

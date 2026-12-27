@@ -27,7 +27,7 @@ test('a milestone is reached once, pays into the books, and is told', () => {
 });
 
 test('the list fits the game: every upgrade has its milestone and texts', () => {
-  const of = o => GOAL_LIST.find(g => g.opens === o);
+  const of = o => GOAL_LIST.find(g => [g.opens].flat().includes(o));
   for (const k of UPGRADES) { assert.equal(of(k).id, GOALS.upgrades[k].goal); for (const t of ['names', 'info', 'bought', 'opened', 'next']) assert.ok(T.upgrades[t][k], `${t} ${k}`); }
   const { w } = flat(); for (const g of GOAL_LIST) { assert.ok(T.upgrades.titles[g.id]); assert.match(goalText(g.id, w), /^Milestone reached: .+ You get /); assert.match(goalsHtml(w), new RegExp(T.upgrades.titles[g.id])); }
 });

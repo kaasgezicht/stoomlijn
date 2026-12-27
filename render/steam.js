@@ -1,6 +1,6 @@
 // Smoke, steam and sparks over the frame (D2; drawing only, not in the simulation, so Math.random
 // is fine here). Per loco:
-// - smoke from the chimney while it runs (more the faster it goes), a puff now and then standing;
+// - smoke from the chimney while it runs (more the faster it goes; thinner with better firing), a puff now and then standing;
 // - steam from the cylinder drain cocks, low at the front on both sides, while it pulls away;
 // - a thin white feather from the safety valve while it stands at a station or a track end;
 // - smoke from a wood workshop's chimney and sawdust under its pit saw while it has logs;
@@ -49,20 +49,20 @@ export class Steam {
   draw(ctx, world, cam, dt, carsFor, hour = null, farms = null) {
     const L = hour === null ? [1, 1, 1] : lightAt(hour).map(v => 0.12 + 0.88 * v);      // steam is lit by the hour too (light.js), sparks shine
     this.watch(world);
-    const R = Math.random, tr = this.mending, add = p => this.parts.push({ age: 0, vx: 0, vy: 0, vz: 0, ...p });
+    const R = Math.random, tr = this.mending, thin = world.upgrades.has('firing') ? 0.6 : 1, add = p => this.parts.push({ age: 0, vx: 0, vy: 0, vz: 0, ...p });
     for (const t of world.trains.list.values()) {
       const cars = carsFor(t); if (!cars) continue;         // far off the screen
       const loco = cars.find(c => c.loco), spec = STOCK.locos[t.loco], acc = this.seen.get(t.id)?.acc || 0;
       const fx = Math.cos(loco.th), fy = Math.sin(loco.th), k = spec.chimney || 12;
       const standing = t.v < 0.3, at = (d, side = 0, z = 0) => ({ X: loco.X + fx * d - fy * side, Y: loco.Y + fy * d + fx * side, Z: loco.Z + z });
-      if (R() < dt * (standing ? 0.25 : 4 + t.v * 1.2)) add({ kind: 'smoke', ...at(k, 0, 19), vz: 9, vx: 3, life: 1.6 + R(), r: 2 + R() * 1.5, grow: 4 });
+      if (R() < dt * (standing ? 0.25 : 4 + t.v * 1.2) * thin) add({ kind: 'smoke', ...at(k, 0, 19), vz: 9, vx: 3, life: (1.6 + R()) * (thin < 1 ? 0.75 : 1), r: (2 + R() * 1.5) * (thin < 1 ? 0.7 : 1), grow: 4 * thin });
       if (!standing && t.v < 4 && acc > 0.05 && R() < dt * 30) for (const s of [-1, 1]) {
         add({ kind: 'steam', ...at(k * 0.75, s * 4.5, 3), vx: -fy * s * 14 + fx * 4, vy: fx * s * 14 + fy * 4, vz: 2, life: 0.45 + R() * 0.35, r: 1.2, grow: 9 });
       }
       if (standing && t.wait > 0 && R() < dt * 6) add({ kind: 'valve', ...at(k * 0.25, 0, 21), vz: 28, vx: 2, life: 0.5 + R() * 0.3, r: 0.8, grow: 2.5 });
       if (this.toots.some(o => o.id === t.id) && R() < dt * 45) add({ kind: 'valve', ...at(-k * 0.35, 0, 20), vz: 34 + R() * 8, vx: 1, life: 0.45 + R() * 0.35, r: 1, grow: 5 });      // the whistle, before the cab
       if (tr.has(t.id) || t.mending > 0) this.mended(world, t, cars, cam, dt, add, tr);
-      if (acc < -SPARK_DECEL && t.v > 3) for (const c of cars) if (R() < dt * 25) {
+      if (acc < -SPARK_DECEL * world.upgrades.brake && t.v > 3) for (const c of cars) if (R() < dt * 25) {
         const cx = Math.cos(c.th), cy = Math.sin(c.th), d = (R() - 0.5) * c.len * 10, s = R() < 0.5 ? -1 : 1;
         add({ kind: 'spark', X: c.X + cx * d - cy * s * 3.5, Y: c.Y + cy * d + cx * s * 3.5, Z: c.Z - 0.5, vx: (R() - 0.5) * 30, vy: (R() - 0.5) * 30, vz: 6 + R() * 10, life: 0.15 + R() * 0.2, r: 0 });
       }

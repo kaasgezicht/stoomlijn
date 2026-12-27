@@ -22,7 +22,7 @@ const lit = (nx, ny, nz) => 0.52 + 0.56 * Math.max(0, nx * LG[0] + ny * LG[1] + 
 /** One piece shape as a sprite with its origin at its tile's corner, height of its first end: { w, h, ox, oy, col, dep }. q.out: the rail that is lifted out (1: left of its course, -1: right). */
 export function shapeSprite(q, p, S = 4) {
   const STEP = STEPS[S], CELL = S > 2 ? 0.85 : 1.35, flat = !!q.sp;
-  const L = trackLook(q.wear), { pts, acc } = curveOf(q), N = pts.length - 1, len = acc[N], dz = q.zb - q.za, n = Math.max(1, Math.round(len / SLEEPER)), gap = len / n, seed = p * 31 + 7;
+  const L = trackLook(q.wear, q.made), { pts, acc } = curveOf(q), N = pts.length - 1, len = acc[N], dz = q.zb - q.za, n = Math.max(1, Math.round(len / SLEEPER)), gap = len / n, seed = p * 31 + 7;
   const reach = flat ? HALF + 0.7 : HALF + SHOULDER + 1.6, ox = -TILE * S - 12 * S, oy = Math.floor((-Math.max(0, dz) - BED - RAIL_UP - 8) * S), w = 2 * (TILE + 12) * S, h = Math.ceil((TILE + 8 + Math.abs(dz)) * S) - oy;
   const col = new Uint32Array(w * h), dep = new Float32Array(w * h).fill(-Infinity), part = new Uint8Array(w * h);
   const put = (X, Y, Z, c, over = 0) => { const x = Math.floor((X - Y) * S) - ox, y = Math.floor(((X + Y) / 2 - Z) * S) - oy; if (x < 0 || y < 0 || x >= w || y >= h) return; const k = y * w + x, D = X + Y + Z; if (D > dep[k]) { dep[k] = D; col[k] = c; part[k] = over; } };
@@ -79,7 +79,7 @@ export class FineTrack {
       const v = view({ track, x0, y0 });
       for (let y = y0; y < y0 + CHUNK; y++) for (let x = x0; x < x0 + CHUNK; x++) { const bits = v.bitsAt(x, y); if (bits) for (const p of piecesOf(bits)) {
         const q = courseOf(v, x, y, p); if (!q) continue;
-        list.push({ both: nearJoint(v, x, y), X: x * TILE, Y: y * TILE, Z: q.za, q, p, key: [p % 6, q.sa, q.sb, q.zb - q.za, ...q.ta.map(t => t.toFixed(3)), ...q.tb.map(t => t.toFixed(3)), q.wear, q.sp ? 1 : 0].join() });
+        list.push({ both: nearJoint(v, x, y), X: x * TILE, Y: y * TILE, Z: q.za, q, p, key: [p % 6, q.sa, q.sb, q.zb - q.za, ...q.ta.map(t => t.toFixed(3)), ...q.tb.map(t => t.toFixed(3)), q.wear, q.made, q.sp ? 1 : 0].join() });
       } }
     }
     if (this.chunks.size > 60) this.chunks.clear();
