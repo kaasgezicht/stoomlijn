@@ -2193,3 +2193,21 @@ Number 3 is confirmed. The others were shown to the player or stand here only; b
 3. "Another close by": **confirmed by the player** ("Add it to the plan"). Reason: on a diagonal at 1x the joints are 8 px apart, too close for any finger.
 4. Both directions stays possible, from the menu. Reason: the tap that made them goes.
 5. Without the tool, a tap on a signal opens its panel as now (what it shows and why). Reason: looking is not building.
+
+## 121. The safety brake, only when there is a train (planned 26 Dec 2026, step T0)
+The player, driving by hand: "I can't drive my train further because it says 'Train ahead: the safety brake is on' even though I could fit through."
+
+### 121.1 What is wrong, measured
+- **A train holds track behind it that it has already left.** Each train keeps one tile of its path behind its tail (`MARGIN` in `path.js`), for drawing between two steps. `refreshOcc` in `trains.js` counts that as track it stands on. In 8 random networks 24,568 of 27,246 looks at a standing train (90 %) found at least one whole piece held behind it with nothing on it.
+- **So a junction stays shut.** A train parked on one track of a loop, its rear a whole tile clear of where the tracks join, 1.4 tiles between the two trains: the one driven past it on the other track still stops there, with this message. By itself it would be kept waiting the same way.
+- **The cab lets you onto the taken track without a word.** With one track taken and the other free, the train goes on by the way the switch lies, passes the switch and stops behind the other train. Left and right are then off, and nothing says that only going back helps.
+- Not the cause: track another train has only claimed. In 24 random networks with a driver no lasting stop came from that.
+- In the player's save of 26 Dec the two trains stand head to head near Fenley: there the brake is right. The picture is another moment, so whether this was the player's very stop is likely but not proven.
+
+### 121.2 What changes
+1. **A train holds the track under it, and no more**: the pieces between its front and its rear, plus the 0.3 tiles kept between trains (`GAP`). The longer path stays, for drawing only. It holds for every train, driven or not: signals, switches and junctions come free a tile sooner.
+2. **The cab says which train and how far**: "Train 2 stands 40 m ahead".
+3. **The three ways show what is on them**: a way with a train on it before the next switch gets a small red mark on its button. The player still chooses.
+4. **Past the switch already**, with the other way free: "The other track is free: go back over the switch". Reverse is lit.
+- **What stays:** trains never touch. Where the tracks meet, two cars side by side need some 0.7 tiles between their middles; closer than that the brake is right.
+- Saves stay as they are.
