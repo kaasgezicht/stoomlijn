@@ -61,7 +61,7 @@ export class TrackOffice {
   /** Worn stretches that meet the conditions, worst first: [[piece keys, from the worst piece out]]. */
   stretches() {
     const w = this.world, taken = new Set(), at = new Map(), out = [], seen = new Set(), W = w.map.w;
-    for (const tr of w.trains.all()) { for (const k of tr.job.keys()) taken.add(k); if (tr.v === 0) for (const q of tr.path) taken.add(w.trains.key(q.x, q.y, q.p)); }      // not where a train stands
+    for (const tr of w.trains.all()) { for (const k of tr.job.keys()) taken.add(k); if (tr.v === 0 && w.trains.list.has(tr.id)) for (const q of tr.path) taken.add(w.trains.key(q.x, q.y, q.p)); }      // not where a train stands
     const worst = [];
     for (const k of w.wear.tonnes.keys()) {
       const v = w.wear.of(k); if (v < TOO || taken.has(k) || this.later.has(k)) continue;

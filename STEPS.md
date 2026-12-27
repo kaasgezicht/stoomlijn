@@ -12,9 +12,10 @@ Handover from W1 Into storage and out again (27 Dec 2026, PLAN §122.7):
 - `ui/storage.js` has a depot's Storage, a stored train's panel, the list of depots with its marks, and `depotName`.
 - The repair engine stands still when done. The automatic player sends it back (`tidy` in `tests/sim/autoplayer.js`), as a player would.
 - Saves are v45 (`stored`, `out`, `depotTo`, `home`); `tests/sim/saves/` has one of it.
-- Two checks were changed, neither to let a fault by. `books.test.js`: "no runaway" leaves out what stored engines no longer cost (£11,300 in five years, all of the difference but £97). `upgradepay.test.js`: the brakes are measured from three starts over five years, as PLAN §118.7 says (one to five), instead of one start over four: with a start some steps later the old game gave anything from -£1,380 to £4,449 against a price of £3,250, so it passed by luck.
+- Two checks were changed, neither to let a fault by. `books.test.js`: "no runaway" leaves out what stored engines no longer cost (£11,300 in five years, all of the difference but £97). `upgradepay.test.js`: every upgrade gets the five years of PLAN §118.7 ("one to five") instead of four. The second repair crew needs them now (£2,919 of £2,950 after four, £4,763 after five; before W1 it was back in four): an engine that waits in storage costs nothing, so being done sooner saves less. The brakes are measured from three starts instead of one (`upgradepay2.test.js`): with a start some steps later the old game gave anything from -£1,380 to £4,449 against a price of £3,250, so it passed by luck.
+- The player's saves: `fenley1` and `fenley2` run on byte for byte as before; in `fenley` the repair train goes into the depot instead of standing on the line before it, and train 1 calls 10 times in 18,000 steps instead of once.
 - Carried over to W5: `tr.inside`, smoke and sound at the door.
-CHECKS
+- Checks, run in parts instead of one `tools/check.sh`: all 1042 tests pass; 137 of 138 scenes passed in the full run, `trains` after its save number followed (v45), and `storage`, `storagedesk` and `repairengine` again after a last change of words; pictures, version and file lengths in order.
 
 Handover from W0b One signal for both directions (27 Dec 2026, PLAN §128 "As built"):
 - Two signals of one kind at one joint are drawn, tapped, deleted and changed as one (`posts`, `standing`, `twin` in `sim/build/signalplan.js`). Whoever goes over the signals to draw or to tap uses `standing(world)`, not `world.signals.list`.

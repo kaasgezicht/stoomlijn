@@ -8,6 +8,8 @@ import { STOCK, TRACK } from '../../sim/data.js';
 import { TICKS_PER_DAY, TICKS_PER_MONTH } from '../../sim/clock.js';
 import { layPath } from '../../sim/track/lay.js';
 import { touching } from './layouts.js';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 
 const run = (w, n, until = () => false) => { let i = 0; for (; i < n && !until(); i++) w.step(); return i; };
 const PEOPLE = [{ n: 12, from: 1, t: 0, stops: 2, to: null }];
@@ -53,6 +55,8 @@ test('the track office takes an engine from storage and has it brought back; one
   const s = setup({ more: [94] }), { w, d } = s, tr = s.buy([], 'crane'); w.orders.toDepot(tr); w.office.built = true; w.office.set('least', 1); s.wear(82, 86, 0.95);
   run(w, 300); assert.ok(w.trains.list.has(tr.id) && w.trains.get(tr.id).job.size, `it went (${w.office.why})`); run(w, 15000, () => w.trains.stored.has(tr.id)); assert.equal(w.storage.at(d.id)[0]?.id, tr.id, 'to the depot it came from, not the nearer one'); assert.equal(w.wear.stages[3], 0);
   const v = again(w); s.wear(82, 84, 0.95); w.storage.send(w.trains.get(tr.id)); run(w, 60); const o = w.trains.list.get(tr.id); run(w, 15000, () => !o.job.size && w.tick % 100 === 0 && !w.wear.stages[3]); assert.ok(v.storage.at(d.id).length === 1);
+  // the track at the depot itself is mended too, with another train stored there
+  const m = setup(), k = m.go(m.buy()), r = m.buy; run(m.w, 6000, () => k.path.at(-1).x > 40); const q = r([], 'crane'); m.w.orders.toDepot(q); m.w.orders.toDepot(k); run(m.w, 6000, () => m.w.storage.has(k)); m.w.office.built = true; m.w.office.set('least', 1); m.wear(5, 8, 0.95); run(m.w, 12000, () => !m.w.wear.stages[3] && m.w.trains.stored.size === 2 && m.w.tick % 50 === 0); assert.ok(m.w.wear.of(m.key(5)) < 0.05 && m.w.trains.stored.size === 2, `${m.w.wear.of(m.key(5))}`);
   const c = setup(), e = c.buy([], 'crane'); c.w.office.built = true; c.w.office.set('least', 1); c.w.orders.toDepot(e); e.gang = false; c.wear(40, 44, 0.95); run(c.w, 500); assert.ok(c.w.storage.has(e), 'not one kept out of it');
 });
 
@@ -135,4 +139,9 @@ test('saved with trains in storage and on the way there it goes on the same; a s
 
 test('names, engines and plans in use count those in storage', () => {
   const s = setup(), { w } = s, tr = stored(s); const n = s.buy(); assert.notEqual(n.name, tr.name); assert.notEqual(n.id, tr.id); assert.equal(w.trains.all().length, 2); assert.equal(w.trains.get(tr.id), tr); assert.ok(w.trains.sell(n.id)); assert.equal(w.roster.used('tank'), true);
+});
+
+test('the player\'s save: the repair train on its way to the depot goes in, and no longer holds up train 1 (one call in 18,000 steps before)', () => {
+  const w = World.fromSave(JSON.parse(gunzipSync(readFileSync(new URL('players/fenley.stoom', import.meta.url))))), t = w.trains.get(1), r = w.trains.get(3); assert.equal(r.depotRun, 'stay'); let calls = 0, was = t.station;
+  run(w, 18000, () => { if (t.station && t.station !== was) calls++; was = t.station; }); assert.ok(w.storage.has(r)); assert.ok(calls >= 8, `${calls} calls`); assert.equal(w.stuck.list.length, 0);
 });

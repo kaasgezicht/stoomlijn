@@ -3,7 +3,7 @@ const n1 = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 export const STORAGE_TEXT = {
   storage: {
     near: (v, n) => `Depot near ${v}${n ? ` (${n})` : ''}`, alone: n => `Depot ${n}`,
-    lower: s => s.replace(/^Depot/, 'the depot'),
+    lower: s => s.replace(/^Depot near/, 'the depot near').replace(/^Depot/, 'depot'),
     // the list of a depot
     button: n => `Storage (${n})`, tip: 'The trains that are stored in this depot', title: 'Storage',
     none: 'No trains are stored here. “Go to depot” in a train\'s panel brings it here: it goes inside, off the line, and costs nothing.',
