@@ -2403,10 +2403,23 @@ The player: "When trains are sent to the depot, I want them to disappear into th
 - What must count both: company value (`books.js`), which engines are in use (`roster.used`), figures per train and their clearing (`money.js`, `books.js`), a station taken away (`orders.forget`, `note`), trains that belong to a depot (`builder.js`), the number of trains for stages and milestones (`stages.js`), the Trains and Money panels, Find, and the choice of a repair engine (`repair.nearest`, `trackoffice.free`). The second train's lesson counts running trains only.
 - `inDepot`'s users for selling, wagons and overhauls accept a stored train.
 - **Rolling in and out:** a train going in has a length already inside (`tr.inside`); its path gets shorter from the front and the track behind it comes free piece by piece. Out is the same the other way. Drawn up to the door only, with smoke and sound until the engine is in.
-- Save: stored trains, `inside`, those waiting to come out; `SAVE_VERSION` 44 with a migration. Trains of older saves that stand in a depot stay as they stand; Go to depot stores them.
+- Save: stored trains, `inside`, those waiting to come out; the next `SAVE_VERSION` with a migration. Trains of older saves that stand in a depot stay as they stand; Go to depot stores them.
 
 ### 122.6 Choices made while planning, to confirm
 1. People on board get out at the depot and pay nothing. Reason: the train never reached their stop; making it call somewhere first would be a detour nobody asked for.
 2. With Automatic repairs the engine goes back into storage by itself. Reason: the office gave it its order, and otherwise it would be left standing on the line after every job.
 3. A new train comes out of the depot when bought, as now, not into storage. Reason: one buys it to run it.
 4. Send out brings a train out at the depot where it is stored, nowhere else. Reason: trains don't jump over the map.
+
+## 123. No long and first-class coaches (planned 27 Dec 2026, step W0)
+The player: "I don't see the added benefit of the longer and first class wagons. They bloat the game without adding any fun. Remove them from the game."
+
+**What they did.** Long third: 62 seats in 1.46 times the length of a third (32 seats), at the same price per seat. First: 18 seats at twice the fare, which nobody minded paying, so it was better nearly everywhere. The two doors of a long coach hardly ever saved time, because a stop takes 4 seconds anyway.
+
+**What goes:** the coaches First, Long third and Long first (`first`, `longCoach`, `longFirst`), and with them all that only they need: `comfort`, `firstClass`, `doors` in the data, first-class seats and fares in `passengers.js`, their models, words and i buttons.
+
+**What stays:** the third and the brake third for passengers. Long timber and Big hopper, unless the player says otherwise: they carry goods and were not part of the talk. "Third" becomes "Coach" and "Brake third" becomes "Brake coach": without a first class there is no third.
+
+**Trains that have them** (older saves): each such coach becomes one plain coach, and the company gets the difference in price and iron back. The train gets shorter, never longer, so it fits wherever it stands. People beyond the new seats leave the train without paying. One message when the game is opened says what was changed and what was paid back.
+
+**What to watch:** a train carries at most 256 people now (8 coaches), not 496. Look with a large village and a strong engine whether the station can still be kept from crowding with more trains; if not, put it in the handover with numbers, and don't change fares in this step.
