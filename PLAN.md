@@ -2385,6 +2385,12 @@ The player: "When trains are sent to the depot, I want them to disappear into th
 - It fills up with coal and water as it comes in, as now. In there nothing wears, burns or costs.
 - It keeps its name, route, wagons, wear, setting for Auto service and its figures. A load of goods stays on its wagons. People still on board get out at the depot and pay nothing; the button's tip says how many there are.
 - "Don't go to depot" calls it off for as long as it has not reached the door.
+- **You choose the depot** (the player, 27 Dec 2026: "give a list of depots that are on that rail network so you can decide to which one it should go to"). Go to depot opens a list in the train's panel: every depot on the track that hangs together with where the train is, the nearest by track on top. Each row: "Depot near Fenley" (with a number where there are more), how far by track, how many trains are stored there, whether it has an engine shed. A tap sends the train.
+  - The depots in the list get a mark in the world and on the map view, and a tap on one there does the same. "Show" on a row moves the map to it.
+  - One it has no way to now (a one-way signal, a gap for its length) stands at the bottom, grey, with the reason. It can't be chosen.
+  - With only one depot in reach the train goes there at once, and a message names it. With none: "There is no depot on this line", as a reason, not an empty list.
+  - The train's state says where it goes: "To the depot near Fenley". If that depot is taken away on the way, the train stands still and an alert says why, with the list.
+  - The same list for the repair engine and behind every Go to depot button in an alert. An engine sent by the track office goes back to the depot it came from. Visits by itself for coal, water or a service still go to the nearest that suits.
 
 ### 122.3 The Storage button
 - **In the depot's panel, beside Store: "Storage (3)"**, with the number of trains; at 0 it is there too and says that Go to depot brings trains here.
@@ -2403,7 +2409,8 @@ The player: "When trains are sent to the depot, I want them to disappear into th
 - What must count both: company value (`books.js`), which engines are in use (`roster.used`), figures per train and their clearing (`money.js`, `books.js`), a station taken away (`orders.forget`, `note`), trains that belong to a depot (`builder.js`), the number of trains for stages and milestones (`stages.js`), the Trains and Money panels, Find, and the choice of a repair engine (`repair.nearest`, `trackoffice.free`). The second train's lesson counts running trains only.
 - `inDepot`'s users for selling, wagons and overhauls accept a stored train.
 - **Rolling in and out:** a train going in has a length already inside (`tr.inside`); its path gets shorter from the front and the track behind it comes free piece by piece. Out is the same the other way. Drawn up to the door only, with smoke and sound until the engine is in.
-- Save: stored trains, `inside`, those waiting to come out; the next `SAVE_VERSION` with a migration. Trains of older saves that stand in a depot stay as they stand; Go to depot stores them.
+- **The chosen depot:** `tr.depotTo` (an id, 0 for a visit), the only goal of `goals(tr, 'depot')` when set; it replaces the repair engine's rule of its own depot first.
+- Save: stored trains, `inside`, `depotTo`, those waiting to come out; the next `SAVE_VERSION` with a migration. Trains of older saves that stand in a depot stay as they stand; Go to depot stores them.
 
 ### 122.6 Choices made while planning, to confirm
 1. People on board get out at the depot and pay nothing. Reason: the train never reached their stop; making it call somewhere first would be a detour nobody asked for.
@@ -2440,7 +2447,7 @@ The two goods wagons take the plain names; the names in the data stay, so that s
 - **Full trains on hills:** a tank engine with two full long wagons on the steepest slope the tools build.
 - **Crowds:** a train carries at most 256 people now (8 coaches), not 496. Look with a large village whether more trains still keep the station from crowding. If not: numbers in the handover, and don't change fares in this step.
 
-## 124. Told what is wrong (planned 27 Dec 2026, step W3)
+## 124. Told what is wrong (planned 27 Dec 2026, step W4)
 The player: "How do I get coal now? I'm out of coal? Do my trains stop running? I didn't get a message about the coal running out and what I should do about it. There are no factories in this map I think?" With a save (v40, kept as `tests/sim/players/fenley.stoom`).
 
 ### 124.1 What was wrong there, measured
@@ -2467,7 +2474,7 @@ The player: "How do I get coal now? I'm out of coal? Do my trains stop running? 
    Not for a train that the player stopped, stored or drives by hand, nor for a repair engine. A long line is not a fault: the month counts from its last arrival, and longer than a month if its round takes longer.
 4. **Losing money:** three months in a row with no income at all give one message in the company's name, "No money has come in for three months", which opens the Money panel.
 5. **A via point in a station:** a tap on a station's track with Via point on asks "Stop at Fenley" or "Only drive through"; stopping is the first choice. In the list a via point in a station shows the station's name with "drives through", not "Via this track".
-6. **Trains that send each other back:** `stuck.js` also notes a train that has turned back three times within 40 tiles without a call in between. The alert names both trains and offers what `wayOut` finds. The game does not solve it (§31, §119: the player's job).
+6. **Trains that send each other back** (what §126 leaves of it): `stuck.js` also notes a train that has turned back three times within 40 tiles without a call in between. The alert names both trains and offers what `wayOut` finds. The game does not solve it (§31, §119: the player's job).
 7. **One name for one thing:** the works are called what the texts call them: Factory, Coal Mine, Iron Mine, Wood Workshop, Sawmill (`data/names.json`; also `T.rail.industry` in `ui/strings.js`). "Lydmoor Ironworks" becomes "Lydmoor Factory". Names are made from the seed, so older games change with it; stations named after a works follow, unless the player renamed them.
 
 ### 124.3 What it may not become
@@ -2525,3 +2532,32 @@ Never game over (§9.1): a company without coal, cash or room for a loan must st
 1. A waiting train stays at its platform and may hold up others there. Reason: it needs coal just as they do soon; going aside costs coal.
 2. The crew brings coal only when there is some in store. Reason: otherwise coal would come from nowhere.
 3. No standing order ("buy 50 t whenever it runs low"). Reason: that is buying by itself again.
+
+## 126. The engine in front, also among other trains (planned 27 Dec 2026, step W3)
+The player: "Trains currently don't orient themselves correctly."
+
+### 126.1 What is wrong, measured
+§101 and §112 are built, and hold for a train that has the line to itself. In the player's save (`tests/sim/players/fenley.stoom`), half an hour, the player's own routes; share of the way with the engine at the back:
+
+| | Before phase S | Now |
+|---|---|---|
+| Train 1, train 2 stopped | 3 % | 3 % |
+| Trains 1 and 2 both running: train 1 | 49 %, turned 20 times | 49 %, then stands |
+| the same: train 2 | 22 % | 47 %, turned 32 times |
+| Repair train, to its work and home | 44 % | 45 % |
+
+- **Held up, a train turns back** (`giveUp`, `detour` in `orders.js`), looks for another way, finds none, comes back and turns again, about every 45 seconds. Each time it changes ends on the open line; which end is in front plays no part then (`any`, `avoid`: §112 left that out on purpose, as more trains locked otherwise).
+- **Nothing brings the engine to the front again** once the other train has gone, until the route happens to pass a loop.
+- A repair engine on its way to work or home does not mind which way it runs.
+
+### 126.2 What changes
+1. **Turn back once, then wait.** A train that turned back for another train and found no other way does not do so again for that same train until something has changed: the other one moved on, a signal turned, the track changed. It stands at its signal, engine in front if it did.
+   - Only where standing doesn't make it worse: a train that stands in the way of the one it waits for still clears the way, once, to the nearest place where the other can pass, and waits there.
+2. **To the front again.** A train with its engine at the back because of another train looks for the way that puts it in front as soon as it has the line (`late`, `leave` in `facing.js` as for a train that starts), and may set back over a switch for it (§112).
+3. **Repair engines and trains on their way to a depot** count the engine's side as others do, at half the cost: they run once, not round after round.
+4. **Out of storage** (§122) a train always comes with its engine in front, whichever way it went in.
+5. Where a train can't turn (no loop, no triangle) it runs backwards every other trip, as now; the hint of §112 stays.
+
+### 126.3 What must not get worse
+- The 432 runs with two and three trains and the 120 random networks of §112: no more trains locked, no fewer calls.
+- §31 and §119 hold: the game doesn't solve a jam. A train that waits at red instead of running to and fro makes the jam visible, so that the alert comes after three minutes as for any other.

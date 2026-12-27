@@ -151,3 +151,4 @@
 - 2026-12-27 Planned W0: three wagons stay, Coach, Timber wagon (the long one) and Hopper wagon (the big one); the other six leave the game (PLAN §123).
 - 2026-12-27 Planned W2 after the player's save: messages for no coal, no fares and trains that send each other back; a via point in a station asks; works are called Factory and Coal Mine like in the texts (PLAN §124). Rolling into the depot is W3 now.
 - 2026-12-27 Planned W2 anew: nothing is bought by itself, trains stop without coal, warnings by how long it lasts (PLAN §125). The other messages are W3 now, rolling into the depot W4.
+- 2026-12-27 Planned: Go to depot gives a list of the depots on the network (PLAN §122.2, W1); W3, a held-up train turns back once and gets its engine to the front again (PLAN §126). Messages are W4 now, rolling into the depot W5.
