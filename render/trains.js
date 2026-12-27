@@ -27,6 +27,7 @@ import { machine, billboard } from './machines.js';
 import { someone, semaphoreAt } from './life.js';
 import { villagerSprites } from './villagers.js';
 import { MACHINES, stepOf } from '../models/machines.js';
+import { cranes, hasJib, jibSprite, drawJib } from './jib.js';
 import { DETAILED, detailOf } from '../models/detailed.js';
 import { isYard } from '../sim/rail/yardplan.js';
 
@@ -78,10 +79,10 @@ export function railSprites(world, atlas, cam, alpha) {
   const out = [], st = world.stations, tr = world.track;
   const res = cam.res, close = atlas.close; if (res >= 1) close.frame(res === 1); if (!cam.calm) close.hurry();        // 2x and 4x: bodies made by a worker (finesprites.js)
   const ahead = (name, th, X, Y, Z) => { if (cam.middle(X, Y, Z)) close.ahead(name, th, res); };      // and the next size before it is needed
-  // dist: how far it has rolled; for a machine, how high it hangs over the ground (null: no shadow)
-  const add = (name, th, X, Y, Z, ph = 0, dist = 0) => {
+  // pose: how the crane on it stands (jib.js); dist: how far it has rolled; for a machine, how high it hangs over the ground (null: no shadow)
+  const add = (name, th, X, Y, Z, ph = 0, dist = 0, pose = null) => {
     if (!onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis))) return; if (MACHINES[name]) { ahead(stepOf(name, ph - Math.floor(ph)), th, X, Y, Z); out.push(machine(atlas, name, th, X, Y, Z, ph, dist, res)); return; }
-    const n = detailOf(name, ph), { made, fine } = close.shown(n, th, res); ahead(n, th, X, Y, Z); out.push({ name, spr: atlas.sprite(name, th, ph), fine, made, gear: (made || fine) && (() => DETAILED[n].gear(dist)), X, Y, Z });
+    const n = detailOf(name, ph), { made, fine } = close.shown(n, th, res); ahead(n, th, X, Y, Z); if (pose) out.push({ name: 'jib', spr: jibSprite(name, pose, th), live: (made || fine) && ((f, x, y, d, m) => drawJib(f, name, pose, (made || fine).th, x, y, d, m)), X, Y, Z }); out.push({ name, spr: atlas.sprite(name, th, ph), fine, made, gear: (made || fine) && (() => DETAILED[n].gear(dist)), X, Y, Z });
   };
   const put = o => { if (onScreen(cam, o.X, o.Y, o.Z, 100 * Math.max(1, cam.vis))) { ahead(o.name, o.th, o.X, o.Y, o.Z); out.push(stationPart(atlas, o, res)); } };
   const person = (p, X, Y, Z) => { if (onScreen(cam, X, Y, Z, 30 * Math.max(1, cam.vis))) { ahead(`folk.${p.k}`, p.th, X, Y, Z); out.push(someone(close, p, X, Y, Z + 0.5, res)); } };
@@ -104,7 +105,7 @@ export function railSprites(world, atlas, cam, alpha) {
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
     trolleySprite(world, t, alpha, add);
     const cs = carsOf(world, t, lag); doorSprites(world, t, cs, alpha, person);
-    for (const c of cs) add(c.model, c.th, c.X, c.Y, c.Z, c.loco ? ph : wheelPhase(t, lag, c.wheel || WHEEL), rolled(t, lag));
+    for (const c of cs) add(c.model, c.th, c.X, c.Y, c.Z, c.loco ? ph : wheelPhase(t, lag, c.wheel || WHEEL), rolled(t, lag), hasJib(c.model) ? cranes.pose(world, t) : null);
   }
   return out;
 }

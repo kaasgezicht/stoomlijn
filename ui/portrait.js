@@ -3,6 +3,8 @@
 // double-density sprite (PLAN §59) 1 px.
 import { Frame, doubled } from '../render/frame.js';
 import { drawLive } from '../render/live.js';
+import { hasJib, drawJib, jibSprite } from '../render/jib.js';
+import { REST } from '../models/locos/cranetank.js';
 import { darkOf } from '../render/finemake.js';
 import { DETAILED } from '../models/detailed.js';
 import { PALETTE } from '../models/palette.js';
@@ -28,8 +30,9 @@ export const fineParts = parts => !!atlas && parts.map(p => atlas.fine(p.name, p
 export function putParts(f, parts, cx, cy, m = 1) {
   for (const { name, th = 0, X = 0, Y = 0, Z = 0, ph = 0, dist = 0 } of parts) {
     const s = atlas.sprite(name, th, ph), at = [(cx + X - Y) * m, (cy + (X + Y) / 2 - Z) * m, X + Y + Z];
-    if (m === 1) { f.comp(s, ...at); continue; }
+    if (m === 1) { f.comp(s, ...at); if (hasJib(name)) f.comp(jibSprite(name, REST, th), ...at); continue; }
     const q = atlas.fine(name, th); f.comp(q || doubled(s), ...at); if (q && DETAILED[name]) drawLive(f, DETAILED[name].gear(dist), q.th, ...at, m, PALETTE, darkOf(q.shade));
+    if (hasJib(name)) drawJib(f, name, REST, q ? q.th : th, ...at, m);
   }
 }
 /** The picture `key` made of parts: `<i class="art artN">`. feet: keep the same ground line under every picture. */

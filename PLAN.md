@@ -2064,6 +2064,14 @@ Automatic player, 4 worlds of 256² (d1, s1, b2, g7), minutes at 1x. It is no pe
 - **The works wagon goes from the store.** Trains that have one keep it and go on mending (old saves); Clone leaves it out.
 - One more train on the line: today's trains with a works wagon mend while they carry people. So look at jams on single lines, the track office (§48) and the automatic player, which gives each train a works wagon.
 
+**As built, its looks (S2, 27 Dec 2026).** After real ones; photographs were looked at, nothing was copied:
+- Andrew Barclay 880 of 1902, "Glenfield No. 1", an 0-4-0 crane tank (ribblesteam.org.uk): green lined in cream, a turning jib of 16 ft for 5 tons with a large spoked gear wheel, maroon wheels, red rods. The colours, the gear wheel and the wheels come from it.
+- Robert Stephenson & Hawthorns 1082 of 1950 (collection.powerhouse.com.au/object/139042): jib 6.63 m, wheels 3 ft 3 in, 39 t 9 cwt, 4.0 m high, 2.5 m wide, a counterweight of 3 t. The measures come from it.
+- Also read: the North Eastern Railway's class H1 (lner.info/locos/J/j78.php) and the South Eastern Railway's 302 (sremg.org.uk/steam/ser_st-crane.shtml). The first crane engine: Dübs, Glasgow, 1868.
+- `models/locos/cranetank.js`: the body, the wheels and rods, and the crane (`jib(pose, S)`). A pose is `turn` (radians, 0 = ahead), `out`, `down` (0 to 1) and `wound` (radians, the gear wheel). `hookAt(pose)` says where the hook is, for S3b. New rails in a rack on its left, a rusty one on its right, "P.WAY" (permanent way) on the tanks.
+- **Unlike the real ones**: the jib is in two parts that slide. A real one is always at its full length and stands out over the buffers; this one stays within the engine's own length on the way and reaches one tile past either end at work.
+- `render/jib.js` draws the crane each frame (0.8 ms at 4x, 0.2 ms at 2x); at 1x and smaller it is a sprite made when first needed, 128 ways round. Nothing of it is in the atlas, which grew by about 110 KB; the engine takes less room there than any of the other nine. `cranes.pose` gives the pose, at rest for now.
+
 ### 118.6 Track, tapped
 - A tap on track, when nothing else is meant (§102: things on it, stations, trains and villages go first), opens a small panel **Track**: how worn that piece is, as a bar and in per cent; how fast trains may go there now, and at what wear they get slower; the worst piece between here and the next switch or station; how much iron mending takes. The i button says what wear is.
 - That stretch shows in the colours of wear (`render/wearline.js`) as long as the panel is open.

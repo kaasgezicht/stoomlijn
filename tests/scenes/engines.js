@@ -2,6 +2,7 @@
 // (-night), and in the store on a phone (-store). The scene classics is the same for our other engines. Checks that all are drawn fine at 2x and 4x and that a new one is bought by touch.
 export const query = '?seed=7&map=256&speed=0&hour=12';
 const SHEET = { width: 1760, height: 1400 };
+export const wander = true;
 export const device = { viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const settle = async page => { await frames(page); await page.waitForFunction(() => { const i = game.view.info(); return i.missing === 0 && i.queued === 0 && i.busy === 0 && !game.atlas.close.info().fineWanted; }, null, { timeout: 20000 }); await frames(page); };

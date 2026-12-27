@@ -10,6 +10,8 @@ const { MODELS } = await import('../models/index.js');
 const { DETAILED } = await import('../models/detailed.js');
 const { MACHINES } = await import('../models/machines.js');
 const { makeSprite, darkOf, siteName } = await import('../render/finemake.js');
+const { drawJib, jibSprite } = await import('../render/jib.js');
+const { REST } = await import('../models/locos/cranetank.js');
 const { drawLive } = await import('../render/live.js');
 const { Frame } = await import('../render/frame.js');
 const { LOOKS } = await import('../models/scenery/looks.js');
@@ -37,6 +39,8 @@ export function* everything(headings = [0, 8, 20], stock = true) {
     const th = k / 64 * TURN, [base, no] = name.split('#'), M = MODELS[base];
     yield { name, kind: base.split('.')[0], th, one: () => phasesOf(base, M, th)[no || 0], lod: true,
       fine: (f, S, x, y) => { const m = makeSprite(name, k * (S / 2), S); f.comp(m.spr, x, y, 0); drawLive(f, DETAILED[name].gear(0), m.th, x, y, 0, S, PALETTE, darkOf(m.shade)); } };
+    // the crane on an engine, at rest and stretched to the side
+    if (DETAILED[name].jib) for (const [say, pose] of [['rest', REST], ['out', { turn: 1, out: 1, down: 1, wound: 0 }]]) yield { name: `${name} jib ${say}`, kind: 'jib', th, lod: true, one: () => jibSprite(name, pose, th), fine: (f, S, x, y) => drawJib(f, name, pose, th, x, y, 0, S) };
   }
   const plain = (name, kind, k) => ({ name, kind, th: k, one: () => makeSprite(name, k, 1).spr, fine: (f, S, x, y) => f.comp(makeSprite(name, k, S).spr, x, y, 0) });
   for (const [n, d] of Object.entries(MACHINES)) for (const k of headings.length > 1 ? [0, 1] : [0]) yield plain(d.phases > 1 ? `${n}#0` : n, 'machine', k);

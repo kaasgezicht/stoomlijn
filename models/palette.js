@@ -78,6 +78,7 @@ export const PALETTE = makePalette([
   // Bavarian green, bluer and deeper, its darker edge; garter blue
   // liveries of V8a (PLAN §73): Midland crimson lake, Great Western green, Caledonian blue, each with its darker edge
   ['lake', ['#23060a', '#3d0b11', '#5a1218', '#761b1f', '#8f2a28', '#ab4438']], ['lakeD', ['#160407', '#28080c', '#3b0c11', '#511417', '#6b2320']],
+  ['glen', ['#24403a', '#3b5f50', '#567f69', '#739c80', '#90b697', '#b0cfb0']], ['glenD', ['#0d1a1a', '#152827', '#1f3835', '#2c4b45', '#3e6158']],      // the crane engine's pale green and its edge
   ['brun', ['#0a1c12', '#112c1c', '#193f28', '#245538', '#356a4c', '#4e8566']], ['brunD', ['#060f0a', '#0a1a11', '#10271a', '#183725', '#275039']],
   ['grime', ['#0a0a0e', '#121318', '#1a1c22', '#24272e', '#31353d', '#434852', '#5a606b']],              // the 2-8-0's black, duller than `soot`
   ['cal', ['#0a1830', '#11284c', '#19396a', '#254f89', '#37659e', '#5583b4']], ['calD', ['#060e1e', '#0b1a33', '#102748', '#19365f', '#284c7c']],

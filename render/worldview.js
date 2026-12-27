@@ -239,6 +239,7 @@ export class WorldView {
     for (const s of this.sprites.concat(this.extra)) {
       if (s.part) continue;
       const [x, y, d] = at(s);
+      if (s.live) { s.live(frame, x, y, d, m); continue; }
       const q = s.made || s.fine;
       if (s.made) frame.comp(s.made.spr, x, y, d); else if (s.fine) frame.compUp(s.fine, x, y, d, m / 2);
       if (q) drawLive(frame, s.gear(), q.th, x, y, d, m, PALETTE, darkOf(q.shade)); else frame.compUp(s.spr, x, y, d, m, s.xray ? XRAY : null);

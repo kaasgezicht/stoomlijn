@@ -6,6 +6,7 @@ import { STOCK } from '../../sim/data.js';
 import { DETAILED } from '../../models/detailed.js';
 import { linkage, liveGear } from '../../models/locos/gear.js';
 import { TANK } from '../../models/locos/tankengine.js';
+import { CRANE } from '../../models/locos/cranetank.js';
 import { MIXED } from '../../models/locos/mixed.js';
 import { GOODS } from '../../models/locos/goods.js';
 import { HEAVY } from '../../models/locos/heavy.js';
@@ -15,7 +16,7 @@ test('all engines and their tenders have a detailed model', () => {
 });
 
 test('pistons, crossheads and valve gear have the room they need, all the way round', () => {
-  for (const [name, o] of Object.entries({ TANK, MIXED, GOODS, HEAVY })) {
+  for (const [name, o] of Object.entries({ TANK, MIXED, GOODS, HEAVY, CRANE })) {
     assert.ok(o.cyl[0] < o.cyl[1] && o.yc + o.rcyl < 7.5, name);
     for (let i = 0; i < 64; i++) {
       const a = i * Math.PI / 32, z = o.R - o.rc * Math.sin(a), hx = o.drivers[0] + o.rc * Math.cos(a) + Math.sqrt(o.L ** 2 - (z - o.cz) ** 2);

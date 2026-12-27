@@ -6,6 +6,7 @@ import { tankLoco } from './locos/tank.js';
 import { demoStation } from './stations/demo.js';
 import { MACHINES } from './machines.js';
 import { STOCK } from '../sim/data.js';
+import { CRANE } from './locos/cranetank.js';
 import { signal } from './signals.js';
 import { demoCoach } from './wagons/democoach.js';
 
@@ -18,7 +19,7 @@ export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },
   'coach.demo': { recipe: demoCoach, angles: 8 },
   ...Object.fromEntries(['block', 'path', 'oneway'].map(k => [`signal.${k}`, { recipe: ph => signal(k, ph * 4 / 3), angles: 8, phases: 4 }])),      // the arm goes up
-  ...Object.fromEntries(engines),
+  ...Object.fromEntries(engines), 'loco.crane': small(8, TAU * CRANE.R),      // the repair engine, not in data/stock.json before step S3
   ...all(['coach', 'brake', 'first', 'longCoach', 'longFirst', 'timber', 'longTimber', 'hopper', 'bigHopper', 'works'].map(k => `wagon.${k}`), () => rolls),
   // what comes in four pictures of its own (name#0 to #3): loads by how full, the men at the trolley, hay waggons
   ...all(['load.coal', 'load.iron', 'load.big.coal', 'load.big.iron', 'crew.trolley', 'farm.cart', 'farm.straw'], () => small(4)),

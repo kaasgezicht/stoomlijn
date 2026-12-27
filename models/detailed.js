@@ -8,6 +8,7 @@ import { stirling, stirlingTender, STIRLING, STIRLING_TENDER } from './locos/sti
 import { s36, s36Tender, S36, S36_TENDER } from './locos/s36.js';
 import { mallard, mallardTender, MALLARD, MALLARD_TENDER } from './locos/mallard.js';
 import { tank242, TANK } from './locos/tankengine.js';
+import { craneTank, CRANE, jib } from './locos/cranetank.js';
 import { mixed, mixedTender, MIXED, MIXED_TENDER } from './locos/mixed.js';
 import { goods, goodsTender, GOODS, GOODS_TENDER } from './locos/goods.js';
 import { heavy, heavyTender, HEAVY, HEAVY_TENDER } from './locos/heavy.js';
@@ -36,6 +37,7 @@ export const DETAILED = {
   'wagon.hopper': on(hopper, HOPPER_WHEELS), 'wagon.bigHopper': on(bigHopper, BIG_HOPPER_WHEELS), 'wagon.works': on(works, WORKS_WHEELS),
   ...four('crew.trolley', crewTrolley), ...four('load.coal', (ph, S) => hopperLoad('coal', ph, S)), ...four('load.iron', (ph, S) => hopperLoad('ore', ph, S)), ...four('load.big.coal', (ph, S) => bigLoad('coal', ph, S)), ...four('load.big.iron', (ph, S) => bigLoad('ore', ph, S)),
   'loco.tankengine': { body: S => tank242(S), gear: d => liveGear(TANK, d) },
+  'loco.crane': { body: S => craneTank(S), gear: d => liveGear(CRANE, d), jib },      // jib(pose, S): the crane on it, which turns by itself (render/jib.js)
   'loco.mixed': { body: S => mixed(S), gear: d => liveGear(MIXED, d) },
   'tender.mixed': { body: S => mixedTender(S), gear: (d, glint) => liveGear(MIXED_TENDER, d, glint) },
   'loco.goods': { body: S => goods(S), gear: d => liveGear(GOODS, d) },
