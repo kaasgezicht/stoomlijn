@@ -25,13 +25,14 @@ export class Coaling {
     const s = w.stations.list.get(tr.station); if (s && s.cls !== 'halt') return `s${s.id}`;
     return w.lineside.list.get(tr.served)?.type === 'coal' ? `l${tr.served}` : '';
   }
-  /** What it needs in its bunker to reach the next place from the one it called at last (t). */
+  /** What it needs in its bunker now to reach the next place from the one it called at last (t): what that way took, less what it has burnt of it. */
   need(tr) {
     const cap = STOCK.locos[tr.loco].bunker, all = Object.values(tr.hauls), t = tr.hauls[tr.from] || all.flat(); if (hasCrane(tr) || !t.length) return cap * U.topUp;
-    return Math.min(cap * 0.95, Math.max(...t) * SPARE);
+    return Math.max(0, Math.min(cap * 0.95, Math.max(...t) * SPARE) - tr.burnt);
   }
-  /** It has come to place `key`: what the way took is noted. */
+  /** It has come to place `key`: what the way took is noted. A depot between two stations doesn't end a way: a train that turns round there may next time go straight on. */
   came(tr, key) {
+    if (key[0] === 'd' && tr.from && tr.from[0] !== 'd') return;
     if (tr.from && tr.burnt > 0.001) { const h = tr.hauls[tr.from] || []; delete tr.hauls[tr.from]; tr.hauls[tr.from] = [...h, tr.burnt].slice(-2); const ks = Object.keys(tr.hauls); if (ks.length > KEEP) delete tr.hauls[ks[0]]; }
     tr.from = key; tr.burnt = 0;
   }

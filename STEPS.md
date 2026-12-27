@@ -15,6 +15,7 @@ Handover from W3 The engine in front, also among other trains (27 Dec 2026, PLAN
 - Saves are v47 (`gave`); `tests/sim/saves/` has one of it. The fixed hash in `signalpair.test.js` is new, as the trains of that save run differently on purpose.
 - **Not quite met:** §126.3 holds taken together (fewer locked, more calls), but on lines without a passing place 172 of 456 lock instead of 171, with 1.4 % fewer calls.
 - Carried over to W4: two trains on a line without a place to pass send each other back for ever, each calling at one end only, and nothing is said.
+- `coaling.js` `came`, `need`: a depot between two stations doesn't end a way. `upgradeyears.js` takes the mean of a year's months (why: §126.4).
 - Checks: still running.
 
 Handover from W2 Coal is a resource (27 Dec 2026, PLAN §125.8):

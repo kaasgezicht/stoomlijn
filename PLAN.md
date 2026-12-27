@@ -2657,6 +2657,8 @@ The player's saves, an hour with both trains running; each figure for train 1 an
 | 100 random networks with and without signals, 8 trains: without a call at the end | 715 | 718 |
 | the same: calls | 5,685 | 5,682 |
 
+- **Coal, found on the way** (§125.2): a train noted at its last place what the way took. One that had turned round in the depot beside the station noted only the few metres to there, and later left with far too little. Now such a depot doesn't end a way, and what has been burnt already counts. Fewer than one train in twenty runs dry on the line again.
+- **The upgrade test measured on one day a year.** Every two years a repair train closes that line for two months, so the gain jumped between 328 and 27,861 from year to year. It now takes the mean of the twelve months; what it asks is the same, and the game before W3 passes it as well.
 - **Not quite met:** "no more trains locked, no fewer calls" holds taken together, not in each group. Of the lines without a passing place one more locks (three trains, one loop before and one past), and calls are 1.4 % fewer. Those are lines on which the trains only sent each other back to the station they came from.
 - **What stays:** on a single line without a place to pass, two trains still send each other back and each calls at one end only. The player isn't told, as both keep calling. That belongs to §124 (W4).
 
