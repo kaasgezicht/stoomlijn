@@ -8,7 +8,7 @@ export const COMPANY = {
     button: 'Mend this stretch', by: n => `Train ${n} is to mend it`, sent: (n, k) => `Train ${n} goes to mend ${k} piece${k === 1 ? '' : 's'} of track.`,
     why: { none: 'Nothing to mend here.', train: 'No repair train can go now.', way: 'No repair train can get there now.' },
     about: 'Every train wears the track it runs over; heavy ones wear it more. Worn track slows trains down, but it never closes. The colours show this stretch, up to the next switch or station.',
-    how: 'A repair train mends it: an engine with a works wagon, from a depot\'s Store.',
+    how: 'A repair engine mends it. Buy one in a depot\'s Store.',
   },
   guide: {
     offer: 'Guided start', offerTip: 'Shows you step by step how to build your first line', stepOf: (n, of) => `Step ${n} of ${of}`,
@@ -75,7 +75,7 @@ export const COMPANY = {
   depot: {
     figs: { speed: 'Speed', pull: 'Pull', power: 'Power', range: 'Coal' }, kmh: v => `${v} km/h`, kn: v => `${v} kN`, kw: v => `${v} kW`, coal: v => `${v} t`,
     plans: 'Plans', plansFirst: m => `Once for all depots; then ${m} each.`, buyPlans: 'Buy plans', plansBought: n => `Plans bought: ${n}. Now it can be built in every depot.`,
-    turnTip: 'Drag to turn it', engines: 'Engines', wagons: 'Add wagons', train: 'Your train', newTrain: 'New train (not bought yet)', chosen: 'Chosen', takeOff: 'Take off', seats: n => `${n} seats`, load: n => `${n} t`, mends: 'mends track', lack: s => `${s} short`,
+    turnTip: 'Drag to turn it', engines: 'Engines', wagons: 'Add wagons', train: 'Your train', newTrain: 'New train (not bought yet)', alone: 'It works alone: it takes no wagons. Bought, it waits in this depot until there is track to mend.', chosen: 'Chosen', takeOff: 'Take off', seats: n => `${n} seats`, load: n => `${n} t`, mends: 'mends track', lack: s => `${s} short`,
     now: 'Now', then: 'With it', breaks: 'Breakdowns', wears: 'Wear', bill: 'Overhaul bill', time: 'Overhaul time', nowSend: 'You pick the worn track and send a train.', thenSend: 'Repair trains go when your conditions are met.', locked: 'Locked',
     title: 'Depot', plain: 'A plain depot: fuel, water and overhauls.', shed: 'With an engine shed: engines are serviced here, and overhauled cheaper and quicker.',
     store: 'Store', storeTip: 'Buy trains and upgrades', tabs: { trains: 'Trains', upgrades: 'Upgrades' }, inside: 'In the depot', empty: 'No train is in.', back: 'Back',
@@ -86,7 +86,7 @@ export const COMPANY = {
     unlocked: 'Track office unlocked: buy it in a depot\'s Store under Upgrades, and repair trains go by themselves.',
     on: 'Send repair trains by themselves', off: 'Off: you send them', stage: 'Go when track is so worn that trains slow to', stages: v => `${v} km/h`, least: 'With at least so many worn pieces together', keep: 'Always keep this much iron', tonnes: n => `${n} t`,
     waiting: n => `${n} piece${n === 1 ? '' : 's'} worn that much and waiting.`, out: n => `Sent by the office: train ${n}.`,
-    why: { none: 'Nothing to mend.', train: 'No repair train may go: buy an engine with a works wagon, or switch one on in its Repair panel.', busy: 'All repair trains are busy.', iron: 'Not enough iron above what you keep.', way: 'No repair train can get there now.' },
+    why: { none: 'Nothing to mend.', train: 'No repair train may go: buy a repair engine, or switch one on in its Repair panel.', busy: 'All repair trains are busy.', iron: 'Not enough iron above what you keep.', way: 'No repair train can get there now.' },
     gang: 'Sent by the track office', gangTip: 'On: the track office may send this train. Off: only you do.',
   },
   // milestones and the company's upgrades (PLAN §56)

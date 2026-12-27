@@ -56,6 +56,6 @@ test('an engine pulls what it says up the steepest slope; with more it only craw
 test('the store has an i button on every card', () => {
   const map = new TileMap(64, 64); map.heights.fill(4); const w = new World('store', { map }); layPath(w.track, { x: 2, y: 10, side: 2, h: 0, z: 16 }, '20S');
   const h = storeHtml(w, { id: w.stations.addDepot(2, 10).id, loco: 'tank', tab: 'trains', ed: { loco: 'tank', wagons: [], sel: -1 } });
-  for (const k of [...Object.keys(STOCK.locos), ...Object.keys(STOCK.wagons)]) assert.ok(h.includes(`data-info="stock.${k}"`), k);
+  for (const k of [...Object.keys(STOCK.locos), ...Object.keys(STOCK.wagons).filter(k => !STOCK.wagons[k].old)]) assert.ok(h.includes(`data-info="stock.${k}"`), k);
   assert.ok(readFileSync(new URL('../../ui/skin.css', import.meta.url), 'utf8').includes('.item >'));
 });

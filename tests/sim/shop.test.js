@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { World } from '../../sim/world.js';
 import { STOCK } from '../../sim/data.js';
 import { layPath } from '../../sim/track/lay.js';
-import { storeHtml, editHtml, depotHtml } from '../../ui/store.js';
+import { storeHtml, editHtml, depotHtml, chooseLoco } from '../../ui/store.js';
 import { lackOf, change } from '../../ui/shopparts.js';
 import { stockParts } from '../../ui/portrait.js';
 
@@ -21,7 +21,7 @@ const count = (s, re) => (s.match(re) || []).length;
 test('a card for every engine and wagon in the data, with its price', () => {
   const { w, st } = shop(), h = storeHtml(w, st);
   for (const k of Object.keys(STOCK.locos)) assert.ok(h.includes(`data-loco="${k}"`), k);
-  for (const k of Object.keys(STOCK.wagons)) assert.ok(h.includes(`data-add="${k}"`), k);
+  for (const k of Object.keys(STOCK.wagons)) assert.equal(h.includes(`data-add="${k}"`), !STOCK.wagons[k].old, k); assert.ok(!h.includes('data-add="works"'));
   assert.equal(count(h, /class="tag dear"/g), 0); assert.match(h, /Iron 48 t \(you have 300 t\)/);
   assert.match(h, /class="go" data-act="buy" >/);
 });
@@ -56,6 +56,12 @@ test('changing wagons: the difference is on the tag, a refund never too dear', (
   st.ed.wagons = ['coach']; w.money.cash = 0;
   const h = editHtml(w, st, tr); assert.match(h, /−£1,200/); assert.match(h, /class="go" data-act="apply"/);
   assert.match(depotHtml(w, id, () => 'here'), /class="card in"/);
+});
+
+test('the repair engine: no wagons to add; those chosen before come back with another engine', () => {
+  const { w, st, id } = shop(); chooseLoco(st, 'crane'); assert.deepEqual([st.loco, st.ed.wagons], ['crane', []]); chooseLoco(st, 'crane');
+  const h = storeHtml(w, st); assert.ok(!/data-add=/.test(h)); assert.match(h, /takes no wagons/); assert.match(h, /£6,000/); assert.match(h, /Iron 50 t/); assert.match(h, /class="go" data-act="buy" >/); assert.ok(w.trains.buy(id, st.loco, st.ed.wagons).id);
+  chooseLoco(st, 'tank'); assert.deepEqual(st.ed.wagons, ['coach', 'coach']); st.ed.wagons = []; chooseLoco(st, 'terrier'); assert.deepEqual(st.ed.wagons, [], 'taken off by hand: it stays off');
 });
 
 test('pictures: an engine and its tender stand behind each other, facing left', () => {

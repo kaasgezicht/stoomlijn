@@ -231,6 +231,28 @@
       "water": 25,
       "thrift": 0.7,
       "life": 12000
+    },
+    "crane": {
+      "parts": [
+        {
+          "model": "loco.crane",
+          "len": 1.7
+        }
+      ],
+      "wheel": 2.35,
+      "chimney": 9.8,
+      "mass": 42,
+      "te": 62,
+      "power": 180,
+      "vmax": 50,
+      "brake": 0.7,
+      "price": 6000,
+      "running": 20,
+      "iron": 50,
+      "bunker": 8,
+      "water": 5,
+      "works": true,
+      "life": 5000
     }
   },
   "wagons": {
@@ -395,6 +417,7 @@
       "mass": 14,
       "seats": 0,
       "works": true,
+      "old": true,
       "price": 1500,
       "running": 8,
       "iron": 10

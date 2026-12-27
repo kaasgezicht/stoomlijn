@@ -3,6 +3,7 @@
 // track in the trains list and a train's state.
 import { T } from './strings.js';
 import { TRACK } from '../sim/data.js';
+import { hasCrane } from '../sim/rail/repair.js';
 import { WEAR_COLOURS, wornOnScreen } from '../render/wearline.js';
 
 const P = T.repair, REACH = 14, r1 = v => Math.round(v * 10) / 10;
@@ -17,6 +18,7 @@ export function repairHtml(w, tr) {
 /** What a train with a repair job is doing, or null. */
 export function repairState(w, tr) {
   const s = w.repair.state(tr);
+  if (hasCrane(tr) && !tr.depotRun && !tr.lost && tr.any) return P.aside;
   return !s ? null : s === 'way' && tr.lost ? P.lost : P.state[s](tr.job.size);
 }
 /** The limit of the worst track under a train (km/h), or 0. */

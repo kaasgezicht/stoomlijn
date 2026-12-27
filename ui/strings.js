@@ -234,13 +234,13 @@ export const T = {
   rail: {
     trains: 'Trains', trainsTip: 'Your trains', none: 'No trains yet. Build a depot at the end of a line, tap it and open the Store.',
     depot: 'Depot', buy: 'Buy', loco: 'Engine', coaches: 'Coaches', price: 'Price', close: 'Close',
-    locos: { tank: 'Tank engine', terrier: 'Brighton Terrier', mixed: '4-4-0 express', stirling: 'Stirling Single', goods: '0-6-0 goods', heavy: '2-8-0 heavy', s36: 'Bavarian S 3/6', express: 'DR Class 01', mallard: 'LNER Mallard' },
-    locoInfo: { tank: 'Small and strong at the start; 60 km/h.', terrier: 'A little Brighton engine of 1872: cheap to buy and light on coal, for short trains on level branch lines; 50 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.', stirling: 'Great Northern No. 1 of 1870. One pair of driving wheels taller than a man: very fast with a light train on level track, but it slips on hills; 120 km/h.', goods: 'Six driving wheels: pulls a loaded goods train uphill; 70 km/h.', heavy: 'Eight driving wheels: the strongest, for long heavy trains in the hills; 80 km/h.', s36: 'Munich\'s express engine of 1908, four cylinders and a pointed smokebox door: strong, quick and sparing with coal; 120 km/h.', express: 'Six wheels as tall as a man: a full express of long coaches at 130 km/h.', mallard: 'The fastest steam engine in the world: 203 km/h in 1938. Its smooth shape and double chimney save nearly a third of the coal. 160 km/h on a long, straight line.' },
+    locos: { tank: 'Tank engine', terrier: 'Brighton Terrier', mixed: '4-4-0 express', stirling: 'Stirling Single', goods: '0-6-0 goods', heavy: '2-8-0 heavy', s36: 'Bavarian S 3/6', express: 'DR Class 01', mallard: 'LNER Mallard', crane: 'Repair engine' },
+    locoInfo: { tank: 'Small and strong at the start; 60 km/h.', terrier: 'A little Brighton engine of 1872: cheap to buy and light on coal, for short trains on level branch lines; 50 km/h.', mixed: 'Fast and powerful with its tender; 100 km/h.', stirling: 'Great Northern No. 1 of 1870. One pair of driving wheels taller than a man: very fast with a light train on level track, but it slips on hills; 120 km/h.', goods: 'Six driving wheels: pulls a loaded goods train uphill; 70 km/h.', heavy: 'Eight driving wheels: the strongest, for long heavy trains in the hills; 80 km/h.', s36: 'Munich\'s express engine of 1908, four cylinders and a pointed smokebox door: strong, quick and sparing with coal; 120 km/h.', express: 'Six wheels as tall as a man: a full express of long coaches at 130 km/h.', mallard: 'The fastest steam engine in the world: 203 km/h in 1938. Its smooth shape and double chimney save nearly a third of the coal. 160 km/h on a long, straight line.', crane: 'A tank engine with a steam crane on its back: it lifts worn track out and puts new in. No wagons, no route; 50 km/h.' },
     wagons: { coach: 'coach', coaches: 'coaches' },
     // the wagon editor (D2)
     wagonNames: { coach: 'Third', brake: 'Brake third', first: 'First', longCoach: 'Long third', longFirst: 'Long first', timber: 'Timber wagon', longTimber: 'Long timber', hopper: 'Hopper wagon', bigHopper: 'Big hopper', works: 'Works wagon' },
     wagonShort: { coach: '3rd', brake: 'Brake', first: '1st', longCoach: 'Long 3rd', longFirst: 'Long 1st', timber: 'Logs', longTimber: 'Long logs', hopper: 'Hopper', bigHopper: 'Big hopper', works: 'Works' },
-    wagonInfo: { coach: '32 seats, third class.', brake: '20 seats and the guard\'s compartment.', first: '18 seats in comfort; dearer to buy.', longCoach: '62 seats on two bogies, doors at both ends.', longFirst: '36 seats in comfort on two bogies, doors at both ends.', longTimber: '40 t of logs: four bundles, two end to end. Needs a strong engine.', bigHopper: '40 t of coal or iron in two hoppers. Needs a strong engine.', timber: '20 t of logs, two bundles. Loaded and unloaded by the gantry at a wood station.', hopper: '20 t of coal or iron. Filled by the chute at a mine, emptied over the pit at a factory.', works: 'Makes a repair train: mends worn track with iron from the stores.' },
+    wagonInfo: { coach: '32 seats, third class.', brake: '20 seats and the guard\'s compartment.', first: '18 seats in comfort; dearer to buy.', longCoach: '62 seats on two bogies, doors at both ends.', longFirst: '36 seats in comfort on two bogies, doors at both ends.', longTimber: '40 t of logs: four bundles, two end to end. Needs a strong engine.', bigHopper: '40 t of coal or iron in two hoppers. Needs a strong engine.', timber: '20 t of logs, two bundles. Loaded and unloaded by the gantry at a wood station.', hopper: '20 t of coal or iron. Filled by the chute at a mine, emptied over the pit at a factory.', works: 'Mends worn track with iron from the stores. No longer sold: the repair engine does this now.' },
     cars: n => `${n} car${n === 1 ? '' : 's'}`, addTip: n => `Add at the end: ${n}`,
     carLeft: 'Move the chosen car towards the engine', carRight: 'Move the chosen car back', carRemove: 'Take the chosen car off',
     pickCar: 'Tap a coach to move it or take it off.',
@@ -250,7 +250,7 @@ export const T = {
     tenderFirst: v => `tender first, ${v} km/h`, backwards: 'Engine at the back', backSlow: (v, top) => `Slower this way: ${v} km/h at most, not ${top}.`, backHint: (n, v, top) => `Train ${n} runs with its engine at the back. That is slower: ${v} km/h at most, not ${top}.`,
     bought: n => `Train ${n} bought.`, boughtFirst: n => `Train ${n} bought. Now give it stops: press Route.`, train: n => `Train ${n}`,
     why: { plans: 'Buy the plans of this engine first.', iron: 'Not enough iron: bring it to a factory, or buy it on the market (map view).', noDepot: 'That depot is gone.', depotBusy: 'A train is in the way at the depot.', noRoom: 'Not enough track in front of the depot for this train.',
-      tooLong: 'Too many coaches.', money: 'Not enough money: borrow more or wait for the fares.', unknown: 'Unknown engine or coach.', noTrain: 'That train is gone.', notInDepot: 'The train must stand in a depot to change its wagons.' },
+      tooLong: 'Too many coaches.', old: 'Works wagons are no longer sold: buy a repair engine.', money: 'Not enough money: borrow more or wait for the fares.', unknown: 'Unknown engine or coach.', noTrain: 'That train is gone.', notInDepot: 'The train must stand in a depot to change its wagons.' },
     stop: 'Stop', go: 'Go', turn: 'Turn round', turnTip: 'Turn round (when it stands still)', follow: 'Follow', unfollow: 'Stop following', whistle: 'Whistle', clone: 'Clone', sell: 'Sell',
     confirmSell: p => `Sell this train for ${p}?`, keep: 'Keep it', sold: p => `Sold for ${p}.`,
     // passengers and money (FT1)
@@ -317,11 +317,12 @@ export const T = {
     how: 'Drag over worn track to select it; tap a piece to add it or take it off. The train sets out at once, and the line is taken while it works.',
     good: 'lightly worn', slow: v => `${v} km/h`, nothing: 'No track selected.',
     picked: n => `${n} piece${n === 1 ? '' : 's'} to mend`, iron: (n, have) => `takes ${n} t of iron (in store ${have})`,
-    lost: 'No way to the selected track',
+    lost: 'No way to the selected track', aside: 'Letting another train by', ready: 'In the depot, ready to mend track', idle: 'No track to mend: waiting',
+    bought: n => `Train ${n} bought. Now show it what to mend: press Repair track.`,
     state: { way: n => `On its way to mend ${n} piece${n === 1 ? '' : 's'}`, work: n => `Mending the track, ${n} to go`, iron: () => 'Waiting for iron to mend the track' },
-    worn: (n, bad) => `Worn track: ${n} piece${n === 1 ? '' : 's'}${bad ? `, ${bad} nearly worn out` : ''}. Trains slow down there. A repair train (an engine with a works wagon) mends it.`,
+    worn: (n, bad) => `Worn track: ${n} piece${n === 1 ? '' : 's'}${bad ? `, ${bad} nearly worn out` : ''}. Trains slow down there. A repair engine, from a depot\'s Store, mends it.`,
     running: v => `Slow on worn track (${v} km/h)`,
-    first: 'Some track is worn and slows trains down. Buy a repair train in a depot\'s Store: an engine with a works wagon.',
+    first: 'Some track is worn and slows trains down. Buy a repair engine in a depot\'s Store: it mends track.',
   },
   // the stores and the market (PLAN §26)
   market: {

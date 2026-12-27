@@ -1,4 +1,5 @@
 // Station ratings and the ways people walk (F3, PLAN §36).
+import { oldTrain } from './oldworks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TileMap, FLAG } from '../../sim/map.js';
@@ -18,7 +19,7 @@ function line(len = 100, wagons = ['coach', 'coach'], trains = 1) {
   const map = new TileMap(Math.ceil((len + 40) / 16) * 16, 48); map.heights.fill(4);
   map.sites = { villages: [15, len - 3].map((cx, id) => ({ id, x: cx - 7, y: 14, w: 15, h: 15, cx, cy: 21, built: 6, name: `V${id}` })), industries: [] };
   const w = new World('ratings', { map }); layPath(w.track, { x: 5, y: 10, side: 2, h: 0, z: 16 }, `${len + 6}S`); w.money.cash = 1e6;
-  const d = w.stations.addDepot(5, 10), a = w.stations.add(12, 10, 4), b = w.stations.add(len + 2, 10, 4), tr = trains ? w.trains.buy(d.id, 'tank', wagons) : null;
+  const d = w.stations.addDepot(5, 10), a = w.stations.add(12, 10, 4), b = w.stations.add(len + 2, 10, 4), tr = trains ? (wagons[0] === 'works' ? oldTrain(w, d.id) : w.trains.buy(d.id, 'tank', wagons)) : null;
   return { w, d, a, b, tr };
 }
 

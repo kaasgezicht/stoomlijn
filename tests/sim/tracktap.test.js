@@ -1,4 +1,5 @@
 // A tap on track shows its wear (S1, PLAN §118.6): which piece a tap means, last in line after all else; its numbers; the stretch and who mends it.
+import { oldTrain } from './oldworks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { flatWorld, lay } from './layouts.js';
@@ -63,7 +64,7 @@ test('the stretch runs to the next switch, station or end; the numbers are those
 test('the button sends the nearest free repair train to mend the stretch, all of it; without one there is no button', () => {
   const w = rich(wander(flatWorld('mend'))); lay(w, 20, 44, 2, 0, '60S'); const [s1, s2] = [44, 70].map(x => w.stations.tiles(w.stations.add(x, 44, 4)).map(t => t[0])), first = Math.max(...s1) + 1, len = Math.min(...s2) - first; const d = w.stations.addDepot(20, 44), e = w.stations.addDepot(79, 44), key = x => w.trains.key(x, 44, 0); for (let x = 25; x < 75; x++) w.wear.set(key(x), TRACK.life * 0.6);
   assert.ok(!/mendTrack/.test(trackPanel(w, key(60)).html)); assert.equal(mendStretch(w, stretchOf(w, key(60))).why, 'train'); const plain = w.trains.buy(d.id, 'tank', ['coach']); w.trains.sell(plain.id); assert.ok(!/mendTrack/.test(trackPanel(w, key(60)).html));
-  const a = w.trains.buy(d.id, 'tank', ['works']), b = w.trains.buy(e.id, 'tank', ['works']); a.hold = b.hold = true; assert.match(trackPanel(w, key(60)).html, /mendTrack/);
+  const a = oldTrain(w, d.id, 'tank', ['works']), b = oldTrain(w, e.id, 'tank', ['works']); a.hold = b.hold = true; assert.match(trackPanel(w, key(60)).html, /mendTrack/);
   assert.match(sendMender(w, key(60)), new RegExp(`Train ${b.name} goes to mend ${len} pieces`)); assert.deepEqual([...b.job.keys()].map(k => Wear.piece(w, k)[0]).sort((p, q) => p - q), Array.from({ length: len }, (_, i) => first + i), 'this stretch and no more'); assert.equal(a.job.size, 0);
   const html = trackPanel(w, key(60)).html; assert.match(html, new RegExp(`Train ${b.name} is to mend it`)); assert.match(html, /mendTrack"[^>]* disabled/); assert.equal(sendMender(w, key(60)), 'Nothing to mend here.');
   assert.match(sendMender(w, key(28)), new RegExp(`Train ${a.name} `), 'the free one, not the one at work'); const iron = w.stores.have.iron, need = w.repair.need(b); for (let i = 0; i < 20000 && b.job.size; i++) w.step(); assert.equal(b.job.size, 0, 'done'); assert.equal(wearHere(w, key(60)).mend.filter(k => w.wear.stage(k)).length, 0); assert.ok(iron - w.stores.have.iron >= need - 1e-6);

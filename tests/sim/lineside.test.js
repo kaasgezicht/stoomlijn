@@ -1,6 +1,7 @@
 // Water, water towers and coal stages (PLAN §47): the tank empties and an engine without water crawls, a
 // tower keeps a line of halts running, the engine's tender stops at the spout either way round, coal comes
 // from the stores, route via points, placing with reasons, undo, a repair train fills up first, saves.
+import { oldTrain } from './oldworks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TileMap, FLAG } from '../../sim/map.js';
@@ -14,7 +15,7 @@ const flat = () => { const map = new TileMap(128, 64); map.heights.fill(4); map.
 function setup(loco = 'tank', wagons = ['coach', 'coach'], len = 100) {
   const w = new World('water', { map: flat() }); w.money.cash = 1e7; Object.assign(w.stores.have, { wood: 1e4, iron: 1e4, coal: 1e4 });
   layPath(w.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, `${len}S`);
-  const d = w.stations.addDepot(5, 20), a = w.stations.add(15, 20, 5, 'halt'), b = w.stations.add(len - 5, 20, 5, 'halt'), tr = w.trains.buy(d.id, loco, wagons);
+  const d = w.stations.addDepot(5, 20), a = w.stations.add(15, 20, 5, 'halt'), b = w.stations.add(len - 5, 20, 5, 'halt'), tr = wagons[0] === 'works' ? oldTrain(w, d.id) : w.trains.buy(d.id, loco, wagons);
   w.orders.set(tr, [{ id: a.id, mode: 'auto' }, { id: b.id, mode: 'auto' }]);
   return { w, d, a, b, tr };
 }

@@ -1,7 +1,7 @@
 // The repair engine, how it looks (S2, PLAN §118.5), beside the tank engine: both at eight headings at 2x (main, -2x2 to -2x4), 1x (-1x), ½ and ¼ (-half, -quarter), close by at 4x
 // (-4x), at night at 4x and 1x (-night, -night1x), its crane turned all the way round, reached out and let down (-turn1, -turn2, -turn1x), and as the store draws it (-store).
-// It isn't sold before step S3: here data/stock.json is served with it in. Says what the crane costs to draw.
-import { readFileSync } from 'node:fs';
+// Says what the crane costs to draw.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0&hour=12&weather=fair&month=4';
 export const device = { viewport: { width: 1500, height: 1000 }, deviceScaleFactor: 1 };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -9,10 +9,8 @@ const settle = async page => { await frames(page); await page.waitForFunction(()
 
 export async function run(page, { shot, expect }) {
   page.setDefaultTimeout(15000);
-  await page.route('**/data/stock.json*', r => { const d = JSON.parse(readFileSync(new URL('../../data/stock.json', import.meta.url), 'utf8')); d.locos.crane = { ...d.locos.tank, parts: [{ model: 'loco.crane', len: 1.7 }], wheel: 2.35, chimney: 9.8 }; return r.fulfill({ json: d }); });
-  await page.reload(); await page.waitForFunction(() => window.game?.world && game.view);
   const at = await page.evaluate(async () => {
-    await game.atlasReady; const { layPath } = await import('./sim/track/lay.js'), { SIDE_FOR } = await import('./sim/build/pieces.js'), w = game.world, m = w.map; w.orders.constructor.prototype.idle = () => false; w.money.cash = 9e6;      // they run without stops (`wander`, lost by loading again)
+    await game.atlasReady; const { layPath } = await import('./sim/track/lay.js'), { SIDE_FOR } = await import('./sim/build/pieces.js'), w = game.world, m = w.map; w.money.cash = 9e6;
     Object.assign(w.stores.have, { iron: 9000, coal: 9000 }); m.sites.villages.length = 0; m.sites.industries.length = 0;
     for (let y = 20; y <= 150; y++) for (let x = 20; x <= 150; x++) { m.setCorner(x, y, 5); m.setFlags(x, y, 0); m.setGround(x, y, 0); }
     const put = (x, y, h, k) => { layPath(w.track, { x, y, side: SIDE_FOR[h], h, z: 20 }, '5S'); const d = w.stations.addDepot(x, y), b = w.trains.buy(d.id, k, []), t = w.trains.list.get(b.id); if (!t) return { why: b.why || d.why }; for (let i = 0; i < 2000 && t.odo < 3.4; i++) w.step(); t.v = 0; t.hold = true; w.stations.depots.delete(d.id); return { id: t.id, ...t.path.at(-1) }; };

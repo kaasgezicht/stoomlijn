@@ -13,7 +13,7 @@ export async function run(page, { shot, expect }) {
   const made = await page.evaluate(async () => {
     await game.atlasReady; const { layPath } = await import('./sim/track/lay.js'), w = game.world, m = w.map; w.money.cash = 900000; Object.assign(w.stores.have, { iron: 5000, coal: 2000 }); m.sites.villages.length = 0; m.sites.industries.length = 0; for (const k of ['tank', 'mixed', 'goods', 'heavy', 'express', 's36']) w.roster.owned.add(k);
     for (let y = 20; y <= 130; y++) for (let x = 20; x <= 130; x++) { m.setCorner(x, y, 5); m.setFlags(x, y, 0); m.setGround(x, y, 0); }
-    const put = (y, k, cars) => { layPath(w.track, { x: 40, y, side: 2, h: 0, z: 20 }, '40S'); const d = w.stations.addDepot(40, y), b = w.trains.buy(d.id, k, cars), t = w.trains.list.get(b.id); if (!t) return b.why; for (let i = 0; i < 4000 && t.odo < 24; i++) w.step(); t.v = 0; t.hold = true; return t; };
+    const { oldTrain } = await import('./tests/sim/oldworks.js'), put = (y, k, cars) => { layPath(w.track, { x: 40, y, side: 2, h: 0, z: 20 }, '40S'); const d = w.stations.addDepot(40, y), b = cars[0] === 'works' ? oldTrain(w, d.id) : w.trains.buy(d.id, k, cars), t = w.trains.list.get(b.id); if (!t) return b.why; for (let i = 0; i < 4000 && t.odo < 24; i++) w.step(); t.v = 0; t.hold = true; return t; };
     const a = [put(60, 'mixed', ['coach', 'first', 'coach', 'brake']), put(63, 's36', ['longCoach', 'longFirst', 'longCoach'])], g = [put(80, 'goods', ['timber', 'longTimber', 'hopper', 'bigHopper']), put(83, 'heavy', ['hopper', 'bigHopper', 'timber', 'longTimber'])], r = [put(100, 'tank', ['works'])];
     const full = (t, l) => w.gantry.loads.set(t.id, l); full(g[0], [{ k: 'wood', t: 20 }, { k: 'wood', t: 40 }, { k: 'coal', t: 20 }, { k: 'coal', t: 40 }]); full(g[1], [{ k: 'iron', t: 12 }, { k: 'iron', t: 26 }, { k: null, t: 0 }, { k: null, t: 0 }]);
     layPath(w.track, { x: 40, y: 50, side: 2, h: 0, z: 20 }, '18S'); window.FREE = w.stations.addDepot(40, 50).id; window.T = { a, g, r };
@@ -44,5 +44,5 @@ export async function run(page, { shot, expect }) {
     const f = new Frame(1400, 620); f.clear(0xff4f8a52); kinds.forEach((k, i) => { const cx = 62 + (i % 3) * 232, cy = 28 + Math.floor(i / 3) * 43; putParts(f, stockParts(k), cx, cy, 2); putParts(f, stockParts(k, 0), cx + 112, cy, 2); });
     const c = document.createElement('canvas'); c.width = 1400; c.height = 620; f.present(c.getContext('2d')); c.style.cssText = 'position:fixed;inset:0;z-index:999;width:2800px;height:1240px;image-rendering:pixelated'; document.body.append(c); return kinds.length;
   });
-  expect(n === 19, `all ${n} kinds in the finer style`); await shot();
+  expect(n === 20, `all ${n} kinds in the finer style`); await shot();
 }

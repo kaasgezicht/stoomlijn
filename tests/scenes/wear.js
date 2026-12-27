@@ -1,5 +1,5 @@
-// Track wear scene (PLAN §26.6): the four stages of worn track side by side (-stages); a repair train
-// bought in the panel, its Repair panel, track selected by dragging over it (a tap takes a piece off
+// Track wear scene (PLAN §26.6): the four stages of worn track side by side (-stages); the repair
+// engine in the store (-store) and bought there, its panel (-train), its Repair panel, track selected by dragging over it (a tap takes a piece off
 // again), the coloured lines (-panel); then the train at work (-work); without iron it waits.
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 };
@@ -30,8 +30,8 @@ export async function run(page, { shot, expect }) {
   expect(!at.why, `track and a depot (${at.why})`);
   await settle(page); await shot('-stages');
   await page.evaluate(d => game.trains.open('store', d), at.d);
-  await page.click('#trains [data-car="0"]'); await page.click('#trains [data-carmove="0"]'); await page.click('#trains [data-carmove="0"]');
-  await page.click('#trains [data-add="works"]'); await page.click('#trains [data-act="buy"]');
+  await page.click('#trains [data-loco="crane"]'); expect(!await page.$('#trains [data-add]') && /takes no wagons/.test(await page.textContent('#trains .panel')), 'no wagons to add'); await page.waitForTimeout(700); await shot('-store'); await page.click('#trains [data-act="buy"]');
+  expect((await page.$$eval('#trains .acts [data-act]', l => l.map(b => b.dataset.act)))[0] === 'repair' && !await page.$('#trains [data-act="orders"]') && !await page.$('#trains [data-act="change"]'), 'its panel opens with Repair, without Route or wagons'); await page.waitForTimeout(300); await shot('-train');
   await page.click('#trains [data-act="repair"]');
   const spot = i => page.evaluate(async ([x, y]) => { const { pieceLine } = await import('./render/wearline.js'), c = game.view.cam, k = innerWidth / c.W, [a, b] = pieceLine(game.world, c, game.world.trains.key(x, y, 0)); return [(a[0] + b[0]) / 2 * k, (a[1] + b[1]) / 2 * k]; }, [at.x + i, at.y]);
   const job = () => page.evaluate(() => [...game.world.trains.list.values()][0].job.size);

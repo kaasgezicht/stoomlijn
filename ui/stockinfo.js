@@ -10,7 +10,7 @@ const line = (name, text) => `<p><b>${name}:</b> ${text}</p>`;
 
 export function engineInfo(k) {
   const l = STOCK.locos[k], t = S.locos[k], back = l.tenderFirst && l.tenderFirst < l.vmax;
-  return `<p>${t.use}</p>${line(S.good, t.good)}${line(S.bad, t.bad)}${line(S.speed, back ? S.slower(l.vmax, l.tenderFirst) : S.both(l.vmax))}${line(S.hills, S.slope(Math.floor(slopeLoad(k) / 10) * 10))}${
+  return `<p>${t.use}</p>${line(S.good, t.good)}${line(S.bad, t.bad)}${line(S.speed, back ? S.slower(l.vmax, l.tenderFirst) : S.both(l.vmax))}${l.works ? '' : line(S.hills, S.slope(Math.floor(slopeLoad(k) / 10) * 10))}${
     line(S.coal, S.bunker(l.bunker, l.water) + (l.thrift ? S.thrift(Math.round((1 - l.thrift) * 100)) : ''))}${t.real ? line(S.real, t.real) : ''}`;
 }
 export function wagonInfo(k) {

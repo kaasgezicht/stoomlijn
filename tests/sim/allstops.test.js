@@ -1,5 +1,6 @@
 // Trains set the switches, never the player (PLAN §119): a train without stops waits and the player hears of it; "All suitable stations"
 // gives it every station that suits its wagons and that it can get to, on a line, a ring and a branched net.
+import { oldTrain } from './oldworks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TileMap } from '../../sim/map.js';
@@ -26,7 +27,7 @@ test('a train whose stops are taken off brakes and waits; it can still go to a d
   const { w, d } = line([20, 60]), tr = w.trains.buy(d.id, 'tank', ['coach']); visitAll(w, tr); run(w, 150); assert.ok(tr.v > 0);
   w.orders.set(tr, []); let most = 0, v = tr.v; for (let i = 0; i < 300; i++) { w.step(); most = Math.max(most, v - tr.v); v = tr.v; } assert.equal(tr.v, 0); assert.ok(most < 0.6, `brakes as when the player stops it (${most})`);
   w.orders.toDepot(tr); run(w, 3000); assert.ok(w.trains.inDepot(tr) && tr.hold);
-  const q = line([20]), works = q.w.trains.buy(q.d.id, 'tank', ['works']); run(q.w, 300); assert.equal(works.v, 0); assert.equal(q.w.stuck.list.length, 0);
+  const q = line([20]), works = oldTrain(q.w, q.d.id, 'tank', ['works']); run(q.w, 300); assert.equal(works.v, 0); assert.equal(q.w.stuck.list.length, 0);
 });
 
 test('on a line it calls at every station there and back, on a ring round and round', () => {

@@ -1,9 +1,9 @@
 // The automatic player for balance tests (PLAN §22.6): it plays a generated world through the same
 // calls as the tools and panels. It joins two villages with the Route tool, builds a station at each
-// and a depot, buys a train with a works wagon and gives it a route; every month it pays back the
+// and a depot, buys a train and gives it a route; once track is worn it buys a repair engine, with a depot of its own at the line's other end; every month it pays back the
 // loan, buys iron or wood when short, sends worn track to be mended, and with cash to spare builds
 // the next line; `wood()` joins a sawmill to a wood workshop, `works()` a coal and an iron mine to a factory, one at each end of its track. `grow`: once a line pays, both its stations get a second track, joined to the line by
-// itself, and it a second train (used: the platforms trains stopped at, by station). `cheap`: the shortest line, without the works wagon. Deterministic.
+// itself, and it a second train (used: the platforms trains stopped at, by station). `cheap`: the shortest line, without a repair engine. Deterministic.
 import { headOnGround, planPieces } from '../../sim/build/pieces.js';
 import { chainTo } from '../../sim/build/signalplan.js';
 import { routeSteps } from '../../sim/build/routesteps.js';
@@ -14,10 +14,11 @@ import { TICKS_PER_MONTH, TICKS_PER_YEAR } from '../../sim/clock.js';
 import { World } from '../../sim/world.js';
 import { KINDS } from '../../sim/money.js';
 import assert from 'node:assert/strict';
-import { MONEY } from '../../sim/data.js';
+import { hasCrane } from '../../sim/rail/repair.js';
+import { MONEY, STOCK } from '../../sim/data.js';
 
 const SMALL = [9, 4, 4], ROOM = [20, 8, 7];     // a terminus: straight track, platform, the tile it is put at; ROOM: with space for more tracks
-export const TRAIN = ['tank', ['coach', 'coach', 'works']];
+export const TRAIN = ['tank', ['coach', 'coach']];
 
 export class AutoPlayer {
   constructor(world, { near = 50, far = 170, lines = 1, reserve = 15000, cheap = false, grow = false } = {}) {
@@ -80,24 +81,24 @@ export class AutoPlayer {
     const at = (e, k) => (e.ax ? [e.x + e.dir * k, e.y] : [e.x, e.y + e.dir * k]);
     const c = m => m * w.money.costs;
     if (!this.borrowFor(c(20000)) || !this.stock({ wood: c(60), iron: c(80) }) || !this.borrowFor(c(14000))) return this.back(u);
-    const st = ends.map(e => w.stations.add(...at(e, this.size[2]), this.size[1], 'station', true)), d = w.stations.addDepot(A.x, A.y), tr = d.id && w.trains.buy(d.id, ...(this.cheap ? ['tank', ['coach', 'coach']] : TRAIN));
+    const st = ends.map(e => w.stations.add(...at(e, this.size[2]), this.size[1], 'station', true)), d = w.stations.addDepot(A.x, A.y), tr = d.id && w.trains.buy(d.id, ...TRAIN);
     if (!tr?.id || st.some(s => s.why)) throw new Error(`line not finished: ${JSON.stringify([st.map(s => s.why), d.why, tr?.why])}`);
     w.orders.set(tr, st.map(s => ({ id: s.id })));
-    const line = { villages: [a.id, b.id], stations: st.map(s => s.id), depot: d.id, train: tr.id, serves: st.map((s, i) => catchment(w, s).villages.some(v => v.id === [a, b][i].id)) };
+    const line = { villages: [a.id, b.id], stations: st.map(s => s.id), depot: d.id, train: tr.id, back: [B.x, B.y], serves: st.map((s, i) => catchment(w, s).villages.some(v => v.id === [a, b][i].id)) };
     this.lines.push(line);
     return line;
   }
   /** A wood line, once passengers have unlocked it: sawmill to workshop with a timber train, or null (nothing left behind). */
   wood() {
-    const I = this.w.map.sites.industries, saw = I.find(i => i.type === 'sawmill'), shop = I.find(i => i.type === 'workshop'), l = saw && shop && this.goods(saw, shop, 'wood', ['timber', 'timber', 'timber', 'works']);
+    const I = this.w.map.sites.industries, saw = I.find(i => i.type === 'sawmill'), shop = I.find(i => i.type === 'workshop'), l = saw && shop && this.goods(saw, shop, 'wood', ['timber', 'timber', 'timber']);
     if (l) Object.assign(l, { wood: true, mill: saw.id, shop: shop.id }); return l || null;
   }
   /** A coal line and an iron line to one factory, the next of the two that isn't there yet; null if locked, or no way is found. */
   works() {
     const I = this.w.map.sites.industries, had = this.lines.find(l => l.works), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     for (const f of had ? [I.find(i => i.id === had.works)] : I.filter(i => i.type === 'factory')) for (const type of ['coalmine', 'ironmine'].filter(t => t !== had?.mine)) for (const m of I.filter(i => i.type === type).sort((a, b) => far(a, f) - far(b, f)).slice(0, 2)) {
-      const l = this.goods(m, f, 'bulk', ['hopper', 'hopper', 'hopper', 'works'], had); if (!l) continue; if (had) this.guard(l.stations[1]);
-      const [a, b] = l.stations.map(i => this.mid(i)), keys = new Set(chainTo(this.w, a, b.x, b.y).map(q => this.w.trains.key(q.x, q.y, q.p)));       // it mends its own line only: both lines are one, end to end
+      const l = this.goods(m, f, 'bulk', ['hopper', 'hopper', 'hopper'], had); if (!l) continue; if (had) this.guard(l.stations[1]);
+      const [a, b] = l.stations.map(i => this.mid(i)), keys = new Set(chainTo(this.w, a, b.x, b.y).map(q => this.w.trains.key(q.x, q.y, q.p)));       // each its own keys; one repair engine for both: they are one, end to end
       return Object.assign(l, { works: f.id, mine: type, keys });
     }
     return null;
@@ -123,13 +124,13 @@ export class AutoPlayer {
     let A, B, done = false;
     for (const [i, j] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
       if (had && j) continue; A = row(saw, shop, i); B = A && (had ? had.far : row(shop, saw, j)); const r = B && routeSteps(w.track, A.head, { x: B.head.x, y: B.head.y, track: true }), p = r && !r.error && r.joined && planPieces(w.track, r.head, r.steps);
-      if (p && !p.error && !this.build(p).why) { done = true; break; } this.back(u);
+      if (p && !p.error && !this.build(p).why && !/^depot/.test(w.stations.planDepot(...A.end).why)) { done = true; break; } this.back(u);      // (another line may run over where its depot would stand)
     }
     if (!done) return null;
     const c = m => m * w.money.costs; if (!this.borrowFor(c(20000)) || !this.stock({ wood: c(60), iron: c(80) }) || !this.borrowFor(c(14000))) return this.back(u);
     const a = w.stations.add(A.x, A.y, 0, cls, true), b = had ? w.stations.list.get(had.stations[1]) : w.stations.add(B.x, B.y, 0, cls, true), d = w.stations.addDepot(...A.end); this.stock({ iron: c(60) }); this.borrowFor(c(14000));
     const tr = d.id && !a.why && !b.why && w.trains.buy(d.id, 'tank', cars); if (!tr?.id || a.why || b.why) { if (d.id) w.stations.dropDepot(d.id); for (const s of had ? [a] : [a, b]) if (s.id) w.stations.drop(s.id); return this.back(u); }
-    w.orders.set(tr, [{ id: a.id, mode: 'full' }, { id: b.id }]); const line = { villages: [], stations: [a.id, b.id], depot: d.id, train: tr.id, far: { head: { x: B.end?.[0], y: B.end?.[1] } } }; this.lines.push(line); return line;
+    w.orders.set(tr, [{ id: a.id, mode: 'full' }, { id: b.id }]); const line = { villages: [], stations: [a.id, b.id], depot: d.id, train: tr.id, back: B.end, had, far: { head: { x: B.end?.[0], y: B.end?.[1] } } }; this.lines.push(line); return line;
   }
   expand() {
     for (const p of this.pairs().slice(0, 6)) { this.tried.add(p.key); const l = this.join(p); if (l) return l; }
@@ -144,15 +145,22 @@ export class AutoPlayer {
     if (w.stores.have.iron < 60 && m.cash > 5000) this.stock({ iron: 100 });
     for (const l of this.lines) {
       const tr = w.trains.list.get(l.train);
-      if (!tr || tr.job.size || tr.coal < 4) continue;                               // not with a bunker nearly empty: mending burns a lot
+      if (!tr || this.cheap) continue;
       l.keys ||= this.keysOf(tr);
       const own = keys.filter(k => l.keys.has(k));                              // once some of it slows trains down: all of it in one go
-      if (own.some(k => w.wear.stage(k))) for (const k of own) if (w.wear.of(k) >= 0.2) w.repair.add(tr, k);
+      if (!own.some(k => w.wear.stage(k))) continue; const c = this.mender(l); if (!c || c.job.size) continue;
+      for (const k of own) if (w.wear.of(k) >= 0.2) w.repair.add(c, k);
     }
     while (m.loan && m.cash > this.reserve + MONEY.loanStep) m.repay();
     if (this.grow) for (const l of this.lines) if (l.villages.length && !l.grown && !m.loan && m.cash > this.reserve + 12000) this.widen(l);
     if (this.lines.length < this.max && !m.loan && m.cash > this.reserve + 40000) this.expand();
     this.log.push({ cash: m.cash, loan: m.loan, lines: this.lines.length });
+  }
+  /** The repair engine of line l, bought when it is first needed, or null as long as there is no money for it. */
+  mender(l) {
+    if (l.had) return this.mender(l.had);
+    const w = this.w, c = w.trains.list.get(l.crane); if (c) return c; const cost = w.money.cost(MONEY.depot + STOCK.locos.crane.price); if (!l.home && !w.money.can(cost + 1000)) return null;
+    this.stock({ wood: 30 * w.money.costs, iron: 60 * w.money.costs }); l.home ||= w.stations.addDepot(...l.back).id; const r = l.home ? w.trains.buy(l.home, 'crane', []) : {}; l.crane = r.id; return r.id ? r : null;
   }
   /** A second track at both stations of a line and a second train; tried again next month if something is in the way. */
   widen(l) {
@@ -190,7 +198,7 @@ export function play(seed, years, { pace = 'normal', rules = {}, map = null, ...
   return { w, a, cash, gain: cash.at(-1) - cash[0] };
 }
 
-/** Play a company of all trades for some years: villages, wood, coal and iron, as they unlock and there is money. Checks that no train stands still for good and that running it pays, every year. */
+/** Play a company of all trades for some years: villages, wood, coal and iron, as they unlock and there is money. Checks that no train stands still for good (a repair engine at home without work rests) and that running it pays, every year. */
 export function company(seed, years, { pace = 'normal', lines = 3, fair = false } = {}) {
   const w = new World(seed, { size: 256, pace }), a = new AutoPlayer(w, { lines, grow: true }), still = new Map(), cash = []; let wood = null, works = 0, ran = 0;
   assert.ok(a.expand(), 'a first line');
@@ -199,7 +207,7 @@ export function company(seed, years, { pace = 'normal', lines = 3, fair = false 
   for (let m = 1; m <= years * 12; m++) {
     for (let k = 0; k < TICKS_PER_MONTH; k += 50) {
       a.play(50);
-      for (const t of w.trains.list.values()) { const q = t.path.at(-1), at = `${q.x},${q.y}`, o = still.get(t.id); if (o?.at !== at) still.set(t.id, { at, since: w.tick }); else assert.ok(w.tick - o.since < TICKS_PER_MONTH * 9, `${seed}: train ${t.id} stands at ${at} since tick ${o.since}`); }
+      for (const t of w.trains.list.values()) { const q = t.path.at(-1), at = `${q.x},${q.y}`, o = still.get(t.id); if (o?.at !== at || (hasCrane(t) && !t.job.size && w.trains.inDepot(t))) still.set(t.id, { at, since: w.tick }); else assert.ok(w.tick - o.since < TICKS_PER_MONTH * 9, `${seed}: train ${t.id} stands at ${at} since tick ${o.since}`); }
     }
     if (!wood && w.passengers.carried >= 200 && w.money.cash > 30000) wood = a.wood();
     else if (wood && works < 2 && w.industries.wood >= 200 && w.money.cash > 80000 && (m % 3 === 1 || a.busy)) { a.busy = false; if (a.works()) works++; }      // a train was just passing: again next month

@@ -16,7 +16,7 @@ export async function run(page, { shot, expect }) {
     w.money.cash = 1e6; Object.assign(w.stores.have, { iron: 900, wood: 900, coal: 900 });
     [[46, 'Ashby'], [78, 'Fenton']].forEach(([x, name], id) => m.sites.villages.push({ id, x, y: 72, w: 3, h: 3, cx: x + 1, cy: 73, built: 40, name, level: 2 }));
     layPath(w.track, { x: 34, y: 70, side: 2, h: 0, z: 24 }, '52S'); const a = w.stations.add(46, 70, 4), b = w.stations.add(78, 70, 4), d = w.stations.addDepot(34, 70);
-    const t = w.trains.buy(d.id, 'mixed', ['coach', 'coach', 'works']); for (let i = 0; i < 4000; i++) w.step(); for (let i = 58; i < 66; i++) w.wear.set(w.trains.key(i, 70, 0), 0.8 * TRACK.life);
+    const t = (await import('./tests/sim/oldworks.js')).oldTrain(w, d.id, 'mixed', ['coach', 'coach', 'works']); for (let i = 0; i < 4000; i++) w.step(); for (let i = 58; i < 66; i++) w.wear.set(w.trains.key(i, 70, 0), 0.8 * TRACK.life);
     const r = w.trains.buy(d.id, 'tank', ['coach']); w.trains.list.get(r.id).hold = true;
     w.signals.add(70, 70, 0, 0, 'block'); w.lineside.build(w.lineside.plan('coal', 56, 71)); w.office.built = true; w.news.add('grew', 'Ashby', [46, 72], 2);
     if (!w.signals.size || !w.lineside.list.size) throw new Error('no signal or coal stage'); window.S = { a: a.id, b: b.id, d: d.id, t: t.id, r: r.id, g: [...w.signals.list.values()][0], p: [...w.lineside.list.keys()][0] };

@@ -38,7 +38,7 @@ test('its crane is one size at 4x, 2x and 1x, whichever way it is turned; drawn 
   }
 });
 
-test('only this engine has a crane; its wheels stand on the rails; it is at rest for now and not for sale', () => {
-  assert.deepEqual(Object.keys(DETAILED).filter(hasJib), ['loco.crane']); assert.equal(cranes.pose(), REST); assert.ok(!Object.values(STOCK.locos).some(l => l.parts.some(p => p.model === 'loco.crane')));
+test('only this engine has a crane; its wheels stand on the rails; it is at rest for now; it is sold', () => {
+  assert.deepEqual(Object.keys(DETAILED).filter(hasJib), ['loco.crane']); assert.equal(cranes.pose(), REST); assert.deepEqual(Object.keys(STOCK.locos).filter(k => STOCK.locos[k].parts.some(p => p.model === 'loco.crane')), ['crane']); assert.equal(STOCK.locos.crane.parts[0].len, 1.7);
   assert.ok(Math.abs(Math.min(...DETAILED['loco.crane'].gear(1.7).map(p => p.z0))) < 0.01); assert.equal(MODELS['loco.crane'].phases, 8); assert.equal(MODELS['loco.crane'].angles, 32);
 });

@@ -1,6 +1,7 @@
 // Track wear and the repair train (PLAN §26.6): heavy trains wear more, worn track is slower but never
 // closes, new track is fresh (undoing a demolition is not), a selected stretch gets mended completely
 // for iron and other trains wait for it, no iron no repair, saves in the middle of the work.
+import { oldTrain } from './oldworks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PACE } from '../../sim/clock.js';
@@ -50,7 +51,7 @@ test('lifted track is new when laid again, but not when the lifting is undone', 
 
 test('a repair train mends all of the selected track for iron, then goes home', () => {
   const { w, d, key, wear } = setup(); wear(30, 50, 0.8);
-  const tr = w.trains.buy(d.id, 'tank', ['works']), plain = { ...tr, wagons: ['coach'] };
+  const tr = oldTrain(w, d.id, 'tank', ['works']), plain = { ...tr, wagons: ['coach'] };
   assert.equal(w.repair.add(plain, key(30)), false, 'only with a works wagon');
   assert.equal(w.repair.add(tr, key(20)), false, 'good track needs nothing');
   for (let x = 30; x <= 50; x++) assert.ok(w.repair.add(tr, key(x)));
@@ -65,7 +66,7 @@ test('a repair train mends all of the selected track for iron, then goes home', 
 
 test('track up to the buffers, behind the train and at the depot is mended too', () => {
   const { w, d, key, wear } = setup(); wear(5, 12, 0.6); wear(80, 84, 0.6);
-  const tr = w.trains.buy(d.id, 'tank', ['works', 'works']), ks = [...w.wear.tonnes.keys()].filter(k => w.wear.of(k) > 0.5);
+  const tr = oldTrain(w, d.id, 'tank', ['works', 'works']), ks = [...w.wear.tonnes.keys()].filter(k => w.wear.of(k) > 0.5);
   for (const k of ks) w.repair.add(tr, k);
   run(w, 9000, () => !tr.job.size);
   assert.equal(tr.job.size, 0); for (const k of ks) assert.ok(w.wear.of(k) < 0.05);
@@ -73,14 +74,14 @@ test('track up to the buffers, behind the train and at the depot is mended too',
 
 test('selected under a moving train: it stops, comes back and does it', () => {
   const { w, d, key, wear } = setup(); wear(20, 60, 0.6);
-  const tr = w.trains.buy(d.id, 'tank', ['works']); run(w, 3000, () => tr.path.at(-1).x === 45);
+  const tr = oldTrain(w, d.id, 'tank', ['works']); run(w, 3000, () => tr.path.at(-1).x === 45);
   w.repair.add(tr, key(44)); w.repair.add(tr, key(25));
   run(w, 4000, () => !tr.job.size); assert.equal(tr.job.size, 0); assert.ok(w.wear.of(key(44)) < 0.05 && w.wear.of(key(25)) < 0.05);
 });
 
 test('without iron it waits at the work, and goes on when there is some', () => {
   const { w, d, key, wear } = setup(); wear(30, 34, 0.9); w.stores.have.iron = 100;
-  const tr = w.trains.buy(d.id, 'tank', ['works']); w.stores.have.iron = 0;
+  const tr = oldTrain(w, d.id, 'tank', ['works']); w.stores.have.iron = 0;
   for (let x = 30; x <= 34; x++) w.repair.add(tr, key(x));
   run(w, 3000); assert.equal(tr.job.size, 5); assert.equal(w.repair.state(tr), 'iron');
   w.stores.have.iron = 10; run(w, 1500, () => !tr.job.size); assert.equal(tr.job.size, 0);
@@ -88,7 +89,7 @@ test('without iron it waits at the work, and goes on when there is some', () => 
 
 test('with a route it goes on with it; other trains wait behind it; lifted track leaves the job', () => {
   const { w, d, key, wear } = setup(); wear(40, 60, 0.6);
-  const a = w.stations.add(20, 20, 4), b = w.stations.add(70, 20, 4), tr = w.trains.buy(d.id, 'tank', ['works']);
+  const a = w.stations.add(20, 20, 4), b = w.stations.add(70, 20, 4), tr = oldTrain(w, d.id, 'tank', ['works']);
   w.orders.set(tr, [{ id: a.id }, { id: b.id }]);
   for (let x = 40; x <= 60; x++) w.repair.add(tr, key(x));
   run(w, 200 / PACE); const o = w.trains.buy(d.id, 'tank', []); assert.ok(o.id, o.why);
@@ -102,7 +103,7 @@ test('with a route it goes on with it; other trains wait behind it; lifted track
 
 test('a save in the middle of the work goes on the same', () => {
   const { w, d, key, wear } = setup(); wear(30, 50, 0.8);
-  const tr = w.trains.buy(d.id, 'tank', ['works']); for (let x = 30; x <= 50; x++) w.repair.add(tr, key(x));
+  const tr = oldTrain(w, d.id, 'tank', ['works']); for (let x = 30; x <= 50; x++) w.repair.add(tr, key(x));
   run(w, 5000, () => tr.job.size === 12 && tr.mending === 5); assert.equal(tr.job.size, 12);
   const v = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), (() => { const m = new TileMap(128, 64); m.heights.fill(4); m.sites = { villages: [], industries: [] }; return m; })());
   for (const x of [w, v]) run(x, 2500);

@@ -45,7 +45,7 @@ export async function run(page, { shot, expect }) {
 
   // on a phone, by touch: the track office
   await page.setViewportSize({ width: 390, height: 780 });
-  const rt = await page.evaluate(async e => { const w = game.world, { TRACK } = await import('./sim/data.js'); w.office.mended = 300; for (let x = 62; x < 82; x++) w.wear.set(w.trains.key(x, 60, 0), 0.75 * TRACK.life); w.trains.sell(1); for (const id of [...w.trains.list.keys()]) { w.trains.list.delete(id); } w.trains.refreshOcc(); return w.trains.buy(e, 'tank', ['works']).id; }, ids.d);
+  const rt = await page.evaluate(async e => { const w = game.world, { TRACK } = await import('./sim/data.js'); w.office.mended = 300; for (let x = 62; x < 82; x++) w.wear.set(w.trains.key(x, 60, 0), 0.75 * TRACK.life); w.trains.sell(1); for (const id of [...w.trains.list.keys()]) { w.trains.list.delete(id); } w.trains.refreshOcc(); return w.trains.buy(e, 'crane', []).id; }, ids.d);
   expect(rt, 'a repair train'); await page.evaluate(id => { game.world.trains.list.get(id).hold = true; game.trains.open('depot', game.world.trains.inDepot(game.world.trains.list.get(id)).id); }, rt); await frames(page);
   const tap = async sel => { await page.touchscreen.tap(...await middle(page, sel)); await page.waitForTimeout(80); };
   await tap('#trains [data-act="store"]'); await tap('#trains [data-tab="upgrades"]'); await shot('-phone'); await tap('#trains [data-act="buyOffice"]'); expect(await page.evaluate(() => game.world.office.built), 'the track office is bought by touch');

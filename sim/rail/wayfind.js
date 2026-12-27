@@ -92,7 +92,7 @@ function trafficOf(world) {
  * mind: tiles with the engine at the back count for more. setBack: it may, once, run past a switch, stop when its tail is clear of it and go
  * back another way (PLAN §112): stop is then [edge, dir, tiles into it], where its head has to stand.
  * Returns null, or { turns: Map (facing end -> the end to take) up to where it first turns round,
- * cut (it turns round on the way), stop, tiles (how long it is), turnNow, cost, node (its last node), edges: [[edge, dir] on the whole way] }.
+ * cut (it turns round on the way), stop, tiles (how long it is), turnNow, cost, node (its last node), edges: [[edge, dir, from, to (tiles into it)] on the whole way] }.
  */
 export function findWay(world, tr, goals, { turn = false, avoid = false, from = null, on = false, keep = null, late = 0, want = null, free = false, mind = false, setBack = false } = {}) {
   const opts = { turn, avoid, from, on, late, want, free, mind, setBack };
@@ -215,5 +215,5 @@ function result(node) {
     if (n.choice) turns.set(endKey(n.exit), endKey(n.to));
   }
   const tiles = chain.reduce((m, n) => m + (n.at ?? n.e.len) - n.off, 0);
-  return { turns, cut, stop, tiles, turnNow: chain[0].rev, cost: node.g, node, edges: chain.map(n => [n.e, n.dir]) };
+  return { turns, cut, stop, tiles, turnNow: chain[0].rev, cost: node.g, node, edges: chain.map(n => [n.e, n.dir, n.off, n.at ?? n.e.len]) };
 }

@@ -33,7 +33,7 @@ export class Stuck {
     const named = new Set(), note = id => this.notes.get(id);
     for (const c of circles) if (c.every(id => note(id).circle >= CIRCLE)) { this.list.push({ kind: 'circle', ids: c, at: this.middle(c), behind: [] }); c.forEach(id => named.add(id)); }
     for (const tr of T.values()) if (tr.rescue && !named.has(tr.id)) { this.list.push({ kind: 'failed', ids: [tr.id], at: this.middle([tr.id]), behind: [] }); named.add(tr.id); }
-    for (const tr of T.values()) if (tr.lost && tr.v === 0 && !tr.hold && !named.has(tr.id)) { this.list.push({ kind: 'lost', ids: [tr.id], at: this.middle([tr.id]), behind: [] }); named.add(tr.id); }
+    for (const tr of T.values()) if (tr.lost && tr.v === 0 && !tr.hold && !named.has(tr.id) && !this.world.repair.spot(tr)) { this.list.push({ kind: 'lost', ids: [tr.id], at: this.middle([tr.id]), behind: [] }); named.add(tr.id); }
     for (const tr of T.values()) if (this.world.orders.idle(tr) && !canRepair(tr) && !tr.hold && !(tr.broke > 0) && note(tr.id).still >= NOSTOPS && !named.has(tr.id)) { this.list.push({ kind: 'nostops', ids: [tr.id], at: this.middle([tr.id]), behind: [] }); named.add(tr.id); }
     // trains waiting for long: with the alert of the one they wait for, or its own
     for (const tr of T.values()) {

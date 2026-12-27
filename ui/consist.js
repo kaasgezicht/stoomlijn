@@ -11,7 +11,7 @@ import { tag } from './shopparts.js';
 import { withInfo } from './stockinfo.js';
 
 const R = T.rail, D = T.depot;
-export const WAGON_KINDS = Object.keys(STOCK.wagons);
+export const WAGON_KINDS = Object.keys(STOCK.wagons).filter(k => !STOCK.wagons[k].old);      // an old one is no longer sold
 
 const holds = k => { const g = STOCK.wagons[k]; return g.seats ? D.seats(g.seats) : g.capacity ? D.load(g.capacity) : D.mends; };
 

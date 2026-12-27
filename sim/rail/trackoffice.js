@@ -10,7 +10,6 @@ import { TRACK } from '../data.js';
 import { placeBill } from '../stores.js';
 import { Wear } from '../track/wear.js';
 import { canRepair } from './repair.js';
-import { findWay } from './wayfind.js';
 
 export const O = TRACK.office;
 const EVERY = 50, TOO = 0.2, MOST = 40, STUCK = 600, LATER = 3000;
@@ -50,8 +49,8 @@ export class TrackOffice {
     const w = this.world; for (const [k, t] of this.later) if (t <= w.tick) this.later.delete(k);
     for (const tr of w.trains.list.values()) {
       if (!tr.sent || !tr.job.size) continue;
-      tr.sent = tr.v === 0 && !tr.hold && !tr.depotRun && tr.behind && !w.repair.under(tr).length ? tr.sent + EVERY : 1;
-      if (tr.sent > STUCK || (tr.lost && tr.v === 0 && !tr.depotRun)) { for (const k of tr.job.keys()) this.later.set(k, w.tick + LATER); w.repair.clear(tr); }
+      tr.sent = tr.v === 0 && !tr.hold && !tr.depotRun && tr.behind && !w.repair.spot(tr) ? tr.sent + EVERY : 1;
+      if (tr.sent > STUCK || (tr.lost && tr.v === 0 && !tr.depotRun && !w.repair.spot(tr))) { for (const k of tr.job.keys()) this.later.set(k, w.tick + LATER); w.repair.clear(tr); }
     }
   }
   /** Repair trains that can go now. */
@@ -95,7 +94,7 @@ export class TrackOffice {
       if (count < this.least) { this.why = 'iron'; continue; }
       const keys = list.slice(0, k), goals = keys.map(key => { const [x, y, p] = Wear.piece(w, key); return { x, y, p }; }), g = goals[0];
       const far = tr => { const h = tr.path[tr.path.length - 1]; return Math.hypot(h.x - g.x, h.y - g.y); };
-      const go = free.sort((a, b) => far(a) - far(b) || a.id - b.id).slice(0, 3).find(tr => findWay(w, tr, goals, { turn: tr.v === 0 }));
+      const go = free.sort((a, b) => far(a) - far(b) || a.id - b.id).slice(0, 3).find(tr => w.repair.reaches(tr, goals));
       if (!go) { this.why = 'way'; for (const key of keys) this.later.set(key, w.tick + LATER / 2); continue; }
       for (const key of keys) w.repair.add(go, key);
       go.sent = 1; left -= iron; this.why = ''; free = free.filter(tr => tr !== go); if (!free.length) return;

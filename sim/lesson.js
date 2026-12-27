@@ -6,8 +6,12 @@ import { networks } from './guide.js';
 import { singleLines } from './rail/lockrisk.js';
 import { anchorAt, planTemplate } from './build/templates.js';
 import { isYard } from './rail/yardplan.js';
+import { STOCK } from './data.js';
 import { SIDE_FOR } from './build/pieces.js';
 import { otherSide, headingOut } from './track/bits.js';
+
+/** The trains with a route to run: a repair engine is out now and then only, and needs no lesson. */
+const running = w => [...w.trains.list.values()].filter(t => !STOCK.locos[t.loco].works);
 
 export const LESSON_STEPS = ['loop', 'signals', 'run'];
 const EVERY = 10, SHORT = ['money', 'wood', 'iron'], TRIES = 60, CLEAR = 3;      // steps between looks; pieces between a signal and the switch
@@ -20,7 +24,7 @@ export class Lesson {
   step() {
     const w = this.world; if (this.over || w.tick % EVERY) return;
     if (this.on) return this.watch();
-    const key = `${w.graph.version},${w.stations.version},${w.trains.list.size}`; if (w.trains.list.size !== 2 || this.looked === key) return;
+    const key = `${w.graph.version},${w.stations.version},${w.trains.list.size}`; if (running(w).length !== 2 || this.looked === key) return;
     this.looked = key; const n = this.net(); if (n && !this.wide(n) && this.place(n)) this.on = true;
   }
   /** Which of the loop's signals a train has gone past. */
@@ -31,7 +35,7 @@ export class Lesson {
 
   /** The tiles of the track that two trains share, with two passenger stations on it, or null. */
   net() {
-    const w = this.world, W = w.map.w, ts = [...w.trains.list.values()], st = [...w.stations.list.values()].filter(s => !isYard(s.cls));
+    const w = this.world, W = w.map.w, ts = running(w), st = [...w.stations.list.values()].filter(s => !isYard(s.cls));
     return networks(w).find(n => ts.filter(t => n.has(t.path.at(-1).y * W + t.path.at(-1).x)).length > 1 && st.filter(s => n.has(s.y * W + s.x)).length > 1) || null;
   }
   /** Is there track side by side anywhere on it? */

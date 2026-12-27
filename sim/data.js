@@ -37,7 +37,7 @@ export const PRICES = freeze(prices);
  * §20); for wagons seats and comfort (1 third, 2 first). running: running cost per day (£, FT1); thrift: coal and water for the same work, 1 if absent (PLAN §72).
  * plans: what an engine's plans cost, once, before any can be built (none: there from the start, sim/rail/roster.js);
  * iron: tonnes it takes to build; locos: bunker (t of coal), life (tiles to wear 1); wagons: cargo and
- * capacity (t), bays (sim/rail/bays.js), flow (how much faster than a small one it is filled and emptied), doors (streams of people at once), works: it makes a repair train. maxWagons per train; gap (tiles) between cars.
+ * capacity (t), bays (sim/rail/bays.js), flow (how much faster than a small one it is filled and emptied), doors (streams of people at once), works: it mends track (an engine: with its crane, and it takes no wagons); old: can't be bought any more. maxWagons per train; gap (tiles) between cars.
  */
 export const STOCK = freeze(stock);
 /**
