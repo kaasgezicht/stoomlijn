@@ -20,7 +20,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
 - Never edit the stamp block in index.html by hand; run `node tools/stamp.js` (also after re-baking).
 
-## Decided (PLAN §9.1, §10–§123)
+## Decided (PLAN §9.1, §10–§124)
 - Track bits per tile on two layers (1 = bridges/tunnels, stored as spans); the track graph is derived from them. Terrain heights at tile corners (levels 0–31, 8 px each).
 - 1 tile = 16 m; lengths in tiles, speeds in km/h; trains run in `PACE` (4) times the calendar's time (`sim/clock.js`, PLAN §63). Loco ≈ 1.5 tiles, coach/wagon 1 tile.
 - Trains reverse at termini/buffer stops (tender-first = lower limit); wyes and turning loops lift it.
@@ -59,7 +59,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - the sound of the land (PLAN §96): `core/synth.js` all of it made by arithmetic, by name · `workers/sound.worker.js` · `core/soundscape.js` what is heard where (pure) · `core/ambience.js` plays them, limits `MOST` (`game.ambience`) · volumes per kind: `buses` in `core/audio.js` · the player's own mix (PLAN §103): `core/mixer.js` which slider each sound belongs to · `core/tryout.js` samples (`game.tryout`) · `ui/soundpanel.js` · scenes sound, soundmix, soundmixdesk
 - music (PLAN §104): `data/music.json` the pieces with their licences, files in `sounds/music/` (not in `files.json`) · `core/playlist.js` order, ticks, what comes next (pure) · `core/music.js` plays them, offline, own files (`game.music`) · `ui/musicpanel.js` its page in the menu · scenes music, musicdesk
 - finding things (PLAN §97): `ui/find.js` the Find tab, search, finds on the map · `sim/bookmarks.js` the player's own places (`world.bookmarks`) · `ui/messages.js` the log with the news (`game.messages`) · "How to play" in `ui/menu.js`, its words and keys in `T.help` (a new key goes there too) · colours of lines that must differ to colour-blind eyes, shapes of places: `usability.test.js` · scene finding
-- whole games (PLAN §99): `company` in `tests/sim/autoplayer.js`, `long1.test.js`, `long2.test.js` · the first half hour by touch: scene halfhour · `tests/sim/saves/` a real save of each version, `oldsaves.test.js` · `platforms.test.js`
+- whole games (PLAN §99): `company` in `tests/sim/autoplayer.js`, `long1.test.js`, `long2.test.js` · the first half hour by touch: scene halfhour · `tests/sim/saves/` a real save of each version, `oldsaves.test.js` · `tests/sim/players/` saves the player sent, for the step that names them · `platforms.test.js`
 - `core/audio.js` train sounds (Web Audio, unlocked by the first tap) · `core/soundmix.js` loudness, pan, chuff beat, events (pure, tested) · `sounds/` CC0 recordings (sources in its README)
 - `ui/hud.js` top bar (one row at every width, PLAN §64), debug (F3) · `ui/controls.js` camera input · `ui/strings.js` all text
 - the look (PLAN §50): `ui/pixelart.js` strokes → grid → SVG · `ui/icons.js` 16 x 16 icons · `ui/skin.js` plates and frames as CSS variables · `ui/skin.css` how everything looks, `style.css` where it stands · `ui/parts.js` the i button for every panel (`info`), page of all parts (`?view=parts`) · `fonts/` Jersey 10 (OFL)

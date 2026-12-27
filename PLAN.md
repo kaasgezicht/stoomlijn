@@ -2439,3 +2439,43 @@ The two goods wagons take the plain names; the names in the data stay, so that s
 - **The first wood line gets dearer to start:** a train with three short timber wagons cost £2,700 for 60 t; two long ones cost £4,000 for 80 t, one £2,000 for 40 t. Run the automatic player with two long ones on the six worlds of §118.4: when each stage opens, and money after six years. No more than 15 % from the table there, or the wagons' prices change.
 - **Full trains on hills:** a tank engine with two full long wagons on the steepest slope the tools build.
 - **Crowds:** a train carries at most 256 people now (8 coaches), not 496. Look with a large village whether more trains still keep the station from crowding. If not: numbers in the handover, and don't change fares in this step.
+
+## 124. Told what is wrong (planned 27 Dec 2026, step W2)
+The player: "How do I get coal now? I'm out of coal? Do my trains stop running? I didn't get a message about the coal running out and what I should do about it. There are no factories in this map I think?" With a save (v40, kept as `tests/sim/players/fenley.stoom`).
+
+### 124.1 What was wrong there, measured
+- **Coal at 0, and nothing said what that means.** The engines buy coal by themselves then (£230 to £470 a month with one train), so nothing stops. The game before phase S has no message at all; the one of §118.4 comes at 37 t, never at 0, and saves from before v41 are marked as told, so this player would never get it.
+- **No fares for five months, and nothing said so.** £2,800 a month went out and nothing came in; £36,600 left. The money would have been gone in about an hour at 1x.
+- **Why no fares, 1:** the route's first stop is a via point that lies in Fenley station. So the trains drive through it, and one real stop is left: nobody boards for a journey that ends where it began.
+- **Why no fares, 2:** the repair train, sent to the depot behind Fenley, stands out of it on the line; the others wait at red for good. The alert names the train, not what to do.
+- **Two trains that send each other back:** with that solved and both trains running, one waits at red at (673, 987) and the other runs to and fro between there and Fenley, for 25 minutes and longer, without fares and without an alert: `stuck.js` looks for trains that stand still or run in circles.
+- **Six factories, all called "Ironworks"**: Find and the texts say factory, the signs on the map don't.
+
+### 124.2 What changes
+1. **Coal at 0:** one message, "Your coal is used up. Your engines buy it now, about £300 a month." The sum is what the trains used in the last three months at today's price. A tap opens the coal panel. With buying by itself turned off it says instead that trains will crawl when their bunkers are empty, with a button that turns it on. The coal panel says the same as long as it is 0, and how to get one's own: the nearest coal mine and factory with "Show me", or what opens coal.
+   - It comes again only after there has been 50 t or more in store in between.
+   - Wood and iron need no such message: what can't be built says so itself.
+2. **Older saves are told too:** a save from before v41 is no longer marked as told; what is low or at 0 when it is opened gets its message then, one at a time.
+3. **No fares:** a train with a route that has earned nothing for a month (3,000 steps) is an alert, with the reason and a button for it. Checked in this order:
+
+| Reason | What it says | Button |
+|---|---|---|
+| Waits for another train or at red | as now, and what the other one does (standing in a depot, stopped, without stops) | on the other train: Go to depot, or Go |
+| Only one real stop | "Train 1 calls at one station only: nobody can travel with it." | Route |
+| Goes through a station it doesn't call at | "Train 1 drives through Fenley without stopping." | Stop there |
+| Nothing to carry: no village in reach, no goods | "Nobody waits at the stations of train 1." | Route |
+
+   Not for a train that the player stopped, stored or drives by hand, nor for a repair engine. A long line is not a fault: the month counts from its last arrival, and longer than a month if its round takes longer.
+4. **Losing money:** three months in a row with no income at all give one message in the company's name, "No money has come in for three months", which opens the Money panel.
+5. **A via point in a station:** a tap on a station's track with Via point on asks "Stop at Fenley" or "Only drive through"; stopping is the first choice. In the list a via point in a station shows the station's name with "drives through", not "Via this track".
+6. **Trains that send each other back:** `stuck.js` also notes a train that has turned back three times within 40 tiles without a call in between. The alert names both trains and offers what `wayOut` finds. The game does not solve it (§31, §119: the player's job).
+7. **One name for one thing:** the works are called what the texts call them: Factory, Coal Mine, Iron Mine, Wood Workshop, Sawmill (`data/names.json`; also `T.rail.industry` in `ui/strings.js`). "Lydmoor Ironworks" becomes "Lydmoor Factory". Names are made from the seed, so older games change with it; stations named after a works follow, unless the player renamed them.
+
+### 124.3 What it may not become
+- No more messages than one can read: all go through the one queue (`ui/teller.js`), each once until its cause has gone and come back.
+- No alert in a game that runs well: the six worlds of §118.4 for three years with the automatic player give no "no fares" and no "back and forth" alert that doesn't hold.
+
+### 124.4 Choices made while planning, to confirm
+1. A message never stops the game or takes the view elsewhere. Reason: as all others.
+2. The coal message says that one's own coal exists, not which line to build. Reason: §118.4; "Show me" is there for who wants it.
+3. Buying coal by itself stays on from the start. Reason: without it a new player's trains would crawl before coal is open.
