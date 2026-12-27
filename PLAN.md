@@ -2411,15 +2411,31 @@ The player: "When trains are sent to the depot, I want them to disappear into th
 3. A new train comes out of the depot when bought, as now, not into storage. Reason: one buys it to run it.
 4. Send out brings a train out at the depot where it is stored, nowhere else. Reason: trains don't jump over the map.
 
-## 123. No long and first-class coaches (planned 27 Dec 2026, step W0)
-The player: "I don't see the added benefit of the longer and first class wagons. They bloat the game without adding any fun. Remove them from the game."
+## 123. Three wagons (planned 27 Dec 2026, step W0)
+The player: "I don't see the added benefit of the longer and first class wagons. They bloat the game without adding any fun. Remove them from the game." Then: "Remove the brake third as well and keep just the longer goods wagons." Asked whether the short goods wagons go: yes.
 
-**What they did.** Long third: 62 seats in 1.46 times the length of a third (32 seats), at the same price per seat. First: 18 seats at twice the fare, which nobody minded paying, so it was better nearly everywhere. The two doors of a long coach hardly ever saved time, because a stop takes 4 seconds anyway.
+**What stays, one for each job:**
 
-**What goes:** the coaches First, Long third and Long first (`first`, `longCoach`, `longFirst`), and with them all that only they need: `comfort`, `firstClass`, `doors` in the data, first-class seats and fares in `passengers.js`, their models, words and i buttons.
+| In the store | In the data | Carries | Length | Price |
+|---|---|---|---|---|
+| Coach | `coach` | 32 people | 1.85 tiles | £1,200, 4 t iron |
+| Timber wagon | `longTimber` | 40 t of logs | 2.55 | £2,000, 8 t iron |
+| Hopper wagon | `bigHopper` | 40 t of coal or iron ore | 2.0 | £2,200, 8 t iron |
 
-**What stays:** the third and the brake third for passengers. Long timber and Big hopper, unless the player says otherwise: they carry goods and were not part of the talk. "Third" becomes "Coach" and "Brake third" becomes "Brake coach": without a first class there is no third.
+The two goods wagons take the plain names; the names in the data stay, so that saves need no more than they must.
 
-**Trains that have them** (older saves): each such coach becomes one plain coach, and the company gets the difference in price and iron back. The train gets shorter, never longer, so it fits wherever it stands. People beyond the new seats leave the train without paying. One message when the game is opened says what was changed and what was paid back.
+**What goes:** `first`, `longCoach`, `longFirst`, `brake`, `timber`, `hopper`, with all that only they need: `comfort`, `firstClass`, `doors`, first-class seats and fares in `passengers.js`, the rule for the seats of a brake van (`suits` in `allstops.js`), models, words, i buttons, their lines in `data/stages.json`.
+- **Why the coaches went:** a long third had 62 seats in 1.46 times the length at the same price a seat. First class paid twice the fare and nobody minded, so it was better nearly everywhere. The brake third was a coach with fewer seats.
+- The works wagon of old saves keeps going as in §118.5; it is not in the store.
 
-**What to watch:** a train carries at most 256 people now (8 coaches), not 496. Look with a large village and a strong engine whether the station can still be kept from crowding with more trains; if not, put it in the handover with numbers, and don't change fares in this step.
+**Trains of older saves:**
+- First, long third, long first and brake third each become one coach. The difference in price is paid back, and in iron where there is one. The train never gets longer. People beyond the new seats leave without paying.
+- Two short timber wagons become one long one, two short hoppers one big one; that is shorter too. What was on them stays on the train as far as it fits, the rest goes to the company's stores.
+- A short one left over becomes a long one if the train still fits on the track it stands on; otherwise it is taken off and paid back in full, unless it is the train's only wagon: then the train is put into a depot's storage (W1), or, as long as that isn't there, keeps the short wagon until it next stands in a depot.
+- Changing over goods wagons costs the player nothing.
+- One message when the game is opened: which trains changed and what was paid back.
+
+**What to measure:**
+- **The first wood line gets dearer to start:** a train with three short timber wagons cost £2,700 for 60 t; two long ones cost £4,000 for 80 t, one £2,000 for 40 t. Run the automatic player with two long ones on the six worlds of §118.4: when each stage opens, and money after six years. No more than 15 % from the table there, or the wagons' prices change.
+- **Full trains on hills:** a tank engine with two full long wagons on the steepest slope the tools build.
+- **Crowds:** a train carries at most 256 people now (8 coaches), not 496. Look with a large village whether more trains still keep the station from crowding. If not: numbers in the handover, and don't change fares in this step.
