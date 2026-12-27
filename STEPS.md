@@ -11,7 +11,7 @@ Handover from W0b One signal for both directions (27 Dec 2026, PLAN §128 "As bu
 - Two signals of one kind at one joint are drawn, tapped, deleted and changed as one (`posts`, `standing`, `twin` in `sim/build/signalplan.js`). Whoever goes over the signals to draw or to tap uses `standing(world)`, not `world.signals.list`.
 - Nothing is saved and no rule of the trains changed: 6,000 steps of the player's save end at the same hash as before (`signalpair.test.js`).
 - Rows for both directions have pairs on the plain line only; before switches and at platforms each direction has its own path signal.
-- Checks: the full run is still going; not merged into main until it is green.
+- Checks: 1021 tests and all 136 scenes pass; in the full run `signalturn` failed and was mended (it tapped before the panel of a signal the scene itself had removed was gone), then passed six times. Nothing left open from this step.
 
 Handover from W0 Three wagons (27 Dec 2026, PLAN §123 "As built"):
 - Coach, Timber wagon and Hopper wagon are all there is. In the data they are still `coach`, `longTimber` and `bigHopper`. First class, comfort and the brake van's rule are gone from the code.

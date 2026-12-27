@@ -38,6 +38,7 @@ export async function run(page, { shot, expect }) {
   await page.tap(i); await page.touchscreen.tap(...await spot('path')); await frames(page); expect(/For both directions/.test(await text()) && !await page.$(turn) && !await open(), `a pair says so, the text closed (${await text()})`); await page.tap(i); await frames(page); await shot('-pair');
   // a one-way signal and a train about to pass it
   await page.evaluate(({ x, y }) => { const w = game.world; for (const g of [...w.signals.list.values()]) if (g.kind !== 'oneway') w.signals.remove(g.x, g.y, g.p, g.s); const d = w.stations.addDepot(x + 1, y), tr = window.tr = w.trains.buy(d.id, 'tank', ['coach']); for (let i = 0; i < 3000 && !w.claims.res.has(w.claims.key({ x: x + 30, y, p: 0 })); i++) w.step(); }, at);
+  await page.waitForFunction(() => game.trains.state.mode === null);      // the signal of the open panel is gone: it closes by itself
   await page.touchscreen.tap(...await spot('oneway')); await settle(page); expect(/about to pass it/.test(await text()) && !await page.isEnabled(turn), `it waits for the train (${await text()})`); await shot('-coming');
   await page.evaluate(({ x }) => { for (let i = 0; i < 3000 && tr.path[0].x <= x + 30; i++) game.world.step(); }, at); await page.waitForTimeout(400); expect(await page.isEnabled(turn), 'and can be turned when it has gone');
   // at a desk, by mouse and keys
