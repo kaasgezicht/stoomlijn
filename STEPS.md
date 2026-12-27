@@ -11,7 +11,7 @@ Handover from S2 The repair engine, how it looks (27 Dec 2026, PLAN §118.5 "As 
 - The model is `loco.crane`; it isn't in `data/stock.json` yet, so it can't be bought. The scene craneengine serves the stock with it in; the figures it uses there (len 1.7, wheel 2.35, chimney 9.8) are carried over to S3.
 - The crane stands at rest until S3b gives `cranes.pose` (render/jib.js) the job's pose. It throws no shadow of its own on the ground: carried over to S3b.
 - Scenes engines and classics had shown their engines half inside their depots since trains without stops wait (PLAN §119); they run again (`wander`).
-CHECKS
+- Checks: 911 tests and 126 scenes, all passed. The repair engine takes less room in the atlas than any of the other nine engines (about 110 KB more to download).
 
 Handover from S1 A tap on track shows its wear (27 Dec 2026, PLAN §118.6 "As built"):
 - `canRepair(tr)` decides whether the panel has its button, so S3 only has to change that function; the words that name a works wagon (`T.track.how`, `T.repair`) are listed in S3.
