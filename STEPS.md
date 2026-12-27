@@ -14,7 +14,7 @@ Handover from W2 Coal is a resource (27 Dec 2026, PLAN §125.8):
 - Saves are v46 (`nocoal`, `from`, `burnt`, `hauls`, `wood.coaling`; `autoCoal` is dropped); `tests/sim/saves/` has one of it.
 - Tests that leaned on coal bought by itself were changed to the new rule: `bulk`, `goods`, `stores`, `lineside` and the scene `market`. `signalpair` and one test of `storage` give the player's save coal first; with it the save runs as before, byte for byte.
 - Nothing left open from this step.
-CHECKS
+- Checks, run in parts instead of one `tools/check.sh`: all 1055 tests pass; all 140 scenes have passed, 139 in the full run and `raillines` when run again alone (it had timed out on a busy machine, as in W0); pictures, version and file lengths in order.
 
 Handover from W1 Into storage and out again (27 Dec 2026, PLAN §122.7):
 - `sim/rail/storage.js`: `enter`, `send`, `keep`, `why`, `choices`; stored trains are in `trains.stored`. Use `trains.get(id)` and `trains.all()` for what the company has, `trains.list` for what is on the line. A train that comes out is a new object: look it up again by its id.
