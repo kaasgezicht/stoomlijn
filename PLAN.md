@@ -2064,7 +2064,7 @@ Automatic player, 4 worlds of 256² (d1, s1, b2, g7), minutes at 1x. It is no pe
 - **At the start 600 t of wood, 900 t of iron and 150 t of coal** (now 400, 300, 100). To be settled in S4 with `tools/pace.js`. Aim: when iron opens there is still iron for the mine line (some 200 to 300 t), but not for much more: running low is what makes iron worth bringing.
 - **They can't be sold**: 900 t of iron would be worth some £35,000 on the market. Only what lies above the part of the start not yet used can be sold.
 - The milestones that gave wood and iron give money of the same worth: the player chose one supply at the start and no deliveries.
-- **A word when it runs low**, once for each good (at a quarter of the start, before anything is refused): "Your iron is running low." A tap opens its panel. With its stage open, the panel says where it comes from (it does already). For coal also that the game buys it by itself. It never tells which line to build.
+- **A word when it runs low**, once for each good (at a quarter of the start, before anything is refused): "Your iron is running low." A tap opens its panel. With its stage open, the panel says where it comes from (it does already). (Coal has warnings of its own since §125, and is never bought by itself.) It never tells which line to build.
 
 **As built (S4, 27 Dec 2026), §118.3 and §118.4.**
 - `data/stages.json` holds the conditions and what is sold from which stage; `sim/stages.js` opens them, looks every second, and refuses what isn't open: yard stations, coal stages, engines, plans, wagons. Signals are only hidden in the bar: junction layouts still lay theirs. The testing switch opens all for as long as it is on.
@@ -2560,6 +2560,31 @@ Never game over (§9.1): a company without coal, cash or room for a loan must st
 1. A waiting train stays at its platform and may hold up others there. Reason: it needs coal just as they do soon; going aside costs coal.
 2. The crew brings coal only when there is some in store. Reason: otherwise coal would come from nowhere.
 3. No standing order ("buy 50 t whenever it runs low"). Reason: that is buying by itself again.
+
+### 125.8 As built (W2, 27 Dec 2026)
+- `sim/rail/coaling.js` (`world.coaling`) holds the rules; `autoCoal` is gone. Each train notes what it burnt from one place with coal to the next (`hauls`, the last two times). It needs the larger of the two and a quarter more; before it has been round once, 30 % of its bunker. The repair engine always 30 %.
+- An engine that needs more than 40 % of its bunker for the way ahead now fills up at a station also when it is above that share.
+- As long as a train waits for coal, others that call go on with what they have, unless they have too little as well: then they join the queue. So the coal goes to the one that waits longest.
+- A train waiting may be sent to a depot by hand: it goes with what it has. A stored train without coal comes out as soon as there is some.
+- After the crew's tonne a train goes to the nearest free depot first, and fills up there.
+- "Lasts" counts whole months. Before engines took any coal it reckons with a fifth of a running engine's bunker a month. Trains stopped by the player or without stops don't count; with nothing running there is no warning.
+- A message that is no longer true (coal was bought) goes away by itself. With too little cash for 50 t the button offers 10 t.
+- Before coal is open the messages don't speak of a coal mine; the coal panel says what opens it.
+- **Measured** with the automatic player, six worlds, three years, normal and hard (minutes at 1x):
+
+| World | under 6 months | under 2 months | coal opens | coal bought in 3 years, normal / hard |
+|---|---|---|---|---|
+| d1 | 95 / 111 | 105 / 121 | 69 / 73 | 100 t / 100 t |
+| s1 | 125 / 155 | 161 / – | 67 / 89 | 50 t / 0 |
+| b2 | 89 / 140 | 125 / 167 | 79 / 137 | 100 t / 50 t |
+| g7 | 120 / 120 | 146 / 146 | 86 / 86 | 50 t / 50 t |
+| k4 | 140 / 160 | 155 / – | 79 / 115 | 50 t / 0 |
+| h1 | 150 / 150 | 173 / 173 | 117 / 117 | 50 t / 50 t |
+
+- The first warning comes after 89 minutes at the earliest (aim: not before 30), and coal is open by then in all six. Buying at the second warning the store was never empty. The shortest time between two lots of 50 t was 31 minutes with six or seven trains (aim: no more than every 15 with three), so no lot of 200 t. The start of 150 t and the price of £70 stay.
+- Coal costs £3,800 to £7,600 a year once it must be bought, against an income of £58,000 to £150,000: 4 to 10 %. **A coal line pays itself back in 1.0 to 1.6 years** with six trains (d1, k4, b2: it costs £85,000 to £120,000, track and stations included, and earns some £75,000 a year after running costs). Nearly all of that is what the freight pays; the coal it saves is worth £6,000 to £8,000 a year. It brings 520 to 1,080 t a year; the engines burn some 90.
+- **No train ran dry on the open line:** 0 of 25 in the six worlds with the store emptied and nobody buying (`coalworlds1.test.js`, `coalworlds2.test.js`; aim at most 1 in 20).
+- The player's three saves run on byte for byte as before when there is coal in store. They all have none, so they get "No coal left" at once.
 
 ## 126. The engine in front, also among other trains (planned 27 Dec 2026, step W3)
 The player: "Trains currently don't orient themselves correctly." And: "Trains keep running backwards with the locomotive behind. I've made loops in the track so the train can fix the orientation but it doesn't use that."

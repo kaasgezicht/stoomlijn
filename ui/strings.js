@@ -3,10 +3,10 @@ const days = d => (d < 1.5 ? 'day' : `${Math.round(d)} days`);
 import { COMPANY } from './strings-company.js';
 import { HELP } from './strings-help.js';
 import { STOCK_TEXT } from './strings-stock.js';
-import { STORAGE_TEXT } from './strings-storage.js';
+import { STORAGE_TEXT } from './strings-storage.js'; import { COAL_TEXT } from './strings-coal.js';
 
 export const T = {
-  ...COMPANY, ...HELP, ...STOCK_TEXT, ...STORAGE_TEXT,
+  ...COMPANY, ...HELP, ...STOCK_TEXT, ...STORAGE_TEXT, ...COAL_TEXT,
   title: 'Stoomlijn',
   months: ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb'],      // a year of the company begins with spring
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
@@ -265,7 +265,7 @@ export const T = {
     riders: (n, seats) => `${n} of ${seats} seats taken`, running: c => `Running costs ${c} a day`,
     profit: (y, l) => `Profit this year ${y}${l === null ? '' : ` · last year ${l}`}`,
     state: { run: 'Running', station: n => `At ${n}`, turning: 'Turning round', waiting: n => `Waiting for train ${n}`, red: n => `At a red signal: train ${n} is in the way`, held: 'Stopped', starting: 'Starting',
-      drawing: n => `Drawing forward at ${n}`, loading: n => `Loading at ${n}`, unloading: n => `Unloading at ${n}`, noCoal: 'Out of coal: crawling to the next coal', noWater: 'Out of water: crawling to the next water', water: 'Taking water', broke: s => `Broken down: the crew needs ${s} s more`, failed: s => `Failed: a crew comes from a depot, ${s} s away`, rescued: s => `The crew mends it: ${s} s more`, service: 'Being serviced', limp: 'Limping to a depot after a breakdown', coal: 'Taking coal', overhaul: 'Being overhauled' },
+      drawing: n => `Drawing forward at ${n}`, loading: n => `Loading at ${n}`, unloading: n => `Unloading at ${n}`, noWater: 'Out of water: crawling to the next water', water: 'Taking water', broke: s => `Broken down: the crew needs ${s} s more`, failed: s => `Failed: a crew comes from a depot, ${s} s away`, rescued: s => `The crew mends it: ${s} s more`, service: 'Being serviced', limp: 'Limping to a depot after a breakdown', coal: 'Taking coal', overhaul: 'Being overhauled' },
     stationInfo: (cls, len, tracks) => `${cls}, ${len} tiles${tracks > 1 ? `, ${tracks} tracks` : ''}. Trains stop here.`,
     serves: v => `Serves ${v}.`, servesNone: 'No village in reach.', rename: 'Rename', ok: 'OK',
     industry: { sawmill: 'the sawmill', coalmine: 'the colliery', ironmine: 'the iron mine', workshop: 'the wood yard', factory: 'the ironworks' },
@@ -338,7 +338,7 @@ export const T = {
     trend: p => (p === 0 ? 'normal price' : p > 0 ? `${p}% dearer than normal` : `${-p}% cheaper than normal`),
     flow: (i, o) => `Last month: ${i} t brought in, ${o} t used`,
     use: { wood: 'For track, bridges and stations. Bring logs from a sawmill to a wood workshop.', iron: 'For track, trains and repairs. Bring it from an iron mine to a factory.', coal: 'For your engines. Bring it from a colliery to a factory.' },
-    auto: 'Buy coal by itself when the store is empty', note: 'Prices rise as you buy and fall as you sell, and go back to normal over the months.',
+    note: 'You buy and sell by hand here. Prices rise as you buy and fall as you sell, and go back to normal over the months.',
     bought: (n, k, m) => `Bought ${n} t of ${k} for ${m}.`, sold: (n, k, m) => `Sold ${n} t of ${k} for ${m}.`, short: k => `You don't have that much ${k}.`, kept: n => `${n} t is left of what you started with: that is for your own use, not for sale.`,
   },
   // bugs and crashes

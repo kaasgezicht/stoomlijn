@@ -4,12 +4,13 @@
 // - 'lost': a train that stands still because no track leads to its next stop;
 // - 'held': a train that has kept others standing behind it for three minutes, itself not moving for one.
 // - 'nostops': a train that stands still because the player has given it no stops, after ten seconds (not a repair train: it waits for work).
+// - 'coal': trains that stand still without coal, where there is some to be had or dry on the line (coaling.js): one alert for all.
 // - 'failed': an engine that waits for the crew (rescue.js).
 // Only tells, never changes a train. Not saved: after loading it takes the same time to see it again.
 import { findWay } from './wayfind.js';
 import { canRepair } from './repair.js';
 
-export const CIRCLE = 600, HELD = 1800, NEAR = 16, NOSTOPS = 100;          // steps, steps, tiles that count as getting somewhere
+export const CIRCLE = 600, HELD = 1800, NEAR = 16, NOSTOPS = 100, COLD = 20;          // steps, steps, tiles that count as getting somewhere
 const EVERY = 10;
 
 export class Stuck {
@@ -32,6 +33,7 @@ export class Stuck {
     this.list = [];
     const named = new Set(), note = id => this.notes.get(id);
     for (const c of circles) if (c.every(id => note(id).circle >= CIRCLE)) { this.list.push({ kind: 'circle', ids: c, at: this.middle(c), behind: [] }); c.forEach(id => named.add(id)); }
+    const cold = [...T.values()].filter(tr => tr.nocoal && !named.has(tr.id) && this.world.tick - tr.nocoal >= COLD && (tr.rescue?.coal || this.world.coaling.waits(tr))).map(tr => tr.id); if (cold.length) { this.list.push({ kind: 'coal', ids: cold, at: this.middle([cold[0]]), behind: [] }); cold.forEach(id => named.add(id)); }
     for (const tr of T.values()) if (tr.rescue && !named.has(tr.id)) { this.list.push({ kind: 'failed', ids: [tr.id], at: this.middle([tr.id]), behind: [] }); named.add(tr.id); }
     for (const tr of T.values()) if (tr.lost && tr.v === 0 && !tr.hold && !named.has(tr.id) && !this.world.repair.spot(tr)) { this.list.push({ kind: 'lost', ids: [tr.id], at: this.middle([tr.id]), behind: [] }); named.add(tr.id); }
     for (const tr of T.values()) if (this.world.orders.idle(tr) && !canRepair(tr) && !tr.hold && !(tr.broke > 0) && note(tr.id).still >= NOSTOPS && !named.has(tr.id)) { this.list.push({ kind: 'nostops', ids: [tr.id], at: this.middle([tr.id]), behind: [] }); named.add(tr.id); }

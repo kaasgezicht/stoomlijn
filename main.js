@@ -20,6 +20,7 @@ import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
 import { createGuide } from './ui/guide.js';
 import { Once, Teller } from './ui/teller.js';
+import { buyButton } from './ui/coal.js';
 import { drawLamps } from './render/signals.js';
 import { linesWanted } from './render/raillines.js';
 import { loadSettings, storeSettings } from './ui/settings.js';
@@ -67,7 +68,7 @@ function resumeFrom(why) { if (pausedBy === why) { pausedBy = null; setSpeed(las
 const messages = new Messages();          // every line shown at the bottom, for the panel's Messages
 const hud = createHud({ onNote: (t, tap, good) => { if (session.world && !session.backdrop && !good) messages.add(session.world, t, tap); },
   onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle(), onGood: k => moneyPanel.good(k), onClosed: () => teller.closed() });
-const teller = new Teller(m => hud.notice(m.text, m.ms, m.tap, m.good)), once = new Once();       // one message at a time (ui/teller.js)
+const teller = new Teller(m => hud.notice(m.text, m.ms, m.tap, m.good, m.buys ? buyButton(session.world, t => hud.notice(t, 3500)) : null), () => hud.closeNotice()), once = new Once();       // one message at a time (ui/teller.js)
 const audio = new TrainAudio(settings, VERSION), ambience = new Ambience(audio, settings), tryout = new Tryout(audio, ambience), music = new Music(audio, settings);
 const menu = createMenu({
   session, settings, music,
@@ -82,9 +83,9 @@ const menu = createMenu({
 const build = createBuild({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam });
 // ---- trains: the panel top right, taps on switches, trains, depots and stations ----
 const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), openOne: (mode, id) => trains.open(mode, id),
-  onMarket: () => { const c = session.wv?.cam; if (c && !c.isMap) zoomButton('map'); market.show(); } });
+  onMarket: () => { const c = session.wv?.cam; if (c && !c.isMap) zoomButton('map'); market.show(); }, onPlace: (x, y) => showTile(x, y) });
 const trains = createTrains({ onMap: (x, y) => railOverlay.map.stationAt(x, y), getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: (t, ms = 3500) => hud.notice(t, ms),
-  alert: (text, tap, good) => teller.tell({ kind: good ? 'news' : 'trouble', text, tap, good }, performance.now()), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); }, onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals'), messages });
+  alert: (text, tap, good, buys) => teller.tell({ kind: good ? 'news' : 'trouble', text, tap, good, buys }, performance.now()), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); }, onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals'), messages });
 const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, trains, notice: (t, ms = 3500) => hud.notice(t, ms), onTake: () => { while (build.cancel()); }, onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); } });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
@@ -215,7 +216,7 @@ function frame(now) {
   if (session.world) hud.update(session.world, !session.backdrop);
   if (session.world && !session.backdrop) {                // one message at a time, first what the player hears once (PLAN §118.3)
     const w = session.world; if (w !== toldWorld) { toldWorld = w; teller.clear(); }
-    for (const m of once.look(w)) teller.tell({ ...m, tap: m.kind === 'stage' ? () => moneyPanel.show('goals') : m.kind === 'low' ? () => { if (!moneyPanel.shows(m.id)) moneyPanel.good(m.id); } : m.kind === 'swapped' ? () => trains.toggle('list') : null }, now);
+    for (const m of once.look(w)) teller.tell({ ...m, buys: m.id === 'coal' && m.kind === 'low', tap: m.kind === 'stage' ? () => moneyPanel.show('goals') : m.kind === 'low' ? () => { if (!moneyPanel.shows(m.id)) moneyPanel.good(m.id); } : m.kind === 'swapped' ? () => trains.toggle('list') : null }, now);
     teller.tick(now);
   }
   moneyPanel.update(now); guide.update(now);

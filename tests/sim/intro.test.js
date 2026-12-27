@@ -63,7 +63,7 @@ test('saved: the card, what waits, what shines; a damaged one is refused; an old
 
 test('few words: no line of a card or message is long, and every step has its words', () => {
   for (const id of Object.keys(CASES)) { const c = T.intro[id]; for (const k of ['title', 'from', 'to', 'train', 'run', 'end', 'done']) assert.ok(c[k] && c[k].length <= 66, `${id} ${k}: ${c[k]?.length}`); }
-  for (const t of [...Object.values(T.growth.opened), ...['wood', 'iron', 'coal'].map(T.good.low)]) assert.ok(t.length <= 76, `${t.length}: ${t}`);
+  for (const t of [...Object.values(T.growth.opened), ...['wood', 'iron'].map(T.good.low), ...T.coal.calls.map(f => f(5)), T.coal.early(5)]) assert.ok(t.length <= 76, `${t.length}: ${t}`);
 });
 
 test('messages come one at a time, a new stage first; each keeps its time; what is not news any more is left out, trouble never is', () => {

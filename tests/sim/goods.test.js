@@ -18,9 +18,9 @@ test('amounts are short, whole, and never more than there is', () => {
 
 test('each month is kept: in store at its end, and the difference is what came in and went out', () => {
   const w = flat(), S = w.stores; S.kept.coal = 0; let had = { ...S.have };
-  S.deliver('wood', 40); S.take({ wood: 100, iron: 30.5 }); S.buy('iron', 50); S.sell('coal', 10); month(w); S.fuel(30, 0); S.take({ wood: 5 }, -1); month(w); S.have.coal = 0; S.fuel(12, 0); month(w);
+  S.deliver('wood', 40); S.take({ wood: 100, iron: 30.5 }); S.buy('iron', 50); S.sell('coal', 10); month(w); S.fuel(30); S.take({ wood: 5 }, -1); month(w); S.have.coal = 7; assert.equal(S.fuel(12), 7, 'no more than there is, and none is bought'); month(w);
   assert.deepEqual(S.months.map(e => e.m), [0, 1, 2]);
-  for (const e of S.months) { for (const k of GOODS) { if (e.m === 2 && k === 'coal') { assert.equal(e.bought.coal, e.out.coal, 'bought and burnt at once'); continue; } assert.ok(Math.abs(e.have[k] - had[k] - (e.in[k] + e.bought[k] - e.out[k] - e.sold[k])) < 0.35, `${e.m} ${k} ${JSON.stringify(e)}`); } had = e.have; }
+  for (const e of S.months) { for (const k of GOODS) { if (e.m === 2 && k === 'coal') { assert.equal(e.out.coal, 7); assert.equal(e.bought.coal, 0); assert.equal(e.have.coal, 0); continue; } assert.ok(Math.abs(e.have[k] - had[k] - (e.in[k] + e.bought[k] - e.out[k] - e.sold[k])) < 0.35, `${e.m} ${k} ${JSON.stringify(e)}`); } had = e.have; }
   assert.equal(S.months[0].bought.iron, 50); assert.equal(S.months[0].sold.coal, 10); assert.equal(S.months[0].out.wood, 100);
 });
 

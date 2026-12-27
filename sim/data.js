@@ -81,8 +81,8 @@ export const CARGO = freeze(cargo);
 
 /**
  * Fuel and upkeep (PLAN §25). coal: perMJ (t burnt per MJ of work),
- * depotBelow, stationBelow: fill up there when the bunker is below this share, stepsPerTonne (coaling time); crawl: km/h without
- * coal; limp: kmh, repair (steps standing), tiles (limping); wear: from (breakdowns start), chance (per
+ * depotBelow, stationBelow: fill up there when the bunker is below this share, stepsPerTonne (coaling time), month (share of its bunker an engine burns a month, before that is known); crawl: km/h without water,
+ * limp: kmh, repair (steps standing), tiles (limping); wear: from (breakdowns start), chance (per
  * tile per wear above it), max, auto (overhaul due), steps, price and iron (shares of the engine's own),
  * value (share of the price lost at wear 1). rescue: kmh (the crew's trolley), walk (km/h over land), ready (steps before
  * it sets out), steps (at work), town (tiles, without a depot), price (share of the engine's). shed (engine shed, §48): care (tiles a

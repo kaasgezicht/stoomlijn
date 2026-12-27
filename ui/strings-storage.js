@@ -11,7 +11,7 @@ export const STORAGE_TEXT = {
     stops: n => (n ? n1(n, 'stop', 'stops') : 'no stops'), condition: p => `condition ${p}%`,
     // a stored train
     state: 'Stored', where: s => `In ${s}`, out: 'Send out', outTip: 'It comes out by the door and goes on with its route', off: 'Don\'t send out', all: 'All trains stored here',
-    waits: { work: 'Comes out when the work on it is done', depotBusy: 'Waits to come out: a train is in the way', noRoom: 'Waits to come out: the track before the depot is too short for it' },
+    waits: { noCoal: 'Waits to come out: no coal for its bunker', work: 'Comes out when the work on it is done', depotBusy: 'Waits to come out: a train is in the way', noRoom: 'Waits to come out: the track before the depot is too short for it' },
     noStops: 'It has no stops: once out, it stands still before the depot until you give it a Route.',
     sent: n => `Train ${n} comes out.`, section: n => `Stored (${n})`,
     // going to a depot

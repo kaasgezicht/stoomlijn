@@ -3,8 +3,9 @@
 // mends it where it stands, for money, and it limps on to a depot. The trolley is light: the crew lifts it
 // aside for trains, so it needs no claims and can't lock anything. Without a way over the track the
 // crew walks across the land; without a depot it comes from the next town.
+// The same crew brings coal to an engine that ran dry on the line (PLAN §125.2): no bill, and nothing is mended.
 // Per train: rescue: { way: [[x, y, p, s]] from the depot to the train (pieces, each with the side it is
-// entered by), go (steps until the crew is there) }; its steps count down in tr.broke, travel first.
+// entered by), go (steps until the crew is there), coal (t it brings, if that is what it comes for) }; its steps count down in tr.broke, travel first.
 import { UPKEEP as U, STOCK } from '../data.js';
 import { RUN_DT } from '../clock.js';
 import { otherSide } from '../track/bits.js';
@@ -38,12 +39,12 @@ export function wayFromDepot(world, tr) {
   return null;
 }
 
-/** Train tr has failed: send for the crew. */
-export function callCrew(world, tr) {
+/** Train tr has failed, or is out of coal (coal: the tonnes the crew brings, coaling.js): send for the crew. */
+export function callCrew(world, tr, coal = 0) {
   const w = wayFromDepot(world, tr), h = tr.path[tr.path.length - 1], depots = [...world.stations.depots.values()];
   const far = depots.length ? Math.min(...depots.map(d => Math.hypot(d.x - h.x, d.y - h.y))) : R.town;
   tr.rescue = { way: w ? w.way : [], go: R.ready + Math.ceil(w ? w.len / perStep(R.kmh) : far / perStep(R.walk)) };
-  tr.broke = tr.rescue.go + R.steps;
+  if (coal) tr.rescue.coal = coal; tr.broke = tr.rescue.go + R.steps;
 }
 /** Steps until the crew is with the train (0: it is at work), or null when none is coming. */
 export const crewIn = tr => (tr.rescue ? Math.max(0, tr.broke - R.steps) : null);

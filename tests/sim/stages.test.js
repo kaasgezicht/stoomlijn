@@ -91,7 +91,7 @@ test('an old game keeps all it could use: signals, all engines and wagons, the s
 test('the supplies: what is left of the start can\'t be sold, what is brought or bought can', () => {
   const { w } = site(), S = w.stores; assert.deepEqual(S.have, STORES.start); assert.equal(S.free('iron'), 0); assert.equal(S.sell('iron', 10), 'kept'); assert.equal(S.buy('iron', 10), null); assert.equal(S.free('iron'), 10); assert.equal(S.sell('iron', 10), null); assert.equal(S.sell('iron', 10), 'kept');
   S.take({ iron: 300 }); assert.equal(S.free('iron'), 0); S.deliver('iron', 100); assert.equal(S.free('iron'), 50); S.take({ iron: 300 }, -1); assert.equal(S.free('iron'), 50, 'undone: the start is whole again'); S.take({ iron: STORES.start.iron + 20 }); assert.equal(S.free('iron'), 30, 'the start is used up first');
-  S.fuel(5, 0); assert.equal(S.free('coal'), 0); const v = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), site().map); assert.equal(v.stores.free('iron'), 30); assert.equal(v.stores.sell('coal', 10), 'kept');
+  S.fuel(5); assert.equal(S.free('coal'), 0); const v = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), site().map); assert.equal(v.stores.free('iron'), 30); assert.equal(v.stores.sell('coal', 10), 'kept');
 });
 
 test('a word when one runs low: once for each, at a quarter of the start, before it is gone', () => {

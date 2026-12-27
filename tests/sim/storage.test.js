@@ -141,7 +141,7 @@ test('names, engines and plans in use count those in storage', () => {
   const s = setup(), { w } = s, tr = stored(s); const n = s.buy(); assert.notEqual(n.name, tr.name); assert.notEqual(n.id, tr.id); assert.equal(w.trains.all().length, 2); assert.equal(w.trains.get(tr.id), tr); assert.ok(w.trains.sell(n.id)); assert.equal(w.roster.used('tank'), true);
 });
 
-test('the player\'s save: the repair train on its way to the depot goes in, and no longer holds up train 1 (one call in 18,000 steps before)', () => {
-  const w = World.fromSave(JSON.parse(gunzipSync(readFileSync(new URL('players/fenley.stoom', import.meta.url))))), t = w.trains.get(1), r = w.trains.get(3); assert.equal(r.depotRun, 'stay'); let calls = 0, was = t.station;
+test('the player\'s save: the repair train on its way to the depot goes in, and no longer holds up train 1 (one call in 18,000 steps before); with coal in store, which it has bought by hand since (PLAN §125)', () => {
+  const w = World.fromSave(JSON.parse(gunzipSync(readFileSync(new URL('players/fenley.stoom', import.meta.url))))), t = w.trains.get(1), r = w.trains.get(3); assert.equal(r.depotRun, 'stay'); w.stores.have.coal = 200; let calls = 0, was = t.station;
   run(w, 18000, () => { if (t.station && t.station !== was) calls++; was = t.station; }); assert.ok(w.storage.has(r)); assert.ok(calls >= 8, `${calls} calls`); assert.equal(w.stuck.list.length, 0);
 });

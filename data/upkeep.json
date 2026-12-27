@@ -1,5 +1,5 @@
 {
-  "coal": { "perMJ": 0.12, "depotBelow": 0.8, "stationBelow": 0.4, "stepsPerTonne": 4 },
+  "coal": { "perMJ": 0.12, "depotBelow": 0.8, "stationBelow": 0.4, "stepsPerTonne": 4, "month": 0.2 },
   "water": { "perMJ": 0.11 },
   "lineside": { "below": { "water": 0.5, "coal": 0.4 }, "via": 0.9, "base": 30, "steps": { "water": 6, "coal": 6 }, "price": { "water": 600, "coal": 900 }, "bill": { "water": "waterTower", "coal": "coalStage" }, "refund": 0.5 },
   "topUp": 0.3,

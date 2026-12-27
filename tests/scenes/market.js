@@ -26,7 +26,7 @@ export async function run(page, { shot, expect }) {
   await page.click('#market [data-sell="wood"][data-n="10"]'); await frames(page);
   const s2 = await S();
   expect(b.wood === s0.wood + 10 && s2.wood === s0.wood && s2.cash > b.cash, `wood bought is sold (${JSON.stringify(s2)})`);
-  await page.click('#market [data-act="auto"]'); expect(await page.evaluate(() => game.world.stores.autoCoal) === false, 'buying coal by itself can be switched off');
+  expect(await page.locator('#market input').count() === 0 && !/by itself/i.test(await page.textContent('#market')), 'nothing buys by itself: no switch for it (PLAN §125)');
   await frames(page); await shot('-desk');
   await page.setViewportSize({ width: 390, height: 780 }); await frames(page); await shot('-phone');
   const fits = await page.evaluate(() => { const r = document.querySelector('#market .panel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });

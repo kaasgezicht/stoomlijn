@@ -53,9 +53,10 @@ test('it calls once, full trains run past, a via point in the route makes it cal
   const n = count(8000); assert.ok(n >= 4, `${n} calls`);
 });
 
-test('no coal and no money: it does not stop at a coal stage for nothing', () => {
-  const { w, tr } = setup(); put(w, 'coal', 50); w.stores.have.coal = 0; w.stores.autoCoal = false; tr.coal = 2;
+test('no coal in store: with enough to go on it does not stop at a coal stage for nothing, with too little it waits there (PLAN §125)', () => {
+  const { w, tr } = setup(); put(w, 'coal', 50); w.stores.have.coal = 0; tr.coal = 3.6;
   run(w, 3000, () => tr.path.at(-1).x > 60 || tr.work === 'coal'); assert.notEqual(tr.work, 'coal'); assert.equal(tr.path.at(-1).x, 61);
+  const s = setup(); put(s.w, 'coal', 50); s.w.stores.have.coal = 0; run(s.w, 3000, () => s.tr.path.at(-1).x > 30); s.tr.coal = 2; run(s.w, 3000, () => s.tr.nocoal); assert.ok(s.tr.nocoal && s.tr.served && s.tr.path.at(-1).x < 55, `${s.tr.nocoal} ${s.tr.served} ${s.tr.path.at(-1).x} ${s.tr.coal}`);
 });
 
 test('stations and depots have water, halts do not', () => {

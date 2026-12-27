@@ -36,8 +36,8 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onGood, onNote = (
     if (e.target.closest('#stores') && onGood) { const near = q => { const r = q.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - e.clientX); }; onGood(e.detail ? [...bar.querySelectorAll('[data-good]')].sort((a, b) => near(a) - near(b))[0]?.dataset.good : null); }
   });
   const dbg = $('#debug'), note = $('#note');
-  let noteUntil = 0, noteTap = null;
-  note.addEventListener('click', () => { const f = noteTap; note.hidden = true; onClosed(); if (f) f(); });
+  let noteUntil = 0, noteTap = null, noteButton = null;
+  note.addEventListener('click', e => { const f = e.target.closest('button') ? noteButton?.act : noteTap; note.hidden = true; onClosed(); if (f) f(); });
 
   return {
     setSpeed(s) {
@@ -56,15 +56,16 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onGood, onNote = (
       const st = $('#stores'), goods = c === null ? '' : barGoods(world);
       if (goods !== this.lastGoods) { this.lastGoods = goods; st.hidden = !goods; st.innerHTML = goods; }
     },
-    /** A line at the bottom for a while; onTap: what a tap on it does; good: news, not a warning. A short note doesn't push away one that can be tapped. */
-    notice(text, ms = 2500, onTap = null, good = false) {
+    /** A line at the bottom for a while; onTap: what a tap on it does; button: { text, act } one more thing to tap in it; good: news, not a warning. A short note doesn't push away one that can be tapped. */
+    notice(text, ms = 2500, onTap = null, good = false, button = null) {
       onNote(text, onTap, good);
       if (!onTap && noteTap && !note.hidden && performance.now() < noteUntil - 3000) return;
       noteTap = onTap; note.classList.toggle('tap', !!onTap); note.classList.toggle('good', good);
-      note.textContent = text;
+      note.textContent = text; noteButton = button; if (button) { const b = document.createElement('button'); b.className = 'go'; b.textContent = button.text; note.append(b); }
       note.hidden = false; document.documentElement.style.setProperty('--note', `${note.offsetHeight}px`);       // a panel on a phone makes room for it
       noteUntil = performance.now() + ms;
     },
+    closeNotice() { note.hidden = true; },
     tickNotice() { if (!note.hidden && performance.now() > noteUntil) note.hidden = true; },
     showDebug(on) { dbg.hidden = !on; },
     get debugOn() { return !dbg.hidden; },

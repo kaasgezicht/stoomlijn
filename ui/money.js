@@ -9,6 +9,7 @@ import { KINDS, levelOf } from '../sim/money.js';
 import { START_YEAR, TICKS_PER_MONTH, dateOf, lightHour } from '../sim/clock.js';
 import { storesHtml } from './market.js';
 import { goalsHtml } from './upgrades.js';
+import { buyCoal } from './coal.js';
 import { monthsAxis, goodHtml, goodTabs, isGood } from './goodpanel.js';
 import { graph, spark, readouts, BLUE, GREEN, RED } from './graphs.js';
 
@@ -18,7 +19,7 @@ const sum = (b, kinds = KINDS) => kinds.reduce((s, k) => s + b[k], 0);
 /** 12 Mar 1870 · 08:00 · spring */
 const whenText = tick => { const d = dateOf(tick), h = lightHour(tick), two = n => String(Math.floor(n)).padStart(2, '0'); return `${d.day + 1} ${T.months[d.month]} ${d.year} · ${two(h)}:${two(h % 1 * 60)} · ${T.seasons[d.season]}`; };
 
-export function createMoney({ getWorld, notice, openOne = () => {}, onMarket = () => {} }) {
+export function createMoney({ getWorld, notice, openOne = () => {}, onMarket = () => {}, onPlace = () => {} }) {
   const el = document.getElementById('money');
   let open = false, tab = 'money', shown = '', last = 0, down = false, points = {}, good = 'wood';
 
@@ -82,6 +83,8 @@ export function createMoney({ getWorld, notice, openOne = () => {}, onMarket = (
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const w = getWorld(); if (!w) return;
     if (b.dataset.tab) { tab = b.dataset.tab; el.scrollTop = 0; if (isGood(tab)) good = tab; closeInfo(); }
+    if (b.dataset.buycoal) buyCoal(w, Number(b.dataset.buycoal), notice);
+    if (b.dataset.place) { if (innerWidth < 700) open = false; onPlace(...b.dataset.place.split(',').map(Number)); }
     if (b.dataset.act === 'market') { open = false; onMarket(); }
     if (b.dataset.open) { if (innerWidth < 700) open = false; openOne(b.dataset.open, Number(b.dataset.id)); }
     if (b.dataset.act === 'close') open = false;

@@ -24,7 +24,7 @@ export class Storage {
     w.claims.release(tr); w.passengers.empty(tr.id); T.list.delete(tr.id);
     tr.job.clear();
     Object.assign(tr, { depot: d.id, path: [this.door(d)], d: 0, v: 0, flip: false, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, res: [], behind: 0, atRed: false, pull: 0,
-      load: 0, served: 0, drive: null, hold: false, any: false, mending: 0, sent: 0, home: 0, depotRun: '', depotTo: 0, out: false });
+      load: 0, served: 0, drive: null, hold: false, any: false, mending: 0, sent: 0, nocoal: 0, home: 0, depotRun: '', depotTo: 0, out: false });
     T.stored.set(tr.id, tr); T.refreshOcc(); w.passengers.journeys.touch();
   }
   /** The piece on a depot's tile, as a train leaving it runs over it. */
@@ -32,12 +32,12 @@ export class Storage {
 
   // ---- out ----
   /** Let it out, now or as soon as it can. Returns null, or why it waits: see `why`. */
-  send(tr) { tr.out = true; const why = this.why(tr); if (!why) this.leave(tr); return why; }
+  send(tr) { tr.out = true; this.world.coaling.ready(tr); const why = this.why(tr); if (!why) this.leave(tr); return why; }
   /** Not after all; an engine sent to mend track gives that up. */
-  keep(tr) { tr.out = false; if (tr.job.size) this.world.repair.clear(tr); }
-  /** Why it can't come out now: 'work' (an overhaul or service goes on), 'depotBusy' (a train on the track there, or coming in), 'noRoom' (too little track for its length); null: it can. */
+  keep(tr) { tr.out = false; tr.nocoal = 0; if (tr.job.size) this.world.repair.clear(tr); }
+  /** Why it can't come out now: 'work' (an overhaul or service goes on), 'noCoal' (too little in its bunker, none in store), 'depotBusy' (a train on the track there, or coming in), 'noRoom' (too little track for its length); null: it can. */
   why(tr) {
-    const w = this.world, d = w.stations.depots.get(tr.depot); if (tr.wait > 0) return 'work';
+    const w = this.world, d = w.stations.depots.get(tr.depot); if (tr.wait > 0) return 'work'; if (tr.nocoal) return 'noCoal';
     const e = w.graph.at.get(w.trains.key(d.x, d.y, d.p))?.e;                     // one on its way in, on the last stretch: the two would stand nose to nose
     for (const o of w.trains.list.values()) if (o.depotRun && o.path.some(q => w.graph.at.get(w.trains.key(q.x, q.y, q.p))?.e === e)) return 'depotBusy';
     return w.trains.place(tr, d, true).why || null;
@@ -52,7 +52,7 @@ export class Storage {
     const S = this.world.trains.stored; if (!S.size) return;
     for (const tr of S.values()) if (tr.wait > 0 && --tr.wait === 0) tr.work = '';
     if (this.world.tick % EVERY) return; const tried = new Set();
-    for (const tr of [...S.values()]) if (tr.out && !tried.has(tr.depot)) { if (this.why(tr)) { if (tr.wait <= 0) tried.add(tr.depot); } else { this.leave(tr); tried.add(tr.depot); } }
+    for (const tr of [...S.values()]) if (tr.out && this.world.coaling.ready(tr) && !tried.has(tr.depot)) { if (this.why(tr)) { if (tr.wait <= 0) tried.add(tr.depot); } else { this.leave(tr); tried.add(tr.depot); } }
   }
 
   // ---- which depot ----

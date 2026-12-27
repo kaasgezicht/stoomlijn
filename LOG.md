@@ -157,3 +157,4 @@
 - 2026-12-27 W0: one coach, one timber wagon, one hopper wagon; trains of older saves are changed while loading and the difference paid back (PLAN §123, `sim/rail/oldwagons.js`, saves v44).
 - 2026-12-27 W0b: one post, one lamp in two halves and one tap for a signal in both directions; the button also in the panel, a switch in the bar (PLAN §128, scene signalpair).
 - 2026-12-27 W1: Go to depot stores a train off the line, in the depot the player chooses from a list, in the world or on the map; Storage lists them, Send out; the repair engine stands still when done (PLAN §122, `sim/rail/storage.js`, saves v45, scenes storage, storagedesk).
+- 2026-12-27 W2: coal is a resource: nothing is bought by itself, trains wait where coal will come, a crew brings a tonne to one that ran dry, three warnings in time with a button that buys, how long the coal lasts in its panel and by colour in the bar, a way on for a company with nothing left, save v46.

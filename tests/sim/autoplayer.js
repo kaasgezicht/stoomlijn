@@ -177,6 +177,8 @@ export class AutoPlayer {
   spare() { const w = this.w; for (const t of w.trains.stored.values()) this.saved = (this.saved || 0) + runningOf(t.loco, t.wagons) * MONEY.paces[w.money.pace] * w.money.costs; }
   /** A repair engine that is done stands still where it is (PLAN §122.4): the player sends it back into its depot. */
   tidy() { const T = this.w.trains; for (const t of T.list.values()) if (hasCrane(t) && !t.job.size && !t.depotRun && !T.inDepot(t)) this.w.orders.toDepot(t, t.depot); }
+  /** Coal is bought by hand (PLAN §125): 50 t at the second warning, or when there is none left; on the loan if need be, 10 t when that is all there is money for. */
+  coal() { const { coaling: C, stores: S, money: m } = this.w, n = C.count[1] + C.count[2]; if (n !== this.heard) { this.heard = n; if (n) this.cold = true; } if (!this.cold) return; this.borrowFor(S.quote('coal', 50)); if (!S.buy('coal', 50) || !S.buy('coal', 10)) this.cold = false; }
   /** Which platforms trains stand at; and as the message about locked trains asks: a repair train in such a circle gives up its work (next month again). */
   look() {
     for (const s of this.w.stuck.list) if (s.kind === 'circle') { this.jams = (this.jams || 0) + 1; for (const id of s.ids) this.w.repair.clear(this.w.trains.list.get(id)); }
@@ -186,7 +188,7 @@ export class AutoPlayer {
   /** The pieces of the line a train runs on. */
   keysOf(tr) { const out = new Set(); for (const e of this.w.orders.round(tr).edges.values()) for (const [x, y, p] of e.pieces) out.add(this.w.trains.key(x, y, p)); return out; }
 
-  play(ticks) { for (let i = 0; i < ticks; i++) { this.w.step(); if (this.w.tick % TICKS_PER_DAY === 0) this.spare(); if (i % 10 === 0) this.tidy(); if (this.grow && i % 10 === 0) this.look(); if (this.w.tick % TICKS_PER_MONTH === 0) this.month(); } }
+  play(ticks) { for (let i = 0; i < ticks; i++) { this.w.step(); if (this.w.tick % TICKS_PER_DAY === 0) this.spare(); if (i % 10 === 0) { this.tidy(); this.coal(); } if (this.grow && i % 10 === 0) this.look(); if (this.w.tick % TICKS_PER_MONTH === 0) this.month(); } }
 }
 
 const books = m => KINDS.reduce((s, k) => s + m.total[k], 0);

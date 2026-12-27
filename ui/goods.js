@@ -6,6 +6,7 @@ import { art } from './portrait.js';
 import { STOCK, UPKEEP, CARGO } from '../sim/data.js';
 import { MINES } from '../sim/rail/industries.js';
 import { crewIn } from '../sim/rail/rescue.js';
+import { coalState } from './coal.js';
 import { bunkerOf, tankOf } from '../sim/rail/upkeep.js';
 
 const R = T.rail, money = T.build.money, WAITS = 5;      // steps before the panel says what it waits for
@@ -76,10 +77,11 @@ export function ailState(w, tr) {
   const S = R.state;
   if (tr.work) return S[tr.work];
   if (tr.load) { const s = w.stations.list.get(tr.load), i = s && w.industries.get(s.ind); return i ? S[i.type === 'workshop' || i.type === 'factory' ? 'unloading' : 'loading'](s.name) : null; }
+  const cold = coalState(w, tr); if (cold) return cold;
   if (tr.pull > 0) return S.drawing(w.stations.list.get(tr.station)?.name ?? '');
   if (tr.rescue?.go) return crewIn(tr) ? S.failed(Math.ceil(crewIn(tr) / 10)) : S.rescued(Math.ceil(tr.broke / 10));
   if (tr.broke > 0) return S.broke(Math.ceil(tr.broke / 10));
-  return tr.coal <= 0 ? S.noCoal : tr.water <= 0 ? S.noWater : tr.limp > 0 ? S.limp : null;
+  return tr.water <= 0 ? S.noWater : tr.limp > 0 ? S.limp : null;
 }
 
 /** The panel of a water tower or coal stage. */

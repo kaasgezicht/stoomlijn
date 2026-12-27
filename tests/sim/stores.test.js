@@ -71,14 +71,14 @@ test('Income and Costs sliders scale money and goods', () => {
   assert.equal(c.trains.price('tank', []), STOCK.locos.tank.price * 4); assert.equal(c.trains.bill('tank', []).iron, STOCK.locos.tank.iron * 4);
   assert.equal(c.stores.deliver('wood', 10), 40); assert.equal(n.stores.deliver('wood', 10), 10);
   assert.equal(flat({ pace: 'long' }).stores.deliver('wood', 10), 5, 'the Long game halves it');
-  c.stores.have.coal = 100; assert.equal(c.stores.fuel(10, 0), 10); assert.equal(c.stores.have.coal, 60);
+  c.stores.have.coal = 100; assert.equal(c.stores.fuel(10), 10); assert.equal(c.stores.have.coal, 60);
   assert.deepEqual(flat({ rules: { income: 99, costs: 'x' } }).money.rules, { income: 5, costs: 5 });
 });
 
 test('saved and loaded; a v11 save keeps its iron and the coal of its depots', () => {
-  const w = flat({ rules: { income: 7, costs: 2 } }); w.stores.buy('coal', 50); w.stores.autoCoal = false; w.stores.deliver('wood', 7);
+  const w = flat({ rules: { income: 7, costs: 2 } }); w.stores.buy('coal', 50); w.stores.deliver('wood', 7);
   const save = JSON.parse(JSON.stringify(w.toSave())), again = World.fromSave(save, w.map);
-  assert.equal(again.hash(), w.hash()); assert.deepEqual(again.money.rules, { income: 7, costs: 2 }); assert.equal(again.stores.autoCoal, false);
+  assert.equal(again.hash(), w.hash()); assert.deepEqual(again.money.rules, { income: 7, costs: 2 });
   const old = JSON.parse(JSON.stringify(save)); old.v = 11; delete old.game.money.rules; delete old.game.wood.stores;
   old.game.wood.upkeep = { iron: 33, stages: [[1, 12], [2, 8]] }; old.game.money.total = { ...old.game.money.total, coal: -100, iron: -50, market: undefined };
   const m = World.fromSave(old, w.map);

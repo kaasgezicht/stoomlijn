@@ -49,7 +49,7 @@ export class Orders {
   set(tr, orders) {
     const st = this.world.stations.list; if (hasCrane(tr)) orders = [];       // it only repairs
     tr.orders = orders.filter(o => o.via || st.has(o.id)).slice(0, MAX_ORDERS).map(o => (o.via ? { id: 0, mode: 'pass', via: [...o.via] } : { id: o.id, mode: MODES.includes(o.mode) ? o.mode : 'auto', lane: o.lane ?? null }));
-    tr.at = tr.orders.length ? tr.at % tr.orders.length : 0; tr.calling = tr.any = false; this.replan(tr); this.world.passengers.journeys.touch();
+    tr.hauls = {}; tr.at = tr.orders.length ? tr.at % tr.orders.length : 0; tr.calling = tr.any = false; this.replan(tr); this.world.passengers.journeys.touch();
   }
   /** Add a stop at the end (not twice in a row). */
   add(tr, id) { if (hasCrane(tr) || tr.orders.length >= MAX_ORDERS || tr.orders.at(-1)?.id === id) return false; this.set(tr, [...tr.orders, { id, mode: 'auto' }]); return true; }

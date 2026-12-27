@@ -29,7 +29,7 @@ export function createMarket({ getWorld, notice, onFind = () => {} }) {
   }
   const html = w => (open ? `<div class="panel"><header><h3>${M.title}</h3><button class="close" data-act="toggle" title="${T.rail.close}">${ICONS.cancel}</button></header><div class="awning"></div>
       ${GOODS.map(k => row(w, k)).join('')}
-      <label class="auto"><input type="checkbox" data-act="auto" ${w.stores.autoCoal ? 'checked' : ''}> ${M.auto}</label><p><small>${M.note}</small></p></div>`
+      <p><small>${M.note}</small></p></div>`
     : `<div class="buttons"><button class="open" data-act="toggle" title="${M.tip}">${ICONS.market}${M.open}</button><button class="search" data-act="find" title="${T.find.openTip}">${ICONS.search}${T.find.open}</button></div>`);
 
   function show() {
@@ -38,11 +38,10 @@ export function createMarket({ getWorld, notice, onFind = () => {} }) {
     el.hidden = !h; el.classList.toggle('up', open);
   }
   el.addEventListener('click', e => {
-    const b = e.target.closest('button, input'), w = getWorld(); if (!b || b.disabled || !w) return;
+    const b = e.target.closest('button'), w = getWorld(); if (!b || b.disabled || !w) return;
     const { buy, sell, n } = b.dataset, N = Number(n), S = w.stores;
     if (b.dataset.act === 'find') return onFind();
     if (b.dataset.act === 'toggle') open = !open;
-    if (b.dataset.act === 'auto') S.autoCoal = b.checked;
     if (buy) { const m = money(S.quote(buy, N)); notice(S.buy(buy, N) ? T.rail.why.money : M.bought(N, B.goods[buy], m)); }
     if (sell) { const m = money(S.quote(sell, N, true)), why = S.sell(sell, N); notice(why ? why === 'kept' ? M.kept(Math.floor(S.have[sell] - S.free(sell))) : M.short(B.goods[sell]) : M.sold(N, B.goods[sell], m)); }
     show();

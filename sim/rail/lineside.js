@@ -96,7 +96,7 @@ export class Lineside {
   wants(tr, o) {
     if (tr.served === o.id) return false;
     const up = this.world.upkeep, part = o.type === 'water' ? tr.water / up.tankOf(tr) : tr.coal / up.bunkerOf(tr);
-    return part < (this.named(tr, this.keyOf(o)) ? L.via : L.below[o.type]) && (o.type === 'water' || up.canFuel(tr));
+    return part < (this.named(tr, this.keyOf(o)) ? L.via : L.below[o.type]) && (o.type === 'water' || up.canFuel(tr) || tr.coal < this.world.coaling.need(tr));
   }
   /** The place a train should stop at next: { at (tiles ahead of the head), id }, or null. pieces: claims.js ahead(). */
   target(tr, pieces) {
@@ -117,7 +117,7 @@ export class Lineside {
   call(tr, id) {
     const o = this.list.get(id), up = this.world.upkeep; if (!o) return;
     tr.served = id; tr.blocked = 0;
-    const t = o.type === 'water' ? up.water(tr) : up.fill(tr, 1);
+    const t = o.type === 'water' ? up.water(tr) : up.coalAt(tr, `l${id}`, 1);
     if (t < 0.05) return;
     tr.work = o.type; tr.wait = L.base + Math.ceil(t * L.steps[o.type]);
     Object.assign(o, { by: tr.id, from: this.world.tick, to: this.world.tick + tr.wait });

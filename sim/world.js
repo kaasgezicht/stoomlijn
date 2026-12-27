@@ -13,6 +13,7 @@ import { Builder } from './build/builder.js';
 import { Stations } from './rail/stations.js';
 import { Trains } from './rail/trains.js';
 import { Storage } from './rail/storage.js';
+import { Coaling } from './rail/coaling.js';
 import { Passengers } from './rail/passengers.js';
 import { Ratings } from './rail/ratings.js';
 import { Villages } from './villages.js';
@@ -91,6 +92,7 @@ export class World {
     this.guide = new Guide(this);          // the guided start (§57): it only looks
     this.office = new TrackOffice(this);   // sends them by itself, a late upgrade (§48)
     this.lineside = new Lineside(this);    // water towers and coal stages (§47)
+    this.coaling = new Coaling(this);      // trains without coal, how long the coal lasts (§125)
     this.stores = new Stores(this);        // wood, iron, coal and the market (§26)
     this.industries = new Industries(this); // sawmill stock, workshop yards, growth (wood)
     this.gantry = new Gantries(this);      // wood stations' cranes and timber loads (wood)
@@ -98,7 +100,7 @@ export class World {
     this.upkeep = new Upkeep(this);        // fuel, wear, overhauls (§25)
     this.stuck = new Stuck(this);          // trains that get nowhere (§31; tells, changes nothing)
     // Systems run in this order every step: { name, step(world) }.
-    this.systems = [this.trains, this.office, this.gantry, this.bulk, this.passengers, this.industries, this.stores, this.money, this.goals, this.stages, this.stuck, this.lesson, this.intro];
+    this.systems = [this.trains, this.office, this.gantry, this.bulk, this.passengers, this.industries, this.stores, this.coaling, this.money, this.goals, this.stages, this.stuck, this.lesson, this.intro];
   }
 
   step() {
@@ -119,7 +121,7 @@ export class World {
   }
 
   /** Industries, their stations' machinery, goods on trains, the stores (save v12). */
-  woodSave() { return { industries: this.industries.export(), gantry: this.gantry.export(), delivered: this.industries.wood, bulk: this.bulk.export(), stores: this.stores.export() };
+  woodSave() { return { industries: this.industries.export(), gantry: this.gantry.export(), delivered: this.industries.wood, bulk: this.bulk.export(), stores: this.stores.export(), coaling: this.coaling.export() };
   }
 
   /** Stations, depots, trains and switch settings (save v7). */
@@ -142,7 +144,7 @@ export class World {
     try { w.track.import(g.track); w.track.importSpans(g.spans); w.wear.import(g.wear); w.signals.import(g.signals); } catch (e) { throw new SaveError(e.message); }
     try { w.stations.import(g.rail.stations); w.lineside.import(g.rail.lineside); w.roster.import(g.rail.roster); w.trains.import(g.rail.trains); w.office.import(g.rail.office); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
     try { w.money.import(g.money); w.passengers.import(g.pax); w.ratings.import(g.pax.ratings); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }
-    try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); w.industries.wood = g.wood.delivered; w.bulk.import(g.wood.bulk); w.stores.import(g.wood.stores); } catch (e) { throw new SaveError(`its industries are damaged (${e.message})`); }
+    try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); w.industries.wood = g.wood.delivered; w.bulk.import(g.wood.bulk); w.stores.import(g.wood.stores); w.coaling.import(g.wood.coaling); } catch (e) { throw new SaveError(`its industries are damaged (${e.message})`); }
     try { w.stages.import(g.stages); w.goals.import(g.goals); w.upgrades.import(g.upgrades); w.guide.import(g.guide); w.lesson.import(g.lesson); w.intro.import(g.intro); w.facing.import(g.facing); w.bookmarks.import(g.places); } catch (e) { throw new SaveError(e.message); }
     if (g.swap?.length) settle(w, g.swap);   // wagons that left the game (§123)
     w.meta = s.meta;

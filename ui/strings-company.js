@@ -64,10 +64,10 @@ export const COMPANY = {
   },
   // wood, iron and coal, from the top bar (PLAN §117)
   good: {
-    tip: 'Wood, iron and coal in store', low: k => ({ wood: 'Your wood is running low.', iron: 'Your iron is running low.', coal: 'Your coal is running low. With none left, the game buys it by itself.' })[k], byItself: 'When there is none left, the game buys what the engines need by itself.', onlyMarket: 'For now you can only buy it on the market.', price: 'Price a tonne', sells: m => `Selling pays ${m}.`, toMarket: 'To the market', noGraph: 'After the first month a graph shows here how it goes.',
+    tip: 'Wood, iron and coal in store', low: k => ({ wood: 'Your wood is running low.', iron: 'Your iron is running low.' })[k], onlyMarket: 'For now you can only buy it on the market.', price: 'Price a tonne', sells: m => `Selling pays ${m}.`, toMarket: 'To the market', noGraph: 'After the first month a graph shows here how it goes.',
     store: 'In store, month by month', flow: 'In and out, each month', in: 'Came in', out: 'Went out', share: f => (f >= 1 ? 'All' : f === 0.5 ? 'Half' : `${Math.round(f * 100)}%`),
     what: { wood: 'Wood: logs sawn into planks and beams.', iron: 'Iron: made from ore, for rails and machines.', coal: 'Coal: what the engines burn.' },
-    use: { wood: 'You need it for track, bridges, stations and depots.', iron: 'You need it for track, engines, wagons and repairs, and for large bridges.', coal: 'Every engine takes it on at depots and stations.' },
+    use: { wood: 'You need it for track, bridges, stations and depots.', iron: 'You need it for track, engines, wagons and repairs, and for large bridges.', coal: 'Every engine takes it on at depots, coal stages and all stations but halts. Without coal trains stop.' },
     get: { wood: s => `Bring logs from a sawmill to a wood workshop: ${s.toLowerCase()} of it goes into your stores. Or buy it on the market.`, iron: s => `Bring iron ore from a mine to a factory: ${s.toLowerCase()} of it goes into your stores. Or buy it on the market.`, coal: s => `Bring coal from a mine to a factory: ${s.toLowerCase()} of it goes into your stores. Or buy it on the market.` },
   },
   // one thing after another (PLAN §118.3)

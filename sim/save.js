@@ -41,13 +41,18 @@ import { MONEY, STOCK, STORES } from './data.js';
 import { swapWagons } from './rail/oldwagons.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 45;
+export const SAVE_VERSION = 46;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v45 -> v46 (§125): coal is no longer bought by itself; trains learn what their ways take from now on
+  45: s => {
+    const g = s.game, r = g.rail, old = t => ({ ...t, nocoal: 0, from: '', burnt: 0, hauls: {} }), { autoCoal, ...stores } = g.wood.stores;
+    return { ...s, v: 46, game: { ...g, wood: { ...g.wood, stores: { ...stores, warned: stores.warned.filter(k => k !== 'coal') }, coaling: { told: [false, false, false] } }, rail: { ...r, trains: { ...r.trains, trains: r.trains.trains.map(old), stored: r.trains.stored.map(old) } } } };
+  },
   // v44 -> v45 (§122): nothing is stored yet; trains that stand in a depot stay as they stand
   44: s => { const r = s.game.rail; return { ...s, v: 45, game: { ...s.game, rail: { ...r, trains: { ...r.trains, stored: [], trains: r.trains.trains.map(t => ({ ...t, depotTo: 0, home: 0 })) } } } }; },
   // v43 -> v44 (§123): the wagons that left the game become those that stay; what needs the world follows on loading (game.swap: oldwagons.js)

@@ -1,7 +1,7 @@
 // Fuel and wear (PLAN §21.2, §25, §26). Every engine burns coal by the work it does (force ×
 // distance) and fills up from the company's stores (stores.js) in a depot and at every station but a
 // halt, when its bunker has room enough; its tank it fills there each time, and beside the track
-// (lineside.js). An engine without coal or water crawls. Wear grows with the
+// (lineside.js). An engine without water crawls, one without coal stands still (coaling.js). Wear grows with the
 // distance run (`life` tiles make 1); past wear.from it breaks down now and then: it stops for repairs, then limps for a while or until it
 // stands in a depot. An overhaul in a depot (money and iron, by itself when due unless switched
 // off) makes it like new. A worn engine sells for less.
@@ -13,12 +13,13 @@
 import { STOCK, UPKEEP as U } from '../data.js';
 import { billOf } from '../stores.js';
 import { callCrew, rescueCost } from './rescue.js';
+import { freshCoal } from './coaling.js';
 
 const KMH = 1 / 3.6;
 export const ironOf = (loco, wagons) => (loco ? STOCK.locos[loco].iron : 0) + wagons.reduce((s, w) => s + STOCK.wagons[w].iron, 0);
 export const bunkerOf = tr => STOCK.locos[tr.loco].bunker, tankOf = tr => STOCK.locos[tr.loco].water;
 /** The state a new train starts with. */
-export const fresh = loco => ({ coal: STOCK.locos[loco].bunker, water: STOCK.locos[loco].water, served: 0, wear: 0, broke: 0, limp: 0, care: 0, hurt: 0, rescue: null, auto: true, work: '', gang: true, sent: 0 });
+export const fresh = loco => ({ coal: STOCK.locos[loco].bunker, water: STOCK.locos[loco].water, served: 0, wear: 0, broke: 0, limp: 0, care: 0, hurt: 0, rescue: null, auto: true, work: '', gang: true, sent: 0, ...freshCoal() });
 /** An overhaul's price before the Costs slider (Upkeep.price). */
 export const overhaulCost = tr => ({ money: Math.round(STOCK.locos[tr.loco].price * U.wear.price), iron: Math.round(STOCK.locos[tr.loco].iron * U.wear.iron) });
 
@@ -35,12 +36,12 @@ export class Upkeep {
   /** The speed an ailing train is held to (m/s), or Infinity. */
   limit(tr) {
     if (tr.broke > 0) return 0;
-    return Math.min(tr.coal <= 0 || tr.water <= 0 ? U.crawl * KMH : Infinity, tr.limp > 0 ? U.limp.kmh * KMH : Infinity);
+    return Math.min(tr.coal <= 0 ? 0 : tr.water <= 0 ? U.crawl * KMH : Infinity, tr.limp > 0 ? U.limp.kmh * KMH : Infinity);
   }
   /** The train moved `tiles` (as the engine feels it: its running time, clock.js PACE) with the engine pulling `force` newtons. */
   ran(tr, force, tiles) {
     if (tiles <= 0) return;
-    if (force > 0) { const mj = force * tiles * 16 / 1e6 * (STOCK.locos[tr.loco].thrift || 1) * this.world.upgrades.burn; tr.coal = Math.max(0, tr.coal - mj * U.coal.perMJ); tr.water = Math.max(0, tr.water - mj * U.water.perMJ); }
+    if (force > 0) { const mj = force * tiles * 16 / 1e6 * (STOCK.locos[tr.loco].thrift || 1) * this.world.upgrades.burn; tr.burnt += Math.min(tr.coal, mj * U.coal.perMJ); tr.coal = Math.max(0, tr.coal - mj * U.coal.perMJ); tr.water = Math.max(0, tr.water - mj * U.water.perMJ); }
     tr.wear = Math.min(U.wear.max, tr.wear + tiles / STOCK.locos[tr.loco].life * (tr.care > 0 ? U.shed.wear : 1));
     const good = tr.care > 0 ? U.shed.chance : 1; tr.care = Math.max(0, tr.care - tiles);
     if (tr.limp > 0) { tr.limp = Math.max(0, tr.limp - tiles); return; }
@@ -52,6 +53,7 @@ export class Upkeep {
   mend(tr) {
     if (tr.rescue && !tr.rescue.go) callCrew(this.world, tr);                    // now that it stands
     if (--tr.broke > 0 || !tr.rescue) return;
+    if (tr.rescue.coal) return this.world.coaling.brought(tr);
     const m = this.world.money, cost = Math.min(m.cost(rescueCost(tr)), Math.max(0, Math.round(m.cash)));        // the crew's bill; it works for what there is
     if (cost) m.book('upkeep', -cost, tr.id);
     tr.rescue = null; tr.hurt = 0;
@@ -63,24 +65,23 @@ export class Upkeep {
   fill(tr, part) {
     const cap = bunkerOf(tr);
     if (tr.coal >= cap * part) return 0;
-    const t = this.world.stores.fuel(cap - tr.coal, tr.id);
+    const t = this.world.stores.fuel(cap - tr.coal);
     tr.coal += t;
     return t;
   }
   /** Fill the tank. Returns the tonnes taken. */
   water(tr) { const t = tankOf(tr) - tr.water; tr.water += t; return t; }
-  /** Is there coal for half a bunker, in the stores or for the cash in hand? */
-  canFuel(tr) {
-    const { stores, money } = this.world, t = bunkerOf(tr) / 2;
-    return stores.have.coal / money.costs + (stores.autoCoal ? Math.max(0, money.cash) / stores.price('coal') / money.costs : 0) >= t;
-  }
+  /** Is there coal for half a bunker in the stores? */
+  canFuel(tr) { return this.world.stores.have.coal / this.world.money.costs >= bunkerOf(tr) / 2; }
   /** Too low to start (or go on) with a long job on the line? */
-  low(tr) { return tr.water < tankOf(tr) * U.topUp || (tr.coal < bunkerOf(tr) * U.topUp && this.canFuel(tr)); }
-  /** A train calls at a station: every one but a halt has coal and water. */
-  call(tr, s) { if (s.cls !== 'halt') { this.fill(tr, U.coal.stationBelow); this.water(tr); } }
+  low(tr) { return tr.water < tankOf(tr) * U.topUp || tr.coal < bunkerOf(tr) * U.topUp; }
+  /** A train comes to a place with coal: it fills up below `part`, or when it could not reach the next, unless others have waited longer (coaling.js). */
+  coalAt(tr, key, part, first = true) { const C = this.world.coaling; if (first) C.came(tr, key); return C.turn(tr) ? this.fill(tr, tr.coal < C.need(tr) ? 1 : part) : 0; }
+  /** A train calls at a station: every one but a halt has coal and water. first: it has just come. */
+  call(tr, s, first = true) { if (s.cls !== 'halt') { this.coalAt(tr, `s${s.id}`, U.coal.stationBelow, first); this.water(tr); } }
   /** A train stands at the end of the line in a depot: fill the bunker, mend, overhaul. */
   depot(tr) {
-    const t = this.fill(tr, U.coal.depotBelow); this.water(tr);
+    const d = this.world.trains.inDepot(tr), t = this.coalAt(tr, `d${d ? d.id : 0}`, U.coal.depotBelow); this.water(tr);
     tr.limp = 0; tr.broke = 0; tr.hurt = 0; tr.rescue = null;
     if (t > 0.05) { tr.work = 'coal'; tr.wait += Math.ceil(t * U.coal.stepsPerTonne); }
     if (this.shedOf(tr)) this.service(tr);

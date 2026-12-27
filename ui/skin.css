@@ -298,3 +298,6 @@ canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; curso
   #trains:not(:has(.shop, .finding)) { max-height: max(170px, calc(var(--vh) - var(--hud) - var(--bar) - 98px)); }
   #trains .panel:not(.shop):has(> .state) > .strip { display: none; }
 }
+/* coal as a resource (PLAN §125): orange below six months, red below two; the button in a message */
+#hud .soon b, #money .purse.soon b, #money .lasts.soon { color: #ffb04a; } #money .lasts.low { color: #ff8a7e; } #money .lasts { margin: 6px 0; font-size: 15px; } #money .row.pict { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; } #money .row.pict span { flex: 1; }
+#note button { flex: none; margin-left: auto; min-height: 40px; white-space: nowrap; }

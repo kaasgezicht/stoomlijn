@@ -11,6 +11,7 @@ import { roundOf } from './orders.js';
 import { ICONS } from './icons.js';
 import { stockArt } from './portrait.js';
 import { hasCrane } from '../sim/rail/repair.js';
+import { coalAlert, buyHtml } from './coal.js';
 import { depotName, lostText, storedState } from './storage.js';
 
 const L = T.trainList, R = T.rail, money = T.build.money;
@@ -38,6 +39,7 @@ export function alertText(w, a) {
   const behind = a.behind.length ? ' ' + L.behind(a.behind.length) : '';
   if (a.kind === 'circle') return `${L.circle(names(w, a.ids))}${behind} ${cure(w, a)}`;
   const tr = w.trains.list.get(a.ids[0]);
+  if (a.kind === 'coal') return coalAlert(w, a, names(w, a.ids)) + behind;
   if (a.kind === 'nostops') return L.noStops(tr?.name) + behind;
   if (a.kind === 'failed') return L.failed(tr?.name, money(w.money.cost(rescueCost(tr)))) + behind;
   if (a.kind === 'held') return L.held(tr?.name, names(w, a.behind), why(w, a.ids[0]));
@@ -70,7 +72,7 @@ export function listHtml(w, stateOf, sort) {
     const p = profitOf(w, tr.id), run = runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs;
     return `<div class="train"><button class="row ${bad.get(tr.id) === 2 ? 'bad' : ''}" data-train="${tr.id}"><span class="scene pic">${stockArt(tr.loco)}</span><b>${R.train(tr.name)}</b><b class="sum ${p < 0 ? 'red' : 'green'}">${money(p)}</b><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small><small class="sum">${L.running(money(run))}</small></button><button class="goto" data-goto="${tr.id}" title="${L.goto(tr.name)}" aria-label="${L.goto(tr.name)}">${ICONS.goto}</button></div>`;
   }).join('');
-  return `<h3>${R.trains} (${list.length + away.length})</h3>${alerts.map(a => `<div class="jam">${place('red', alertText(w, a), a.at)}${a.kind === 'failed' ? '' : a.kind === 'nostops' ? `<button class="go" data-route="${a.ids[0]}" title="${T.orders.tip}">${ICONS.route}<span>${T.orders.title}</span></button>` : toDepot(w, a) + driveOut(w, a)}</div>`).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
+  return `<h3>${R.trains} (${list.length + away.length})</h3>${alerts.map(a => `<div class="jam">${place('red', alertText(w, a), a.at)}${a.kind === 'failed' ? '' : a.kind === 'coal' ? (w.stores.have.coal < 1 ? buyHtml(w) : '') : a.kind === 'nostops' ? `<button class="go" data-route="${a.ids[0]}" title="${T.orders.tip}">${ICONS.route}<span>${T.orders.title}</span></button>` : toDepot(w, a) + driveOut(w, a)}</div>`).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
     ${list.length > 1 ? `<div class="sorts"><small>${L.sort}</small>${SORTS.map(s => `<button data-sort="${s}" class="${s === sort ? 'on' : ''}">${L.sorts[s]}</button>`).join('')}</div>` : ''}${rows}${list.length ? `<p><small>${L.year}</small></p>` : ''}${away.length ? `<h4>${T.storage.section(away.length)}</h4>${away.map(tr => `<div class="train"><button class="row" data-storage="${tr.depot}"><span class="scene pic">${stockArt(tr.loco)}</span><b>${R.train(tr.name)}</b><small>${depotName(w, w.stations.depots.get(tr.depot))} · ${storedState(w, tr)}</small></button></div>`).join('')}` : ''}`;
 }
 
@@ -79,12 +81,12 @@ export class Watch {
   constructor() { this.w = null; this.said = new Map(); }
   news(w) {
     const fresh = this.w !== w; if (fresh) { this.w = w; this.said.clear(); }
-    const now = [...w.stuck.list.map(a => ({ key: `${a.kind} ${[...a.ids].sort((x, y) => x - y)}`, text: () => alertText(w, a), at: a.at })), ...risksOf(w).map(r => ({ key: `risk ${r.trains} ${r.most}`, text: () => riskText(w, r), at: r.at }))];
+    const now = [...w.stuck.list.map(a => ({ key: a.kind === 'coal' ? 'coal' : `${a.kind} ${[...a.ids].sort((x, y) => x - y)}`, text: () => alertText(w, a), at: a.at, buys: a.kind === 'coal' && w.stores.have.coal < 1 })), ...risksOf(w).map(r => ({ key: `risk ${r.trains} ${r.most}`, text: () => riskText(w, r), at: r.at }))];
     const keys = new Set(now.map(n => n.key)), news = now.filter(n => !this.said.has(n.key));
     for (const [k, t] of this.said) if (!keys.has(k) && w.tick - t > 600) this.said.delete(k);       // gone for a minute: it may be told again
     for (const n of now) this.said.set(n.key, w.tick);
     const b = !news.length && w.facing.hint && w.trains.list.get(w.facing.hint); w.facing.hint = news.length ? w.facing.hint : 0;
     if (b) return { text: R.backHint(b.name, w.facing.slower(b), STOCK.locos[b.loco].vmax), train: b.id };
-    return news.length ? { text: news[0].text() + (news.length > 1 ? ' ' + L.more(news.length - 1) : ''), at: news[0].at } : null;
+    return news.length ? { text: news[0].text() + (news.length > 1 ? ' ' + L.more(news.length - 1) : ''), at: news[0].at, buys: news[0].buys } : null;
   }
 }

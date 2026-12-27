@@ -46,7 +46,7 @@ import { thingAt, FINGER, MOUSE } from './worldtap.js';
 import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { NAME_MAX } from '../sim/rail/stations.js';
-import { createRoom } from './makeroom.js';
+import { createRoom } from './makeroom.js'; import { buyCoal } from './coal.js';
 import { storageHtml, storedHtml, storedState, chooserHtml, goToDepot, sendTo, drawChoices, choiceAt } from './storage.js';
 
 /** ' · 12 getting off · 30 getting on' while a train stands at a platform. */
@@ -105,13 +105,13 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const tr = w.trains.get(st.id); if (!tr) { st.mode = null; return ''; } if (w.storage.has(tr)) return storedHtml(w, tr, st.selling);
       const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
       const inside = !!w.trains.inDepot(tr), home = tr.depotRun === 'stay', seats = seatsOf(tr.wagons), riding = w.passengers.inside(tr.id), crane = hasCrane(tr), rests = crane && !tr.job.size && !tr.depotRun && !inside, again = w.trains.cloneOf(tr), clone = w.trains.price(tr.loco, again), lack = lackOf(w, clone, w.trains.bill(tr.loco, again)), mend = canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: rests ? '' : 'go', tip: T.repair.tip }) : '', depot = act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : rests ? 'go' : '', tip: T.storage.goTip(riding) });
-      if (st.selling && !inside) st.selling = false;
+      if (st.selling && !w.trains.sellable(tr)) st.selling = false;
       return `<h3>${R.train(tr.name)}</h3><div class="scene strip" title="${consist(tr)}">${[tr.loco, ...tr.wagons].map(k => stockArt(k)).join('')}</div>
         <p class="live state">${stateOf(tr)} · <b>${R.kmh(w.trains.speedKmh(tr))}</b></p>${w.orders.idle(tr) && !canRepair(tr) ? `<p class="warn"><small>${T.orders.none}</small></p>` : ''}${tr.flip && !crane ? `<p class="back"><b>${R.backwards}</b>${w.facing.slower(tr) ? ` <small>${R.backSlow(w.facing.slower(tr), STOCK.locos[tr.loco].vmax)}</small>` : ''}</p>` : ''}
         <div class="gauges">${goodsHtml(w, tr)}${seats ? gauge(R.riders(riding, seats) + doorsText(w, tr), riding / seats) : ''}${conditionHtml(tr)}</div>
         <p><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>${trainGoing(w, tr)}
         <div class="acts wrap">${rests ? depot : ''}${crane ? mend : act('orders', 'route', T.orders.title + (tr.orders.length ? ` (${tr.orders.length})` : ''), { cls: 'go', tip: T.orders.tip })}${rests ? '' : depot}${crane ? '' : mend}
-        ${act('drive', 'drive', jammed(w, tr) ? T.drive.out : T.drive.button, { tip: jammed(w, tr) ? T.drive.outTip : T.drive.tip, cls: tr.drive ? 'on' : 'go' })}${tr.drive ? '' : act('hold', tr.hold ? 'play' : 'pause', tr.hold ? R.go : R.stop, { cls: tr.hold ? 'go' : '' }) + act('turn', 'round', R.turn, { tip: R.turnTip, off: tr.v > 0.05 })}${act('follow', 'eye', st.follow === tr.id ? R.unfollow : R.follow, { cls: st.follow === tr.id ? 'on' : '' })}${act('whistle', 'whistle', R.whistle)}${act('clone', 'clone', R.clone, { tip: lack || money(clone), dear: !!lack })}${inside ? (crane ? '' : act('change', 'seats', R.change, { tip: R.changeTip })) + act('sell', 'coin', R.sell) : ''}${overhaulHtml(w, tr)}</div>
+        ${act('drive', 'drive', jammed(w, tr) ? T.drive.out : T.drive.button, { tip: jammed(w, tr) ? T.drive.outTip : T.drive.tip, cls: tr.drive ? 'on' : 'go' })}${tr.drive ? '' : act('hold', tr.hold ? 'play' : 'pause', tr.hold ? R.go : R.stop, { cls: tr.hold ? 'go' : '' }) + act('turn', 'round', R.turn, { tip: R.turnTip, off: tr.v > 0.05 })}${act('follow', 'eye', st.follow === tr.id ? R.unfollow : R.follow, { cls: st.follow === tr.id ? 'on' : '' })}${act('whistle', 'whistle', R.whistle)}${act('clone', 'clone', R.clone, { tip: lack || money(clone), dear: !!lack })}${inside ? (crane ? '' : act('change', 'seats', R.change, { tip: R.changeTip })) + act('sell', 'coin', R.sell) : w.trains.sellable(tr) ? act('sell', 'coin', R.sell, { tip: T.coal.sellHere }) : ''}${overhaulHtml(w, tr)}</div>
         ${st.selling ? `<div class="sure"><span>${R.confirmSell(money(w.trains.valueOf(tr)))}</span><button class="bad" data-act="sellYes">${R.sell}</button><button data-act="sellNo">${R.keep}</button></div>` : ''}`;
     }
     if (st.mode === 'toDepot') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = w.trains.get(st.id) ? 'train' : null; return html(); } return chooserHtml(w, tr); }
@@ -179,6 +179,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (b.dataset.log) return messages.tap(Number(b.dataset.log));
     if (b.dataset.sort) { st.sort = b.dataset.sort; return show(); }
     if (b.dataset.route) return open('orders', Number(b.dataset.route));
+    if (b.dataset.buycoal) { buyCoal(w, Number(b.dataset.buycoal), notice); return show(); }
     if (b.dataset.driveout) { const o = w.trains.list.get(Number(b.dataset.driveout)); if (o && !o.drive) onDrive(o); return; }
     if (b.dataset.storage) return open('storage', Number(b.dataset.storage));
     if (b.dataset.todepot) { const o = w.trains.list.get(Number(b.dataset.todepot)); return o && sendAway(o, true); }
@@ -302,7 +303,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       if (!w) { if (st.mode) open(null); el.hidden = true; return; }
       if (now - lastLive > 250) {
         lastLive = now; show();
-        const n = watch.news(w); if (n && st.mode !== 'list') alert(n.text, () => (n.train ? open('train', n.train) : place(n.at)));
+        const n = watch.news(w); if (n && st.mode !== 'list') alert(n.text, () => (n.train ? open('train', n.train) : place(n.at)), false, n.buys);
         const e = newsWatch.news(w); if (e && st.mode !== 'news') alert(e.text, () => (e.goal ? onGoals() : place(e.at)), true);
       }
       if (st.mode) turnTick(panel, performance.now());

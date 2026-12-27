@@ -1,6 +1,6 @@
 // The company's stores (PLAN §26): wood, iron and coal, next to money the only resources. A delivery
 // adds to them (wood at a workshop, iron and coal at a factory: `deliver`), on top of the pay.
-// Building takes wood and iron, trains and repairs iron, engines coal. What is missing can be bought
+// Building takes wood and iron, trains and repairs iron, engines coal. Nothing is bought by itself (PLAN §125). What is missing can be bought
 // and what is left over sold on the market: a price rises as you buy, falls as you sell, and drifts
 // back day by day; selling pays less than buying costs. What is left of the start can't be sold (`free`). Amounts are tonnes. A bill is { wood, iron,
 // coal } with what it needs. The New game sliders and the pace scale what comes in and what things
@@ -8,7 +8,7 @@
 import { STORES as D } from './data.js';
 import { TICKS_PER_DAY, TICKS_PER_MONTH } from './clock.js';
 
-export const GOODS = ['wood', 'iron', 'coal'], LOTS = D.market.lots, KEEP = 240, LOW = D.low;      // months kept; hardly any left (t)
+export const GOODS = ['wood', 'iron', 'coal'], LOTS = D.market.lots, KEEP = 240, LOW = D.low, TOLD = ['wood', 'iron'];      // months kept; hardly any left (t)
 const each = v => Object.fromEntries(GOODS.map(k => [k, v])), r1 = v => Math.round(v * 10) / 10;
 
 /** What a company starts with: more where everything takes more. */
@@ -31,7 +31,6 @@ export class Stores {
     this.kept = startOf(world);                // the start less all that was used: what is left of it can't be sold (PLAN §118.4)
     this.warned = new Set();                   // of which the player has heard that it runs low
     this.level = each(1);                      // the market's prices, times the base price
-    this.autoCoal = true;                      // buy coal when an engine needs it and there is none
     this.month = fresh(); this.last = fresh();   // hauled in, used up, bought, sold
     this.months = [];                          // [{ m (which month, as in books.js), have (at its end), ...FLOWS }], each { wood, iron, coal }, oldest first
   }
@@ -43,24 +42,19 @@ export class Stores {
   take(bill, times = 1) { for (const k in bill) { this.have[k] = Math.round((this.have[k] - bill[k] * times) * 1e6) / 1e6; this.month.out[k] += bill[k] * times; this.use(k, bill[k] * times); } }
   /** n tonnes were used (or came back, undone): the start goes first. */
   use(k, n) { if (!this.world.real) this.kept[k] = Math.round((this.kept[k] - n) * 1e6) / 1e6; }
-  /** What may be sold of a kind: all but what is left of the start. */
-  free(kind) { return Math.max(0, this.have[kind] - (this.world.real ? 0 : Math.max(0, this.kept[kind]))); }
+  /** What may be sold of a kind: all but what is left of the start; all of it when there is no other way to get coal (PLAN §125.4). */
+  free(kind) { return Math.max(0, this.have[kind] - (this.world.real || this.world.coaling.broke() ? 0 : Math.max(0, this.kept[kind]))); }
   /** Goods a train brought: returns the tonnes that go into the stores. */
   deliver(kind, t) {
     const n = t * D.yield[kind] * this.world.money.factor;
     this.have[kind] += n; this.month.in[kind] += n;
     return n;
   }
-  /** Coal for an engine (t of its bunker): from the stores, then (autoCoal) the market. Returns what it got. */
-  fuel(t, train) {
+  /** Coal for an engine (t of its bunker), as far as there is some. Returns what it got. */
+  fuel(t) {
     const per = this.world.money.costs, own = Math.min(t, Math.max(0, this.have.coal) / per);
     this.have.coal -= own * per; this.month.out.coal += own * per; this.use('coal', own * per);
-    let got = own;
-    if (this.autoCoal && t - own > 1e-6) {
-      const price = this.price('coal'), n = Math.min(t - own, Math.max(0, this.world.money.cash) / price / per);
-      if (n > 0) { this.world.money.book('market', -n * per * price, train); this.shift('coal', n * per); this.month.out.coal += n * per; this.month.bought.coal += n * per; got += n; }
-    }
-    return got;
+    return own;
   }
 
   // ---- the market ----
@@ -85,10 +79,10 @@ export class Stores {
     return null;
   }
 
-  /** Does kind run low: under a quarter of the start? */
+  /** Does kind run low: under a quarter of the start? (Coal: coaling.js, by how long it lasts.) */
   low(kind) { return this.have[kind] < startOf(this.world)[kind] * D.warn; }
   step(w) {
-    if (w.tick % 10 === 0 && !w.real && this.warned.size < GOODS.length) for (const k of GOODS) if (this.low(k)) this.warned.add(k);
+    if (w.tick % 10 === 0 && !w.real && this.warned.size < TOLD.length) for (const k of TOLD) if (this.low(k)) this.warned.add(k);
     if (w.tick % TICKS_PER_DAY) return;
     for (const k of GOODS) { const l = this.level[k]; this.level[k] = Math.abs(l - 1) < 0.002 ? 1 : l + (1 - l) * D.market.back; }
     if (w.tick % TICKS_PER_MONTH === 0) {
@@ -98,13 +92,13 @@ export class Stores {
     }
   }
 
-  export() { return { have: this.world.real?.have ?? this.have, level: this.level, autoCoal: this.autoCoal, kept: this.kept, warned: [...this.warned], month: this.month, last: this.last,
+  export() { return { have: this.world.real?.have ?? this.have, level: this.level, kept: this.kept, warned: [...this.warned], month: this.month, last: this.last,
     months: this.months.map(e => [e.m, ...['have', ...FLOWS].flatMap(f => GOODS.map(k => e[f][k]))]) }; }
   import(o) {
     const nums = b => Object.fromEntries(GOODS.map(k => { if (!Number.isFinite(b?.[k])) throw new Error(`the ${k} stock is damaged`); return [k, b[k]]; }));
     const book = b => Object.fromEntries(FLOWS.map(f => [f, nums(b[f])])), heads = ['have', ...FLOWS], n = GOODS.length;
-    this.have = nums(o.have); this.level = nums(o.level); this.autoCoal = !!o.autoCoal; this.kept = nums(o.kept); this.month = book(o.month); this.last = book(o.last);
-    if (!Array.isArray(o.warned) || o.warned.some(k => !GOODS.includes(k))) throw new Error('the stores are damaged'); this.warned = new Set(o.warned);
+    this.have = nums(o.have); this.level = nums(o.level); this.kept = nums(o.kept); this.month = book(o.month); this.last = book(o.last);
+    if (!Array.isArray(o.warned) || o.warned.some(k => !TOLD.includes(k))) throw new Error('the stores are damaged'); this.warned = new Set(o.warned);
     if (!Array.isArray(o.months) || o.months.some(e => !Array.isArray(e) || e.length !== 1 + heads.length * n || !e.every(Number.isFinite))) throw new Error('the months of the stores are damaged');
     this.months = o.months.map(e => ({ m: e[0], ...Object.fromEntries(heads.map((f, i) => [f, Object.fromEntries(GOODS.map((k, j) => [k, e[1 + i * n + j]]))])) }));
   }

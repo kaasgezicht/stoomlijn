@@ -91,7 +91,7 @@ test('a full bunker stops the winding; a full yard sends the train on with the r
   assert.equal(tr.load, 0); near(w.gantry.onBoard(tr), 15, 'the rest stays on the train');
 });
 
-test('engines fill up from the stores in a depot and at stations; without any, from the market', () => {
+test('engines fill up from the stores in a depot and at stations; nothing is bought by itself (PLAN §125)', () => {
   const { w, d } = setup(), cap = STOCK.locos.tank.bunker, S = w.stores;
   const a = w.trains.buy(d.id, 'tank', ['bigHopper']);
   a.coal = 1; S.have.coal = 100; const cash = w.money.cash;
@@ -99,17 +99,18 @@ test('engines fill up from the stores in a depot and at stations; without any, f
   assert.equal(a.coal, cap); near(S.have.coal, 100 - cap + 1, 'from the stores'); assert.equal(w.money.cash, cash);
   a.coal = 1; w.upkeep.call(a, { cls: 'halt' }); assert.equal(a.coal, 1, 'no coal at a halt');
   S.have.coal = 1; w.upkeep.call(a, { cls: 'station' });
-  assert.equal(a.coal, cap); assert.equal(S.have.coal, 0); assert.ok(w.money.total.market < 0, 'the rest was bought');
-  a.coal = 1; S.autoCoal = false; w.upkeep.depot(a); assert.equal(a.coal, 1, 'none left, and none bought');
+  assert.equal(a.coal, 2, 'what there was'); assert.equal(S.have.coal, 0); assert.equal(w.money.total.market, 0);
+  a.coal = 1; w.upkeep.depot(a); assert.equal(a.coal, 1, 'none left, and none bought'); assert.equal(w.money.total.market, 0);
 });
 
-test('an engine burns coal, crawls when dry, and fills up at a depot', () => {
+test('an engine burns coal, stands still when dry, crawls without water, and fills up at a depot', () => {
   const { w, d } = setup(), cap = STOCK.locos.tank.bunker;
   const tr = w.trains.buy(d.id, 'tank', ['coach', 'coach']);
   run(w, 400); assert.ok(tr.coal < cap && tr.coal > cap * 0.8, `burnt a little (${tr.coal})`);
-  tr.coal = 0; run(w, 200);
+  tr.coal = 0; w.stores.have.coal = 0; run(w, 200); assert.equal(tr.v, 0, 'dry'); assert.equal(tr.lastMove, 0); w.stores.have.coal = 100;
+  tr.coal = 5; tr.water = 0; run(w, 200);
   assert.ok(Math.abs(w.trains.speedKmh(tr) - UPKEEP.crawl) < 0.5, `crawls (${w.trains.speedKmh(tr)})`);
-  tr.coal = 0.1; run(w, 30000, () => tr.coal === cap);
+  tr.water = 5; tr.coal = 0.5; run(w, 30000, () => tr.coal === cap);
   assert.equal(tr.coal, cap, 'back at the depot it fills up');
 });
 
