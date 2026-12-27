@@ -2600,3 +2600,27 @@ The player: "My trains keep blocking each other here. The upper train could and 
 | the automatic player's company, three worlds, four years | | the same to the pound |
 
 **What stays.** A block signal before a bypass without signals on its two tracks shuts the whole bypass as soon as one train is in it. That is what a block signal does; signals on the tracks, or path signals, open it. More trains than tracks to pass on still lock (§31).
+
+## 128. One signal for both directions (planned 27 Dec 2026, step W0b)
+The player: "For the block signal when tapped, add a button to make it bidirectional and also show that visually. That makes things a little less cluttered."
+
+### 128.1 What is there, measured
+- "Both directions" is in the menu of the Signals tool since §120.3, but not in the panel of a signal tapped without the tool (§115). It adds a second signal at the same joint: a second post on the other side of the track, a second lamp, two half arrows.
+- In the player's save (`tests/sim/players/fenley2.stoom`) 10 of the 26 signals are such pairs: 5 posts too many.
+
+### 128.2 What changes
+1. **One post.** A pair of the same kind at one joint is drawn as one signal: one post with an arm to each side, and one lamp in two halves. Each half shows what its own direction shows (green, yellow, red with its bar), on the side its trains come from. On the track one arrow with two heads instead of two half ones.
+   - It stands where the first of the two stands. "Change direction" is not there, as now.
+   - Zoomed out, where a lamp has no room for halves: red when both are red, else the lighter one of the two.
+2. **One signal to the finger.** A tap on it picks the pair, never half of it. Its menu: **One direction**, Another close by, Delete (both, with both prices back). One direction asks which, with two arrows at the track to tap; the other half goes.
+3. **The button in both places:** "Both directions" also in the panel of a signal tapped without the tool, beside "Change direction", with its price. The panel of a pair says "For both directions", and for each direction what it shows and which train it waits for.
+4. **Kinds:** block and path signals. A one-way signal can't, the button is off with the reason, as now. Two signals of different kinds at one joint stay two posts, for each has its own rules; changing the kind of one to that of the other joins them.
+5. **The bar of the tool** gets a switch "One direction / Both directions" for new signals, by tap, drag and Whole line; the last choice is kept. So nobody needs to tap each one afterwards.
+
+### 128.3 How it is built
+- Nothing changes in the rules of trains or in the save: a pair stays two signals in `world.signals` (`partner` in `sim/build/signalplan.js`), so older saves look calmer at once.
+- `models/signals.js` one model more for each of the two kinds, with two arms that move apart from each other; `render/signals.js` draws a pair once and halves its lamp; `signalSpots` gives one spot for a pair; `ui/signalmenu.js`, `ui/signaltool.js` and the signal's panel.
+
+### 128.4 Choices made while planning, to confirm
+1. The price stays that of two signals (£300 for block signals). Reason: it does the work of two; cheaper would make it always the better one.
+2. New signals are for one direction, until the player turns the switch. Reason: as now.

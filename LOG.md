@@ -153,3 +153,4 @@
 - 2026-12-27 Planned W2 anew: nothing is bought by itself, trains stop without coal, warnings by how long it lasts (PLAN §125). The other messages are W3 now, rolling into the depot W4.
 - 2026-12-27 Planned: Go to depot gives a list of the depots on the network (PLAN §122.2, W1); W3, a held-up train turns back once and gets its engine to the front again (PLAN §126). Messages are W4 now, rolling into the depot W5.
 - 2026-12-27 Phase S merged into main. Trains wait in a passing place while another has yet to come the other way, and one held up on the single line goes back to it (PLAN §127, `sim/rail/meet.js`), after the player's save.
+- 2026-12-27 Planned W0b: a pair of signals at one joint is one post for both directions, with the button in both panels (PLAN §128).
