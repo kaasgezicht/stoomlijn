@@ -9,6 +9,7 @@ import { layPath } from '../../sim/track/lay.js';
 import { plen } from '../../sim/rail/path.js';
 import { PIECES } from '../../sim/track/bits.js';
 import { touching } from './layouts.js';
+import { play } from './autoplayer.js';
 import { oldTrain } from './oldworks.js';
 
 const run = (w, n, until = () => false) => { let i = 0; for (; i < n && !until(); i++) w.step(); return i; };
@@ -112,4 +113,14 @@ test('a save in the middle of the work, and on its way out of the way, goes on t
     if (run(w, 20000, when) === 20000) continue; n++; const v = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), land()); for (const q of [w, v]) run(q, 400); assert.equal(JSON.stringify(v.toSave().game), JSON.stringify(w.toSave().game));
   }
   assert.ok(n > 1, `${n} moments`);
+});
+
+test('it goes home to its own depot, not to a nearer one, which others need', () => {
+  const { w, d, wear, job } = setup('90S'), far = w.stations.addDepot([...w.graph.nodes.values()].filter(n => n.kind === 'end').map(n => n.ends[0].x).find(x => x > 50), 20); assert.ok(far.id, far.why);
+  const tr = w.trains.buy(d.id, 'crane', []); wear(84, 86, 0.7); job(tr, 84, 86); run(w, 9000, () => !tr.job.size); assert.equal(tr.job.size, 0); run(w, 9000, () => tr.hold); assert.equal(w.trains.inDepot(tr)?.id, d.id);
+});
+
+test('two trains on a single line: they wait for it, all is mended in one go, and they earn nearly what they did', () => {
+  const { w, a } = play('d1', 5, { grow: true }), crane = [...w.trains.list.values()].find(t => t.loco === 'crane'); assert.ok(a.lines[0].grown && crane);
+  assert.ok(w.office.mended > 150, `${w.office.mended} mended`); assert.ok(w.wear.stages[3] < 5, `worn out: ${w.wear.stages}`); assert.equal(w.stuck.list.length, 0); const m = w.money.total; assert.ok(m.fares > 150000, `fares ${m.fares}`);
 });

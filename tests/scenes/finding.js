@@ -12,7 +12,7 @@ export async function run(page, { shot, expect }) {
   await page.evaluate(async () => {
     await game.atlasReady; const { layPath } = await import('./sim/track/lay.js'), w = game.world, m = w.map, { TRACK } = await import('./sim/data.js');
     for (let y = 196; y <= 216; y++) for (let x = 196; x <= 260; x++) { m.setCorner(x, y, 6); m.setFlags(x, y, 0); m.setGround(x, y, 0); }
-    layPath(w.track, { x: 200, y: 206, side: 2, h: 0, z: 24 }, '55S'); window.D = w.stations.addDepot(200, 206); w.stations.add(210, 206, 4); w.stations.add(240, 206, 4); window.TR = w.trains.buy(D.id, 'mixed', ['coach', 'works']).id; for (let i = 0; i < 150; i++) w.step();
+    layPath(w.track, { x: 200, y: 206, side: 2, h: 0, z: 24 }, '55S'); window.D = w.stations.addDepot(200, 206); w.stations.add(210, 206, 4); w.stations.add(240, 206, 4); window.TR = (await import('./tests/sim/oldworks.js')).oldTrain(w, D.id, 'mixed', ['coach', 'works']).id; for (let i = 0; i < 150; i++) w.step();
     [0.2, 0.45, 0.7, 0.95].forEach((v, k) => { for (let x = 216 + k * 5; x < 221 + k * 5; x++) w.wear.set(w.trains.key(x, 206, 0), v * TRACK.life); });
     w.news.add('grew', w.map.sites.villages[0].name, [w.map.sites.villages[0].x, w.map.sites.villages[0].y], 2); game.view.cam.lookAtTile(228, 206, 1);
   });

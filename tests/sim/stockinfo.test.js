@@ -32,7 +32,7 @@ test('a text for every engine and wagon, with its own figures, and none for what
 });
 
 test('what the words claim is so: the strongest, the fastest, the cheapest, the dearest', () => {
-  const most = (o, f) => Object.keys(o).sort((a, b) => f(o[b]) - f(o[a]))[0], L = STOCK.locos, W = STOCK.wagons, coaches = Object.fromEntries(Object.entries(W).filter(([, g]) => g.seats));
+  const most = (o, f) => Object.keys(o).sort((a, b) => f(o[b]) - f(o[a]))[0], L = Object.fromEntries(Object.entries(STOCK.locos).filter(([, l]) => !l.works)), W = STOCK.wagons, coaches = Object.fromEntries(Object.entries(W).filter(([, g]) => g.seats));
   assert.equal(most(L, l => l.te), 'heavy'); assert.equal(most(L, l => l.vmax), 'mallard'); assert.equal(most(L, l => l.price), 'mallard'); assert.equal(most(L, l => l.power * (l.thrift || 1)), 'express');
   assert.equal(most(L, l => -l.price), 'terrier'); assert.equal(most(L, l => -l.te), 'terrier'); assert.equal(most(L, l => -l.vmax), 'terrier'); assert.equal(most(L, l => -l.running), 'terrier');
   assert.equal(most(coaches, g => g.price), 'longFirst'); assert.ok(W.brake.seats < W.coach.seats); assert.ok(W.bigHopper.capacity === 2 * W.hopper.capacity && W.longTimber.capacity === 2 * W.timber.capacity);

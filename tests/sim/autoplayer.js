@@ -118,13 +118,13 @@ export class AutoPlayer {
     const row = (s, to, turn) => {                                                                         // its track row and a few tiles more at both ends, open towards the other (turn: away from it)
       const [x0, y0, x1, y1] = s.track, ax = y0 === y1, d = (Math.sign(ax ? to.x - s.x : to.y - s.y) || 1) * (turn ? -1 : 1), at = Math.min(ax ? x0 : y0, ax ? x1 : y1), n = Math.abs(x1 - x0 + y1 - y0) + 1, i = d > 0 ? at : at + n - 1;
       const [x, y] = ax ? [i, y0] : [x0, i], back = (k => (ax ? [x - d * k, y] : [x, y - d * k])), h = ax ? (d > 0 ? 0 : 4) : d > 0 ? 2 : 6;
-      for (const [lead, tail] of [[6, 2], [4, 2], [3, 1], [2, 0]]) { const [bx, by] = back(lead), p = planPieces(w.track, headOnGround(w.map, bx, by, h), [Array(lead + n + tail).fill('S')]); if (!p.error && !this.build(p).why) return { x, y, end: [bx, by], head: p.head, tail: h }; }
+      for (const [lead, tail] of [[6, 2], [4, 2], [3, 1], [2, 0]]) { const [bx, by] = back(lead), p = planPieces(w.track, headOnGround(w.map, bx, by, h), [Array(lead + n + tail).fill('S')]); if (!w.track.bitsAt(bx, by) && !p.error && !this.build(p).why) return { x, y, end: [bx, by], head: p.head, tail: h }; }
       return null;
     };
     let A, B, done = false;
     for (const [i, j] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
       if (had && j) continue; A = row(saw, shop, i); B = A && (had ? had.far : row(shop, saw, j)); const r = B && routeSteps(w.track, A.head, { x: B.head.x, y: B.head.y, track: true }), p = r && !r.error && r.joined && planPieces(w.track, r.head, r.steps);
-      if (p && !p.error && !this.build(p).why && !/^depot/.test(w.stations.planDepot(...A.end).why)) { done = true; break; } this.back(u);      // (another line may run over where its depot would stand)
+      if (p && !p.error && !this.build(p).why) { done = true; break; } this.back(u);
     }
     if (!done) return null;
     const c = m => m * w.money.costs; if (!this.borrowFor(c(20000)) || !this.stock({ wood: c(60), iron: c(80) }) || !this.borrowFor(c(14000))) return this.back(u);

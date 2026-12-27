@@ -71,5 +71,5 @@ export async function run(page, { shot, expect }) {
     kinds.forEach((k, i) => { for (const [h, x] of [[12, 0], [2, 1]]) { const th = h * Math.PI / 16, cx = 55 + (i % 3) * 213 + x * 105, cy = 50 + Math.floor(i / 3) * 84; for (const p of stockParts(k, th)) f.comp(game.atlas.sprite(p.name, th), cx + p.X - p.Y, cy + (p.X + p.Y) / 2, p.X + p.Y); } });
     const c = document.createElement('canvas'); c.width = 640; c.height = 598; f.present(c.getContext('2d')); c.style.cssText = 'position:fixed;inset:0;z-index:999;width:1280px;height:1196px;image-rendering:pixelated'; document.body.append(c); return kinds.length;
   });
-  expect(n === 19, `all ${n} kinds`); await page.setViewportSize({ width: 1280, height: 1196 }); await shot('-all');
+  expect(n === 20, `all ${n} kinds`); await page.setViewportSize({ width: 1280, height: 1196 }); await shot('-all');
 }
