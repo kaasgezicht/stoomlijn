@@ -5,7 +5,7 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S7 on, S1 to S6 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**No step is open.** Phase S is done; all of the plan is built. What is left is in "Remaining, after the last step". Ask the player what comes next.
+**Phase W, step W1: into storage and out again** (below, "Phase W"). Read PLAN §122 first; the player's questions are answered there. Build §122.6 as written unless the player says otherwise. Phase S is done.
 
 Handover from S7 The whole game, played through (27 Dec 2026, PLAN §118.4, §118.5, §118.10):
 - Found by playing whole games and mended: the repair engine let others by without end, waited for trains that waited for it, and could not reach the track at the buffers; the lesson about signals never came after the guided start (turning loops counted as a passing place); the store warned of platforms a train never calls at. New: a tapped thing stays in sight beside its panel on a phone, and on its side a tool in use has the bar to itself.
@@ -831,6 +831,17 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Six worlds, normal and long, easy and hard: when each stage opens, what is in store, money each half hour; set the numbers right and write them in §118. One scene plays the first half hour by touch.
 - Carried over from S4: in world g7 649 t of iron is left when iron opens (aim 150 to 400): the automatic player builds no third line there (PLAN §118.4 "As built"). Look whether a player could, and settle the supplies with the rest of the numbers.
 - Done when: no stage out of the bounds of S4; money after six years no more than 15 % from before phase S, or a reason in the plan; no stuck trains; old saves of every version play on. Then the benchmark, compared in turns with the game from before phase S (commit `e198cb6`).
+
+## Phase W: Trains stored in the depot (2 steps, added 27 Dec 2026, the player's wish)
+
+**W1 Into storage and out again.** Refs: §122, §48, §51, §119, §118.5. Go to depot stores a train, the Storage button lists them, Send out; without orders the repair engine stands still.
+- Write the failing tests first: three trains sent to one depot are all stored and the line is free; the repair engine stands still when done.
+- In this step a train may still disappear and appear at once at the door.
+- Done when: tests of storing, sending out with the track taken, selling, wagons and overhaul from storage, the repair engine by hand and by the track office, demolishing refused, a station taken away that a stored train calls at, undo, no costs or wear in there, company value and figures unchanged by storing; the 5 trains of a jam can be stored one by one; old saves of every version; scenes of the depot, Storage and the list of trains on a phone and a desktop.
+- `long1.test.js`, `repairengine.test.js` and `repairnets.test.js` count on an engine that goes home by itself: adapt how they are set up, keep what they check.
+
+**W2 In and out through the door.** Refs: §122.2, §122.5, §76, §87. The train rolls into the depot and out of it, wagon by wagon.
+- Done when: seen at 1x, 2x and 4x, for depots facing all eight ways, short and long trains, forwards and backwards; nothing shows behind or through the building; the track comes free as the train goes in, and no other train touches it; saved halfway it goes on; pictures looked at; frame time as before.
 
 ## Remaining, after the last step
 **Only you can say** (nothing to build until you do):

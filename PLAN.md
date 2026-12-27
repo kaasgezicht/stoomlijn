@@ -2365,3 +2365,48 @@ The player, driving by hand: "I can't drive my train further because it says 'Tr
 - **The player is told in time** (S7, `stuck.test.js`): the warning that these trains can lock each other in comes as soon as the third gets its route, not with two trains, and not when the loop has one-way signals.
 - The automatic player tries again the next month when a train was just passing where it wanted to build, not after three.
 - Two scenes were staged anew, their checks kept: in manytrains the two trains that meet first are read from the game (now 1 and 3); in signals the train ahead stops two tiles earlier, as its rear now frees the block sooner.
+
+## 122. Trains stored in the depot (planned 27 Dec 2026, phase W)
+The player: "When trains are sent to the depot, I want them to disappear into the depot where they are stored. Create a storage button where you can see which trains are stored there. This way you can send the repair train back to the depot when you don't need it anymore, for example."
+
+**The player's answers (27 Dec 2026).**
+1. No limit: a depot stores as many trains as you like.
+2. A stored train costs nothing.
+3. The repair train: "I just want to be able to send it back. When it has no orders it should just stand still. All trains should stand still without orders."
+
+### 122.1 How it goes now
+- "Go to depot" brings a train to the nearest free depot; there it stops with its engine on the depot's tile and its wagons out on the line. It keeps that track taken, so a depot holds one train and the next has to find another one.
+- It goes on costing its running costs every day.
+- The repair engine goes home by itself when all is mended (`ended` in `sim/rail/repair.js`). Other trains without stops stand still since §119.
+
+### 122.2 Into the depot
+- **Go to depot stores the train.** It rolls in through the door and is gone from the map: no track taken, no claim, not in the way of anyone. The next train can come in behind it. A train that already stands in a depot goes in at once.
+- **Only when sent.** A train that comes for coal, water, a service or an overhaul by itself stops as now and goes on with its route.
+- It fills up with coal and water as it comes in, as now. In there nothing wears, burns or costs.
+- It keeps its name, route, wagons, wear, setting for Auto service and its figures. A load of goods stays on its wagons. People still on board get out at the depot and pay nothing; the button's tip says how many there are.
+- "Don't go to depot" calls it off for as long as it has not reached the door.
+
+### 122.3 The Storage button
+- **In the depot's panel, beside Store: "Storage (3)"**, with the number of trains; at 0 it is there too and says that Go to depot brings trains here.
+- **The list:** each train with its picture, name, number of stops and condition, the last one in on top. A tap on one opens it with: **Send out**, Change wagons, Overhaul, Sell. All that needs a train to stand in a depot works from here too. A repair engine has **Repair track** instead of a route: choose the track and it comes out and goes there.
+- **Send out:** it comes out by the door and takes up its route where it was. Without stops it stands still before the depot, and the message of §119 says that it has none. With a train on the track before the door it waits inside until there is room; the list says so, and Send out can be called off.
+- **The list of all trains** shows stored trains at the bottom, under "Stored", with their depot; a tap goes to that depot's Storage. Find finds them there too.
+- Demolish refuses a depot with trains in it: "Send out or sell the trains stored there first."
+
+### 122.4 Without orders a train stands still
+- **The repair engine too:** when its work is done, or taken away, it stands still where it is. It no longer goes home by itself. (This replaces "when done it goes home" in §118.5.) Its state says "Nothing to mend: standing still", and Go to depot is the first button then.
+- Standing on a line it can be in the way. The player's to solve; the message about a train that is held up names it and gets a button Go to depot.
+- **With Automatic repairs** (§48) the track office gives the orders: it takes an engine from storage when there is work and sends it back after. An engine that the player sent out stays out.
+
+### 122.5 How it is built
+- `sim/rail/storage.js` (new): `world.trains.stored`, a Map beside `list`. All that goes over `list` (running, claims, signals, drawing, sound, stuck trains, running costs) then leaves stored trains alone by itself.
+- What must count both: company value (`books.js`), which engines are in use (`roster.used`), figures per train and their clearing (`money.js`, `books.js`), a station taken away (`orders.forget`, `note`), trains that belong to a depot (`builder.js`), the number of trains for stages and milestones (`stages.js`), the Trains and Money panels, Find, and the choice of a repair engine (`repair.nearest`, `trackoffice.free`). The second train's lesson counts running trains only.
+- `inDepot`'s users for selling, wagons and overhauls accept a stored train.
+- **Rolling in and out:** a train going in has a length already inside (`tr.inside`); its path gets shorter from the front and the track behind it comes free piece by piece. Out is the same the other way. Drawn up to the door only, with smoke and sound until the engine is in.
+- Save: stored trains, `inside`, those waiting to come out; `SAVE_VERSION` 44 with a migration. Trains of older saves that stand in a depot stay as they stand; Go to depot stores them.
+
+### 122.6 Choices made while planning, to confirm
+1. People on board get out at the depot and pay nothing. Reason: the train never reached their stop; making it call somewhere first would be a detour nobody asked for.
+2. With Automatic repairs the engine goes back into storage by itself. Reason: the office gave it its order, and otherwise it would be left standing on the line after every job.
+3. A new train comes out of the depot when bought, as now, not into storage. Reason: one buys it to run it.
+4. Send out brings a train out at the depot where it is stored, nowhere else. Reason: trains don't jump over the map.
