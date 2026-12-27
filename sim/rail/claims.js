@@ -7,9 +7,9 @@
 // claims nothing but the track under it. A driver may pass one signal at red (driving.js: tr.drive.pass, its key): then it counts as
 // not there, and the train claims piece by piece like on track without signals. Per train: res (claimed piece keys, saved).
 import { PIECES, LAYER } from '../track/bits.js';
-import { nextPiece, plen } from './path.js';
+import { nextPiece, plen, GAP } from './path.js';
 
-const GAP = 0.3, AT_SIGNAL = 0.1;                          // tiles kept to another train's track, and to a red signal
+const AT_SIGNAL = 0.1;                                     // tiles kept to a red signal
 /** For each piece the others in its tile that it touches (two opposite corner pieces don't). */
 const CROSS = PIECES.map((a, p) => PIECES.map((_, o) => o).filter(o => o !== p && PIECES[o].layer === a.layer
   && (p % LAYER < 2 || o % LAYER < 2 || PIECES[o].sides.some(s => a.sides.includes(s)))));

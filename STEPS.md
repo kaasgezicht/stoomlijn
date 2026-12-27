@@ -5,11 +5,14 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap, 7 steps) is planned and open from S1 on; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Step T0: the safety brake, only when there is a train** (below; PLAN §121: a fault, found and measured, not mended yet).
-
-Then **step T1: signals in tight places** (below, before "Phase S"; PLAN §120, planned, nothing built yet; "Another close by" is confirmed, the other choices of §120.6 are built as written unless the player says otherwise).
+**Step T1: signals in tight places** (below, before "Phase S"; PLAN §120, planned, nothing built yet; "Another close by" is confirmed, the other choices of §120.6 are built as written unless the player says otherwise).
 
 Then **Phase S, step S1: a tap on track shows its wear**, and S2, S3, S3b to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. Nothing of phase S is built yet.
+
+Handover from T0 The safety brake (27 Dec 2026, PLAN §121):
+- Nothing is left open. A train holds what `held(tr)` (path.js) says; use it wherever "where does a train stand" is meant. `tr.path` is up to 2 tiles longer, for drawing.
+- The player's save with this jam: `tests/sim/jams/brake.stoom`.
+- For S7: three trains on one loop with a single platform at one end lock (§121.3): the player's to solve, but look whether the lesson or `lockrisk.js` says so.
 
 Handover from Trains do the switching (26 Dec 2026, PLAN §119), done between the steps:
 - Nothing is left open. Two trains that jam each other on a single line stay the player's to solve (their choice).
@@ -725,11 +728,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 - The news, which opened from the date, gets a place elsewhere; so does the date, for who looks for it.
 - Done when: the bar is one row and as high as before at 360, 412, 844 and 1280 px; tests of the months and of old saves; the guided start and How to play fit; scenes. Then the benchmark, compared with the last one.
 
-## T0 The safety brake, only when there is a train (added 26 Dec 2026, the player's report)
-Refs: §121, §27.1, §67, §92. A train holds only the track under it; the cab says which train is in the way and which way is free.
-- First two tests that fail now. The player's save (`tests/sim/jams/brake.stoom`): train 1, driven by hand, must get past train 3. And a train parked in a loop with its rear 0.2 to 2 tiles clear of the join; the other must get past from where there is room. Then `refreshOcc`; look at all else that reads `occ` or `tr.path` for where a train stands (signals, switches thrown, demolishing, stations, the red dashes of the blocks).
-- Then the cab: the train and its distance, marks on the ways, the way back over the switch.
-- Done when: that test passes for both ends of a loop, straight and diagonal, by hand and by itself; random networks with and without a driver and signals: nothing ever touches (cars measured by their true places, not only by tiles), no more stuck trains than before; no switch moves under a car; saves of every version play on; money after six years within a few per cent of before; the player's own save still runs; scenes driving and jam, and one of the cab beside a taken track, on a phone.
+T0 The safety brake, only when there is a train (27 Dec 2026, PLAN §121): done.
 
 ## T1 Signals in tight places (added 26 Dec 2026, the player's wish)
 Refs: §120, §27.4, §105, §115. A tap on a signal opens a small menu instead of changing it; small arrows on the track.

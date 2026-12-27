@@ -53,7 +53,7 @@ export class AutoPlayer {
   stock(bill) { for (const k in bill) while (this.w.stores.have[k] < bill[k]) if (this.w.stores.buy(k, 10) && !this.w.money.borrow()) return false; return true; }
   borrowFor(sum) { while (this.w.money.cash < sum && this.w.money.borrow()); return this.w.money.cash >= sum; }
   build(p) {
-    const w = this.w; if (p.pieces.some(q => w.trains.occupied(q.x, q.y))) return { why: 'busy' };             // a crossing under a train: it couldn't be undone
+    const w = this.w; if (p.pieces.some(q => w.trains.occupied(q.x, q.y))) { this.busy = true; return { why: 'busy' }; }             // a crossing under a train: it couldn't be undone
     let c = w.builder.check(p.pieces, p.spans);
     this.borrowFor(c.cost.total); this.stock(c.bill); c = w.builder.build(p.pieces, p.spans);
     return c.status === 'red' ? { why: c.reasons.map(r => r.code).join() || 'red' } : { cost: c.cost.total };
@@ -202,7 +202,7 @@ export function company(seed, years, { pace = 'normal', lines = 3, fair = false 
       for (const t of w.trains.list.values()) { const q = t.path.at(-1), at = `${q.x},${q.y}`, o = still.get(t.id); if (o?.at !== at) still.set(t.id, { at, since: w.tick }); else assert.ok(w.tick - o.since < TICKS_PER_MONTH * 9, `${seed}: train ${t.id} stands at ${at} since tick ${o.since}`); }
     }
     if (!wood && w.passengers.carried >= 200 && w.money.cash > 30000) wood = a.wood();
-    else if (wood && works < 2 && w.industries.wood >= 200 && w.money.cash > 80000 && m % 3 === 1 && a.works()) works++;
+    else if (wood && works < 2 && w.industries.wood >= 200 && w.money.cash > 80000 && (m % 3 === 1 || a.busy)) { a.busy = false; if (a.works()) works++; }      // a train was just passing: again next month
     if (m % 12 === 0) { const now = run(); assert.ok(now > ran, `${seed}: year ${m / 12} at a loss: ${now - ran}`); ran = now; cash.push(w.money.cash - w.money.loan); }
   }
   assert.ok(wood && (!fair || works === 2), 'wood, coal and iron'); assert.equal(w.stuck.list.length, 0); for (const t of w.trains.list.values()) assert.ok(!t.lost);

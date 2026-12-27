@@ -11,7 +11,7 @@
 import { STOCK } from '../data.js';
 import { RUN_DT } from '../clock.js';
 import { PIECES, turn } from '../track/bits.js';
-import { nextPiece, plen, along } from './path.js';
+import { nextPiece, plen, along, held } from './path.js';
 import { Switches } from './switches.js';
 import { stops } from './orders.js';
 import { partsOf } from './trains.js';
@@ -90,6 +90,30 @@ export class Driving {
     }
     if (stn && !out.station) out.station = { at, id: stn };
     return out;
+  }
+  /** The first other train on the way from piece q on, `at` tiles off, up to the next switch (or on along its set way: `far`): { at, id, stands (it is there, not only claimed) } or null. */
+  first(tr, q, at, far = false) {
+    const w = this.world, seen = new Set();
+    for (; q && at < FAR; q = nextPiece(w, q, tr)) {
+      const k = w.claims.key(q); if (seen.has(k)) return null; seen.add(k);
+      const id = w.claims.owner(q, tr.id); if (id) return { at: Math.max(0, at), id, stands: [q.p, ...w.claims.crossing(q)].some(p => w.trains.occ.get(k - q.p + p) === id) };
+      at += plen(q); if (!far && this.switchAfter(tr, q, at)) return null;
+    }
+    return null;
+  }
+  /**
+   * What the cab says of other trains (PLAN §121): { ahead (the first on its way, see first()), ways: Map dir -> the train that way before the
+   * next switch, or 0; back: it stands behind a train on one side of a switch it is over, and the other side is free }. see: what look() found.
+   */
+  traffic(tr, see) {
+    const w = this.world, head = tr.path[tr.path.length - 1], go = e => { const [x, y, p] = e.split(',').map(Number), q = see.sw.ends.find(o => o.x === x && o.y === y && o.p === p); return { x, y, p, s: q.s }; };
+    const ahead = this.first(tr, nextPiece(w, head, tr), plen(head) - tr.d, true), ways = new Map((see.sw?.ways || []).map(o => [o.dir, this.first(tr, go(o.to), 0)?.id || 0]));
+    let back = false;
+    if (ahead?.stands && ahead.at < NEAR && tr.v === 0) for (let i = tr.path.length - 2; i >= held(tr) && !back; i--) {
+      const q = tr.path[i], n = tr.path[i + 1], sw = this.switchAfter(tr, q, 0); if (!sw) continue;
+      back = sw.ways.some(o => { const [x, y, p] = o.to.split(',').map(Number), e = sw.ends.find(e => e.x === x && e.y === y && e.p === p); return (x !== n.x || y !== n.y || p !== n.p) && !this.first(tr, { x, y, p, s: e.s }, 0); });
+    }
+    return { ahead, ways, back };
   }
   /** The switch met on leaving path piece q, if there is a choice. */
   switchAfter(tr, q, at) {

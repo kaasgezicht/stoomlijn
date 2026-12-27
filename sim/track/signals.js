@@ -6,7 +6,7 @@
 // don't touch pass each other in one block; 'oneway' is a path signal that nothing passes from behind.
 // The others are not seen from behind (the train goes by sight). sim/rail/claims.js applies them.
 import { PIECES, otherSide } from './bits.js';
-import { nextPiece } from '../rail/path.js';
+import { nextPiece, held } from '../rail/path.js';
 
 export const SIGNALS = ['block', 'path', 'oneway'];
 
@@ -91,7 +91,7 @@ export class Signals {
     if (this.use && this.useAt === now) return this.use;
     this.use = new Map(); this.useAt = now; this.red = new Map();
     for (const tr of T.list.values()) {
-      for (const q of tr.path) this.uses(tr, this.world.claims.key(q));
+      for (const q of tr.path.slice(held(tr))) this.uses(tr, this.world.claims.key(q));
       for (const k of tr.res) this.uses(tr, k);
       if (tr.atRed && tr.behind) this.red.set(this.world.claims.key(tr.path[tr.path.length - 1]), tr.behind);
     }
@@ -101,7 +101,7 @@ export class Signals {
   /** Another train than `id` in the block of piece q (its id), or 0. */
   taken(q, id) {
     const b = this.parts(), c = this.world.claims, block = b.get(c.key(q));
-    for (const tr of this.users().get(block) || []) if (tr.id !== id && (tr.path.some(a => b.get(c.key(a)) === block) || tr.res.some(k => b.get(k) === block))) return tr.id;
+    for (const tr of this.users().get(block) || []) if (tr.id !== id && (tr.path.slice(held(tr)).some(a => b.get(c.key(a)) === block) || tr.res.some(k => b.get(k) === block))) return tr.id;
     return 0;
   }
 

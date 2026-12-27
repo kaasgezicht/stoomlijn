@@ -2194,7 +2194,7 @@ Number 3 is confirmed. The others were shown to the player or stand here only; b
 4. Both directions stays possible, from the menu. Reason: the tap that made them goes.
 5. Without the tool, a tap on a signal opens its panel as now (what it shows and why). Reason: looking is not building.
 
-## 121. The safety brake, only when there is a train (planned 26 Dec 2026, step T0)
+## 121. The safety brake, only when there is a train (27 Dec 2026, step T0)
 The player, driving by hand: "I can't drive my train further because it says 'Train ahead: the safety brake is on' even though I could fit through."
 
 ### 121.1 What is wrong, measured
@@ -2211,3 +2211,11 @@ The player, driving by hand: "I can't drive my train further because it says 'Tr
 4. **Past the switch already**, with the other way free: "The other track is free: go back over the switch". Reverse is lit.
 - **What stays:** trains never touch. Where the tracks meet, two cars side by side need some 0.7 tiles between their middles; closer than that the brake is right.
 - Saves stay as they are.
+
+### 121.3 As built
+- `held(tr)` in `path.js`: the first piece of its path a train still holds. `occ`, the blocks of the signals and their red dashes go by it. Track it has just left is in `trains.left`: free to run on, not to lift or build over.
+- `driving.traffic(tr, see)`: the first train on the way and how far, the train on each way before the next switch, and whether the other side is free. The cab shows it (scene cabtraffic).
+- **Measured.** Random networks, old against new: standing for good 75 and 75 of 150 trains, 77 and 77 of 150, 102 and 102 of 140; run as far, within 1 %. Five years with the automatic player: d1 £353,000 and £356,000, b2 £319,000 and £349,000; in s1 its second works line comes at another moment.
+- **A loop with two platforms at one end only is too small for three trains**: two in the loop, one at the single platform, and nobody can go. Before, 21 of 26 moments for the third to set out ended so, now 25 of 26. The test had one of the lucky ones; it now has two platforms at both ends, and five moments.
+- The automatic player tries again the next month when a train was just passing where it wanted to build, not after three.
+- Two scenes were staged anew, their checks kept: in manytrains the two trains that meet first are read from the game (now 1 and 3); in signals the train ahead stops two tiles earlier, as its rear now frees the block sooner.

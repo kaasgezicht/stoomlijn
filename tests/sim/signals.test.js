@@ -71,16 +71,19 @@ test('a one-way signal keeps trains out from behind, and routes go round it', ()
   assert.equal(far, 29, 'without another way it turns there');
 });
 
-test('three trains keep running past each other: a passing loop, two platforms at one end, path signals', () => {
-  const w = wander(flatWorld('loop')); lay(w, 4, 44, 2, 0, '130S'); lay(w, 60, 44, 2, 0, 'R 7S L 20S L 7S R'); lay(w, 24, 44, 0, 4, 'L S R 14S');
-  const y2 = [...w.graph.pieceEdge.keys()].map(k => [Math.floor(k / 12) % 160, Math.floor(k / 12 / 160)]).find(([x, y]) => x === 14 && y !== 44)[1];
-  const a = w.stations.add(12, 44, 4), a2 = w.stations.add(12, y2, 4), b = w.stations.add(118, 44, 4); assert.equal(a.id, a2.id);
-  for (const [x, y, s] of [[86, 44, 0], [63, 44, 2], [80, 48, 0], [69, 48, 2], [18, 44, 0], [18, y2, 0]]) assert.equal(w.signals.add(x, y, 0, s, 'path'), null, `${x},${y}`);
-  const d1 = w.stations.addDepot(4, 44), d2 = w.stations.addDepot(133, 44), calls = [0, 0, 0], was = [], ts = [];
-  const buy = (d, o) => { const t = w.trains.buy(d.id, 'tank', ['coach']); assert.ok(t.id); w.orders.set(t, o.map(s => ({ id: s.id }))); ts.push(t); };
-  buy(d1, [b, a]); buy(d2, [a, b]); run(w, 600 / PACE); buy(d1, [b, a]);
-  run(w, 18000, () => { ts.forEach((t, k) => { if (t.calling && !was[k]) calls[k]++; was[k] = t.calling; }); return false; });
-  assert.ok(Math.min(...calls) >= 6, `calls ${calls}`);
+// With two platforms at one end only, three trains lock sooner or later, by when the third sets out (PLAN §121): two in the loop, one at the single platform.
+test('three trains keep running past each other: a passing loop, two platforms at both ends, path signals, whenever the third sets out', () => {
+  for (const wait of [150, 400, 700, 1100, 1700]) {
+    const w = wander(flatWorld('loop')); lay(w, 4, 44, 2, 0, '130S'); lay(w, 60, 44, 2, 0, 'R 7S L 20S L 7S R'); lay(w, 24, 44, 0, 4, 'L S R 14S'); lay(w, 108, 44, 2, 0, 'R S L 16S');
+    const beside = X => [...w.graph.pieceEdge.keys()].map(k => [Math.floor(k / 12) % 160, Math.floor(k / 12 / 160)]).find(([x, y]) => x === X && y !== 44)[1], y2 = beside(14), y3 = beside(118);
+    const a = w.stations.add(12, 44, 4), a2 = w.stations.add(12, y2, 4), b = w.stations.add(118, 44, 4), b2 = w.stations.add(118, y3, 4); assert.equal(a.id, a2.id); assert.equal(b.id, b2.id);
+    for (const [x, y, s] of [[86, 44, 0], [63, 44, 2], [80, 48, 0], [69, 48, 2], [18, 44, 0], [18, y2, 0], [115, 44, 2], [115, y3, 2]]) assert.equal(w.signals.add(x, y, 0, s, 'path'), null, `${x},${y}`);
+    const d1 = w.stations.addDepot(4, 44), d2 = w.stations.addDepot(133, 44), calls = [0, 0, 0], was = [], ts = [];
+    const buy = (d, o) => { const t = w.trains.buy(d.id, 'tank', ['coach']); assert.ok(t.id, t.why); w.orders.set(t, o.map(s => ({ id: s.id }))); ts.push(t); };
+    buy(d1, [b, a]); buy(d2, [a, b]); run(w, wait); run(w, 2000, () => !w.trains.occupied(5, 44) && !w.claims.owner({ x: 5, y: 44, p: 0 }, 0)); buy(d1, [b, a]);
+    run(w, 9000, () => { ts.forEach((t, k) => { if (t.calling && !was[k]) calls[k]++; was[k] = t.calling; }); return false; });
+    assert.ok(Math.min(...calls) >= 6, `third after ${wait}: calls ${calls}`);
+  }
 });
 
 test('a drag places signals every so many tiles, path signals before switches and at platforms', () => {

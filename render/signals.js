@@ -6,6 +6,7 @@ import { TILE } from '../sim/map.js';
 import { MID, PIECES, headingOut, HEAD } from '../sim/track/bits.js';
 import { toScreen } from './ghost.js';
 import { pieceLine } from './wearline.js';
+import { held } from '../sim/rail/path.js';
 
 const LEFT = 6.4;                                          // world units from the track's middle (models/signals.js)
 export const BLOCK_COLOURS = ['#3a9cf5', '#ffd94a', '#5a34c8', '#a8f5da'], BUSY = '#ff4a3a';
@@ -66,7 +67,7 @@ function colouring(world) {
 
 export function drawBlocks(ctx, world, cam) {
   const col = colouring(world), parts = world.signals.parts(), busy = new Set(), W = world.map.w, lines = new Map();
-  for (const tr of world.trains.list.values()) { for (const q of tr.path) busy.add(parts.get(world.claims.key(q))); for (const k of tr.res) busy.add(parts.get(k)); }
+  for (const tr of world.trains.list.values()) { for (const q of tr.path.slice(held(tr))) busy.add(parts.get(world.claims.key(q))); for (const k of tr.res) busy.add(parts.get(k)); }
   for (const [k, b] of parts) {
     const t = Math.floor(k / 12), [sx, sy] = toScreen(cam, (t % W) * TILE, Math.floor(t / W) * TILE, 0);
     if (sx < -40 || sx > cam.W + 40 || sy < -40 || sy > cam.H + 300 * cam.vis) continue;

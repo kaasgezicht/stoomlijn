@@ -17,7 +17,7 @@ import { RUN_DT, PACE } from '../clock.js';
 import { otherSide, turn } from '../track/bits.js';
 import { SWITCH_KMH } from '../track/graph.js';
 import { MAX_GRADE } from '../track/track.js';
-import { plen, advance, reverse, trim } from './path.js';
+import { plen, advance, reverse, trim, held } from './path.js';
 import { Switches } from './switches.js';
 import { ironOf, fresh } from './upkeep.js';
 import { billOf } from '../stores.js';
@@ -55,16 +55,17 @@ export class Trains extends Switches {
     this.world = world;
     this.list = new Map();
     this.next = 1;
-    this.occ = new Map();            // piece key -> train id (rebuilt every step)
+    this.occ = new Map();            // piece key -> the train on it (rebuilt every step)
+    this.left = new Set();           // pieces trains have just left, still in their paths: free to run on, not to lift
     this.rode = new Map();           // tile index -> last world tick a train stood on it
   }
 
   key(x, y, p) { return (y * this.world.map.w + x) * 12 + p; }
-  occupied(x, y) { for (let p = 0; p < 12; p++) if (this.occ.has(this.key(x, y, p))) return true; return false; }
+  occupied(x, y) { for (let p = 0; p < 12; p++) if (this.occ.has(this.key(x, y, p)) || this.left.has(this.key(x, y, p))) return true; return false; }
   refreshOcc() {
-    this.occ.clear();
+    this.occ.clear(); this.left.clear();
     const W = this.world.map.w, tick = this.world.tick;
-    for (const tr of this.list.values()) for (const q of tr.path) { this.occ.set(this.key(q.x, q.y, q.p), tr.id); this.rode.set(q.y * W + q.x, tick); }
+    for (const tr of this.list.values()) for (let i = tr.path.length - 1, from = held(tr); i >= 0; i--) { const q = tr.path[i], k = this.key(q.x, q.y, q.p); if (i >= from) this.occ.set(k, tr.id); else this.left.add(k); this.rode.set(q.y * W + q.x, tick); }
   }
   /** Has a train been on tile (x, y) at or after `tick`? */
   rodeSince(x, y, tick) { return (this.rode.get(y * this.world.map.w + x) ?? -1) >= tick; }

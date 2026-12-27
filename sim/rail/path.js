@@ -7,6 +7,7 @@ import { PIECES, MID, otherSide } from '../track/bits.js';
 import { TILE } from '../map.js';
 
 export const MARGIN = 1;                       // path kept behind the tail (tiles), for drawing between steps
+export const GAP = 0.3;                        // tiles kept between trains
 export const plen = q => PIECES[q.p].len;
 export const flipPiece = q => ({ x: q.x, y: q.y, p: q.p, s: otherSide(q.p, q.s) });
 
@@ -53,6 +54,13 @@ export function advance(world, tr, dist) {
   }
   trim(tr);
   return { moved, end };
+}
+
+/** The first piece of its path that a train holds: those further back it has left, by GAP, and they are free for others (PLAN §121). */
+export function held(tr) {
+  let i = tr.path.length - 1, back = tr.d;                 // from the head to where piece i starts
+  while (i > 0 && back < tr.len + GAP - 1e-9) back += plen(tr.path[--i]);
+  return i;
 }
 
 export function trim(tr) {

@@ -72,7 +72,7 @@ export async function run(page, { shot, expect }) {
   // trains: one held in a block, one waiting for it
   await page.evaluate(({ x, y }) => {
     const w = game.world, d = w.stations.addDepot(x + 1, y + 16), S = window.S = { a: w.trains.buy(d.id, 'tank', ['coach']) };
-    for (let i = 0; i < 1500 && S.a.path.at(-1).x < x + 19; i++) w.step(); S.a.hold = true; for (let i = 0; i < 60; i++) w.step();
+    for (let i = 0; i < 1500 && S.a.path.at(-1).x < x + 17; i++) w.step(); S.a.hold = true; for (let i = 0; i < 60; i++) w.step();
     S.b = w.trains.buy(d.id, 'tank', ['coach']); for (let i = 0; i < 900 && !S.b.atRed; i++) w.step();
   }, at);
   await settle(page); await shot('-blocks');

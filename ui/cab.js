@@ -83,6 +83,8 @@ export function createCab({ getWorld, getCam, trains, notice, onTake = () => {},
     if (tr.broke > 0) return D.broke;
     if ((d.pass || d.sight) && (!d.guard || d.guard === 'sight')) return `<b class="gold">${(d.pass ? D.passing : D.sight)(SIGHT_KMH)}</b>`;
     if (!(tr.v > 0) && w.driving.heldBy(tr, see)) return `<b class="red">${D.held}</b>`;
+    if (view.traffic.back) return `<b class="gold">${D.backFree}</b>`;
+    if (view.traffic.ahead && (d.guard === 'train' || (tr.v === 0 && d.reg && tr.behind))) { const o = view.traffic.ahead, m = Math.round(o.at * 1.6); return `<b class="red">${D.guard.ahead(w.trains.list.get(o.id).name, m ? D.tiles(o.at) : '', o.stands)}</b>`; }
     if (d.guard && (tr.v > 0 || d.reg)) return `<b class="red">${D.guard[d.guard] || D.guard.limit}</b>`;
     if (tr.v === 0) return tr.station && d.since < 1 ? D.ready : see.station && see.station.at < tr.len + 6 ? D.creep(st(see.station.id)) : D.standing;
     if (see.station && see.station.at < need + 5) return see.station.at < need - 1 ? D.past(st(see.station.id)) : `<b class="gold">${D.stopNow(st(see.station.id))}</b>`;
@@ -94,12 +96,12 @@ export function createCab({ getWorld, getCam, trains, notice, onTake = () => {},
     if (tr.id !== id) { id = tr.id; back(); const cam = getCam(); if (cam && (cam.isMap || cam.zoom > 1)) { const h = tr.path[tr.path.length - 1]; cam.lookAtTile(h.x + 0.5, h.y + 0.5, 1); cam.moved = true; } }
     levers(tr);
     if (fresh || now - last > 200) {
-      last = now; view = w.driving.look(tr); const t = n => D.tiles(Math.max(0, Math.round(n)));
+      last = now; view = w.driving.look(tr); view.traffic = w.driving.traffic(tr, view); const t = n => D.tiles(Math.max(0, Math.round(n)));
       put(say, saying(w, tr, view));
       put(ahead, [[view.limit, 'limit', () => D.limit(Math.round(view.limit.kmh), t(view.limit.at))], [view.signal, view.signal?.go ? 'sigGo' : 'sigStop', () => D.signal(view.signal.go, t(view.signal.at))],
         [view.station, 'station', () => `${w.stations.list.get(view.station.id)?.name ?? ''} ${t(view.station.at)}`], [!(view.limit && view.station) && view.end, view.end?.back ? 'sigStop' : 'buffer', () => (view.end.back ? D.oneWay : D.end)(t(view.end.at))]].filter(o => o[0]).slice(0, 3).map(([, icon, text]) => `<span>${ICONS[icon]}${text()}</span>`).join('') || `<span>${D.clear}</span>`);
-      for (const [k, , dir] of WAYS) { const b = $(`[data-cab="${k}"]`), can = !!view.sw?.ways.some(o => o.dir === dir); b.disabled = !can; b.classList.toggle('on', can && view.sw.dir === dir); }
-      const rev = $('[data-cab="reverse"]'), held = !!w.driving.heldBy(tr, view); rev.classList.toggle('on', tr.drive.turn); put(rev.querySelector('small'), tr.drive.turn ? D.keep : D.heading(tr.flip)); el.classList.toggle('held', held); $('[data-cab="pass"]').hidden = !held;
+      for (const [k, , dir] of WAYS) { const b = $(`[data-cab="${k}"]`), can = !!view.sw?.ways.some(o => o.dir === dir); b.disabled = !can; b.classList.toggle('on', can && view.sw.dir === dir); const o = can && view.traffic.ways.get(dir); b.classList.toggle('taken', !!o); b.title = o ? D.taken(w.trains.list.get(o).name) : D[k]; }
+      const rev = $('[data-cab="reverse"]'), held = !!w.driving.heldBy(tr, view); rev.classList.toggle('on', tr.drive.turn || view.traffic.back); put(rev.querySelector('small'), tr.drive.turn ? D.keep : D.heading(tr.flip)); el.classList.toggle('held', held); $('[data-cab="pass"]').hidden = !held;
     }
     const kmh = Math.round(w.trains.speedKmh(tr)), limit = Math.round(view.here), max = Math.ceil(STOCK.locos[tr.loco].vmax / 20) * 20 + (STOCK.locos[tr.loco].vmax % 20 ? 0 : 20), k = [kmh, limit, max].join();
     if (k !== drawn) { drawn = k; pixels(ctx, dial(kmh, limit, max)); num.textContent = kmh; }

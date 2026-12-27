@@ -1,6 +1,7 @@
 // Many trains (E3, PLAN §30): 200 on one large network, no two ever touch, and most keep moving;
 // the network's caches (points, traffic, blocks) agree with working everything out again.
 import test from 'node:test';
+import { held } from '../../sim/rail/path.js';
 import assert from 'node:assert/strict';
 import { wander } from './wander.js';
 import { PACE } from '../../sim/clock.js';
@@ -33,7 +34,7 @@ test('points kept from before are the same as points worked out afresh, after bu
 
 test('what the signals say about blocks agrees with looking at every train', () => {
   const w = wander(flatWorld('blocks', 256, 208)), { add } = bigNetwork(w, 3, { W: 256, H: 208, signals: 'block' }), c = w.claims, s = w.signals;
-  const slow = (q, id) => { const b = s.parts(), at = b.get(c.key(q)), out = []; for (const t of w.trains.list.values()) if (t.id !== id && (t.path.some(a => b.get(c.key(a)) === at) || t.res.some(k => b.get(k) === at))) out.push(t.id); return out; };
+  const slow = (q, id) => { const b = s.parts(), at = b.get(c.key(q)), out = []; for (const t of w.trains.list.values()) if (t.id !== id && (t.path.slice(held(t)).some(a => b.get(c.key(a)) === at) || t.res.some(k => b.get(k) === at))) out.push(t.id); return out; };
   const taken = s.taken.bind(s); let asked = 0;
   s.taken = (q, id) => { const a = taken(q, id), b = slow(q, id); assert.ok(a ? b.includes(a) : !b.length, `step ${w.tick}: ${a} of ${b}`); asked++; return a; };
   for (let k = 0; k < 2500; k++) { if (k % 40 === 0 && w.trains.list.size < 40) add(); w.step(); if (k % 50 === 0) for (const g of s.list.values()) s.shows(g); }
