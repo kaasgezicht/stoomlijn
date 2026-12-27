@@ -20,6 +20,7 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v44 (§123): only coaches, long timber wagons and big hoppers; riders without first class: [n, from, t, stops, village or null]
 // v36 (§92): drive adds turn (it stops to change direction), pass (the signal it may pass at red: its key, or 0), sight (it goes on sight)
 // v35 (§67): trains add drive ({ reg, brake, since, guard }: driven by hand) or null
 // v34 (§57): game.guide = Guide.export() (older games: off)
@@ -36,15 +37,25 @@
 // v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
 import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
+import { swapWagons } from './rail/oldwagons.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 43;
+export const SAVE_VERSION = 44;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v43 -> v44 (§123): the wagons that left the game become those that stay; what needs the world follows on loading (game.swap: oldwagons.js)
+  43: s => {
+    const g = s.game, loads = new Map(g.wood.gantry.loads), swap = [], trains = g.rail.trains.trains.map(t => {
+      const q = swapWagons(t.wagons, loads.get(t.id)); if (q.same) return t;
+      loads.set(t.id, q.loads); swap.push({ id: t.id, to: q.to, grown: q.grown, spill: q.spill, back: q.back }); return { ...t, wagons: q.wagons };
+    });
+    return { ...s, v: 44, game: { ...g, swap, rail: { ...g.rail, trains: { ...g.rail.trains, trains } }, wood: { ...g.wood, gantry: { ...g.wood.gantry, loads: [...loads] } },
+      pax: { ...g.pax, riders: g.pax.riders.map(([id, gs]) => [id, gs.map(([n, , ...rest]) => [n, ...rest])]) } } };
+  },
   // v42 -> v43 (§118.7): more milestones; those reached already count, without their reward
   42: s => ({ ...s, v: 43, game: { ...s.game, goals: { ...s.game.goals, old: true } } }),
   // v41 -> v42 (§118.3): the introductions of new things: none for what is open already

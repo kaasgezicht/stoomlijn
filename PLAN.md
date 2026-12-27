@@ -2447,6 +2447,25 @@ The two goods wagons take the plain names; the names in the data stay, so that s
 - **Full trains on hills:** a tank engine with two full long wagons on the steepest slope the tools build.
 - **Crowds:** a train carries at most 256 people now (8 coaches), not 496. Look with a large village whether more trains still keep the station from crowding. If not: numbers in the handover, and don't change fares in this step.
 
+**As built (W0, 27 Dec 2026).** `sim/rail/oldwagons.js` changes the trains of older saves as they are loaded; saves are v44.
+- **Different from the plan:** a train whose only wagon doesn't fit goes into any depot with room at once, instead of keeping a short wagon until it next stands in one: no short wagon is left in the game. If no depot has room, the wagon is taken off and paid back in full. W1's storage takes that over.
+- The message waits its turn like the others and comes first; a tap on it opens the list of trains.
+- **When stages open** (automatic player with two timber or two hopper wagons, normal, minutes at 1x, as `tools/pace.js` prints them; in brackets with three short ones):
+
+| World | wood | iron | coal | iron left when iron opens |
+|---|---|---|---|---|
+| d1 | 8.0 (8.0) | 26.2 (25.4) | 36.3 (37.2) | 268 t (272) |
+| s1 | 7.3 (7.3) | 30.1 (30.1) | 45.1 (45.7) | 389 t (389) |
+| b2 | 20.2 (20.2) | 43.1 (43.1) | 51.3 (54.2) | 178 t (182) |
+| k4 | 10.2 (10.2) | 36.8 (36.8) | 43.6 (44.4) | 191 t (195) |
+| h1 | 15.4 (15.4) | 28.8 (28.1) | 36.8 (37.6) | 385 t (389) |
+| g7 | 11.8 (11.8) | 36.4 (36.4) | 85.8 (85.8) | 649 t (649) |
+
+  At most 5 % from the table of §118.4: the dearer first wood train holds nothing up.
+- **Money after six years is more than 15 % higher**, in thousands of pounds: d1 1,417 (1,065), s1 1,062 (782), b2 1,309 (981), k4 1,232 (962), h1 2,009 (1,449); g7 has no place for wood, coal and iron lines within what the automatic player allows itself, before and after. That is 28 to 39 % more. The cause is the automatic player's new trains, 80 t instead of 60: the game of before, played with the same long wagons, ends to the pound at the same sums (d1, h1). So this step didn't make goods pay better, and dearer wagons would not undo it: the difference is some hundred times the price of a wagon. The prices stay; what goods pay is for "Remaining", with the finding of S7.
+- **Hills:** a tank engine with two full timber or hopper wagons (116 t behind it; it can pull 245 t) never falls below 23 km/h on the steepest slope; with three timber wagons 17, with four hopper wagons 13.
+- **Crowds:** the largest villages send 300 to 370 people a day when grown to the top. On a line of 60 tiles a train of eight coaches (256 seats) carries 158 a day both ways together, two 316, four 623 of the 746; on 120 tiles 116, 232, 462. So more trains help in step. The platform is full before the train is: at one track of 12 tiles 180 people can wait, fewer than the seats. Longer coaches would not have carried more there.
+
 ## 124. Told what is wrong (planned 27 Dec 2026, step W4)
 The player: "How do I get coal now? I'm out of coal? Do my trains stop running? I didn't get a message about the coal running out and what I should do about it. There are no factories in this map I think?" With a save (v40, kept as `tests/sim/players/fenley.stoom`).
 

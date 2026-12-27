@@ -17,7 +17,7 @@ export async function run(page, { shot, expect }) {
       const [x0, y0, x1, y1] = s.track, axis = x0 === x1 ? 1 : 0, n = Math.abs(axis ? y1 - y0 : x1 - x0) + 1;
       for (const back of [14, 12]) { const sx = axis ? x0 : Math.min(x0, x1) - back, sy = axis ? Math.min(y0, y1) - back : y0;
         const p = planPieces(w.track, { ...headOnGround(w.map, x0, y0, axis ? 2 : 0), ...(axis ? { y: sy, side: 3 } : { x: sx }) }, [[`${n + back + 10}S`]]), b = !p.error && w.builder.build(p.pieces, p.spans); if (!b || b.status === 'red') { out.push(p.error || b.status); continue; }
-        const d = w.stations.addDepot(sx, sy), st = w.stations.add(x0, y0, 0, 'bulk'), t = w.trains.buy(d.id, 'tank', Array(7).fill('hopper')); w.orders.set(t, [{ id: st.id, mode: 'full' }]);
+        const d = w.stations.addDepot(sx, sy), st = w.stations.add(x0, y0, 0, 'bulk'), t = w.trains.buy(d.id, 'tank', Array(5).fill('bigHopper')); w.orders.set(t, [{ id: st.id, mode: 'full' }]);
         for (let i = 0; i < 9000 && !t.load; i++) w.step(); w.industries.get(s.id).stock = 200; return { ind: s.id, axis, x: s.x + s.w / 2, y: s.y + s.h / 2, tx: (x0 + x1 + 1) / 2, ty: (y0 + y1 + 1) / 2, s: st.id, t: t.id, held: t.load, why: `${d.why} ${st.why} ${t.why}` }; }
     }
     return { why: String(out) };
@@ -35,7 +35,7 @@ export async function run(page, { shot, expect }) {
     }, [a.t, a.s, k])); await settle(page);
     await page.evaluate(k => { const g = document.querySelector('canvas:not(#strip)'), f = g.width / innerWidth, x = document.getElementById('strip').getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(g, (innerWidth / 2 - 300) * f, (innerHeight / 2 - 200) * f, 600 * f, 400 * f, (k % 2) * 600, Math.floor(k / 2) * 400, 599, 399); }, k);
   }
-  expect(got.every(p => p.after < 6000) && got[3].pull > 0 && got[3].on < 140 && got[5].on === 140, `one cycle, then forward, then full (${JSON.stringify(got)})`);
+  expect(got.every(p => p.after < 6000) && got[3].pull > 0 && got[3].on < 200 && got[5].on === 200, `one cycle, then forward, then full (${JSON.stringify(got)})`);
   await page.setViewportSize({ width: 800, height: 800 }); await page.evaluate(() => { document.getElementById('strip').style.display = 'block'; }); await shot(); await page.evaluate(() => document.getElementById('strip').remove()); await page.setViewportSize({ width: 1200, height: 800 });
 
   const load = async seen => {

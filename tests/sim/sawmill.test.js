@@ -10,7 +10,7 @@ import { woodSprites } from '../../render/gantry.js';
 import { tripOf } from '../../render/woodwork.js';
 import { MILL, TRIP, TRUNK_LEN, millPose } from '../../models/wood/mill.js';
 
-function setup(wagons = ['timber', 'timber', 'timber']) {
+function setup(wagons = ['longTimber', 'longTimber', 'longTimber']) {
   const map = new TileMap(112, 48); map.heights.fill(4); for (let y = 6; y < 16; y++) for (let x = 2; x < 34; x++) map.flags[y * map.w + x] = 3 << FLAG.treeShift;
   map.sites = { villages: [], industries: [{ id: 0, type: 'sawmill', x: 14, y: 17, w: 8, h: 4, rot: 0, z: 4, track: [14, 20, 21, 20] }] };
   const w = new World('mill', { map }); layPath(w.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, '60S'); w.passengers.carried = 200; w.money.cash = 1e6; w.stores.have.iron = 500;

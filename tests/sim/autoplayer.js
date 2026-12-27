@@ -90,14 +90,14 @@ export class AutoPlayer {
   }
   /** A wood line, once its stage is open: sawmill to workshop with a timber train, or null (nothing left behind). */
   wood() {
-    const I = this.w.map.sites.industries, saw = I.find(i => i.type === 'sawmill'), shop = I.find(i => i.type === 'workshop'), l = saw && shop && this.goods(saw, shop, 'wood', ['timber', 'timber', 'timber']);
+    const I = this.w.map.sites.industries, saw = I.find(i => i.type === 'sawmill'), shop = I.find(i => i.type === 'workshop'), l = saw && shop && this.goods(saw, shop, 'wood', ['longTimber', 'longTimber']);
     if (l) Object.assign(l, { wood: true, mill: saw.id, shop: shop.id }); return l || null;
   }
   /** A coal line and an iron line to one factory, the next of the two that isn't there yet; null if locked, or no way is found. */
   works() {
     const I = this.w.map.sites.industries, had = this.lines.find(l => l.works), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     for (const f of had ? [I.find(i => i.id === had.works)] : I.filter(i => i.type === 'factory')) for (const type of ['coalmine', 'ironmine'].filter(t => t !== had?.mine && !this.w.stages.waits(t))) for (const m of I.filter(i => i.type === type).sort((a, b) => far(a, f) - far(b, f)).slice(0, 2)) {
-      const l = this.goods(m, f, 'bulk', ['hopper', 'hopper', 'hopper'], had); if (!l) continue; if (had) this.guard(l.stations[1]);
+      const l = this.goods(m, f, 'bulk', ['bigHopper', 'bigHopper'], had); if (!l) continue; if (had) this.guard(l.stations[1]);
       const [a, b] = l.stations.map(i => this.mid(i)), way = chainTo(this.w, a, b.x, b.y), keys = way ? new Set(way.map(q => this.w.trains.key(q.x, q.y, q.p))) : this.keysOf(this.w.trains.list.get(l.train));       // each its own keys; one repair engine for both: they are one, end to end
       return Object.assign(l, { works: f.id, mine: type, keys });
     }

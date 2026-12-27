@@ -19,7 +19,7 @@ function site(list = [['sawmill', 10], ['workshop', 30], ['ironmine', 50], ['fac
 }
 const steps = (w, n) => { for (let i = 0; i < n; i++) w.step(); };
 const open = (w, id) => { for (const s of STAGES.list) { if (!w.stages.at.has(s.id)) { w.stages.at.set(s.id, w.tick); if (s.id === id) w.intro.opened(id, true); } if (s.id === id) break; } };
-const CASES = { wood: ['wood', 'sawmill', 'workshop', 'timber', w => { w.industries.wood += 10; }], iron: ['bulk', 'ironmine', 'factory', 'hopper', w => w.goals.brought(10, 'iron')], coal: ['bulk', 'coalmine', 'factory', 'hopper', w => w.goals.brought(10, 'coal')] };
+const CASES = { wood: ['wood', 'sawmill', 'workshop', 'longTimber', w => { w.industries.wood += 10; }], iron: ['bulk', 'ironmine', 'factory', 'bigHopper', w => w.goals.brought(10, 'iron')], coal: ['bulk', 'coalmine', 'factory', 'bigHopper', w => w.goals.brought(10, 'coal')] };
 const put = (w, type, cls) => { const i = w.map.sites.industries.find(q => q.type === type), s = w.stations.add(i.x + 2, 20, 0, cls); assert.ok(s.id, `${type}: ${s.why}`); return s; };
 
 for (const [id, [cls, mine, works, car, bring]] of Object.entries(CASES)) {

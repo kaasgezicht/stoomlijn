@@ -13,7 +13,7 @@ export async function run(page, { shot, expect }) {
     m.sites.industries.length = 0; m.sites.villages.length = 0;
     for (let y = 40; y <= 100; y++) for (let x = 10; x <= 230; x++) { m.setCorner(x, y, 5); if (Math.abs(y - 60) < 22) { m.setFlags(x, y, 0); m.setGround(x, y, 0); } }
     layPath(w.track, { x: 20, y: 60, side: 2, h: 0, z: 20 }, '150S'); layPath(w.track, { x: 62, y: 60, side: 2, h: 0, z: 20 }, 'R 7S L 30S'); const d = w.stations.addDepot(20, 60);
-    window.A = w.stations.add(32, 60, 6).id; window.B = w.stations.add(92, 60, 6).id; window.T = w.trains.buy(d.id, 'mixed', ['coach', 'coach', 'first']).id;
+    window.A = w.stations.add(32, 60, 6).id; window.B = w.stations.add(92, 60, 6).id; window.T = w.trains.buy(d.id, 'mixed', ['coach', 'coach', 'coach']).id;
     w.orders.set(w.trains.list.get(T), [{ id: A, mode: 'auto' }, { id: B, mode: 'auto' }]);
     for (let i = 0; i < 900 && w.trains.list.get(T).station !== A; i++) w.step();
     w.passengers.riders.set(T, [{ n: 60, f: 10, from: A, t: w.tick, stops: 1, to: null }]); while (w.trains.list.get(T).wait > 1) w.step();

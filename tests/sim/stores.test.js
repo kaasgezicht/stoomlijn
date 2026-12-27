@@ -86,24 +86,24 @@ test('saved and loaded; a v11 save keeps its iron and the coal of its depots', (
 });
 
 // ---- balance (PLAN §26.4) ----
-/** Tonnes a minute (at 1×) one tank engine with four wagons brings home over `L` tiles. */
+/** Tonnes a minute (at 1×) one tank engine with two wagons brings home over `L` tiles. */
 function haul(from, to, cls, wag, L, pace) {
   const row = (id, type, x) => ({ id, type, x, y: 17, w: 10, h: 4, rot: 0, z: 4, track: [x, 20, x + 9, 20] });
   const w = flat({ pace, sites: { villages: [], industries: [row(0, from, 12), row(1, to, L - 8)] } }, Math.ceil((L + 48) / 16) * 16);
   layPath(w.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, `${L + 4}S`);
   const d = w.stations.addDepot(5, 20); w.industries.wood = 1e4; w.passengers.carried = 1e4; w.money.cash = 1e6; Object.assign(w.stores.have, { wood: 1e4, iron: 1e4, coal: 1e4 });
   w.stations.add(14, 20, 0, cls); w.stations.add(L, 20, 0, cls);
-  assert.ok(w.trains.buy(d.id, 'tank', Array(4).fill(wag)).id);
+  assert.ok(w.trains.buy(d.id, 'tank', Array(2).fill(wag)).id);
   let got = 0; const del = w.stores.deliver.bind(w.stores); w.stores.deliver = (k, t) => { const g = del(k, t); got += g; return g; };
   for (let i = 0; i < 18000; i++) w.step();
   return { t: got / 30, pay: w.money.total.freight / 30 };
 }
 test('balance: one train earns the goods for 100 tiles of track, or a new engine, in some minutes', () => {
-  const wood = haul('sawmill', 'workshop', 'wood', 'timber', 100, 'normal'), iron = haul('ironmine', 'factory', 'bulk', 'hopper', 100, 'normal');
+  const wood = haul('sawmill', 'workshop', 'wood', 'longTimber', 100, 'normal'), iron = haul('ironmine', 'factory', 'bulk', 'bigHopper', 100, 'normal');
   const track = Math.max(100 * T.wood / wood.t, 100 * T.iron / iron.t), engine = STOCK.locos.tank.iron / iron.t;
   assert.ok(track > 4 && track < 15, `100 tiles of track: ${track.toFixed(1)} min`);
   assert.ok(engine > 2 && engine < 8, `a tank engine: ${engine.toFixed(1)} min`);
-  const long = haul('ironmine', 'factory', 'bulk', 'hopper', 100, 'long');
+  const long = haul('ironmine', 'factory', 'bulk', 'bigHopper', 100, 'long');
   near(long.t, iron.t / 2, 'the Long game takes twice as long'); near(long.pay, iron.pay / 2, 'and pays half', 1);
 });
 test('balance: the first two lines fit in the starting stores, five need hauling or the market', () => {

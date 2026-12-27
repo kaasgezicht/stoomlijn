@@ -14,7 +14,7 @@ import { backdrop } from './backdrop.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const when = t => (t ? new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
-const train = () => ['mixed', 'first', 'coach', 'brake'].map(k => stockArt(k)).join('');
+const train = () => ['mixed', 'coach', 'coach', 'coach'].map(k => stockArt(k)).join('');
 /** The game's name on a station's board, with a train standing under it. */
 const board = () => `<div class="board"><h1>${T.title}</h1></div><div class="scene front">${train()}</div>`;
 const item = (attrs, icon, text, sub = '') => `<button ${attrs}>${ICONS[icon]}<span>${text}${sub ? `<small>${sub}</small>` : ''}</span></button>`;

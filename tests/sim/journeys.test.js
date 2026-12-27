@@ -37,17 +37,17 @@ test('the wrong way round is not taken: there and back on a line, people for hom
 test('they change at a shared station and pay for each ride; who changes counts as carried once', () => {
   const { w, vs: [, , C], st: [a, b, c], train } = row([20, 80, 180]), one = train([{ id: a.id }, { id: b.id }]), two = train([{ id: b.id }, { id: c.id }]);
   const J = w.passengers.journeys; assert.ok(J.reach(a.id, C.id)); assert.equal(J.changeAt(a.id, C.id), b.id); assert.equal(J.changeAt(b.id, C.id), 0);
-  put(w, a, { [C.id]: 30 }); w.passengers.carried = 0; call(w, one, 0); assert.equal(w.passengers.onBoard(one.id).n, 30); w.tick += 600;
+  put(w, a, { [C.id]: 30 }); w.passengers.carried = 0; call(w, one, 0); assert.equal(w.passengers.onBoard(one.id), 30); w.tick += 600;
   const r1 = call(w, one, 1); assert.equal(r1.off, 30); assert.equal(r1.on, 0, 'not back into the same train'); assert.deepEqual(w.passengers.goingFrom(b.id), [[C.id, 30]]); assert.equal(w.passengers.carried, 0);
-  assert.equal(r1.paid, Math.round(30 * fareOf(a, b, 600, false, w.money.factor)));
-  assert.equal(call(w, two, 0).on, 30); assert.deepEqual(w.passengers.goingFrom(b.id, true), [[C.id, 30]], 'on the platform until they are in'); assert.deepEqual(w.passengers.goingFrom(b.id), []); w.tick += 900; const r2 = call(w, two, 1); assert.equal(r2.off, 30); assert.equal(r2.paid, Math.round(30 * fareOf(b, c, 900, false, w.money.factor))); assert.equal(w.passengers.carried, 30);
+  assert.equal(r1.paid, Math.round(30 * fareOf(a, b, 600, w.money.factor)));
+  assert.equal(call(w, two, 0).on, 30); assert.deepEqual(w.passengers.goingFrom(b.id, true), [[C.id, 30]], 'on the platform until they are in'); assert.deepEqual(w.passengers.goingFrom(b.id), []); w.tick += 900; const r2 = call(w, two, 1); assert.equal(r2.off, 30); assert.equal(r2.paid, Math.round(30 * fareOf(b, c, 900, w.money.factor))); assert.equal(w.passengers.carried, 30);
 });
 
-test('full trains take a fair share; first class too; nobody is lost', () => {
-  const { w, vs: [, B, C], st: [a, b, c], train } = row([20, 80, 140]), tr = train([{ id: a.id }, { id: b.id }, { id: c.id }], ['coach', 'first']);
+test('full trains take a fair share; nobody is lost', () => {
+  const { w, vs: [, B, C], st: [a, b, c], train } = row([20, 80, 140]), tr = train([{ id: a.id }, { id: b.id }, { id: c.id }], ['coach', 'coach']);
   put(w, a, { any: 40, [B.id]: 100, [C.id]: 60 }); const n = call(w, tr, 0).on, on = new Map(w.passengers.goingIn(tr.id)), q = w.passengers.waiting.get(a.id);
   assert.equal(n + q.n, 200); assert.ok(Math.abs(on.get(null) - n * 0.2) <= 1 && Math.abs(on.get(B.id) - n * 0.5) <= 1 && Math.abs(on.get(C.id) - n * 0.3) <= 1, `${[...on]}`);
-  const { first } = w.passengers.onBoard(tr.id); assert.ok(first > 0 && first < n); assert.equal(w.passengers.goingFrom(a.id).reduce((s, e) => s + e[1], 0), q.n);
+  assert.equal(w.passengers.goingFrom(a.id).reduce((s, e) => s + e[1], 0), q.n);
 });
 
 test('new people choose only places they can get to, near and big ones more; without a route, or in a train without one, anywhere', () => {

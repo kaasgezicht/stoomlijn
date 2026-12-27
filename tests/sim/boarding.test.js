@@ -34,8 +34,8 @@ test('few people: the usual stop; fewer coaches along the platform: longer', () 
   assert.equal(stop(['coach', 'coach'], 8, 5, 5).tr.wait, DWELL);
   const long = stop(['coach', 'coach'], 8, 64, 64), short = stop(['coach', 'coach'], 4, 64, 64);
   assert.equal(long.doors.length, 2); assert.deepEqual(short.doors, [1]); assert.equal(long.tr.wait, DWELL); assert.equal(short.tr.wait, 128 * DOOR);
-  assert.deepEqual(stop(['timber', 'coach'], 2, 10, 10).doors, [2], 'none along it: the nearest');
-  assert.equal(stop(['timber'], 4, 10, 10).doors, undefined, 'no seats, nobody');
+  assert.deepEqual(stop(['longTimber', 'coach'], 2, 10, 10).doors, [2], 'none along it: the nearest');
+  assert.equal(stop(['longTimber'], 4, 10, 10).doors, undefined, 'no seats, nobody');
 });
 
 test('kept in a save half way; a v17 save loads', () => {

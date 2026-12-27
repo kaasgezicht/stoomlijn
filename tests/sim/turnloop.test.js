@@ -87,7 +87,7 @@ test('two trains on the line don\'t lock each other in: at one end a loop, or at
 
 test('too long for the loop: it backs out again, and a route turns it on the spot', () => {
   const { w, d } = line('long', 90), p = atEnd(w, 'small', false); wander(w); w.builder.loop(p);
-  const tr = w.trains.buy(d.id, 'mixed', Array(8).fill('longCoach')); assert.ok(tr.len > p.ring, `${tr.len} ${p.ring} ${tr.why}`);
+  const tr = w.trains.buy(d.id, 'mixed', Array(8).fill('longTimber')); assert.ok(tr.len > p.ring, `${tr.len} ${p.ring} ${tr.why}`);
   let turned = 0, back = false; for (let i = 0; i < 9000 && !back; i++) { const f = tr.flip; w.step(); if (f !== tr.flip) turned++; back = turned > 0 && tr.path.at(-1).x < 60; }
   assert.ok(back && turned % 2 === 1, `out again (${turned})`);
   const a = w.stations.add(20, 40, 8), b = w.stations.add(60, 40, 8); w.orders.set(tr, [{ id: b.id, mode: 'auto' }, { id: a.id, mode: 'auto' }]);

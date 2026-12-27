@@ -28,7 +28,7 @@ export class Journeys {
   build() {
     const w = this.world, vs = w.map.sites?.villages || [], N = vs.length, st = w.stations.list, serves = w.passengers.servesNow(), kinds = new Map(), lines = new Map(), dist = new Map(), index = new Map(vs.map((v, k) => [v.id, k]));
     for (const tr of w.trains.list.values()) {
-      if (tr.hold || !seatsOf(tr.wagons).all) continue;
+      if (tr.hold || !seatsOf(tr.wagons)) continue;
       const stops = []; tr.orders.forEach((o, i) => { const s = st.get(o.id); if (s && !isYard(s.cls) && o.mode !== 'none' && o.mode !== 'pass') stops.push({ i, id: s.id, on: o.mode !== 'unload', at: centre(s) }); });
       if (new Set(stops.map(q => q.id)).size < 2) continue;
       const name = stops.map(q => `${q.i}:${q.id}${q.on ? '' : '-'}`).join();

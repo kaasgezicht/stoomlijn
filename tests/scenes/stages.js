@@ -37,7 +37,7 @@ export async function run(page, { shot, expect }) {
     b = await bar(); expect(same(b, [...BAR, 'signals', ...plus]), `${set}: ${b}`); expect(await wide() <= 0, 'the bar fits'); if (label) expect(await text(page, '#build [data-tool="bulk"] small') === label, `called ${label}`); await quiet(); await shot(`-${n}`);
   };
   await next('wood', 2, /Wood is open/, ['wood']); await next('iron', 3, /Iron is open/, ['wood', 'bulk'], 'Iron'); await next('coal', 4, /Coal is open/, ['wood', 'bulk'], 'Coal & iron');
-  await page.evaluate(d => game.trains.open('store', d), id); await wait(page, 600); [l, c] = await shop(); expect(l.includes('mallard') && l.includes('crane') && c.includes('hopper') && c.includes('timber'), 'all is for sale'); await page.evaluate(() => game.trains.open(null));
+  await page.evaluate(d => game.trains.open('store', d), id); await wait(page, 600); [l, c] = await shop(); expect(l.includes('mallard') && l.includes('crane') && c.includes('bigHopper') && c.includes('longTimber'), 'all is for sale'); await page.evaluate(() => game.trains.open(null));
 
   // the supplies: the start isn't for sale, and a word when one runs low
   await page.tap('#stores [data-good="iron"]'); await wait(page); await page.evaluate(() => { game.world.stores.have.iron = 200; for (let i = 0; i < 10; i++) game.world.step(); }); await wait(page); expect(/iron is running low/.test(await text(page, '#note')), 'iron runs low'); await shot('-low');

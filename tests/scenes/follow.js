@@ -11,7 +11,7 @@ export async function run(page, { shot, expect }) {
     await game.atlasReady; const { layPath } = await import('./sim/track/lay.js'), w = game.world, m = w.map; w.money.cash = 1e6; Object.assign(w.stores.have, { wood: 1e4, iron: 1e4, coal: 1e4 }); m.sites.villages.length = 0; m.sites.industries.length = 0;
     for (let y = 40; y <= 90; y++) for (let x = 10; x <= 230; x++) { m.setCorner(x, y, 5); if (Math.abs(y - 60) < 4) m.setFlags(x, y, 0); m.setGround(x, y, 0); }
     layPath(w.track, { x: 20, y: 60, side: 2, h: 0, z: 20 }, '200S'); const d = w.stations.addDepot(20, 60);
-    for (const l of ['mixed']) window.T = w.trains.buy(d.id, l, ['coach', 'coach', 'first']).id;
+    for (const l of ['mixed']) window.T = w.trains.buy(d.id, l, ['coach', 'coach', 'coach']).id;
     game.view.cam.lookAtTile(24, 60, 1); game.trains.open('train', T);
   });
   await frames(page); await page.tap('#trains [data-act="follow"]');

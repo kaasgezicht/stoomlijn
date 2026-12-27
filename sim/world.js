@@ -1,5 +1,6 @@
 // The simulation state and its fixed step. No canvas, no real time, no
 // Math.random(): the same seed and the same commands give the same world.
+import { settle } from './rail/oldwagons.js';
 import { regrow } from './regrow.js';
 import { Rng } from './rng.js';
 import { RUN_DT, TICKS_PER_DAY } from './clock.js';
@@ -141,6 +142,7 @@ export class World {
     try { w.money.import(g.money); w.passengers.import(g.pax); w.ratings.import(g.pax.ratings); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }
     try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); w.industries.wood = g.wood.delivered; w.bulk.import(g.wood.bulk); w.stores.import(g.wood.stores); } catch (e) { throw new SaveError(`its industries are damaged (${e.message})`); }
     try { w.stages.import(g.stages); w.goals.import(g.goals); w.upgrades.import(g.upgrades); w.guide.import(g.guide); w.lesson.import(g.lesson); w.intro.import(g.intro); w.facing.import(g.facing); w.bookmarks.import(g.places); } catch (e) { throw new SaveError(e.message); }
+    if (g.swap?.length) settle(w, g.swap);   // wagons that left the game (§123)
     w.meta = s.meta;
     return w;
   }

@@ -1,7 +1,7 @@
-// The big express, the long wagons and the turning previews (PLAN §55). -store: the express on the turntable, turned by mouse and
-// by itself; -wagon: a big hopper on the small one; -phone, -phone-wagon: the same by touch. Main: the express with long
-// coaches in a station beside a train of short ones, people at both ends of each coach. -mine, -factory: big hoppers under
-// the chute and over the pit; -wood: long timber wagons under the crane. -curve: long coaches in a bend. -all: a sheet of all stock.
+// The big express, the wagons and the turning previews (PLAN §55). -store: the express on the turntable, turned by mouse and
+// by itself; -wagon: a hopper wagon on the small one; -phone, -phone-wagon: the same by touch. Main: the express with six
+// coaches in a station beside a shorter train, people at the doors. -mine, -factory: hopper wagons under
+// the chute and over the pit; -wood: timber wagons under the crane. -curve: coaches and goods wagons in a bend. -all: a sheet of all stock.
 export const wander = true;
 export const query = '?seed=7&map=256&speed=0';
 export const device = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1, hasTouch: true };
@@ -41,15 +41,15 @@ export async function run(page, { shot, expect }) {
   await page.waitForTimeout(400); await page.tap('#trains [data-add="longTimber"]'); await frames(page);
   await page.evaluate(() => document.querySelector('#trains canvas[data-turn="longTimber"]').scrollIntoView({ block: 'center' })); await frames(page); await shot('-phone-wagon');
 
-  // in the world: a station, people at both ends
+  // in the world: a station, people at its doors
   await page.setViewportSize({ width: 1280, height: 860 });
   const got = await page.evaluate(() => {
-    const w = game.world; game.trains.open(null); const s = w.stations.add(56, 60, 8), s2 = w.stations.add(56, 66, 8), a = w.trains.buy(D[0], 'express', ['longCoach', 'longFirst', 'longCoach']), b = w.trains.buy(D[1], 'mixed', ['coach', 'first', 'brake', 'coach']);
+    const w = game.world; game.trains.open(null); const s = w.stations.add(56, 60, 8), s2 = w.stations.add(56, 66, 8), a = w.trains.buy(D[0], 'express', Array(6).fill('coach')), b = w.trains.buy(D[1], 'mixed', ['coach', 'coach', 'coach', 'coach']);
     for (const q of [s, s2]) { const Q = w.passengers.queue(q.id); Q.n = 90; Q.to = new Map(); } a.hold = b.hold = false;
     const ok = steps(1500, () => a.station === s.id && a.v < 0.01 && w.passengers.boarding.has(a.id)); steps(18); look(56, 63); return { why: [s.why, s2.why, a.why, b.why].join(), ok, doors: w.passengers.boarding.get(a.id)?.doors };
   });
   expect(got.ok, `the express calls (${JSON.stringify(got)})`); await settle(page); await shot();
-  const bend = await page.evaluate(() => { const w = game.world, a = w.trains.buy(D[2], 'express', ['longCoach', 'longFirst', 'longCoach', 'longCoach']); steps(3000, () => { const h = a.path?.at(-1); return h && h.y >= 86 && a.v > 1; }); const h = a.path?.at(-1); if (h) look(h.x - 2, h.y - 4); return { why: a.why, h }; });
+  const bend = await page.evaluate(() => { const w = game.world, a = w.trains.buy(D[2], 'express', ['coach', 'coach', 'longTimber', 'bigHopper', 'longTimber']); steps(3000, () => { const h = a.path?.at(-1); return h && h.y >= 86 && a.v > 1; }); const h = a.path?.at(-1); if (h) look(h.x - 2, h.y - 4); return { why: a.why, h }; });
   expect(bend.h?.y >= 86, `round the bend (${JSON.stringify(bend)})`); await settle(page); await shot('-curve');
 
   // coal: under the chute, over the pit; wood: under the crane
@@ -61,7 +61,7 @@ export async function run(page, { shot, expect }) {
     w.industries.get(0).stock = 200; w.industries.get(2).stock = 160; w.orders.set(a, [{ id: st[0].id, mode: 'full' }, { id: st[1].id }]); w.orders.set(b, [{ id: st[2].id, mode: 'full' }, { id: st[3].id }]);
     const ok = steps(4000, () => w.gantry.onBoard(a) > 65 && w.bulk.machines.get(st[0].id)?.f); look(52, 99, 0); return { ok, t: w.gantry.onBoard(a) };
   });
-  expect(works.ok, `the chute fills the big hoppers one half at a time (${JSON.stringify(works)})`); await settle(page); await shot('-mine');
+  expect(works.ok, `the chute fills the wagons one half at a time (${JSON.stringify(works)})`); await settle(page); await shot('-mine');
   const pit = await page.evaluate(() => { const w = game.world, ok = steps(6000, () => { const m = w.bulk.machines.get(G.st[1].id); return m?.f && w.gantry.onBoard(G.a) < 90; }); look(103, 99, 0); return { ok, t: w.gantry.onBoard(G.a) }; }); expect(pit.ok, `and the pit empties them (${JSON.stringify(pit)})`); await settle(page); await shot('-factory');
   const wood = await page.evaluate(() => { const w = game.world, id = G.st[3].id, was = w.gantry.onBoard(G.b), ok = steps(9000, () => G.b.load === id && w.gantry.onBoard(G.b) === 50 && w.gantry.pose(id)?.carry); look(103, 119, 0); return { ok, was, t: w.gantry.onBoard(G.b) }; }); expect(wood.ok, `the crane takes the bundles off a layer at a time (${JSON.stringify(wood)})`); await settle(page); await shot('-wood');
 
@@ -71,5 +71,5 @@ export async function run(page, { shot, expect }) {
     kinds.forEach((k, i) => { for (const [h, x] of [[12, 0], [2, 1]]) { const th = h * Math.PI / 16, cx = 55 + (i % 3) * 213 + x * 105, cy = 50 + Math.floor(i / 3) * 84; for (const p of stockParts(k, th)) f.comp(game.atlas.sprite(p.name, th), cx + p.X - p.Y, cy + (p.X + p.Y) / 2, p.X + p.Y); } });
     const c = document.createElement('canvas'); c.width = 640; c.height = 598; f.present(c.getContext('2d')); c.style.cssText = 'position:fixed;inset:0;z-index:999;width:1280px;height:1196px;image-rendering:pixelated'; document.body.append(c); return kinds.length;
   });
-  expect(n === 20, `all ${n} kinds`); await page.setViewportSize({ width: 1280, height: 1196 }); await shot('-all');
+  expect(n === 14, `all ${n} kinds`); await page.setViewportSize({ width: 1280, height: 1196 }); await shot('-all');
 }

@@ -17,7 +17,7 @@ export async function run(page, { shot, expect }) {
     const p = document.querySelector('#trains .panel'), b = p.querySelector(`[data-info="${k}"]`), item = b.closest('.item'), t = item.querySelector('.infotext').getBoundingClientRect(), r = b.getBoundingClientRect(), g = item.querySelector('.tag').getBoundingClientRect(), s = item.parentElement.getBoundingClientRect();
     return { side: p.scrollWidth - p.clientWidth, big: r.width >= 44 && r.height >= 44, off: (() => { const q = document.createRange(); q.selectNodeContents(item.querySelector('.card > b')); const n = q.getBoundingClientRect(); return n.right <= r.left || n.bottom <= r.top + 1; })(), clear: g.right <= r.left + 1 || g.bottom <= r.top + 1, open: t.height > 60, wide: t.height ? Math.round(s.width - t.width) : 0, inside: r.right <= item.getBoundingClientRect().right + 1 && item.querySelector('.card').scrollWidth <= item.querySelector('.card').clientWidth };
   }, k);
-  const keys = await page.evaluate(() => [...document.querySelectorAll('#trains .item [data-info]')].map(b => b.dataset.info)); expect(keys.length === 19, `19 cards, each with its button (${keys.length})`);
+  const keys = await page.evaluate(() => [...document.querySelectorAll('#trains .item [data-info]')].map(b => b.dataset.info)); expect(keys.length === 13, `13 cards, each with its button (${keys.length})`);
   const go = sel => page.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), sel);
   await page.evaluate(() => document.querySelector('#trains .shelf.engines').scrollIntoView()); await frames(page); await shot();
   for (const k of keys) {

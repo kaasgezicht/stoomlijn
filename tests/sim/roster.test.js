@@ -20,7 +20,7 @@ test('locked until its plans are bought, then in every depot', () => {
   const { w, d, e } = setup(), cash = w.money.cash;
   assert.equal(w.trains.buy(d, 'goods', []).why, 'plans'); assert.ok(w.roster.has('tank') && w.roster.has('mixed') && !w.roster.has('heavy') && !w.roster.has('nothing'));
   assert.equal(w.builder.plans('goods'), null); assert.equal(w.money.cash, cash - STOCK.locos.goods.plans); assert.equal(w.builder.plans('goods'), 'taken');
-  assert.ok(w.trains.buy(d, 'goods', ['hopper']).id); assert.ok(w.trains.buy(e, 'goods', []).id); assert.equal(w.trains.buy(e, 'heavy', []).why, 'plans');
+  assert.ok(w.trains.buy(d, 'goods', ['bigHopper']).id); assert.ok(w.trains.buy(e, 'goods', []).id); assert.equal(w.trains.buy(e, 'heavy', []).why, 'plans');
   w.money.cash = STOCK.locos.heavy.plans - 1; assert.equal(w.builder.plans('heavy'), 'money'); assert.ok(!w.roster.has('heavy'));
 });
 
@@ -31,7 +31,7 @@ test('undo gives the money back, but not while such an engine runs', () => {
 });
 
 test('saved; an older save has none', () => {
-  const { w, map, d } = setup(); w.builder.plans('goods'); w.trains.buy(d, 'goods', ['hopper']);
+  const { w, map, d } = setup(); w.builder.plans('goods'); w.trains.buy(d, 'goods', ['bigHopper']);
   const s = JSON.parse(JSON.stringify(w.toSave())), v = World.fromSave(s, map); assert.deepEqual(v.roster.export(), ['goods']); assert.equal(v.hash(), w.hash());
   const { w: o, map: m } = setup(), old = JSON.parse(JSON.stringify(o.toSave())); old.v = 30; delete old.game.rail.roster;
   const u = World.fromSave(old, m); assert.deepEqual(u.roster.export(), []); assert.equal(u.trains.buy([...u.stations.depots.keys()][0], 'mixed', []).why, undefined);
@@ -40,7 +40,7 @@ test('saved; an older save has none', () => {
 test('uphill with eight full hoppers: the 2-8-0 is fastest, the tank engine slowest; every engine gets over', () => {
   const up = Object.fromEntries(Object.keys(STOCK.locos).filter(k => !STOCK.locos[k].works).map(k => {
     const { w, d } = setup('24S 62S++'); for (const q of Object.keys(STOCK.locos)) w.roster.owned.add(q); const mass = w.trains.massOf.bind(w.trains); w.trains.massOf = t => mass(t) + 160000;
-    const t = w.trains.buy(d, k, Array(8).fill('hopper')); assert.ok(t.id, t.why); let v = 0; for (let i = 0; i < 4000; i++) { w.step(); if (t.path.at(-1).x === 72) { v = w.trains.speedKmh(t); break; } } return [k, v];
+    const t = w.trains.buy(d, k, Array(8).fill('bigHopper')); assert.ok(t.id, t.why); let v = 0; for (let i = 0; i < 4000; i++) { w.step(); if (t.path.at(-1).x === 72) { v = w.trains.speedKmh(t); break; } } return [k, v];
   }));
   assert.ok(up.tank > 0 && up.tank < up.goods && up.tank < up.mixed && up.heavy > up.goods && up.heavy > up.mixed && up.express > up.mixed, JSON.stringify(up));
 });

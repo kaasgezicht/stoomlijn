@@ -13,7 +13,7 @@ export async function run(page, { shot, expect }) {
     w.passengers.carried = 1000; for (const k of ['goods', 'heavy', 'express']) w.roster.owned.add(k);
     for (let y = 40; y <= 110; y++) for (let x = 30; x <= 110; x++) { m.setCorner(x, y, 5); m.setFlags(x, y, 0); m.setGround(x, y, 0); }
     for (const y of [60, 64, 68]) layPath(w.track, { x: 40, y, side: 2, h: 0, z: 20 }, y === 68 ? '18S R 6S R 14S' : '50S');
-    window.T = [60, 64, 68].map((y, i) => { const d = w.stations.addDepot(40, y).id; return w.trains.buy(d, i === 1 ? 'mixed' : 'express', i === 1 ? ['coach', 'coach'] : ['longFirst', 'longCoach']).id; });
+    window.T = [60, 64, 68].map((y, i) => { const d = w.stations.addDepot(40, y).id; return w.trains.buy(d, i === 1 ? 'mixed' : 'express', i === 1 ? ['coach', 'coach'] : ['coach', 'coach', 'coach']).id; });
     window.run = (i, x) => { const t = w.trains.list.get(T[i]); for (let n = 0; n < 6000 && t.path.at(-1).x < x; n++) w.step(); return t.path.at(-1); };
     window.look = (x, y, z) => { const c = game.view.cam; c.lookAtTile(x, y, z); c.y -= 48; c.clamp(); c.moved = true; }; look(60, 62, 0);
   });

@@ -16,7 +16,7 @@ export async function run(page, { shot, expect }) {
     for (let j = -3; j <= 4; j++) for (let i = 23; i <= 28; i++) m.setCorner(x + i, y + j, 7);                    // a rise past the end of the line
     w.money.cash = 1e6; Object.assign(w.stores.have, { iron: 1000, wood: 1000, coal: 1000 });
     layPath(w.track, { x, y, side: 2, h: 0, z: 24 }, '22S');
-    const d = w.stations.addDepot(x, y), s = w.stations.add(x + 19, y, 4), t = w.trains.buy(d.id, 'mixed', ['coach', 'coach', 'coach', 'first']);
+    const d = w.stations.addDepot(x, y), s = w.stations.add(x + 19, y, 4), t = w.trains.buy(d.id, 'mixed', ['coach', 'coach', 'coach', 'coach']);
     w.orders.set(t, [{ id: s.id }]);
     game.view.cam.lookAtTile(x + 21, y + 4, 0); game.view.cam.y -= 48; game.trains.open('station', s.id);
     return { x, y, id: s.id, sx: s.x, len: s.len, why: s.why || d.why || t.why };

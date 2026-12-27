@@ -7,8 +7,8 @@
     { "id": "coal", "needs": ["coalmine", "factory"], "any": [{ "ore": 100 }, { "people": 10000 }] }
   ],
   "wares": {
-    "goods": "wood", "timber": "wood", "longTimber": "wood", "brake": "wood",
-    "crane": "iron", "hopper": "iron", "bigHopper": "iron", "stirling": "iron",
+    "goods": "wood", "longTimber": "wood",
+    "crane": "iron", "bigHopper": "iron", "stirling": "iron",
     "heavy": "coal", "s36": "coal", "express": "coal", "mallard": "coal"
   }
 }

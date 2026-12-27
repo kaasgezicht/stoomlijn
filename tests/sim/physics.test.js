@@ -88,10 +88,10 @@ test('the turn limit applies where the train leaves the straight at a switch', (
 test('the wagon editor: a train in a depot is rebuilt, paying or refunding the difference', () => {
   const w = flat(); lay(w, 2, 10, '40S');
   const d = w.stations.addDepot(2, 10), tr = w.trains.buy(d.id, 'tank', ['coach']);
-  const r = w.trains.recompose(tr.id, ['brake', 'coach', 'first']);
+  const r = w.trains.recompose(tr.id, ['bigHopper', 'coach', 'longTimber']);
   assert.ok(r.tr, r.why);
-  assert.deepEqual(r.tr.wagons, ['brake', 'coach', 'first']);
-  assert.equal(r.cost, priceOf('tank', ['brake', 'coach', 'first']) - priceOf('tank', ['coach']));
+  assert.deepEqual(r.tr.wagons, ['bigHopper', 'coach', 'longTimber']);
+  assert.equal(r.cost, priceOf('tank', ['bigHopper', 'coach', 'longTimber']) - priceOf('tank', ['coach']));
   assert.equal(r.tr.id, tr.id);
   assert.ok(r.tr.len > tr.len);
   const back = w.trains.recompose(tr.id, []);

@@ -215,7 +215,7 @@ function frame(now) {
   if (session.world) hud.update(session.world, !session.backdrop);
   if (session.world && !session.backdrop) {                // one message at a time, first what the player hears once (PLAN §118.3)
     const w = session.world; if (w !== toldWorld) { toldWorld = w; teller.clear(); }
-    for (const m of once.look(w)) teller.tell({ ...m, tap: m.kind === 'stage' ? () => moneyPanel.show('goals') : m.kind === 'low' ? () => { if (!moneyPanel.shows(m.id)) moneyPanel.good(m.id); } : null }, now);
+    for (const m of once.look(w)) teller.tell({ ...m, tap: m.kind === 'stage' ? () => moneyPanel.show('goals') : m.kind === 'low' ? () => { if (!moneyPanel.shows(m.id)) moneyPanel.good(m.id); } : m.kind === 'swapped' ? () => trains.toggle('list') : null }, now);
     teller.tick(now);
   }
   moneyPanel.update(now); guide.update(now);

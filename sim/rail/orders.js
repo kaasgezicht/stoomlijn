@@ -240,7 +240,7 @@ export class Orders {
   /** Nothing more to load at station s for this train? */
   isFull(tr, s) {
     const w = this.world, ind = w.industries.get(s.ind);
-    if (!isYard(s.cls)) return w.passengers.onBoard(tr.id).n >= seatsOf(tr.wagons).all;
+    if (!isYard(s.cls)) return w.passengers.onBoard(tr.id) >= seatsOf(tr.wagons);
     if (ind && (ind.type === 'workshop' || ind.type === 'factory')) return true;
     return (s.cls === 'bulk' ? w.bulk : w.gantry).idle(tr, s);
   }

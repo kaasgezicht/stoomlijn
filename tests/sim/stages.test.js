@@ -60,8 +60,8 @@ test('what is not open can\'t be built, and iron comes before coal at one kind o
 
 test('engines, their plans and wagons come with their stage; every kind has its place', () => {
   const { w } = site(), d = w.stations.addDepot(5, 20), buy = (l, c = []) => w.trains.buy(d.id, l, c).why; w.stores.have.iron = 5000;
-  for (const k of Object.keys(STAGES.wares)) assert.ok(STOCK.locos[k] || STOCK.wagons[k], k); for (const k of ['tank', 'terrier', 'mixed', 'coach', 'longCoach', 'first', 'longFirst']) assert.ok(w.stages.sells(k), k);
-  assert.equal(buy('tank', ['timber']), 'locked'); assert.equal(buy('crane'), 'locked'); assert.equal(w.roster.buy('goods'), 'locked'); assert.equal(w.roster.buy('mallard'), 'locked');
+  for (const k of Object.keys(STAGES.wares)) assert.ok(STOCK.locos[k] || STOCK.wagons[k], k); for (const k of ['tank', 'terrier', 'mixed', 'coach']) assert.ok(w.stages.sells(k), k);
+  assert.equal(buy('tank', ['longTimber']), 'locked'); assert.equal(buy('crane'), 'locked'); assert.equal(w.roster.buy('goods'), 'locked'); assert.equal(w.roster.buy('mallard'), 'locked');
   for (const s of STAGES.list) { met(w, s.id); steps(w, GAP + 10); } for (const k of [...Object.keys(STOCK.locos), ...Object.keys(STOCK.wagons)]) assert.ok(w.stages.sells(k), k); assert.equal(w.roster.buy('mallard'), null);
 });
 
@@ -72,7 +72,7 @@ test('the repair engine comes as soon as any track is half worn, whatever the st
 
 test('everything open: a switch for a new game; and the testing switch, for as long as it is on', () => {
   const a = site(ALL, { open: true }).w; assert.equal(open(a).length, STAGES.list.length); assert.ok(a.stages.tool('bulk') && a.stages.sells('mallard')); assert.equal(a.stages.next(), null); a.passengers.carried = 5000; steps(a, 20); assert.equal(a.news.list.filter(e => e.kind === 'stage').length, 0, 'nothing to tell');
-  const { w } = site(); w.real = { cash: 1, have: { ...w.stores.have } }; assert.ok(w.stages.has('coal') && w.stages.sells('hopper')); w.real = null; assert.ok(!w.stages.has('coal'));
+  const { w } = site(); w.real = { cash: 1, have: { ...w.stores.have } }; assert.ok(w.stages.has('coal') && w.stages.sells('bigHopper')); w.real = null; assert.ok(!w.stages.has('coal'));
 });
 
 test('saved: the stages, when the last one opened, the ore; the next one opens at the same step', () => {
@@ -83,7 +83,7 @@ test('saved: the stages, when the last one opened, the ore; the next one opens a
 
 const old = v => JSON.parse(gunzipSync(readFileSync(new URL(`saves/v${v}.json.gz`, import.meta.url))));
 test('an old game keeps all it could use: signals, all engines and wagons, the stations it had reached, iron with coal', () => {
-  for (let v = 2; v < 41; v++) { const w = World.fromSave(old(v)); assert.ok(w.stages.has('signals') && w.stages.sells('mallard') && w.stages.sells('timber') && w.stages.sells('crane') && w.stages.tool('coalStage'), `v${v}`); assert.equal(w.stages.has('iron'), w.stages.has('coal'), `v${v}`); const cls = [...w.stations.list.values()].map(s => s.cls); if (cls.includes('wood')) assert.ok(w.stages.has('wood')); if (cls.includes('bulk')) assert.ok(w.stages.has('coal')); assert.equal(w.stores.free('iron'), Math.max(0, w.stores.have.iron), 'all of it can be sold as before'); }
+  for (let v = 2; v < 41; v++) { const w = World.fromSave(old(v)); assert.ok(w.stages.has('signals') && w.stages.sells('mallard') && w.stages.sells('longTimber') && w.stages.sells('crane') && w.stages.tool('coalStage'), `v${v}`); assert.equal(w.stages.has('iron'), w.stages.has('coal'), `v${v}`); const cls = [...w.stations.list.values()].map(s => s.cls); if (cls.includes('wood')) assert.ok(w.stages.has('wood')); if (cls.includes('bulk')) assert.ok(w.stages.has('coal')); assert.equal(w.stores.free('iron'), Math.max(0, w.stores.have.iron), 'all of it can be sold as before'); }
   const s = old(40), with_ = (carried, wood) => { const t = structuredClone(s); t.game.pax.carried = carried; t.game.wood.delivered = wood; t.game.rail.stations.stations = []; t.game.rail.trains.trains = []; t.game.pax.waiting = []; t.game.pax.riders = []; t.game.pax.ratings = []; t.game.pax.boarding = []; t.game.wood.gantry = { cranes: [], loads: [] }; t.game.wood.bulk = []; return open(World.fromSave(t)); };
   assert.deepEqual(with_(199, 0), ['signals']); assert.deepEqual(with_(200, 199), ['signals', 'wood']); assert.deepEqual(with_(200, 200), ['signals', 'wood', 'iron', 'coal']); assert.ok(SAVE_VERSION >= 41);
 });

@@ -266,78 +266,14 @@
       ],
       "mass": 18,
       "seats": 32,
-      "comfort": 1,
       "price": 1200,
       "running": 8,
-      "iron": 4
-    },
-    "longCoach": {
-      "parts": [
-        {
-          "model": "wagon.longCoach",
-          "len": 2.7,
-          "wheel": 2.2
-        }
-      ],
-      "mass": 33,
-      "seats": 62,
-      "comfort": 1,
-      "doors": 2,
-      "price": 2500,
-      "running": 15,
-      "iron": 8
-    },
-    "first": {
-      "parts": [
-        {
-          "model": "wagon.first",
-          "len": 1.85,
-          "wheel": 2.2
-        }
-      ],
-      "mass": 18,
-      "seats": 18,
-      "comfort": 2,
-      "price": 2000,
-      "running": 8,
-      "iron": 4
-    },
-    "longFirst": {
-      "parts": [
-        {
-          "model": "wagon.longFirst",
-          "len": 2.7,
-          "wheel": 2.2
-        }
-      ],
-      "mass": 34,
-      "seats": 36,
-      "comfort": 2,
-      "doors": 2,
-      "price": 4200,
-      "running": 15,
-      "iron": 8
-    },
-    "timber": {
-      "parts": [
-        {
-          "model": "wagon.timber",
-          "len": 1.35,
-          "wheel": 2.2
-        }
-      ],
-      "mass": 9,
-      "seats": 0,
-      "cargo": "wood",
-      "capacity": 20,
-      "price": 900,
-      "running": 5,
       "iron": 4
     },
     "longTimber": {
       "parts": [
         {
-          "model": "wagon.longTimber",
+          "model": "wagon.timber",
           "len": 2.55,
           "wheel": 2.1
         }
@@ -354,26 +290,10 @@
       "running": 9,
       "iron": 8
     },
-    "hopper": {
-      "parts": [
-        {
-          "model": "wagon.hopper",
-          "len": 1.35,
-          "wheel": 2.2
-        }
-      ],
-      "mass": 9,
-      "seats": 0,
-      "cargo": "bulk",
-      "capacity": 20,
-      "price": 1000,
-      "running": 5,
-      "iron": 4
-    },
     "bigHopper": {
       "parts": [
         {
-          "model": "wagon.bigHopper",
+          "model": "wagon.hopper",
           "len": 2,
           "wheel": 2.1
         }
@@ -390,21 +310,6 @@
       "running": 9,
       "iron": 8,
       "flow": 2.5
-    },
-    "brake": {
-      "parts": [
-        {
-          "model": "wagon.brake",
-          "len": 1.85,
-          "wheel": 2.2
-        }
-      ],
-      "mass": 19,
-      "seats": 20,
-      "comfort": 1,
-      "price": 1400,
-      "running": 8,
-      "iron": 4
     },
     "works": {
       "parts": [

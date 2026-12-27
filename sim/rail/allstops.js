@@ -7,10 +7,9 @@ import { isYard } from './yardplan.js';
 import { findWay } from './wayfind.js';
 import { MAX_ORDERS } from './orders.js';
 
-/** Does station s suit a train with these wagons? Coaches: where people get on; timber wagons: wood; hoppers: coal and iron. The seats in the brake van of a goods train don't count. */
+/** Does station s suit a train with these wagons? Coaches: where people get on; timber wagons: wood; hoppers: coal and iron. */
 export function suits(wagons, s) {
-  const specs = wagons.map(k => [k, STOCK.wagons[k]]), goods = specs.some(([, o]) => o.cargo);
-  return isYard(s.cls) ? specs.some(([, o]) => o.cargo === s.cls) : specs.some(([k, o]) => o.seats > 0 && !(goods && k === 'brake'));
+  return wagons.some(k => (isYard(s.cls) ? STOCK.wagons[k].cargo === s.cls : STOCK.wagons[k].seats > 0));
 }
 
 /** The stations on a way that findWay found, in the order the train comes to them (ids). */

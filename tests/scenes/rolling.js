@@ -45,26 +45,26 @@ export async function run(page, { shot, expect }) {
   }, [x, y, P.L]);
   const click = async sel => { await page.click(sel); await frames(page); };
 
-  // the depot panel: a 4-4-0, the editor's two coaches, then a brake third and a first, the first moved forward
+  // the depot panel: a 4-4-0, the editor's two coaches, then a hopper and a timber wagon, the last moved forward
   await look(P.x - 3, P.y + 1, 1);
   await page.mouse.click(...await at(P.x - 6, P.y)); await frames(page);
   expect(await page.evaluate(() => game.trains.state.mode === 'depot'), 'tapping the depot opens it');
   await click('#trains [data-act="store"]');
   await click('#trains [data-loco="mixed"]');
-  await click('#trains [data-add="brake"]'); await click('#trains [data-add="first"]');
-  await click('#trains [data-carmove="-1"]');                    // the first class one place towards the engine
+  await click('#trains [data-add="bigHopper"]'); await click('#trains [data-add="longTimber"]');
+  await click('#trains [data-carmove="-1"]');                    // one place towards the engine
   const ed = await page.evaluate(() => game.trains.state.ed.wagons.join(' '));
-  expect(ed === 'coach coach first brake', `the editor builds the train (${ed})`);
+  expect(ed === 'coach coach longTimber bigHopper', `the editor builds the train (${ed})`);
   await shot('-editor');
   await click('#trains [data-act="buy"]');
   const tr = await page.evaluate(() => { const t = [...game.world.trains.list.values()][0]; return t && { id: t.id, wagons: t.wagons }; });
-  expect(tr && tr.wagons.join(' ') === 'coach coach first brake', `bought as built (${JSON.stringify(tr)})`);
+  expect(tr && tr.wagons.join(' ') === 'coach coach longTimber bigHopper', `bought as built (${JSON.stringify(tr)})`);
   // still in the depot: Change wagons takes a coach off, money back
   await click('#trains [data-act="change"]');
   await page.click('#trains [data-car="1"]'); await click('#trains [data-carmove="0"]');
   await click('#trains [data-act="apply"]');
   const after = await page.evaluate(() => [...game.world.trains.list.values()][0].wagons.join(' '));
-  expect(after === 'coach first brake', `the train is changed in the depot (${after})`);
+  expect(after === 'coach longTimber bigHopper', `the train is changed in the depot (${after})`);
 
   // pulling away: drain-cock steam; then the follow camera round the loop at each zoom
   await click('#trains [data-act="follow"]');
@@ -121,7 +121,7 @@ export async function run(page, { shot, expect }) {
   // every engine and coach at 8 headings (3x), and the coach wheels' 4 frames
   const sheet = await page.evaluate(async () => {
     const { Frame } = await import('./render/frame.js');
-    const a = game.atlas, rows = ['loco.tankengine', 'loco.mixed', 'tender.mixed', 'loco.goods', 'tender.goods', 'loco.heavy', 'tender.heavy', 'wagon.coach', 'wagon.brake', 'wagon.first'];
+    const a = game.atlas, rows = ['loco.tankengine', 'loco.mixed', 'tender.mixed', 'loco.goods', 'tender.goods', 'loco.heavy', 'tender.heavy', 'wagon.coach', 'wagon.timber', 'wagon.hopper'];
     const W = 8 * 76, H = rows.length * 52 + 60, f = new Frame(W, H);
     f.clear(0xff4f8a52);
     rows.forEach((name, r) => { for (let i = 0; i < 8; i++) { const s = a.sprite(name, i * Math.PI / 4, 0); f.comp(s, 38 + i * 76 - (s.ox + s.w / 2), 30 + r * 52 - (s.oy + s.h / 2), 0); } });
@@ -130,9 +130,9 @@ export async function run(page, { shot, expect }) {
     const big = document.getElementById('sheet'); big.width = W * 2; big.height = H * 2;
     const g = big.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, W * 2, H * 2);
     big.style.display = 'block';
-    return { W: W * 2, H: H * 2, phases: ['wagon.coach', 'wagon.brake', 'wagon.first'].map(n => a.phases[n]) };
+    return { W: W * 2, H: H * 2, phases: ['wagon.coach', 'wagon.timber', 'wagon.hopper'].map(n => a.phases[n]) };
   });
-  expect(sheet.phases.every(p => p === 4), `coaches have 4 wheel frames (${sheet.phases})`);
+  expect(sheet.phases.every(p => p === 4), `they have 4 wheel frames (${sheet.phases})`);
   await page.setViewportSize({ width: sheet.W, height: sheet.H }); await frames(page);
   await page.screenshot({ path: 'shots/rolling-stock.png', clip: { x: 0, y: 0, width: sheet.W, height: sheet.H } });
   await page.setViewportSize({ width: 1280, height: 860 }); await frames(page);

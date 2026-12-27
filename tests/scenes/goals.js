@@ -15,7 +15,7 @@ export async function run(page, { shot, expect }) {
     w.money.cash = 200000; Object.assign(w.stores.have, { iron: 900, wood: 900, coal: 300 }); w.upgrades.give('steel');
     layPath(w.track, { x: 24, y: 60, side: 2, h: 0, z: 32 }, '21S'); const d = w.stations.addDepot(24, 60);
     const p = planPieces(w.track, { x: 45, y: 60, side: 2, h: 0, z: 32 }, [['S'], { span: 'bridge', type: null, grade: '' }, ['8S']]), r = w.builder.build(p.pieces, p.spans);
-    const t = w.trains.buy(d.id, 'mixed', ['coach', 'coach', 'first']); for (let i = 0; i < 6000 && w.trains.list.get(t.id).path.at(-1).x < 60; i++) w.step(); window.kind = r.why || p.spans[0].span.type;
+    const t = w.trains.buy(d.id, 'mixed', ['coach', 'coach', 'coach']); for (let i = 0; i < 6000 && w.trains.list.get(t.id).path.at(-1).x < 60; i++) w.step(); window.kind = r.why || p.spans[0].span.type;
     const c = game.view.cam; c.lookAtTile(61, 60, 1); c.y -= 60; c.clamp(); c.moved = true; return d.id;
   });
   await page.evaluate(() => { game.trains.open(null); }); await wait(page); await settle(page); expect(await page.evaluate(() => window.kind) === 'steel', `Auto picks steel over a wide valley (${await page.evaluate(() => window.kind)})`); await wait(page); await shot();

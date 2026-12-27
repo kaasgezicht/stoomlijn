@@ -64,8 +64,8 @@ test('faster machinery: the same train is loaded sooner', () => {
     const map = new TileMap(128, 48); map.heights.fill(4); const row = (id, type, x, w) => ({ id, type, x, y: 17, w, h: 4, rot: 0, z: 4, track: [x, 20, x + w - 1, 20] });
     map.sites = { villages: [], industries: [row(0, 'coalmine', 22, 8), row(1, 'factory', 76, 10)] };
     const w = new World('works', { map }); layPath(w.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, '90S'); w.industries.wood = 200; w.money.cash = 1e6; w.stores.have.iron = 500; if (fast) w.upgrades.give('machines');
-    const d = w.stations.addDepot(5, 20), a = w.stations.add(23, 20, 0, 'bulk'); w.stations.add(78, 20, 0, 'bulk'); const tr = w.trains.buy(d.id, 'tank', ['hopper', 'hopper']); w.industries.get(0).stock = 60;
-    for (let i = 0; i < 9000 && tr.load !== a.id; i++) w.step(); let n = 0; while (tr.load && n < 9000) { w.step(); n++; } assert.ok(w.gantry.onBoard(tr) > STOCK.wagons.hopper.capacity * 2 - 0.01); return n;
+    const d = w.stations.addDepot(5, 20), a = w.stations.add(23, 20, 0, 'bulk'); w.stations.add(78, 20, 0, 'bulk'); const tr = w.trains.buy(d.id, 'tank', ['bigHopper', 'bigHopper']); w.industries.get(0).stock = 60;
+    for (let i = 0; i < 9000 && tr.load !== a.id; i++) w.step(); let n = 0; while (tr.load && n < 9000) { w.step(); n++; } assert.ok(w.gantry.onBoard(tr) > STOCK.wagons.bigHopper.capacity * 2 - 0.01); return n;
   };
   const a = time(false), b = time(true); assert.ok(b < a * 0.75 && b > a * 0.55, `${b} against ${a} steps`);
 });

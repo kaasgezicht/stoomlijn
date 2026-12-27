@@ -26,10 +26,10 @@ export async function run(page, { shot, expect }) {
   const turning = await page.evaluate(async () => { const c = document.querySelector('#trains canvas[data-turn="express"]'), g = c.getContext('2d'), wait = () => new Promise(r => requestAnimationFrame(r)); let n = 0, k = c.dataset.k, last = g.getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < 60; i++) { await wait(); const d = g.getImageData(0, 0, c.width, c.height).data; if (c.dataset.k === k && d.some((v, q) => v !== last[q])) n++; k = c.dataset.k; last = d; } return n; });
   expect(turning > 3, `the wheels turn on the turntable (${turning})`);
   await page.setViewportSize({ width: 1280, height: 800 });
-  const at = await page.evaluate(() => { game.trains.open(null); const w = game.world, a = w.trains.buy(D[0], 'express', ['longFirst', 'longCoach']), b = w.trains.buy(D[1], 'mixed', ['coach', 'coach']), t = w.trains.list.get(a.id); for (let i = 0; i < 4000 && t.path.at(-1).x < 62; i++) w.step(); const h = t.path.at(-1); look(h.x - 3, h.y - 3, 0); return { a, b, x: h.x }; });
+  const at = await page.evaluate(() => { game.trains.open(null); const w = game.world, a = w.trains.buy(D[0], 'express', ['coach', 'coach', 'coach']), b = w.trains.buy(D[1], 'mixed', ['coach', 'coach']), t = w.trains.list.get(a.id); for (let i = 0; i < 4000 && t.path.at(-1).x < 62; i++) w.step(); const h = t.path.at(-1); look(h.x - 3, h.y - 3, 0); return { a, b, x: h.x }; });
   await settle(page); await shot();
   const seen = () => page.evaluate(() => ({ m: game.view.shown.m, n: game.view.extra.filter(s => s.fine).length, all: game.view.extra.length }));
-  let s = await seen(); expect(s.m === 2 && s.n === 4, `engine, tender and both coaches finer at 2x (${JSON.stringify([s, at])})`);
+  let s = await seen(); expect(s.m === 2 && s.n === 5, `engine, tender and the three coaches finer at 2x (${JSON.stringify([s, at])})`);
   await page.evaluate(() => { game.hour = 21; }); await settle(page); await shot('-night');
   await page.evaluate(() => look(60, 62, 1)); await settle(page); s = await seen(); expect(s.m === 1 && s.n === 0, `the plain ones at 1x (${JSON.stringify(s)})`); await shot('-1x');
 }

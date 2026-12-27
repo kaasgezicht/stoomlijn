@@ -45,7 +45,7 @@ test('the gantry loads what it puts on, and the workshop pays more from further 
   for (const L of [60, 120]) {
     const { w, d } = setup(L);
     const a = w.stations.add(12, 20, 0, 'wood'), b = w.stations.add(L, 20, 0, 'wood');
-    const tr = w.trains.buy(d.id, 'tank', ['timber', 'timber']);
+    const tr = w.trains.buy(d.id, 'tank', ['longTimber', 'longTimber']);
     const saw0 = w.industries.get(0).stock;
     run(w, 30000, () => w.gantry.onBoard(tr) === 40 && !tr.load);
     assert.equal(w.gantry.onBoard(tr), 40);
@@ -83,7 +83,7 @@ test('a full yard stops the crane unloading', () => {
 test('save and load keep stock, levels, loads and the crane mid-move', () => {
   const { w, d } = setup();
   w.stations.add(12, 20, 0, 'wood');
-  const tr = w.trains.buy(d.id, 'tank', ['timber']);
+  const tr = w.trains.buy(d.id, 'tank', ['longTimber']);
   run(w, 30000, () => [...w.gantry.cranes.values()].some(k => k.moves.length && k.carry));
   const again = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), w.map);
   run(w, 500); run(again, 500);

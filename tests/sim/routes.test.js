@@ -89,17 +89,17 @@ function works() {
 test('stop modes: wait until full, only unload, neither', () => {
   assert.deepEqual(MODES, ['auto', 'full', 'unload', 'none', 'pass']);
   const at = mode => {
-    const { w, d, mine, fac } = works(), tr = w.trains.buy(d.id, 'tank', ['hopper', 'hopper']);
+    const { w, d, mine, fac } = works(), tr = w.trains.buy(d.id, 'tank', ['bigHopper']);
     w.industries.get(0).stock = 10;
     w.orders.set(tr, [{ id: mine.id, mode }, { id: fac.id, mode: 'auto' }]);
     run(w, 20000, () => tr.at === 1 && !tr.load && tr.v > 1);
     return Math.round(w.gantry.onBoard(tr));
   };
   assert.equal(at('full'), 40, 'full: waits for the mine'); assert.equal(at('unload'), 0); assert.equal(at('none'), 0);
-  const { w, d, mine, fac } = works(), tr = w.trains.buy(d.id, 'tank', ['hopper']);
+  const { w, d, mine, fac } = works(), tr = w.trains.buy(d.id, 'tank', ['bigHopper']);
   w.orders.set(tr, [{ id: mine.id, mode: 'auto' }, { id: fac.id, mode: 'none' }]);
   run(w, 5000, () => tr.at === 0 && tr.station === fac.id && !tr.calling);
-  assert.equal(Math.round(w.gantry.onBoard(tr)), 20, 'a factory passed over keeps the load on');
+  assert.equal(Math.round(w.gantry.onBoard(tr)), 40, 'a factory passed over keeps the load on');
 });
 
 test('Go to depot: to the nearest and stays; sold only there', () => {

@@ -21,7 +21,7 @@ export async function run(page, { shot, expect }) {
     for (let j = 0; j < 10; j++) for (let i = 0; i < 42; i++) m.setFlags(x + i, y + j, 0);
     w.money.cash = 1e6;
     layPath(w.track, { x: x + 1, y: y + 5, side: 2, h: 0, z: hi * 4 }, '40S'); layPath(w.track, { x: x + 28, y: y + 4, side: 2, h: 0, z: hi * 4 }, '12S');
-    const d = w.stations.addDepot(x + 1, y + 5), a = w.stations.add(x + 11, y + 5, 4), b = w.stations.add(x + 34, y + 5, 6), t = w.trains.buy(d.id, 'tank', ['coach', 'coach', 'first']);
+    const d = w.stations.addDepot(x + 1, y + 5), a = w.stations.add(x + 11, y + 5, 4), b = w.stations.add(x + 34, y + 5, 6), t = w.trains.buy(d.id, 'tank', ['coach', 'coach', 'coach']);
     const b2 = w.stations.add(x + 34, y + 4, 6); { const q = w.stations.list.get(b.id); q.side = -1; w.stations.resite(q); }  // two tracks, the building behind: the front platform in view
     w.orders.set(t, [{ id: a.id }, { id: b.id }]);
     w.passengers.waiting.set(a.id, { n: 82, acc: 0 }); w.passengers.waiting.set(b.id, { n: 82, acc: 0 });
@@ -34,10 +34,10 @@ export async function run(page, { shot, expect }) {
   const steps = n => page.evaluate(n => { for (let i = 0; i < n; i++) game.world.step(); }, n), panel = () => page.evaluate(() => document.querySelector('#trains .panel').innerText);
   await page.tap('#trains [data-act="list"]'); await page.tap(`#trains [data-train="${ids.t}"]`);
   await steps(10); await settle(page);
-  let text = await panel(); expect(/42 getting off/.test(text) && /82 getting on/.test(text) && /42 of 82 seats taken/.test(text), `the panel counts them (${text})`);
+  let text = await panel(); expect(/42 getting off/.test(text) && /82 getting on/.test(text) && /42 of 96 seats taken/.test(text), `the panel counts them (${text})`);
   await shot('-off');
   await steps(21); await settle(page);
-  text = await panel(); expect(!/getting off/.test(text) && /40 getting on/.test(text) && /42 of 82/.test(text), `all off, half on (${text})`);
+  text = await panel(); expect(!/getting off/.test(text) && /40 getting on/.test(text) && /42 of 96/.test(text), `all off, half on (${text})`);
   await shot('-on');
   const left = await page.evaluate(({ t }) => { const w = game.world, tr = w.trains.list.get(t); let n = 0; while (tr.wait > 0 && n < 500) { w.step(); n++; } return { n, e: w.passengers.exchange(t), on: w.passengers.inside(t) }; }, ids);
   expect(left.n === 10 && !left.e && left.on === 82, `it leaves when all are in (${JSON.stringify(left)})`);

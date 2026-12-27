@@ -1,6 +1,5 @@
 // What the i button on a card in the store says (ui/stockinfo.js puts it together with the figures from data/stock.json; so no
 // figures of the game here, only years and records of the real engines). Part of T.
-const times = f => (f === 2 ? 'twice' : `${f} times`);
 export const STOCK_TEXT = {
   stockInfo: {
     good: 'Good', bad: 'Less good', speed: 'Speed', hills: 'Hills', coal: 'Coal', real: 'The real one', load: 'Loading', unload: 'Unloading', size: 'Size', carries: 'Carries',
@@ -29,15 +28,9 @@ export const STOCK_TEXT = {
     cargo: { wood: 'logs', bulk: 'coal or iron ore, one kind at a time' },
     where: { wood: ['the crane of a wood station at a sawmill.', 'the crane of a wood station at a wood workshop.'], bulk: ['the chute of a coal and iron station at a mine.', 'the pit of a coal and iron station at a factory.'] },
     wagons: {
-      coach: { use: 'The plain coach.', good: 'cheap and light.', bad: 'one door, so a crowd takes a while.' },
-      longCoach: { use: 'For busy lines.', good: 'many seats, and two doors: people get on and off faster.', bad: 'long and heavy; it needs a longer platform.' },
-      first: { use: 'For passengers who pay more.', good: f => `a passenger in first class pays ${times(f)} the fare.`, bad: 'fewer seats, and dearer.' },
-      longFirst: { use: 'For long lines with many passengers.', good: f => `every passenger pays ${times(f)} the fare, and it has two doors.`, bad: 'the dearest coach, and heavy.' },
-      brake: { use: 'A coach with room for the guard.', good: 'looks right at the end of a train.', bad: 'fewer seats than a plain coach. A train does not need one.' },
-      timber: { use: 'For the wood line.', good: 'light and short.', bad: 'carries nothing back.' },
-      longTimber: { use: 'For a busy wood line.', good: 'takes as much as two timber wagons in a little less length.', bad: 'heavy when full; carries nothing back.' },
-      hopper: { use: 'For coal and iron.', good: 'light and short.', bad: 'carries nothing back.' },
-      bigHopper: { use: 'For a busy mine.', good: 'takes as much as two hoppers, and fills and empties faster.', bad: 'heavy when full; carries nothing back.' },
+      coach: { use: 'For passengers, on any line.', good: 'cheap and light.', bad: 'one that is full leaves people behind: add more, or run more trains.' },
+      longTimber: { use: 'For the wood line.', good: 'takes four bundles of logs, two end to end.', bad: 'heavy when full; carries nothing back.' },
+      bigHopper: { use: 'For coal and iron.', good: 'two hoppers in one, so it fills and empties fast.', bad: 'heavy when full; carries nothing back.' },
       works: { use: 'Turns a train into a repair train, which mends worn track. It is no longer sold: the repair engine does this now.', good: 'one is enough for a train.', bad: 'it carries no passengers or goods, and uses iron from your stores.' },
     },
   },

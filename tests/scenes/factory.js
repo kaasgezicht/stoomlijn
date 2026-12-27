@@ -17,7 +17,7 @@ export async function run(page, { shot, expect }) {
       const [x0, y0, x1, y1] = s.track, axis = x0 === x1 ? 1 : 0, n = Math.abs(axis ? y1 - y0 : x1 - x0) + 1;
       for (const back of [14, 12]) { const sx = axis ? x0 : Math.min(x0, x1) - back, sy = axis ? Math.min(y0, y1) - back : y0;
         const p = planPieces(w.track, { ...headOnGround(w.map, x0, y0, axis ? 2 : 0), ...(axis ? { y: sy, side: 3 } : { x: sx }) }, [[`${n + back + 10}S`]]), b = !p.error && w.builder.build(p.pieces, p.spans); if (!b || b.status === 'red') { out.push(p.error || b.status); continue; }
-        const d = w.stations.addDepot(sx, sy), st = w.stations.add(x0, y0, 0, 'bulk'), t = w.trains.buy(d.id, 'tank', Array(3).fill('hopper')); w.gantry.loads.set(t.id, ['coal', 'iron', 'coal'].map(k => ({ t: 20, from: 99, tick: 0, k })));
+        const d = w.stations.addDepot(sx, sy), st = w.stations.add(x0, y0, 0, 'bulk'), t = w.trains.buy(d.id, 'tank', Array(3).fill('bigHopper')); w.gantry.loads.set(t.id, ['coal', 'iron', 'coal'].map(k => ({ t: 20, from: 99, tick: 0, k })));
         for (let i = 0; i < 9000 && !t.load; i++) w.step();   return { ind: s.id, axis, x: s.x + s.w / 2, y: s.y + s.h / 2, tx: (x0 + x1 + 1) / 2, ty: (y0 + y1 + 1) / 2, s: st.id, t: t.id, held: t.load, why: `${d.why} ${st.why} ${t.why}` }; }
     }
     return { why: String(out) };

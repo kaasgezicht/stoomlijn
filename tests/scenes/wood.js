@@ -35,7 +35,7 @@ export async function run(page, { shot, expect }) {
 
   const a = await line(page, 'sawmill');
   expect(!a.why, `a line and a wood station at the sawmill (${JSON.stringify(a)})`);
-  const tr = await page.evaluate(d => game.world.trains.buy(d, 'tank', ['timber', 'timber', 'timber']).id, a.d);
+  const tr = await page.evaluate(d => game.world.trains.buy(d, 'tank', ['longTimber', 'longTimber']).id, a.d);
   expect(tr, 'a timber train');
   const mid = [a.x + (a.axis ? 0 : a.n / 2), a.y + (a.axis ? a.n / 2 : 0)];
 
@@ -53,7 +53,7 @@ export async function run(page, { shot, expect }) {
   expect(poses.some(p => p.carry) && poses.some(p => p.g > 0.5) && poses.some(p => p.z < 20), `the crane goes down, grabs and carries (${JSON.stringify(poses.map(p => [p.a, p.c, p.z, p.g, p.carry].map(v => +(+v).toFixed(2))))})`);
 
   const loaded = await page.evaluate(id => { const w = game.world, t = w.trains.list.get(id); for (let i = 0; i < 20000 && t.load; i++) w.step(); return w.gantry.onBoard(t); }, tr);
-  expect(loaded === 60, `the train leaves with 60 t (${loaded})`);
+  expect(loaded === 80, `the train leaves with 80 t (${loaded})`);
   await page.evaluate(id => { const w = game.world, t = w.trains.list.get(id); t.v = 0; t.target = 0; }, tr);
   await settle(page); await shot('-loaded');
 
@@ -61,7 +61,7 @@ export async function run(page, { shot, expect }) {
   const b = await line(page, 'workshop');
   expect(!b.why, `a line and a wood station at the workshop (${JSON.stringify(b)})`);
   const paid = await page.evaluate(([d, from]) => {
-    const w = game.world, t = w.trains.buy(d, 'tank', ['timber', 'timber']);
+    const w = game.world, t = w.trains.buy(d, 'tank', ['longTimber', 'longTimber']);
     w.gantry.loads.set(t.id, t.wagons.map(() => ({ t: 20, from, tick: w.tick - 3000 })));
     const f0 = w.money.total.freight, c0 = w.money.cash;
     for (let i = 0; i < 20000 && !t.load; i++) w.step();

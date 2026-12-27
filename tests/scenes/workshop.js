@@ -22,7 +22,7 @@ export async function run(page, { shot, expect }) {
   });
   const a = shops.find(m => m.s && m.d && !m.rot) || shops.find(m => m.s && m.d); expect(a, `a station at a workshop (${JSON.stringify(shops)})`);
   await page.addStyleTag({ content: '#note { display: none !important; }' });
-  await page.evaluate(([d]) => { const w = game.world, t = w.trains.buy(d, 'tank', ['timber', 'timber', 'timber']); w.gantry.loads.set(t.id, t.wagons.map(() => ({ t: 20, from: 0, tick: w.tick }))); for (let k = 0; k < 9000 && !t.load; k++) w.step(); }, [a.d]);
+  await page.evaluate(([d]) => { const w = game.world, t = w.trains.buy(d, 'tank', ['longTimber', 'longTimber']); w.gantry.loads.set(t.id, t.wagons.map(() => ({ t: 30, from: 0, tick: w.tick }))); for (let k = 0; k < 9000 && !t.load; k++) w.step(); }, [a.d]);
   await look(page, a.x, a.y, 0); await settle(page);
   await page.evaluate(() => { const c = document.createElement('canvas'); c.id = 'strip'; c.width = 1200; c.height = 800; c.style.cssText = 'position:fixed;inset:0;z-index:99;display:none'; document.body.append(c); });
   const got = [];

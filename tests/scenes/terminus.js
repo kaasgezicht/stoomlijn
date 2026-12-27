@@ -37,7 +37,7 @@ export async function run(page, { shot, expect }) {
     const s = w.stations.add(33, 70, 8); w.builder.resize(s.id, -1, 8); w.builder.upgrade(s.id); w.builder.upgrade(s.id); w.builder.resize(s.id, 1, 12); out.push(w.builder.terminus(s.id).why || '');
     for (const n of [1, 2, 2]) { const r = w.builder.addTracks(s.id, -1, n, true); if (r.why) out.push(r.why); }
     const d = w.stations.addDepot(90, 70); if (d.why) out.push(d.why);
-    for (let k = 0; k < 3; k++) { const t = w.trains.buy(d.id, k % 2 ? 'mixed' : 'tank', ['coach', 'first', 'coach', 'brake']); if (t.why) { out.push(t.why); continue; } w.orders.set(t, [{ id: s.id, lane: 70 + s.tracks[k * 2] }]); let i = 0; for (; i < 4000 && !(t.station === s.id && t.v === 0); i++) w.step(); if (i === 4000) out.push(`train ${k} did not come`); t.hold = true; }
+    for (let k = 0; k < 3; k++) { const t = w.trains.buy(d.id, k % 2 ? 'mixed' : 'tank', ['coach', 'coach', 'coach', 'coach']); if (t.why) { out.push(t.why); continue; } w.orders.set(t, [{ id: s.id, lane: 70 + s.tracks[k * 2] }]); let i = 0; for (; i < 4000 && !(t.station === s.id && t.v === 0); i++) w.step(); if (i === 4000) out.push(`train ${k} did not come`); t.hold = true; }
     window.grand = s.id; look(s.x + 5, 67, 0); return [...out, s.len, s.tracks.length].join(' ').trim();
   }, id);
   expect(made === '12 6', `6 tracks of 12 tiles, 3 trains (${made})`); await settle(page); await shot();

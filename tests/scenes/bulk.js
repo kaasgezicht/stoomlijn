@@ -43,7 +43,7 @@ export async function run(page, { shot, expect }) {
 
   const c = await line(page, 'coalmine');
   expect(!c.why, `a line and a station at the coal mine (${JSON.stringify(c)})`);
-  const buy = d => page.evaluate(k => game.world.trains.buy(k, 'tank', ['hopper', 'hopper', 'hopper']), d).then(r => r.id);
+  const buy = d => page.evaluate(k => game.world.trains.buy(k, 'tank', ['bigHopper', 'bigHopper', 'bigHopper']), d).then(r => r.id);
   const t1 = await buy(c.d);
   await look(page, c.cx, c.cy);
   expect(await untilHeld(page, t1) === c.s, 'the train is held at the coal mine');

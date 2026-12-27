@@ -3,7 +3,7 @@
 import { T } from './strings.js';
 import { stageText } from './upgrades.js';
 
-const RANK = { stage: 0, low: 1, worn: 1, office: 1, trouble: 2, news: 3 }, ONCE = ['stage', 'low', 'worn', 'office'], HOLD = 4000, STALE = 20000;
+const RANK = { swapped: 0, stage: 0, low: 1, worn: 1, office: 1, trouble: 2, news: 3 }, ONCE = ['swapped', 'stage', 'low', 'worn', 'office'], HOLD = 4000, STALE = 20000;
 
 export class Teller {
   /** @param {(m: { kind, text, ms, tap, good }) => void} show */
@@ -27,7 +27,7 @@ export class Teller {
 export class Once {
   constructor() { this.w = null; }
   look(w) {
-    const same = this.w === w, had = this.had, stages = w.news.list.filter(e => e.kind === 'stage'), now = this.had = { worn: w.wear.stages.some(n => n > 0), office: !w.office.locked, low: new Set(w.stores.warned), stage: w.news.count }; this.w = w; if (!same) return [];
+    const same = this.w === w, had = this.had, stages = w.news.list.filter(e => e.kind === 'stage'), now = this.had = { worn: w.wear.stages.some(n => n > 0), office: !w.office.locked, low: new Set(w.stores.warned), stage: w.news.count }; this.w = w; if (!same) return w.swapped ? [{ kind: 'swapped', text: T.rail.swapped(w.swapped), ms: 14000 }] : [];      // an older save: its trains have the wagons of now (PLAN §123)
     const out = stages.filter(e => e.n > had.stage).map(e => ({ kind: 'stage', id: e.name, text: stageText(e.name, e.level), ms: 9000, good: true }));
     for (const k of now.low) if (!had.low.has(k)) out.push({ kind: 'low', id: k, text: T.good.low(k), ms: 9000 });
     if (now.worn && !had.worn) out.push({ kind: 'worn', text: T.repair.first, ms: 8000 }); if (now.office && !had.office) out.push({ kind: 'office', text: T.depot.unlocked, ms: 7000 });

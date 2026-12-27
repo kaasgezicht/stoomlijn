@@ -9,7 +9,7 @@ export const device = { viewport: { width: 1200, height: 860 }, deviceScaleFacto
 const settle = page => page.waitForFunction(() => { const i = window.game.view.info(); return i.missing === 0 && i.queued === 0 && i.busy === 0; }, null, { timeout: 20000 });
 const card = page => page.evaluate(() => { const e = document.querySelector('#build .guide'), p = e.querySelector('p'); return { there: !e.hidden && getComputedStyle(e).visibility !== 'hidden', text: e.innerText.replace(/\s+/g, ' '), lines: p ? Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)) : 0 }; });
 const note = page => page.evaluate(() => { const n = document.querySelector('#note'); return { there: !n.hidden, text: n.textContent, lines: Math.round((n.clientHeight - parseFloat(getComputedStyle(n).paddingTop) * 2) / parseFloat(getComputedStyle(n).lineHeight) || 1) }; });
-const TRADES = { wood: ['wood', 'sawmill', 'workshop', 'timber'], iron: ['bulk', 'ironmine', 'factory', 'hopper'], coal: ['bulk', 'coalmine', 'factory', 'hopper'] };
+const TRADES = { wood: ['wood', 'sawmill', 'workshop', 'longTimber'], iron: ['bulk', 'ironmine', 'factory', 'bigHopper'], coal: ['bulk', 'coalmine', 'factory', 'bigHopper'] };
 
 export async function play(page, tap, { shot, expect }) {
   const press = async sel => { const p = await middle(page, sel); expect(p.free, `${sel} can be pressed`); await tap(p.x, p.y); await wait(page); };

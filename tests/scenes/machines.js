@@ -16,7 +16,7 @@ export async function works(page, { shot, expect }) {
     w.money.cash = 9e6; Object.assign(w.stores.have, { iron: 5000, wood: 900, coal: 2000 }); w.industries.wood = 1000; w.passengers.carried = 1000; for (const k of ['goods', 'heavy', 'express']) w.roster.owned.add(k); w.trains.cap = 99;
     S.villages.length = 0; S.industries.length = 0; const SIZE = { sawmill: [8, 4], workshop: [6, 3], coalmine: [8, 4], ironmine: [7, 4], factory: [10, 4] }, more = []; window.W = {}; window.T = {}; w.industries.list.clear();
     // a line of its own for each pair, along x and along y
-    const LINES = [['wood', 'goods', ['longTimber', 'timber', 'timber'], 'sawmill', 'workshop'], ['bulk', 'heavy', ['bigHopper', 'bigHopper'], 'coalmine', 'factory'], ['bulk', 'mixed', ['hopper', 'hopper', 'hopper'], 'ironmine', 'factory']];
+    const LINES = [['wood', 'goods', ['longTimber', 'longTimber', 'longTimber'], 'sawmill', 'workshop'], ['bulk', 'heavy', ['bigHopper', 'bigHopper'], 'coalmine', 'factory'], ['bulk', 'mixed', ['bigHopper', 'bigHopper', 'bigHopper'], 'ironmine', 'factory']];
     for (const rot of [0, 1]) LINES.forEach(([cls, loco, cars, from, to], n) => {
       const v = (rot ? 110 : 40) + n * 22, tile = (u, q) => (rot ? [q, u] : [u, q]), t = rot ? 't' : '', name = `${from}${t}`; layPath(w.track, { x: tile(20, v)[0], y: tile(20, v)[1], side: rot ? 3 : 2, h: rot ? 2 : 0, z: 20 }, '70S');
       const st = [[from, 34], [to, 62]].map(([type, u]) => {

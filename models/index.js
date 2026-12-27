@@ -20,9 +20,9 @@ export const MODELS = {
   'coach.demo': { recipe: demoCoach, angles: 8 },
   ...Object.fromEntries(['block', 'path', 'oneway'].map(k => [`signal.${k}`, { recipe: ph => signal(k, ph * 4 / 3), angles: 8, phases: 4 }])),      // the arm goes up
   ...Object.fromEntries(engines), 'loco.crane': small(8, TAU * CRANE.R),      // the repair engine, not in data/stock.json before step S3
-  ...all(['coach', 'brake', 'first', 'longCoach', 'longFirst', 'timber', 'longTimber', 'hopper', 'bigHopper', 'works'].map(k => `wagon.${k}`), () => rolls),
+  ...all(['coach', 'timber', 'hopper', 'works'].map(k => `wagon.${k}`), () => rolls),
   // what comes in four pictures of its own (name#0 to #3): loads by how full, the men at the trolley, hay waggons
-  ...all(['load.coal', 'load.iron', 'load.big.coal', 'load.big.iron', 'crew.trolley', 'farm.cart', 'farm.straw'], () => small(4)),
+  ...all(['load.coal', 'load.iron', 'crew.trolley', 'farm.cart', 'farm.straw'], () => small(4)),
   ...all(['load.bundle', 'farm.plough', 'farm.drill', 'farm.mower'], () => small()),
   'farm.engine': small(4, TAU * 4 / 12), 'farm.combine': small(4, TAU * 3.4 / 6),
   // all that moves at the works, yards and beside the track (PLAN §78), in the detailed style at one pixel a unit

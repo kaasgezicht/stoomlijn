@@ -49,7 +49,7 @@ test('the baked atlas lists every model with all its angles and phases', () => {
 });
 
 test('the wheels of tenders and wagons turn at 1x: every step shows, and after half a turn they are as before', () => {
-  for (const name of ['wagon.coach', 'wagon.longFirst', 'wagon.timber', 'wagon.hopper', 'tender.mixed', 'tender.express']) {
+  for (const name of ['wagon.coach', 'wagon.timber', 'wagon.hopper', 'tender.mixed', 'tender.express']) {
     const { phases, dist } = MODELS[name], p = smallSprites(name, 3 * Math.PI / 4, Array.from({ length: phases }, (_, k) => k / phases * dist)), diff = (a, b) => a.col.reduce((s, c, i) => s + (c !== b.col[i]), 0);
     assert.equal(phases, 4); for (let i = 0; i < 4; i++) { const n = diff(p[i], p[(i + 1) % 4]); assert.ok(n >= 6 && n < 60, `${name} step ${i}: ${n} pixels`); }
   }

@@ -1,14 +1,14 @@
-// The timber wagons (PLAN §23, §55, §74), after bolster wagons: a planked deck, baulks across it with iron stanchions in
-// pockets, chains; the short one for one stack of bundles, the long one on bogies for two; and the bundle of logs. The crane
-// (sim/rail/gantry.js) puts bundles on DECK_Z, at the wagon's middle or TIMBER_BAY from it (`bays` in data/stock.json).
+// The timber wagon (PLAN §23, §55, §74), after bolster wagons: a planked deck on bogies, baulks across it with iron stanchions in
+// pockets, chains, for two stacks of bundles; and the bundle of logs. The crane
+// (sim/rail/gantry.js) puts bundles on DECK_Z, TIMBER_BAY from the wagon's middle (`bays` in data/stock.json).
 import { P, box, cylX, cylZ } from '../../render/voxel.js';
 import { both, side, every, rivets, pipe } from '../locos/plates.js';
 import { DECK_Z, BUNDLE_LEN } from '../wood/gantry.js';
-import { frame, guards, bogie, truss, lever, words, wheels, bogieAxles } from './under.js';
+import { frame, bogie, truss, lever, words, wheels, bogieAxles } from './under.js';
 
 export const TIMBER_BAY = 9.6;                                        // world units
-const AXLES = [-6, 6], BOGIES = [-12.8, 12.8], BASE = 2.7;
-export const TIMBER_WHEELS = wheels(AXLES), LONG_TIMBER_WHEELS = wheels(bogieAxles(BOGIES, BASE));
+const BOGIES = [-12.8, 12.8], BASE = 2.7;
+export const TIMBER_WHEELS = wheels(bogieAxles(BOGIES, BASE));
 
 const deck = (S, L) => [box(-L, L, -4.6, 4.6, 4.2, DECK_Z, X => { const i = Math.floor((X + 40) / 1.25); return S > 1 && every(X + 40, 1.25, S > 2 ? 0.25 : 0.4) ? 'plankD' : S > 1 && (i * 7) % 5 === 0 ? 'plankL' : 'plank'; })];
 /** A low side rail with its ironwork, lettered. */
@@ -19,8 +19,7 @@ const bolster = (S, x, h) => [box(x - 0.85, x + 0.85, -4.7, 4.7, DECK_Z - 0.2, D
 /** A chain through points: links by turns lighter and darker. */
 export const chain = (S, pts) => pipe(pts, S > 2 ? 0.2 : 0.25, 'castI').map(p => ({ ...p, m: (X, Y, Z) => (every(X + Z * 1.3 + Y, 0.9, 0.45) ? 'soot' : 'ash') }));
 
-export const timberWagon = (S = 4) => [...frame(S, 10.7, { paint: 'wgrey', len: 1.4 }), ...guards(S, AXLES), ...deck(S, 10.3), ...rail(S, 10.3, '', '5012', -2, 1), ...[-5.5, 5.5].flatMap(x => bolster(S, x, 7.2)), ...both(s => lever(S, s, 0, s * 8.6))];
-export const longTimber = (S = 4) => [...frame(S, 19.8, { paint: 'wgrey', len: 1.3 }), ...BOGIES.flatMap(x => bogie(S, x, BASE)), ...truss(S, 9.2, 4), ...deck(S, 19.4), ...rail(S, 19.4, '40 T', '7046', -8.6, 10), ...[-TIMBER_BAY, TIMBER_BAY].flatMap(c => [c - 5.5, c + 5.5]).flatMap(x => bolster(S, x, 8.6)), ...both(s => lever(S, s, 0, s * 6))];
+export const timberWagon = (S = 4) => [...frame(S, 19.8, { paint: 'wgrey', len: 1.3 }), ...BOGIES.flatMap(x => bogie(S, x, BASE)), ...truss(S, 9.2, 4), ...deck(S, 19.4), ...rail(S, 19.4, '40 T', '7046', -8.6, 10), ...[-TIMBER_BAY, TIMBER_BAY].flatMap(c => [c - 5.5, c + 5.5]).flatMap(x => bolster(S, x, 8.6)), ...both(s => lever(S, s, 0, s * 6))];
 
 /** A bundle of logs (3 below, 2 above), BUNDLE_LEN along x, with two chains round it: bark in ridges, sawn ends with rings. */
 export function bundle(S = 1) {

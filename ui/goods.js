@@ -36,7 +36,7 @@ export function yardHtml(w, s) {
   }
   if (w.industries.neglected(i)) lines.push(R.neglected(i.idle));
   if (i.type === 'workshop' || i.type === 'factory') lines.push(R.toStores[s.cls]);
-  lines.push(R.reach(Math.max(1, Math.floor((s.len - STOCK.locos.tank.parts[0].len) / (STOCK.wagons.hopper.parts[0].len + STOCK.gap)))));
+  lines.push(R.reach(Math.max(1, Math.floor((s.len - STOCK.locos.tank.parts[0].len) / (STOCK.wagons[wood ? 'longTimber' : 'bigHopper'].parts[0].len + STOCK.gap)))));
   if (t) lines.push(k.wait > WAITS ? waits : wood ? R.craneBusy(R.train(t.name)) : R.machineBusy[kind ? 'mine' : 'factory'](R.train(t.name)));
   if (t) lines.push(R.aboard(Math.round(w.gantry.onBoard(t, s.cls)), capOf(t, s.cls)));
   return `<p>${info}</p><p class="live">${yard}<br><small>${lines.filter(Boolean).join('<br>')}</small></p>`;

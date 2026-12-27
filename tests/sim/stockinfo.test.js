@@ -3,10 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { STOCK, MONEY } from '../../sim/data.js';
+import { CARGO, STOCK } from '../../sim/data.js';
 import { TileMap } from '../../sim/map.js';
 import { World } from './wander.js';
 import { layPath } from '../../sim/track/lay.js';
+import { baysOf } from '../../sim/rail/bays.js';
 import { slopeLoad } from '../../sim/rail/trains.js';
 import { engineInfo, wagonInfo } from '../../ui/stockinfo.js';
 import { STOCK_TEXT } from '../../ui/strings-stock.js';
@@ -25,17 +26,17 @@ test('a text for every engine and wagon, with its own figures, and none for what
   for (const [k, g] of Object.entries(STOCK.wagons)) {
     const t = plain(wagonInfo(k)); assert.ok(!/undefined|NaN|null|function|=>/.test(t), `${k}: ${t}`); seen.add(S.wagons[k].use);
     for (const v of [g.mass, g.seats || g.capacity].filter(Boolean)) assert.ok(t.includes(String(v)), `${k} says ${v}`);
-    assert.equal(/Loading/.test(t) && /Unloading/.test(t), !!g.cargo, k); if (g.comfort === 2) assert.ok(t.includes(MONEY.passengers.firstClass === 2 ? 'twice the fare' : `${MONEY.passengers.firstClass} times the fare`), k);
+    assert.equal(/Loading/.test(t) && /Unloading/.test(t), !!g.cargo, k);
   }
   assert.equal(seen.size, Object.keys(STOCK.locos).length + Object.keys(STOCK.wagons).length, 'no two the same');
   assert.deepEqual(Object.keys(S.locos).sort(), Object.keys(STOCK.locos).sort()); assert.deepEqual(Object.keys(S.wagons).sort(), Object.keys(STOCK.wagons).sort());
 });
 
 test('what the words claim is so: the strongest, the fastest, the cheapest, the dearest', () => {
-  const most = (o, f) => Object.keys(o).sort((a, b) => f(o[b]) - f(o[a]))[0], L = Object.fromEntries(Object.entries(STOCK.locos).filter(([, l]) => !l.works)), W = STOCK.wagons, coaches = Object.fromEntries(Object.entries(W).filter(([, g]) => g.seats));
+  const most = (o, f) => Object.keys(o).sort((a, b) => f(o[b]) - f(o[a]))[0], L = Object.fromEntries(Object.entries(STOCK.locos).filter(([, l]) => !l.works)), W = STOCK.wagons;
   assert.equal(most(L, l => l.te), 'heavy'); assert.equal(most(L, l => l.vmax), 'mallard'); assert.equal(most(L, l => l.price), 'mallard'); assert.equal(most(L, l => l.power * (l.thrift || 1)), 'express');
   assert.equal(most(L, l => -l.price), 'terrier'); assert.equal(most(L, l => -l.te), 'terrier'); assert.equal(most(L, l => -l.vmax), 'terrier'); assert.equal(most(L, l => -l.running), 'terrier');
-  assert.equal(most(coaches, g => g.price), 'longFirst'); assert.ok(W.brake.seats < W.coach.seats); assert.ok(W.bigHopper.capacity === 2 * W.hopper.capacity && W.longTimber.capacity === 2 * W.timber.capacity);
+  assert.ok(W.coach.price < W.longTimber.price && W.coach.price < W.bigHopper.price); assert.equal(baysOf(W.bigHopper).length, 2); assert.equal(W.longTimber.capacity / CARGO.bundle, 4);
 });
 
 test('an engine pulls what it says up the steepest slope; with more it only crawls', () => {
@@ -47,7 +48,7 @@ test('an engine pulls what it says up the steepest slope; with more it only craw
     for (let i = 0; i < 2000 && tr.path.at(-1).x < 84; i++) { w.step(); if (tr.path[0].x > 45 && tr.path.at(-1).x < 82) slow = Math.min(slow, w.trains.speedKmh(tr)); }
     return { behind, slow };
   };
-  for (const [loco, some, many, kind] of [['terrier', 4, 6, 'hopper'], ['tank', 8, 0, 'hopper'], ['mixed', 5, 7, 'bigHopper']]) {
+  for (const [loco, some, many, kind] of [['terrier', 2, 3, 'bigHopper'], ['tank', 4, 0, 'bigHopper'], ['mixed', 5, 7, 'bigHopper']]) {
     const a = climb(loco, Array(some).fill(kind)); assert.ok(a.behind < slopeLoad(loco) && a.slow > 8.5 && a.slow < 99, `${loco} with ${a.behind} t of ${slopeLoad(loco).toFixed(0)}: ${a.slow}`);
     if (many) { const b = climb(loco, Array(many).fill(kind)); assert.ok(b.behind > slopeLoad(loco) && b.slow <= 8.1, `${loco} with ${b.behind} t of ${slopeLoad(loco).toFixed(0)}: ${b.slow}`); }
   }

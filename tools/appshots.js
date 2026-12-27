@@ -20,7 +20,7 @@ for (const [file, viewport, deviceScaleFactor, dx] of [['wide', { width: 1280, h
       try { layPath(w.track, { x, y, side: 2, h: 0, z: z * 4 }, '10S'); } catch { continue; }
       const s = w.stations.add(x + 5, y, 5, 'station'), dep = s.why ? s : w.stations.addDepot(x, y); if (dep.why) throw new Error(JSON.stringify(dep));
       w.villages.served(s.id, [v], 190); for (const n of [900, 0]) { w.villages.gain(v, n); do w.step(); while (w.tick % 300); }
-      w.orders.idle = () => false; w.trains.buy(dep.id, 'mixed', ['first', 'coach', 'coach']); for (let i = 0; i < 60; i++) w.step();
+      w.orders.idle = () => false; w.trains.buy(dep.id, 'mixed', ['coach', 'coach', 'coach']); for (let i = 0; i < 60; i++) w.step();
       Object.assign(w.stores.have, { wood: 640, iron: 380, coal: 450 }); w.money.cash = 48250;
       const c = game.view.cam; c.lookAtTile(x + dx, v.cy, dx === 1 ? 1 : 0); c.y -= z * 8; c.clamp(); c.moved = true; return;
     }

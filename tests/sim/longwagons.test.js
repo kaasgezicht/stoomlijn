@@ -1,6 +1,6 @@
 // The long wagons (PLAN §55): two bays each. Hoppers are filled one after another and emptied from the last, bundles lie a layer
 // at a time; the machinery stays inside its station, whichever way the train faces; nothing gets lost; trains far longer than
-// the station are served; doors at both ends; models, turntable and saves (the v31 migration in the middle of loading).
+// the station are served; models, turntable and saves (the v31 migration in the middle of loading).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TileMap } from '../../sim/map.js';
@@ -29,12 +29,11 @@ test('what lies in which bay follows from the tonnes', () => {
   const h = STOCK.wagons.bigHopper, t = STOCK.wagons.longTimber;
   assert.deepEqual([0, 10, 20, 30, 40].map(v => bayToFill(h, v)), [0, 0, 1, 1, 1]); assert.deepEqual([1, 20, 21, 40].map(v => bayToEmpty(h, v)), [0, 0, 1, 1]);
   assert.deepEqual([0, 1].map(b => bayFill(h, 25, b)), [1, 0.25]); assert.deepEqual([0, 1, 2, 3].map(j => bundleAt(t, j)), [{ bay: 0, level: 0 }, { bay: 1, level: 0 }, { bay: 0, level: 1 }, { bay: 1, level: 1 }]);
-  assert.deepEqual([bayFill(STOCK.wagons.hopper, 5, 0), bayToFill(STOCK.wagons.hopper, 20), bundleAt(STOCK.wagons.timber, 1).level], [0.25, 0, 1]);
   assert.ok(Math.abs(baysOf(h)[0] * 16 - HOPPER_BAY) < 1e-9 && Math.abs(baysOf(t)[0] * 16 - TIMBER_BAY) < 1e-9, 'the model has them where the machinery goes');
 });
 
 test('chute and pit: every tonne arrives, one hopper at a time, inside the station, both ways round', () => {
-  const { w, tr, a, b } = setup('coalmine', ['bigHopper', 'bigHopper', 'hopper']), flips = new Set(), places = new Set();
+  const { w, tr, a, b } = setup('coalmine', ['bigHopper', 'bigHopper', 'bigHopper']), flips = new Set(), places = new Set();
   let left = 0, came = 0, had = 0;
   for (let i = 0; i < 26000; i++) {
     w.industries.get(1).stock = 0; w.industries.get(0).stock = 160; w.step(); const now = on(w, tr); if (now > had) left += now - had; else came += had - now; had = now;
@@ -50,20 +49,15 @@ test('the crane: bundles go down in layers and come off from the top', () => {
   const cash = w.money.total.freight; assert.ok(run(w, 9000, () => { w.industries.get(1).stock = 0; return on(w, tr) === 0 && !tr.load; }), 'empty'); assert.ok(w.money.total.freight > cash);
 });
 
-test('eight big hoppers: more than twice the station long, all filled and emptied', () => {
+test('eight hopper wagons: more than twice the station long, all filled and emptied', () => {
   const { w, tr } = setup('coalmine', Array(8).fill('bigHopper'));
   assert.ok(run(w, 9000, () => { w.industries.get(0).stock = 160; return on(w, tr) > 319.9 && !tr.load; }), `full ${on(w, tr)}`); assert.ok(run(w, 9000, () => { w.industries.get(1).stock = 0; return on(w, tr) < 0.01; }), `empty ${on(w, tr)}`);
 });
 
-test('a long coach has doors at both ends: as many people get on in half the time', () => {
-  const go = k => { const { w } = setup('coalmine', []); const s = w.stations.add(55, 20, 8), d = [...w.stations.depots.keys()][0]; for (const t of [...w.trains.list.values()]) assert.ok(w.trains.sell(t.id)); const tr = w.trains.buy(d, 'tank', [k]); assert.ok(tr.id, tr.why); w.passengers.queue(s.id).n = 30; assert.ok(run(w, 4000, () => w.passengers.boarding.has(tr.id))); const b = w.passengers.boarding.get(tr.id); return { n: b.doors.length, on: b.on }; };
-  const short = go('coach'), long = go('longCoach'); assert.deepEqual([short.n, long.n], [1, 2]); assert.ok(long.on >= short.on && short.on > 20);
-});
-
 test('saves: a hopper half full; a v31 save in the middle of loading goes on', () => {
   const { w, tr } = setup('coalmine', ['bigHopper']); assert.ok(run(w, 6000, () => on(w, tr) > 25 && w.bulk.machines.get(tr.load)?.f)); const s = JSON.parse(JSON.stringify(w.toSave())), v = World.fromSave(s, w.map); assert.equal(v.hash(), w.hash()); run(w, 300); run(v, 300); assert.equal(v.hash(), w.hash());
-  const o = setup('coalmine', ['hopper']); assert.ok(run(o.w, 6000, () => on(o.w, o.tr) > 5)); const old = JSON.parse(JSON.stringify(o.w.toSave())); old.v = 31; for (const [, m] of old.game.wood.bulk) delete m.bay;
-  const u = World.fromSave(old, o.w.map); run(u, 400, () => u.gantry.onBoard([...u.trains.list.values()][0]) > 19.99); assert.ok(Math.abs(u.gantry.onBoard([...u.trains.list.values()][0]) - 20) < 1e-6); assert.equal(CARGO.bulk.load, 0.2);
+  const o = setup('coalmine', ['bigHopper']); assert.ok(run(o.w, 6000, () => on(o.w, o.tr) > 5)); const old = JSON.parse(JSON.stringify(o.w.toSave())); old.v = 31; for (const [, m] of old.game.wood.bulk) delete m.bay;
+  const u = World.fromSave(old, o.w.map); run(u, 400, () => u.gantry.onBoard([...u.trains.list.values()][0]) > 39.99); assert.ok(Math.abs(u.gantry.onBoard([...u.trains.list.values()][0]) - 40) < 1e-6); assert.equal(CARGO.bulk.load, 0.2);
 });
 
 test('everything on sale fits on its turntable and has its models', () => {

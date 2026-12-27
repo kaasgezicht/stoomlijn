@@ -69,7 +69,7 @@ test('half get off at the next station, the rest one later; at the end of the li
   run(w, TICKS_PER_DAY * 4);                      // about 50 wait at each
   const tr = w.trains.buy(d.id, 'tank', ['coach', 'coach']);
   const calls = [], call = w.passengers.call.bind(w.passengers);
-  w.passengers.call = (t, id) => { const r = call(t, id); calls.push({ id, ...r, riding: w.passengers.onBoard(t.id).n }); return r; };
+  w.passengers.call = (t, id) => { const r = call(t, id); calls.push({ id, ...r, riding: w.passengers.onBoard(t.id) }); return r; };
   while (calls.length < 4) w.step();
   const [atA, atM, atB, back] = calls;
   assert.equal(atA.id, a.id); assert.equal(atA.off, 0); assert.ok(atA.on >= 50, `${atA.on} board`);
@@ -83,17 +83,16 @@ test('half get off at the next station, the rest one later; at the end of the li
 test('nobody pays for riding back to where they got on', () => {
   const { w } = line(40);
   const a = w.stations.add(12, 10, 4);
-  assert.equal(fareOf(a, a, 3000, false), 0);
+  assert.equal(fareOf(a, a, 3000), 0);
   const b = w.stations.add(40, 10, 4);
-  assert.ok(fareOf(a, b, 1000, true) > fareOf(a, b, 1000, false), 'first class pays more');
-  assert.ok(fareOf(a, b, 300 / PACE, false) > fareOf(a, b, 3000 / PACE, false), 'a fast run pays more');
+  assert.ok(fareOf(a, b, 300 / PACE) > fareOf(a, b, 3000 / PACE), 'a fast run pays more');
 });
 
 test('money keeps balance: income − costs = change in cash over a long run', () => {
   const { w, d } = line(160);
   w.stations.add(12, 10, 4); const b = w.stations.add(166, 10, 4);
   w.money.borrow(); w.money.borrow();
-  const t1 = w.trains.buy(d.id, 'tank', ['coach', 'first']);
+  const t1 = w.trains.buy(d.id, 'tank', ['coach', 'coach']);
   run(w, TICKS_PER_MONTH * 3);
   w.trains.sell(t1.id);
   w.stations.remove(b.id);

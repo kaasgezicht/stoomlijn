@@ -48,9 +48,8 @@ export const roof = (S, H, top, xs = [], m = 'roofW') => {
   return [P([-H - 0.35, -5, EAVES - 0.4, H + 0.35, 5, top], (X, Y, Z) => Z < z(Y) && (Z > EAVES - 0.1 || Math.abs(Y) > 4.6), (X, Y, Z) => (Math.abs(Y) > 4.75 || Math.abs(X) > H + 0.1 ? 'chocV' : S > 2 && xs.some(q => Math.abs(X - q) < 0.13) ? 'roofD' : m), (X, Y) => (Math.abs(X) > H + 0.2 && Math.abs(Y) < 3 ? [Math.sign(X), 0, 0.6] : [0, Y * 0.172, 1])),
     ...(S > 2 ? both(s => [box(-H + 0.6, H - 0.6, ...side(s, 3.5, 3.75), z(3.6) - 0.1, z(3.6) + 0.2, 'roofD'), ...[-H + 3, -H / 3, H / 3, H - 3].map(x => box(x - 0.13, x + 0.13, ...side(s, 3.35, 3.9), z(3.6) - 0.1, z(3.6) + 0.25, 'castI'))]) : [])];
 };
-/** An oil lamp's top on a roof, and a torpedo ventilator. */
+/** An oil lamp's top on a roof. */
 export const lampTop = (S, x, z, y = 0) => (S < 2 ? [cylZ(x, y, 0.7, z, z + 1.2, 'castI')] : [cylZ(x, y, 0.95, z - 0.3, z + 0.12, 'castI'), cylZ(x, y, 0.5, z, z + 0.8, 'soot'), turned(x, y, [[z + 0.75, 0.85], [z + 1, 0.85], [z + 1.3, 0.5], [z + 1.5, 0.2]], 'castI')]);
-export const torpedo = (S, x, y, z) => (S < 2 ? [] : [cylX(y, z + 0.35, 0.36, x - 0.75, x + 0.75, 'roofD'), cylX(y, z + 0.35, 0.48, x - 0.2, x + 0.2, 'roofD')]);
 
 /** What stands out from the sides at doors xs (width w): handle, grab rail, hinges; and the steps below, in one board or one a door. */
 export const doorware = (S, xs, w, rail = xs) => (S < 3 ? [] : both(s => xs.flatMap(x => { const k = x + s * (w / 2 + 0.05), g = x + s * (w / 2 + 0.85); return [box(k - 0.4, k + 0.1, ...side(s, 4.6, 5), 6.4, 6.65, 'brass'), ...(rail.includes(x) ? pipe([[g, s * 4.65, 9.4], [g, s * 4.95, 9.2], [g, s * 4.95, 7.4], [g, s * 4.65, 7.2]], 0.13, 'brass') : []), ...[5.2, 6.4].map(z => box(x - s * (w / 2 + 0.3) - 0.13, x - s * (w / 2 + 0.3) + 0.13, ...side(s, 4.6, 4.85), z, z + 0.3, 'brass'))]; })));

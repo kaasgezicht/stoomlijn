@@ -41,7 +41,7 @@ test('hoppers get what leaves the bunker, the factory gets what leaves the hoppe
   for (const L of [60, 140]) {
     const { w, d } = setup('coalmine', L);
     w.stations.add(13, 20, 0, 'bulk'); w.stations.add(L, 20, 0, 'bulk');
-    const tr = w.trains.buy(d.id, 'tank', ['hopper', 'hopper', 'coach']), mine = w.industries.get(0), fac = w.industries.get(1);
+    const tr = w.trains.buy(d.id, 'tank', ['bigHopper', 'coach']), mine = w.industries.get(0), fac = w.industries.get(1);
     const goods = () => mine.stock + w.gantry.onBoard(tr);
     run(w, 5000, () => tr.load);
     assert.ok(tr.load, 'held at the mine');
@@ -49,7 +49,7 @@ test('hoppers get what leaves the bunker, the factory gets what leaves the hoppe
       const g = goods(), p = mine.prog; w.step();
       near(goods(), g + (mine.prog < p ? CARGO.coalmine.skip * mine.level : 0), 'nothing lost or made while pouring');
     }
-    near(w.gantry.onBoard(tr), 40, 'both hoppers full');
+    near(w.gantry.onBoard(tr), 40, 'both its hoppers full');
     run(w, 20000, () => tr.load);
     const c0 = w.money.total.freight, s0 = w.stores.have.coal; tr.coal = 4;
     run(w, 5000, () => !tr.load);
@@ -63,9 +63,9 @@ test('hoppers get what leaves the bunker, the factory gets what leaves the hoppe
 test('an iron train fills the iron yard and the stores, and is paid as well', () => {
   const { w, d, L } = setup('ironmine');
   w.stations.add(13, 20, 0, 'bulk'); w.stations.add(L, 20, 0, 'bulk');
-  const tr = w.trains.buy(d.id, 'tank', ['hopper']), i0 = w.stores.have.iron, f = w.industries.get(1);
+  const tr = w.trains.buy(d.id, 'tank', ['bigHopper']), i0 = w.stores.have.iron, f = w.industries.get(1);
   run(w, 30000, () => w.stores.have.iron > i0); run(w, 5000, () => !tr.load);
-  near(w.stores.have.iron, i0 + 20 * STORES.yield.iron, 'iron in the stores'); near(w.stores.month.in.iron + w.stores.last.in.iron, 20 * STORES.yield.iron, 'in the books');
+  near(w.stores.have.iron, i0 + 40 * STORES.yield.iron, 'iron in the stores'); near(w.stores.month.in.iron + w.stores.last.in.iron, 40 * STORES.yield.iron, 'in the books');
   assert.ok(f.iron > 0 && f.stock === 0, 'in its own yard'); assert.ok(w.money.total.freight > 0);
 });
 
@@ -83,7 +83,7 @@ test('a full bunker stops the winding; a full yard sends the train on with the r
   run(w, 5000);
   assert.ok(m.stock <= w.industries.cap(m) && m.prog === 0); assert.equal(w.industries.idleWhy(m), 'full');
   w.stations.add(L, 20, 0, 'bulk');
-  const tr = w.trains.buy(d.id, 'tank', ['hopper']);
+  const tr = w.trains.buy(d.id, 'tank', ['bigHopper']);
   w.gantry.loadsOf(tr)[0] = { t: 20, from: 99, tick: 0, k: 'coal' };
   run(w, 20000, () => tr.load); assert.ok(tr.load);
   f.level = CARGO.growth.max; f.stock = w.industries.cap(f) - 5;             // at the top level it can't grow meanwhile
@@ -93,7 +93,7 @@ test('a full bunker stops the winding; a full yard sends the train on with the r
 
 test('engines fill up from the stores in a depot and at stations; without any, from the market', () => {
   const { w, d } = setup(), cap = STOCK.locos.tank.bunker, S = w.stores;
-  const a = w.trains.buy(d.id, 'tank', ['hopper']);
+  const a = w.trains.buy(d.id, 'tank', ['bigHopper']);
   a.coal = 1; S.have.coal = 100; const cash = w.money.cash;
   w.upkeep.depot(a);
   assert.equal(a.coal, cap); near(S.have.coal, 100 - cap + 1, 'from the stores'); assert.equal(w.money.cash, cash);
@@ -119,7 +119,7 @@ test('no iron, no engine; selling gives it back', () => {
   assert.equal(w.stores.buy('iron', 10), null);
   const tr = w.trains.buy(d.id, 'tank', []);
   assert.ok(tr.id); assert.equal(w.stores.have.iron, 0);
-  assert.equal(w.trains.recompose(tr.id, ['hopper']).why, 'iron');
+  assert.equal(w.trains.recompose(tr.id, ['bigHopper']).why, 'iron');
   w.trains.sell(tr.id); assert.equal(w.stores.have.iron, STOCK.locos.tank.iron);
 });
 
@@ -142,7 +142,7 @@ test('a heavy train still gets over a steep hill', () => {
   const map = new TileMap(96, 48); map.heights.fill(4); map.sites = { villages: [], industries: [] };
   const w = new World('hill', { map }); w.money.cash = 1e6; w.stores.have.iron = 500;
   layPath(w.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, '20S 8S++ 20S');
-  const d = w.stations.addDepot(5, 20), tr = w.trains.buy(d.id, 'tank', Array(6).fill('hopper'));
+  const d = w.stations.addDepot(5, 20), tr = w.trains.buy(d.id, 'tank', Array(6).fill('bigHopper'));
   w.gantry.loadsOf(tr).forEach(l => { l.t = 20; l.k = 'coal'; });
   run(w, 20000, () => tr.path[tr.path.length - 1].x > 45);
   assert.ok(tr.path[tr.path.length - 1].x > 45);
@@ -150,7 +150,7 @@ test('a heavy train still gets over a steep hill', () => {
 
 test('save and load keep machines, yards, coal and iron mid-pour; a v10 save gets full bunkers', () => {
   const { w, d } = setup(); w.stations.add(13, 20, 0, 'bulk');
-  const tr = w.trains.buy(d.id, 'tank', ['hopper', 'hopper']);
+  const tr = w.trains.buy(d.id, 'tank', ['bigHopper', 'bigHopper']);
   run(w, 5000, () => [...w.bulk.machines.values()].some(m => m.f)); run(w, 20);
   const save = JSON.parse(JSON.stringify(w.toSave())), again = World.fromSave(save, w.map);
   assert.equal(again.hash(), w.hash());

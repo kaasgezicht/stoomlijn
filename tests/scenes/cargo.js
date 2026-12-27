@@ -1,5 +1,5 @@
-// Goods wagons and their stations (H1, PLAN §41). Main picture: every load stage side by side: timber wagons (empty, one bundle,
-// two), coal hoppers and iron hoppers (empty, a quarter, half, three quarters, heaped). Then a sawmill in its woods on a phone, its
+// Goods wagons and their stations (H1, PLAN §41). Main picture: every load stage side by side: timber wagons (empty, one bundle
+// to four), coal hoppers and iron hoppers (empty, a quarter, half, three quarters, heaped). Then a sawmill in its woods on a phone, its
 // panel opened by a tap (-woods), and after the woods are felled and nobody came for a long time (-felled).
 export const wander = true;
 export const query = '?seed=d1&map=512&speed=0';
@@ -18,15 +18,15 @@ export async function run(page, { shot, expect }) {
       if (ok && (!best || hi - lo < best.r)) best = { x, y, r: hi - lo };
     }
     for (let j = -4; j < H + 8; j++) for (let i = -4; i < W + 8; i++) m.setFlags(best.x + i, best.y + j, m.flagsAt(best.x + i, best.y + j) & ~0x3300);
-    const all = [['timber', 'wood', 3], ['hopper', 'coal', 5], ['hopper', 'iron', 5]].map(([wagon, k, n], r) => {
+    const all = [['longTimber', 'wood', 5], ['bigHopper', 'coal', 5], ['bigHopper', 'iron', 5]].map(([wagon, k, n], r) => {
       const y = best.y + 3 + r * 3, p = planPieces(w.track, headOnGround(m, best.x + 1, y, 0), [['24S']]), b = w.builder.build(p.pieces, p.spans), d = w.stations.addDepot(best.x + 1, y), tr = d.id && w.trains.buy(d.id, 'tank', Array(n).fill(wagon)); if (!tr?.id) return `${b.status} ${d.why} ${tr?.why}`;
       return [tr, k, n];
     });
     for (let i = 0; i < 4000 && all.some(q => q[0].path?.at(-1).x < best.x + 17); i++) { w.step(); for (const [tr] of all) if (tr.path.at(-1).x >= best.x + 17) { tr.hold = true; tr.v = 0; } }
-    for (const [tr, k, n] of all) w.gantry.loads.set(tr.id, Array.from({ length: n }, (_, i) => ({ t: 20 * i / (n - 1), from: 0, tick: 0, k: i ? k : '' })));
+    for (const [tr, k, n] of all) w.gantry.loads.set(tr.id, Array.from({ length: n }, (_, i) => ({ t: 40 * i / (n - 1), from: 0, tick: 0, k: i ? k : '' })));
     return { ...best, all: all.map(q => (Array.isArray(q) ? w.gantry.onBoard(q[0]) : q)) };
   });
-  expect(row.all.join() === '30,50,50', `three trains with every stage (${JSON.stringify(row)})`);
+  expect(row.all.join() === '100,100,100', `three trains with every stage (${JSON.stringify(row)})`);
   await page.addStyleTag({ content: '#note { display: none !important; }' }); await look(page, row.x + 12, row.y + 7, 0); await settle(page); await shot();
 
   await page.setViewportSize({ width: 390, height: 780 });

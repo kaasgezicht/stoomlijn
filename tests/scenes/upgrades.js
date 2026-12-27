@@ -11,7 +11,7 @@ export async function run(page, { shot, expect }) {
     for (let y = 30; y <= 110; y++) for (let x = 20; x <= 130; x++) { m.setCorner(x, y, 8); m.setFlags(x, y, 0); m.setGround(x, y, 0); }
     w.money.cash = 200000; Object.assign(w.stores.have, { iron: 900, wood: 900, coal: 300 });
     layPath(w.track, { x: 24, y: 60, side: 2, h: 0, z: 32 }, '90S'); layPath(w.track, { x: 24, y: 72, side: 2, h: 0, z: 32 }, '50S'); const d = w.stations.addDepot(24, 60), e = w.stations.addDepot(24, 72), K = x => w.trains.key(x, 72, 0);
-    const s = w.stations.add(90, 60, 4), t = w.trains.buy(d.id, 'mixed', ['coach', 'timber', 'first']), c = w.trains.buy(e.id, 'crane', []); w.orders.set(t, [{ id: s.id }]); t.hold = false;
+    const s = w.stations.add(90, 60, 4), t = w.trains.buy(d.id, 'mixed', ['coach', 'longTimber', 'coach']), c = w.trains.buy(e.id, 'crane', []); w.orders.set(t, [{ id: s.id }]); t.hold = false;
     for (let x = 44; x < 54; x++) { w.wear.set(K(x), 0.9 * TRACK.life); w.repair.add(c, K(x)); } c.hold = false; for (let x = 50; x < 56; x++) w.wear.set(w.trains.key(x, 60, 0), 0.75 * TRACK.life);
     for (let i = 0; i < 6000 && !(t.path.at(-1).x >= 48); i++) w.step(); window.ids = { t: t.id, c: c.id, d: d.id }; window.look = (x, y, z) => { const v = game.view.cam; v.lookAtTile(x, y, z); v.y -= 64; v.clamp(); v.moved = true; game.teller.clear(); document.querySelector('#note').hidden = true; }; game.trains.open(null);
     window.cost = async () => { const a = []; for (let i = 0; i < 90; i++) { await new Promise(requestAnimationFrame); game.view.cam.moved = true; const q = performance.now(); game.view.draw(); a.push(performance.now() - q); } return a.sort((x, y) => x - y)[45]; };

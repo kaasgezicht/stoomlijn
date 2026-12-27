@@ -33,7 +33,7 @@ test('a loop at one end only: the train goes round it, and is backwards about ha
 });
 
 test('a loop too short for the train is known to be, one that fits is not', () => {
-  for (const [car, cars, short] of [['coach', 2, false], ['longCoach', 10, true]]) { const { w, tr } = build({ n: 90, b: 100 }); tr.wagons = Array(cars).fill(car); tr.len = lengthOf(partsOf(tr.loco, tr.wagons)); const q = [tr.path.at(-1), flipPiece(tr.path[0])], round = Math.min(...q.map(p => w.facing.loop(p))); assert.equal(round < tr.len + 0.5, short, `${tr.len}`); }
+  for (const [car, cars, short] of [['coach', 2, false], ['longTimber', 10, true]]) { const { w, tr } = build({ n: 90, b: 100 }); tr.wagons = Array(cars).fill(car); tr.len = lengthOf(partsOf(tr.loco, tr.wagons)); const q = [tr.path.at(-1), flipPiece(tr.path[0])], round = Math.min(...q.map(p => w.facing.loop(p))); assert.equal(round < tr.len + 0.5, short, `${tr.len}`); }
 });
 
 test('a depot with a loop behind it: a train sent there stops in it, and goes on', () => {

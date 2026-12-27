@@ -9,7 +9,7 @@ import { CARGO, STOCK } from '../../sim/data.js';
 import { woodPay, haulPay } from '../../sim/rail/gantry.js';
 import { TICKS_PER_DAY } from '../../sim/clock.js';
 
-const KINDS = { sawmill: ['workshop', 'wood', 'timber'], coalmine: ['factory', 'bulk', 'hopper'], ironmine: ['factory', 'bulk', 'hopper'] };
+const KINDS = { sawmill: ['workshop', 'wood', 'longTimber'], coalmine: ['factory', 'bulk', 'bigHopper'], ironmine: ['factory', 'bulk', 'bigHopper'] };
 /** A line from an industry in the west to the place that takes its goods in the east; trees: how many stand around it (3 a tile, kind). */
 function setup(type = 'sawmill', { trees = 2000, kind = 0, L = 80 } = {}) {
   const map = new TileMap(L + 48, 48), [to, cls, wagon] = KINDS[type]; map.heights.fill(4);
@@ -53,7 +53,7 @@ test('partly loaded trains leave after waiting; "Until full" waits for the last 
     const { w, d, a, b, wagon, ind } = setup(type), tr = w.trains.buy(d.id, 'tank', [wagon, wagon, wagon]), room = 3 * STOCK.wagons[wagon].capacity; w.orders.set(tr, [{ id: a.id, mode }, { id: b.id }]);
     run(w, 5000, () => tr.load === a.id); assert.equal(tr.load, a.id); ind.stock = 25; ind.prog = 0; const rate = w.industries.rate; w.industries.rate = () => 0; w.industries.work = () => {};   // nothing new for now
     run(w, 6000, () => tr.station !== a.id && w.gantry.onBoard(tr) > 0); const t = w.gantry.onBoard(tr);
-    if (mode === 'auto') { assert.ok(tr.station !== a.id, 'it left'); near(t, wagon === 'timber' ? 20 : 25, `${type} takes what there is`); near(t + ind.stock, 25, 'nothing lost'); continue; }
+    if (mode === 'auto') { assert.ok(tr.station !== a.id, 'it left'); near(t, wagon === 'longTimber' ? 20 : 25, `${type} takes what there is`); near(t + ind.stock, 25, 'nothing lost'); continue; }
     assert.equal(tr.station, a.id, `${type} still waits`); assert.ok(t < room); w.industries.rate = rate; delete w.industries.work; ind.stock = 60;
     run(w, 6000, () => tr.station !== a.id); near(w.gantry.onBoard(tr), room, `${type} full`);
   }

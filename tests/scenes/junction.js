@@ -24,7 +24,7 @@ export async function run(page, { shot, expect }) {
     w.money.cash = 1e6; w.stores.have.iron = 1000;
     layPath(w.track, { x: x + 1, y: y + 20, side: 2, h: 0, z }, '42S'); layPath(w.track, { x: x + 20, y: y + 1, side: 3, h: 2, z }, '38S');
     layPath(w.track, { x: x + 26, y: y + 20, side: 2, h: 0, z }, 'R 7S L 8S');
-    const a = w.trains.buy(w.stations.addDepot(x + 1, y + 20).id, 'tank', ['coach', 'coach']), b = w.trains.buy(w.stations.addDepot(x + 20, y + 1).id, 'tank', ['coach', 'timber', 'timber']);
+    const a = w.trains.buy(w.stations.addDepot(x + 1, y + 20).id, 'tank', ['coach', 'coach']), b = w.trains.buy(w.stations.addDepot(x + 20, y + 1).id, 'tank', ['coach', 'longTimber', 'longTimber']);
     const cam = game.view.cam; cam.lookAtTile(x + 21, y + 20, 1); cam.y -= hi * 8; cam.clamp(); cam.moved = true;
     a.hold = true; for (let i = 0; i < 3000 && b.path.at(-1).y < y + 22; i++) w.step();
     b.hold = true; a.hold = false; for (let i = 0; i < 1200 && !(a.behind && a.v === 0); i++) w.step();

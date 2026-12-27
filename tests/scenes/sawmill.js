@@ -22,7 +22,7 @@ export async function run(page, { shot, expect }) {
     return out;
   });
   const a = mills.find(m => m.s && m.d && !m.rot); expect(a, `a station at a sawmill (${JSON.stringify(mills)})`); await page.addStyleTag({ content: '#note { display: none !important; }' });
-  const save = await page.evaluate(d => { const w = game.world, t = w.trains.buy(d, 'tank', ['timber', 'timber', 'timber']); for (let i = 0; i < 9000 && !t.load; i++) w.step(); return JSON.stringify(w.toSave()); }, a.d);
+  const save = await page.evaluate(d => { const w = game.world, t = w.trains.buy(d, 'tank', ['longTimber', 'longTimber']); for (let i = 0; i < 9000 && !t.load; i++) w.step(); return JSON.stringify(w.toSave()); }, a.d);
   await look(page, a.x, a.y, 0); await settle(page);
 
   // the strip: a picture each time the crane is halfway a move or changes its grip
@@ -45,7 +45,7 @@ export async function run(page, { shot, expect }) {
     for (let k = 0; k < 40; k++) { await page.evaluate(() => { for (let i = 0; i < 25; i++) game.world.step(); game.view.cam.moved = true; }); await frames(page); }
     return page.evaluate(() => { const w = game.world, t = [...w.trains.list.values()][0]; return `${w.gantry.onBoard(t)} t at ${w.tick}, ${w.hash()}`; });
   };
-  const seen = await load(true), hid = await load(false); expect(seen === hid && /^60 t/.test(seen), `on and off the screen (${seen}; ${hid})`);
+  const seen = await load(true), hid = await load(false); expect(seen === hid && /^80 t/.test(seen), `on and off the screen (${seen}; ${hid})`);
 
   // the saw cutting, sawdust and steam in the air
   const cut = m => page.evaluate(() => { const w = game.world; while (w.tick % 100 !== 38) w.step(); game.view.cam.moved = true; });

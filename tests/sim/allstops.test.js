@@ -45,7 +45,7 @@ test('it chooses its way at every switch, however they lie', () => {
 
 test('only stations that suit the wagons', () => {
   const s = cls => ({ cls });
-  for (const [wagons, want] of [[['coach'], 'station halt'], [['first', 'brake'], 'station halt'], [['timber'], 'wood'], [['longTimber', 'brake'], 'wood'], [['bigHopper'], 'bulk'], [['hopper', 'coach'], 'station halt bulk'], [['works'], ''], [[], '']])
+  for (const [wagons, want] of [[['coach'], 'station halt'], [['coach', 'works'], 'station halt'], [['longTimber'], 'wood'], [['longTimber', 'coach'], 'station halt wood'], [['bigHopper'], 'bulk'], [['bigHopper', 'coach'], 'station halt bulk'], [['works'], ''], [[], '']])
     assert.equal(['station', 'halt', 'wood', 'bulk'].filter(c => suits(wagons, s(c))).join(' '), want, wagons.join());
 });
 
@@ -54,12 +54,12 @@ test('a hopper train on a line with a village station between mine and factory o
   map.sites = { villages: [], industries: [{ id: 0, type: 'coalmine', x: 12, y: 17, w: 8, h: 4, rot: 0, z: 4, track: [12, 20, 19, 20] }, { id: 1, type: 'factory', x: 72, y: 17, w: 10, h: 4, rot: 0, z: 4, track: [72, 20, 81, 20] }] };
   const w = new World('goods', { map }); layPath(w.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, '84S'); w.industries.wood = 200; w.goals.done.add('bulk'); w.money.cash = 1e6; w.stores.have.iron = 500;
   const a = w.stations.add(13, 20, 0, 'bulk'), v = w.stations.add(40, 20, 4), b = w.stations.add(75, 20, 0, 'bulk'), d = w.stations.addDepot(5, 20); assert.ok(a.id && v.id && b.id && d.id);
-  const tr = w.trains.buy(d.id, 'tank', ['hopper', 'hopper']); assert.equal(visitAll(w, tr).n, 2); assert.deepEqual(ids(tr).sort(), [a.id, b.id].sort());
+  const tr = w.trains.buy(d.id, 'tank', ['bigHopper', 'bigHopper']); assert.equal(visitAll(w, tr).n, 2); assert.deepEqual(ids(tr).sort(), [a.id, b.id].sort());
   let iron = 0; for (let i = 0; i < 6000; i++) { w.step(); iron = Math.max(iron, w.industries.get(1).stock); } assert.ok(iron > 0, 'coal was brought');
 });
 
 test('what it can\'t reach is left out; nothing that suits changes nothing; the list has an end', () => {
   const { w, st, d } = line([12, 40]); lay(w, 4, 70, 2, 0, '40S'); assert.ok(w.stations.add(20, 70, 4).id); const tr = w.trains.buy(d.id, 'tank', ['coach']);
-  assert.deepEqual(visitAll(w, tr), { n: 2, left: 1 }); assert.deepEqual(ids(tr), st); tr.wagons = ['timber']; assert.deepEqual(visitAll(w, tr), { n: 0, left: 0 }); assert.deepEqual(ids(tr), st);
+  assert.deepEqual(visitAll(w, tr), { n: 2, left: 1 }); assert.deepEqual(ids(tr), st); tr.wagons = ['longTimber']; assert.deepEqual(visitAll(w, tr), { n: 0, left: 0 }); assert.deepEqual(ids(tr), st);
   const many = line(Array.from({ length: 28 }, (_, i) => 6 + i * 10), 300), t = many.w.trains.buy(many.d.id, 'tank', []); t.wagons = ['coach']; const r = visitAll(many.w, t); assert.equal(r.n, MAX_ORDERS); assert.equal(r.left, 28 - MAX_ORDERS); assert.equal(t.orders.length, MAX_ORDERS);
 });

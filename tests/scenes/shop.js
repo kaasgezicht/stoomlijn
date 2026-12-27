@@ -21,9 +21,9 @@ export async function run(page, { shot, expect }) {
   // by mouse: pick the other engine, add wagons, move one, take one off, buy
   const art = await page.evaluate(() => [...document.querySelectorAll('#trains .art')].map(e => getComputedStyle(e)).filter(s => !s.backgroundImage.startsWith('url(') || parseFloat(s.width) < 20).length);
   expect(art === 0, `every card has its picture (${art} without)`);
-  await page.click('#trains [data-loco="mixed"]'); await page.click('#trains [data-add="brake"]'); await page.click('#trains [data-add="hopper"]'); await page.click('#trains [data-carmove="-1"]'); await page.click('#trains [data-carmove="0"]'); await page.click('#trains [data-add="first"]'); await frames(page);
+  await page.click('#trains [data-loco="mixed"]'); await page.click('#trains [data-add="coach"]'); await page.click('#trains [data-add="bigHopper"]'); await page.click('#trains [data-carmove="-1"]'); await page.click('#trains [data-carmove="0"]'); await page.click('#trains [data-add="longTimber"]'); await frames(page);
   const order = () => page.evaluate(() => [...document.querySelectorAll('#trains .strip [data-car]')].map(b => b.className.replace('car ', '').replace(' on', '')).join());
-  expect(await order() === 'coach,coach,brake,first', `the train on its track (${await order()})`);
+  expect(await order() === 'coach,coach,coach,longTimber', `the train on its track (${await order()})`);
   const look = await page.evaluate(() => { const s = document.querySelector('#trains .strip'), o = s.querySelector('.on').getBoundingClientRect(), r = s.getBoundingClientRect(); return o.left >= r.left && o.right <= r.right + 1; });
   expect(look, 'the wagon just added is in sight'); await page.evaluate(() => { document.querySelector('#trains .panel').scrollTop = 0; });
   await page.waitForFunction(() => { const i = window.game.view.info(); return i.missing === 0 && i.queued === 0; }, null, { timeout: 20000 }); await frames(page); await shot();
@@ -48,7 +48,7 @@ export async function run(page, { shot, expect }) {
 
   // on a phone, by touch
   await page.setViewportSize({ width: 390, height: 780 }); const tap = async sel => { await page.touchscreen.tap(...await middle(page, sel)); await page.waitForTimeout(80); };
-  await shot('-phone-upgrades'); await page.evaluate(() => game.trains.open('store', [...game.world.stations.depots.keys()].find(d => ![...game.world.trains.list.values()].some(t => game.world.trains.inDepot(t)?.id === d)))); await tap('#trains [data-tab="trains"]'); await tap('#trains [data-loco="tank"]'); await tap('#trains [data-add="timber"]'); await tap('#trains [data-car="0"]'); await tap('#trains [data-carmove="0"]');
+  await shot('-phone-upgrades'); await page.evaluate(() => game.trains.open('store', [...game.world.stations.depots.keys()].find(d => ![...game.world.trains.list.values()].some(t => game.world.trains.inDepot(t)?.id === d)))); await tap('#trains [data-tab="trains"]'); await tap('#trains [data-loco="tank"]'); await tap('#trains [data-add="longTimber"]'); await tap('#trains [data-car="0"]'); await tap('#trains [data-carmove="0"]');
   await page.evaluate(() => { document.querySelector('#trains .panel').scrollTop = 0; }); await shot('-phone');
   const wide = await page.evaluate(() => { const p = document.querySelector('#trains .panel'); return [p.scrollWidth - p.clientWidth, [...p.querySelectorAll('button')].map(b => b.getBoundingClientRect()).filter(r => r.height < 38).length].join(); });
   expect(wide === '0,0', `nothing sticks out, every button big enough (${wide})`);

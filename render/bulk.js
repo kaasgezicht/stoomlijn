@@ -49,7 +49,7 @@ export function bulkSprites(world, alpha, add, raw, cars, near) {
     loads.forEach((l, wi) => {
       const spec = STOCK.wagons[tr.wagons[wi]], q = cs[nl + wi];
       if (spec.cargo !== 'bulk' || !q) return; const bays = baysOf(spec);
-      bays.forEach((o, b) => { const f = bayFill(spec, l.t, b); if (f * bayCap(spec) > 0.3) add(`load.${bays.length > 1 ? 'big.' : ''}${l.k}`, q.th, q.X + Math.cos(q.th) * o * TILE, q.Y + Math.sin(q.th) * o * TILE, q.Z, Math.min(3, Math.floor(f * 3.999)) / 4); });
+      bays.forEach((o, b) => { const f = bayFill(spec, l.t, b); if (f * bayCap(spec) > 0.3) add(`load.${l.k}`, q.th, q.X + Math.cos(q.th) * o * TILE, q.Y + Math.sin(q.th) * o * TILE, q.Z, Math.min(3, Math.floor(f * 3.999)) / 4); });
     });
   }
 }

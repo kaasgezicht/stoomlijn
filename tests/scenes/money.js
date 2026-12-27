@@ -42,7 +42,7 @@ export async function run(page, { shot, expect }) {
     const w = game.world, d = w.stations.addDepot(x0 + 2, y);
     const a = w.stations.add(x0 + 9, y, 4), b = w.stations.add(x0 + 38, y, 4);
     w.passengers.waiting.set(a.id, { n: 40, acc: 0 }); w.passengers.waiting.set(b.id, { n: 25, acc: 0 });
-    const tr = w.trains.buy(d.id, 'tank', ['coach', 'first']);
+    const tr = w.trains.buy(d.id, 'tank', ['coach', 'coach']);
     return { d: d.id, a: a.id, b: b.id, tr: tr.id, why: d.why || a.why || b.why || tr.why };
   }, [X0, row]);
   expect(!ids.why, `depot, stations and a train (${JSON.stringify(ids)})`);
