@@ -136,3 +136,4 @@
 - 2026-12-26 Step T1 planned (PLAN §120, from the player's picture): a menu on a tapped signal, small arrows on the track. Measured: a tap on a signal's middle or lamp never picks that signal. Nothing built yet.
 - 2026-12-26 Step S3b planned (PLAN §118.9, the player's wish): the repair engine lifts out the old rail and lays a new one, tile by tile, working ahead of itself. Nothing built yet.
 - 2026-12-26 Step T0 planned (PLAN §121, the player's report): the safety brake stops for track a train has already left, because a tile kept behind each train for drawing counts as taken. Found and measured, not mended yet.
+- 2026-12-27 T0: the cause proven on the player's save, kept as `tests/sim/jams/brake.stoom`; the mend tried on it lets the train pass. Still to be built.

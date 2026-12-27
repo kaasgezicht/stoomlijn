@@ -727,7 +727,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 
 ## T0 The safety brake, only when there is a train (added 26 Dec 2026, the player's report)
 Refs: §121, §27.1, §67, §92. A train holds only the track under it; the cab says which train is in the way and which way is free.
-- First a test that fails now: a train parked in a loop with its rear 0.2 to 2 tiles clear of the join; the other must get past from where there is room. Then `refreshOcc`; look at all else that reads `occ` or `tr.path` for where a train stands (signals, switches thrown, demolishing, stations, the red dashes of the blocks).
+- First two tests that fail now. The player's save (`tests/sim/jams/brake.stoom`): train 1, driven by hand, must get past train 3. And a train parked in a loop with its rear 0.2 to 2 tiles clear of the join; the other must get past from where there is room. Then `refreshOcc`; look at all else that reads `occ` or `tr.path` for where a train stands (signals, switches thrown, demolishing, stations, the red dashes of the blocks).
 - Then the cab: the train and its distance, marks on the ways, the way back over the switch.
 - Done when: that test passes for both ends of a loop, straight and diagonal, by hand and by itself; random networks with and without a driver and signals: nothing ever touches (cars measured by their true places, not only by tiles), no more stuck trains than before; no switch moves under a car; saves of every version play on; money after six years within a few per cent of before; the player's own save still runs; scenes driving and jam, and one of the cab beside a taken track, on a phone.
 
