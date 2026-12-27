@@ -2534,7 +2534,7 @@ Never game over (§9.1): a company without coal, cash or room for a loan must st
 3. No standing order ("buy 50 t whenever it runs low"). Reason: that is buying by itself again.
 
 ## 126. The engine in front, also among other trains (planned 27 Dec 2026, step W3)
-The player: "Trains currently don't orient themselves correctly."
+The player: "Trains currently don't orient themselves correctly." And: "Trains keep running backwards with the locomotive behind. I've made loops in the track so the train can fix the orientation but it doesn't use that."
 
 ### 126.1 What is wrong, measured
 §101 and §112 are built, and hold for a train that has the line to itself. In the player's save (`tests/sim/players/fenley.stoom`), half an hour, the player's own routes; share of the way with the engine at the back:
@@ -2546,6 +2546,17 @@ The player: "Trains currently don't orient themselves correctly."
 | the same: train 2 | 22 % | 47 %, turned 32 times |
 | Repair train, to its work and home | 44 % | 45 % |
 
+**Each train alone on the player's track** (both saves they sent, three trains, starting either way round, 20 minutes; share with the engine at the back in the last 10):
+
+| Route | The game the player has (`bae05fd`) | Now |
+|---|---|---|
+| Fenley and Thornbury | 0 % | 0 % |
+| the player's own, over a via point | 0 % | 0 % |
+| none, first save | **46 to 58 %, for ever: it turns on the open line and never takes a loop** | stands still (§119) |
+| none, second save | 0 % | stands still (§119) |
+
+So the loops are sound and used by a train with stops. They were not used by trains without stops, which is gone since §119, and are not used by trains that hold each other up, which is this step.
+
 - **Held up, a train turns back** (`giveUp`, `detour` in `orders.js`), looks for another way, finds none, comes back and turns again, about every 45 seconds. Each time it changes ends on the open line; which end is in front plays no part then (`any`, `avoid`: §112 left that out on purpose, as more trains locked otherwise).
 - **Nothing brings the engine to the front again** once the other train has gone, until the route happens to pass a loop.
 - A repair engine on its way to work or home does not mind which way it runs.
@@ -2556,7 +2567,8 @@ The player: "Trains currently don't orient themselves correctly."
 2. **To the front again.** A train with its engine at the back because of another train looks for the way that puts it in front as soon as it has the line (`late`, `leave` in `facing.js` as for a train that starts), and may set back over a switch for it (§112).
 3. **Repair engines and trains on their way to a depot** count the engine's side as others do, at half the cost: they run once, not round after round.
 4. **Out of storage** (§122) a train always comes with its engine in front, whichever way it went in.
-5. Where a train can't turn (no loop, no triangle) it runs backwards every other trip, as now; the hint of §112 stays.
+5. **A loop the train can't use says so.** While a train runs with its engine at the back, its panel says what will happen: "Turns round in the loop near Thornbury", or why not: the loop is too short for it (with both lengths), a one-way signal closes it, it isn't on the way between its stops, or there is none. A tap shows the loop. So that a player who built one sees whether it works.
+6. Where a train can't turn (no loop, no triangle) it runs backwards every other trip, as now; the hint of §112 stays.
 
 ### 126.3 What must not get worse
 - The 432 runs with two and three trains and the 120 random networks of §112: no more trains locked, no fewer calls.
