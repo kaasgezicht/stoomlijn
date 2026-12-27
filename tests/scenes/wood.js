@@ -2,6 +2,7 @@
 // timber wagons from the log piles, one bundle at a time; then a wood workshop's gantry unloads a
 // loaded train onto its yard and the bundle is paid. Pictures: the crane through one cycle at 2x
 // (-1 .. -6), the loaded train (-loaded), the workshop unloading (-workshop).
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 900, height: 640 }, deviceScaleFactor: 1 };
 

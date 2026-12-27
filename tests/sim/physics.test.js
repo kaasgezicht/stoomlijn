@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PACE } from '../../sim/clock.js';
 import { TileMap } from '../../sim/map.js';
-import { World } from '../../sim/world.js';
+import { World, flip } from './wander.js';
 import { layPath } from '../../sim/track/lay.js';
 import { planPieces } from '../../sim/build/pieces.js';
 import { priceOf } from '../../sim/rail/trains.js';
@@ -64,7 +64,7 @@ test('a switch taken off the straight is 40 km/h, straight through it is not', (
   for (const branch of [false, true]) {
     const w = flat(); lay(w, 2, 10, '70S'); lay(w, 40, 10, 'S R 60S');
     const d = w.stations.addDepot(2, 10), sw = w.trains.switchList()[0];
-    if (branch !== (sw.to.p !== 0)) w.trains.flip(sw.node, sw.i);
+    if (branch !== (sw.to.p !== 0)) flip(w, sw.node, sw.i);
     const tr = w.trains.buy(d.id, 'mixed', []);
     // the switch is at the east side of tile 40: measure while the train runs over it
     const over = () => tr.path.some(q => q.x === 40 && q.p === 0) && tr.path.some(q => q.x === 41);

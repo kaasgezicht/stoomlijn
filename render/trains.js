@@ -162,12 +162,3 @@ export class RailOverlay {
   }
 
 }
-
-/** Screen position of a switch's point, for tapping it: [{ s (switchList entry), x, y }]. */
-export function switchSpots(world, cam) {
-  return world.trains.switchList().map(s => {
-    const e = s.node.ends[s.i], m = MID[e.s], z = world.track.sideZ(e.x, e.y, e.s, e.p >= 6 ? 1 : 0) * 2;
-    const [x, y] = toScreen(cam, (e.x + m[0]) * TILE, (e.y + m[1]) * TILE, z);
-    return { s, x, y };
-  });
-}

@@ -7,6 +7,10 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 ## Next up
 **Phase S, step S1: a tap on track shows its wear.** Then S2 to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. Nothing of phase S is built yet.
 
+Handover from Trains do the switching (26 Dec 2026, PLAN §119), done between the steps:
+- Nothing is left open. Two trains that jam each other on a single line stay the player's to solve (their choice).
+- Tests that need a train to run without stops use `tests/sim/wander.js`; scenes export `wander = true` (tools/shot.js).
+
 Handover from planning phase S (26 Dec 2026, PLAN §118):
 - The questions have been asked and answered (§118, top). §118.8 lists choices to confirm; build them as written unless the player says otherwise.
 - `node tools/pace.js` measures when each stage is reached and what has been used by then.

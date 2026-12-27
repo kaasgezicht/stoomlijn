@@ -4,6 +4,7 @@
 // frame). Steam from the drain cocks as it pulls away, smoke while running, sparks when it brakes
 // hard. In the depot the editor changes its coaches. Last, a sheet of every engine and coach at 8
 // headings, and the coach wheels' 4 frames.
+export const wander = true;
 export const query = '?seed=d2&map=256&speed=0&preset=lowlands';
 export const device = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 };
 

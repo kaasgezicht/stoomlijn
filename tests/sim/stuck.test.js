@@ -59,7 +59,7 @@ test('a train without a way, and one the player stopped with others behind it, a
   const L = line('', 1), [t] = L.ts; L.run(1500);
   const x = Math.round((t.path.at(-1).x + (t.at ? 98 : 20)) / 2); L.w.track.remove(x, 40, 0); if (x > 48 && x < 76) L.w.track.remove(x, 44, 0);
   L.run(3000); assert.equal(L.w.stuck.list.length, 1); assert.equal(L.w.stuck.list[0].kind, 'lost'); assert.deepEqual(L.w.stuck.list[0].ids, [t.id]);
-  L.w.orders.set(t, []); L.run(20); assert.deepEqual(L.w.stuck.list, []);
+  L.w.orders.set(t, []); L.run(200); assert.deepEqual(L.w.stuck.list.map(s => [s.kind, s.ids]), [['nostops', [t.id]]]);     // not lost now: it waits for stops
   const M = line('path', 2), [a, b] = M.ts; M.run(3000); while (a.path.at(-1).x < 82 || a.path.at(-1).x > 90) M.run(1);       // on the single line, where nothing gets past
   a.hold = true; M.run(9000);
   assert.deepEqual(M.w.stuck.list.map(s => [s.kind, s.ids, s.behind]), [['held', [a.id], [b.id]]]);

@@ -5,7 +5,7 @@
 // or x, of its track): the train keeps to it, unless it is blocked for long. It finds its way (wayfind.js), sets the switches as it comes
 // to them, passes other stations without stopping, and turns round where that is the way. "Go to depot" sends
 // it to the nearest free depot: to stay there, or (due for an overhaul) to go on afterwards. A train
-// without orders runs to the end of the line and back and calls everywhere, as set by hand.
+// without orders stands still and waits for some (PLAN §119; stuck.js tells the player).
 // Per train: orders [{ id, mode, lane (or null) } or { id: 0, mode: 'pass', via }], at (index), any (any
 // platform will do now), calling (at its stop now), depotRun ('', 'stay',
 // 'visit'), job and mending (repair.js), plan { goal, turns } or null, lost.
@@ -38,6 +38,8 @@ export class Orders {
   constructor(world) { this.world = world; }
   /** Does train tr find its own way? */
   routed(tr) { return routed(tr); }
+  /** Has it nowhere to go? Then it stands and waits for the player to give it stops. */
+  idle(tr) { return !tr.drive && !routed(tr); }
 
   // ---- the list ----
   /** Give a train a new list of orders. */

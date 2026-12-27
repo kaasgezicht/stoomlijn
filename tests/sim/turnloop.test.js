@@ -9,6 +9,7 @@ import { anchorAt } from '../../sim/build/templates.js';
 import { planLoop, headAt, LOOP_SIZES } from '../../sim/build/turnloop.js';
 import { lockRisks } from '../../sim/rail/lockrisk.js';
 import { World } from '../../sim/world.js';
+import { wander } from './wander.js';
 import { flatWorld, touching } from './layouts.js';
 
 const rich = w => { w.money.cash = 1e7; Object.assign(w.stores.have, { wood: 1e5, iron: 1e5, coal: 1e5 }); return w; };
@@ -46,11 +47,11 @@ test('beside a line that goes on, along the grid and diagonal: its switch stays 
   }
 });
 
-test('in, round, and back at full speed, its engine in front; whatever the switch is set to', () => {
-  for (const flip of [false, true]) {
+test('in, round, and back at full speed, its engine in front, when the switch leads into it', () => {
+  {
     const { w, d } = line('round'), p = atEnd(w, 'small', false); w.builder.loop(p);
     const tr = w.trains.buy(d.id, 'mixed', ['coach', 'coach']); assert.ok(tr.id, tr.why);
-    if (flip) for (const s of w.trains.switchList()) w.trains.flip(s.node, s.i);
+    wander(w);
     let far = 0, back = 0, stood = 0;
     for (let i = 0; i < 4000 && !back; i++) { w.step(); const h = tr.path.at(-1); far = Math.max(far, h.x); if (far > 76 && tr.v === 0) stood++; if (far > 76 && h.x < 45 && h.y === 40) back = w.trains.speedKmh(tr); }
     assert.ok(far > 80, `into the loop (${far})`); assert.equal(stood, 0, 'without standing still'); assert.equal(tr.flip, false, 'engine in front'); assert.ok(back > 46, `faster than tender first (${back} km/h)`);
@@ -67,14 +68,14 @@ test('a train with a route takes the loop rather than turn on the spot, when it 
   }
 });
 
-test('two trains on the line don\'t lock each other in: at one end a loop, or at both; with and without a route', () => {
-  for (const both of [false, true]) for (const routed of [false, true]) {
+test('two trains on the line don\'t lock each other in: at one end a loop, or at both', () => {
+  for (const both of [false, true]) {
     const w = rich(flatWorld('two', 160, 96)); layPath(w.track, { x: 40, y: 40, side: 2, h: 0, z: 16 }, '70S');
-    const what = `${both ? 'both ends' : 'one end'} ${routed ? 'routed' : 'free'}`;
+    const what = `${both ? 'both ends' : 'one end'}`;
     for (const e of ends(w)) if (both || e.x > 60) assert.equal(w.builder.loop(planLoop(w.track, e, 'medium', false)).status, 'green');
     let d; if (both) { layPath(w.track, { x: 70, y: 40, side: 2, h: 0, z: 16 }, 'R 4S'); const e = ends(w)[0]; d = w.stations.addDepot(e.from[0], e.from[1]); } else d = w.stations.addDepot(40, 40);
     const a = w.stations.add(48, 40, 4), b = w.stations.add(95, 40, 4), T = []; assert.ok(d.id && a.id && b.id, `${d.why} ${a.why} ${b.why}`);
-    for (let k = 0; k < 2; k++) { const tr = w.trains.buy(d.id, 'tank', ['coach', 'coach']); assert.ok(tr.id, tr.why); T.push(tr); if (routed) w.orders.set(tr, [{ id: a.id, mode: 'auto' }, { id: b.id, mode: 'auto' }]); for (let i = 0; i < 400; i++) w.step(); }
+    for (let k = 0; k < 2; k++) { const tr = w.trains.buy(d.id, 'tank', ['coach', 'coach']); assert.ok(tr.id, tr.why); T.push(tr); w.orders.set(tr, [{ id: a.id, mode: 'auto' }, { id: b.id, mode: 'auto' }]); for (let i = 0; i < 400; i++) w.step(); }
     const n = T.map(() => 0), was = T.map(() => 0); let still = 0, worst = 0;
     for (let i = 0; i < 20000; i++) {
       w.step(); T.forEach((t, k) => { if (t.station && t.station !== was[k]) { n[k]++; was[k] = t.station; } });
@@ -85,7 +86,7 @@ test('two trains on the line don\'t lock each other in: at one end a loop, or at
 });
 
 test('too long for the loop: it backs out again, and a route turns it on the spot', () => {
-  const { w, d } = line('long', 90), p = atEnd(w, 'small', false); w.builder.loop(p);
+  const { w, d } = line('long', 90), p = atEnd(w, 'small', false); wander(w); w.builder.loop(p);
   const tr = w.trains.buy(d.id, 'mixed', Array(8).fill('longCoach')); assert.ok(tr.len > p.ring, `${tr.len} ${p.ring} ${tr.why}`);
   let turned = 0, back = false; for (let i = 0; i < 9000 && !back; i++) { const f = tr.flip; w.step(); if (f !== tr.flip) turned++; back = turned > 0 && tr.path.at(-1).x < 60; }
   assert.ok(back && turned % 2 === 1, `out again (${turned})`);
@@ -94,9 +95,9 @@ test('too long for the loop: it backs out again, and a route turns it on the spo
 });
 
 test('a save in the middle of the loop goes on the same', () => {
-  const { w, d } = line('saved'); w.builder.loop(atEnd(w, 'medium', false)); const tr = w.trains.buy(d.id, 'tank', ['coach']);
+  const { w, d } = line('saved'); wander(w); w.builder.loop(atEnd(w, 'medium', false)); const tr = w.trains.buy(d.id, 'tank', ['coach']);
   for (let i = 0; i < 4000 && tr.path.at(-1).y === 40; i++) w.step();
-  const r = World.fromSave(JSON.parse(JSON.stringify(w.toSave())), w.map); for (let i = 0; i < 1500; i++) { w.step(); r.step(); } assert.equal(r.hash(), w.hash());
+  const r = wander(World.fromSave(JSON.parse(JSON.stringify(w.toSave())), w.map)); for (let i = 0; i < 1500; i++) { w.step(); r.step(); } assert.equal(r.hash(), w.hash());
 });
 
 test('the warning for lines that can lock counts a loop as room for two trains', () => {

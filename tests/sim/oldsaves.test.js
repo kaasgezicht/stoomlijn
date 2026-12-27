@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { existsSync, readFileSync } from 'node:fs';
 import { World } from '../../sim/world.js';
+import { visitAll } from '../../sim/rail/allstops.js';
 import { SAVE_VERSION } from '../../sim/save.js';
 
 const at = v => new URL(`saves/v${v}.json.gz`, import.meta.url), read = v => JSON.parse(gunzipSync(readFileSync(at(v))));
@@ -20,6 +21,7 @@ for (let v = 2; v <= SAVE_VERSION; v++) if (existsSync(at(v))) test(`a save of v
   if (g.money) assert.equal(w.money.cash, g.money.cash);
   const people = [...w.passengers.riders?.values?.() || []].flat().length, load = (g.pax?.riders || []).flatMap(r => r[1]).length; assert.equal(people, load, 'everyone still on board');
   const went = new Set(), called = new Set(), twin = World.fromSave(structuredClone(s));
+  for (const q of [w, twin]) for (const t of q.trains.list.values()) if (q.orders.idle(t)) assert.ok(visitAll(q, t).n, 'a train without stops gets all that suit it (PLAN §119)');
   for (let i = 0; i < 2500; i++) { w.step(); if (i < 300) twin.step(); if (i === 299) assert.equal(twin.hash(), w.hash(), 'the same twice'); for (const t of T.values()) { if (t.v > 0) went.add(t.id); if (t.station) called.add(t.id); } }
   const own = [...T.values()].filter(t => !t.drive); assert.equal(own.filter(t => went.has(t.id)).length, own.length, 'every train runs'); assert.equal(own.filter(t => called.has(t.id)).length, own.length, 'and calls at a station');
   assert.ok(own.every(t => !t.lost)); assert.equal(w.stuck.list.length, 0); assert.ok(Number.isFinite(w.money.cash));

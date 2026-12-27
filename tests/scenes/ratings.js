@@ -2,6 +2,7 @@
 // parts by a tap (-parts) and by the mouse. Left alone it drops. Pictures: crowds on the island platforms of a junction station
 // and people on its footbridge (main); a terminus's concourse (-ways); a grand station (-subway);
 // a station's building at a hamlet, a village and a town (-levels).
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 

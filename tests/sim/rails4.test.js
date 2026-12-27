@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { field, RailPlayer, STANDS, TRACK, WAY } from './railplayer.js';
 import { standAt, LANDS } from './railcases.js';
-import { World } from '../../sim/world.js';
+import { World, wander } from './wander.js';
 import { worldAt } from '../../sim/rail/path.js';
 import { PIECES, otherSide } from '../../sim/track/bits.js';
 import { TICKS_PER_DAY } from '../../sim/clock.js';
@@ -43,7 +43,7 @@ function winding() {
 }
 
 test('a train runs up and down over sloping curves without a jump, and is slower uphill', () => {
-  const { w } = winding(), ps = w.builder.undoList[0].pieces, d = w.stations.addDepot(20, 30); assert.ok(d.id, d.why);
+  const { w } = winding(), ps = wander(w).builder.undoList[0].pieces, d = w.stations.addDepot(20, 30); assert.ok(d.id, d.why);
   assert.ok(ps.some(q => q.p > 1 && q.za !== q.zb), 'slanting pieces that climb'); assert.ok(ps.every(q => Math.abs(q.za - q.zb) <= (q.p < 2 ? 2 : 1)));
   const s = w.stations.add(21, 30, 4, 'halt', true); assert.ok(!s.why, s.why);
   const tr = w.trains.buy(d.id, 'tank', ['coach']); assert.ok(tr.id, tr.why);

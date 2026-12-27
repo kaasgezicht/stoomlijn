@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { STOCK, MONEY } from '../../sim/data.js';
 import { TileMap } from '../../sim/map.js';
-import { World } from '../../sim/world.js';
+import { World } from './wander.js';
 import { layPath } from '../../sim/track/lay.js';
 import { slopeLoad } from '../../sim/rail/trains.js';
 import { engineInfo, wagonInfo } from '../../ui/stockinfo.js';

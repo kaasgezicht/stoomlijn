@@ -1,6 +1,7 @@
 // The guided start (PLAN §57): what it proposes can be built and paid for, the steps follow from the world, saves.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { visitAll } from '../../sim/rail/allstops.js';
 import { World } from '../../sim/world.js';
 import { routeSteps } from '../../sim/build/routesteps.js';
 import { planPieces } from '../../sim/build/pieces.js';
@@ -23,7 +24,7 @@ for (const [seed, preset, ends] of [['c', 'continent', 2], ['e', 'archipelago', 
   assert.notEqual(layLine(w).status, 'red'); steps.push(g.state().step); assert.equal(g.state().places.length, 2, 'a place at both villages');
   for (let k = 0; k < 2; k++) { const { x, y } = g.state().places[0], s = w.builder.station(w.stations.plan({ x, y, cls: 'station' })); assert.ok(!s.why && s.len === 4, s.why); }
   steps.push(g.state().step); const d = w.builder.depot(...w.stations.depotEnds()[0].from); assert.ok(d.id, d.why); steps.push(g.state().step);
-  const tr = w.trains.buy(d.id, 'tank', ['coach', 'coach']); assert.ok(tr.id, 'enough iron and money are left'); steps.push(g.state().step); assert.equal(w.money.loan, 0);
+  const tr = w.trains.buy(d.id, 'tank', ['coach', 'coach']); assert.ok(tr.id, 'enough iron and money are left'); assert.equal(visitAll(w, tr).n, 2, 'both stations suit it'); steps.push(g.state().step); assert.equal(w.money.loan, 0);
   for (let i = 0; i < 5000 && g.state().step === 'run'; i++) w.step(); steps.push(g.state().step);
   let loops = 0; for (; g.state().loops.length; loops++) {
     assert.ok(loops < 2); const l = g.state().loops[0]; let r = layLoop(w, l); for (let i = 0; i < 3000 && r.status === 'red'; i++) { assert.ok(r.reasons.every(q => q.code === 'train'), JSON.stringify(r.reasons)); w.step(); r = layLoop(w, l); }

@@ -2,6 +2,7 @@
 // by itself; -wagon: a big hopper on the small one; -phone, -phone-wagon: the same by touch. Main: the express with long
 // coaches in a station beside a train of short ones, people at both ends of each coach. -mine, -factory: big hoppers under
 // the chute and over the pit; -wood: long timber wagons under the crane. -curve: long coaches in a bend. -all: a sheet of all stock.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0';
 export const device = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

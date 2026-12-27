@@ -53,6 +53,7 @@ export function ordersHtml(w, tr, via = false, more = '') {
   return `<h3>${R.train(tr.name)}: ${O.title}</h3>${rows ? `<ol class="stops">${rows}</ol>` : `<p>${O.none}</p>`}
     <p><small>${via ? O.viaHint : tr.orders.length === 1 ? O.one : O.hint}</small></p>
     ${missing.length ? `<p class="red"><small>${O.missing}</small></p>` : ''}${shared.length ? `<p class="warn"><small>${O.shared(shared.map(R.train).join(', '))}</small></p>` : ''}${shortHtml(w, w.orders.tooShort(tr))}${more}
+    <div class="acts"><button data-act="allStops" title="${O.allTip}">${O.all}</button></div>
     <div class="acts"><button data-act="via" class="${via ? 'on' : ''}" title="${O.viaTip}">${O.viaButton}</button><button data-act="ordersClear" ${rows ? '' : 'disabled'}>${O.clear}</button><button class="go" data-act="ordersDone">${O.done}</button></div>`;
 }
 
@@ -96,6 +97,7 @@ export function stationNear(w, cam, px, py) {
 
 /** What a routed train is doing beyond the usual, or null. */
 export function routeState(w, tr) {
+  if (w.orders.idle(tr)) return tr.v > 0.1 ? null : O.idle;
   if (!routed(tr)) return null;
   let next = tr.orders[tr.at]; for (let k = 1; next && !stops(next) && k < tr.orders.length; k++) next = tr.orders[(tr.at + k) % tr.orders.length];
   if (tr.lost) return tr.depotRun ? O.noDepot : O.lost(w.stations.list.get(next?.id)?.name ?? '');

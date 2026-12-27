@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PACE } from '../../sim/clock.js';
 import { flatWorld, lay, touching, randomLayout } from './layouts.js';
-import { World } from '../../sim/world.js';
+import { World, wander } from './wander.js';
 import { chainTo, wholeLine, planSignals, cycle } from '../../sim/build/signalplan.js';
 
 const run = (w, n, f = () => false) => { let i = 0; for (; i < n; i++) { w.step(); assert.equal(touching(w).length, 0, `touching at ${w.tick}`); if (f()) break; } return i; };
@@ -13,7 +13,7 @@ const head = tr => tr.path.at(-1);
 
 /** Two through lines (y 44 and 48) joined by a crossover between x 50 and 60; signals of `kind` before it. */
 function station(kind) {
-  const w = flatWorld('two lines'); lay(w, 4, 44, 2, 0, '110S'); lay(w, 4, 48, 2, 0, '110S'); lay(w, 50, 44, 2, 0, 'R 7S L 4S');
+  const w = wander(flatWorld('two lines')); lay(w, 4, 44, 2, 0, '110S'); lay(w, 4, 48, 2, 0, '110S'); lay(w, 50, 44, 2, 0, 'R 7S L 4S');
   for (const y of [44, 48]) { assert.equal(w.signals.add(44, y, 0, 0, kind), null); w.signals.add(90, y, 0, 0, kind); }
   const ts = [44, 48].map(y => w.trains.buy(w.stations.addDepot(4, y).id, 'tank', ['coach']));
   return { w, ts };
@@ -37,7 +37,7 @@ test('a path signal: all of the way or nothing, and it shows clear only for the 
 });
 
 test('red, yellow, green: a path signal rests at yellow while a way behind it is free, and at red when all are taken', () => {
-  const w = flatWorld('lamps'); lay(w, 4, 44, 2, 0, '110S'); lay(w, 60, 44, 2, 0, 'R S L 14S L S R');
+  const w = wander(flatWorld('lamps')); lay(w, 4, 44, 2, 0, '110S'); lay(w, 60, 44, 2, 0, 'R S L 14S L S R');
   const y2 = Math.max(...[...w.graph.pieceEdge.keys()].map(k => Math.floor(k / 12 / 160))), s = w.stations.add(66, 44, 4), far = w.stations.add(100, 44, 4); w.stations.add(66, y2, 4);
   for (const y of [44, y2]) assert.equal(w.signals.add(72, y, 0, 0, 'path'), null); w.signals.add(50, 44, 0, 0, 'path'); w.signals.add(30, 44, 0, 0, 'block');
   const g = w.signals.get(50, 44, 0, 0), seen = () => { const s = w.signals.shows(g); return s.go ? 'go' : s.wait ? 'wait' : 'stop'; };
@@ -49,7 +49,7 @@ test('red, yellow, green: a path signal rests at yellow while a way behind it is
 });
 
 test('a train takes the free platform, and waits at the signal when both are taken', () => {
-  const w = flatWorld('platforms'); lay(w, 4, 44, 2, 0, '110S'); lay(w, 60, 44, 2, 0, 'R S L 14S L S R');
+  const w = wander(flatWorld('platforms')); lay(w, 4, 44, 2, 0, '110S'); lay(w, 60, 44, 2, 0, 'R S L 14S L S R');
   const y2 = Math.max(...[...w.graph.pieceEdge.keys()].map(k => Math.floor(k / 12 / 160)));
   assert.equal(w.signals.add(50, 44, 0, 0, 'path'), null);
   const s = w.stations.add(66, 44, 4), t = w.stations.add(66, y2, 4); assert.ok(s.id && t.id, JSON.stringify([s, t])); assert.equal(s.id, t.id, 'one station, two tracks');
@@ -61,18 +61,18 @@ test('a train takes the free platform, and waits at the signal when both are tak
 });
 
 test('a one-way signal keeps trains out from behind, and routes go round it', () => {
-  const w = flatWorld('one way'); lay(w, 4, 44, 2, 0, '110S'); lay(w, 40, 44, 2, 0, 'R 3S L 30S L 3S R');
+  const w = wander(flatWorld('one way')); lay(w, 4, 44, 2, 0, '110S'); lay(w, 40, 44, 2, 0, 'R 3S L 30S L 3S R');
   w.signals.add(60, 44, 0, 2, 'oneway');                    // the straight is for trains to -x only
   const d = w.stations.addDepot(4, 44), s = w.stations.add(100, 44, 4), tr = w.trains.buy(d.id, 'tank', ['coach']);
   w.orders.set(tr, [{ id: s.id }]); let up = 0;
   run(w, 4000, () => { if (head(tr).x === 60) up = head(tr).y; return tr.station === s.id; }); assert.ok(up > 44, `by the other track (${up})`);
-  const v = flatWorld('dead'); lay(v, 4, 44, 2, 0, '60S'); v.signals.add(30, 44, 0, 2, 'oneway');
+  const v = wander(flatWorld('dead')); lay(v, 4, 44, 2, 0, '60S'); v.signals.add(30, 44, 0, 2, 'oneway');
   const t = v.trains.buy(v.stations.addDepot(4, 44).id, 'tank', []); let far = 0; run(v, 3000, () => { far = Math.max(far, head(t).x); return false; });
   assert.equal(far, 29, 'without another way it turns there');
 });
 
 test('three trains keep running past each other: a passing loop, two platforms at one end, path signals', () => {
-  const w = flatWorld('loop'); lay(w, 4, 44, 2, 0, '130S'); lay(w, 60, 44, 2, 0, 'R 7S L 20S L 7S R'); lay(w, 24, 44, 0, 4, 'L S R 14S');
+  const w = wander(flatWorld('loop')); lay(w, 4, 44, 2, 0, '130S'); lay(w, 60, 44, 2, 0, 'R 7S L 20S L 7S R'); lay(w, 24, 44, 0, 4, 'L S R 14S');
   const y2 = [...w.graph.pieceEdge.keys()].map(k => [Math.floor(k / 12) % 160, Math.floor(k / 12 / 160)]).find(([x, y]) => x === 14 && y !== 44)[1];
   const a = w.stations.add(12, 44, 4), a2 = w.stations.add(12, y2, 4), b = w.stations.add(118, 44, 4); assert.equal(a.id, a2.id);
   for (const [x, y, s] of [[86, 44, 0], [63, 44, 2], [80, 48, 0], [69, 48, 2], [18, 44, 0], [18, y2, 0]]) assert.equal(w.signals.add(x, y, 0, s, 'path'), null, `${x},${y}`);
@@ -84,7 +84,7 @@ test('three trains keep running past each other: a passing loop, two platforms a
 });
 
 test('a drag places signals every so many tiles, path signals before switches and at platforms', () => {
-  const w = flatWorld('drag'); lay(w, 4, 44, 2, 0, '110S'); lay(w, 60, 44, 2, 0, 'R 3S L 20S'); const s = w.stations.add(30, 44, 4);
+  const w = wander(flatWorld('drag')); lay(w, 4, 44, 2, 0, '110S'); lay(w, 60, 44, 2, 0, 'R 3S L 20S'); const s = w.stations.add(30, 44, 4);
   const chain = chainTo(w, { x: 10, y: 44, p: 0, s: 2 }, 80, 44), p = planSignals(w, chain, 'block', 8), platform = Math.max(...w.stations.tiles(s).map(t => t[0]));
   const node = [...w.graph.nodes.values()].find(n => n.kind === 'switch');
   assert.equal(p.why, null); assert.ok(p.signals.every(g => g.s === 0 && g.y === 44), 'for the way of the drag');
@@ -98,17 +98,17 @@ test('a drag places signals every so many tiles, path signals before switches an
 });
 
 test('a whole line runs from switch to switch, also round a ring', () => {
-  const w = flatWorld('whole'); lay(w, 4, 44, 2, 0, '110S'); lay(w, 60, 44, 2, 0, 'R 3S L 20S');
+  const w = wander(flatWorld('whole')); lay(w, 4, 44, 2, 0, '110S'); lay(w, 60, 44, 2, 0, 'R 3S L 20S');
   const line = wholeLine(w, { x: 20, y: 44, p: 0, s: 2 }); assert.equal(line[0].x, 4); assert.ok(line.at(-1).x >= 57 && line.at(-1).x <= 60, `${line.at(-1).x}`);
   assert.equal(planSignals(w, line, 'block', 12).signals.at(-1).kind, 'path');
-  const r = flatWorld('ring'); lay(r, 40, 40, 2, 0, '10S R R 10S R R 10S R R 10S R R'); const e = [...r.graph.edges.values()][0], [x, y, p, s] = e.pieces[3];
+  const r = wander(flatWorld('ring')); lay(r, 40, 40, 2, 0, '10S R R 10S R R 10S R R 10S R R'); const e = [...r.graph.edges.values()][0], [x, y, p, s] = e.pieces[3];
   assert.ok(wholeLine(r, { x, y, p, s }).length <= e.pieces.length + 2, 'once round');
 });
 
 test('taps go round: one way, the other way, both, none; from either side; the kind is changed first', () => {
   const ends = [{ x: 20, y: 44, p: 0, s: 0 }, { x: 21, y: 44, p: 0, s: 2 }];
   for (const [a, b] of [ends, [...ends].reverse()]) {
-    const w = flatWorld('taps'); lay(w, 4, 44, 2, 0, '40S'); const cash = w.money.cash, seen = [];
+    const w = wander(flatWorld('taps')); lay(w, 4, 44, 2, 0, '40S'); const cash = w.money.cash, seen = [];
     for (let i = 0; i < 4; i++) { w.builder.signals(cycle(w, a, b, 'block')); seen.push([a, b].map(q => (w.signals.get(q.x, q.y, q.p, q.s) ? 1 : 0)).join('')); }
     assert.equal(seen.at(-1), '00', `${seen}`); assert.deepEqual(seen, ['10', '01', '11', '00'], 'the tapped side first');
     assert.ok(w.money.cash < cash, 'half comes back'); for (let i = 0; i < 4; i++) w.builder.undo(); assert.equal(w.money.cash, cash); assert.equal(w.signals.size, 0);

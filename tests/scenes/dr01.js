@@ -1,5 +1,6 @@
 // The DR Class 01 at double density (PLAN §59): in the store on a phone (-store), in the world at 2x by day (main) and in the
 // evening in a station (-night). Checks that the finer sprites are made on the device (nothing fetched but code), used at 2x only, and that a coarser train beside it still shows.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0&hour=12';
 export const device = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

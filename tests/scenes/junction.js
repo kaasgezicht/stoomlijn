@@ -1,7 +1,7 @@
 // Junction scene (PLAN §27.1): two lines crossing on the level and a switch, on a touch screen. One
 // train stands on the crossing, the other waits before it and its panel says for whom (-wait); the
-// selected train's claimed track is drawn; a claimed switch is red and can't be tapped over, a free
-// one can (-switch). The trains never touch.
+// selected train's claimed track is drawn, a claimed switch is red (-switch). The trains never touch.
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1, hasTouch: true };
 
@@ -40,10 +40,4 @@ export async function run(page, { shot, expect }) {
   }, at);
   expect(go.head < 26, `it goes on, and has claimed the switch before it is there (${JSON.stringify(go)})`);
   await settle(page); await shot('-switch');
-  const spot = () => page.evaluate(async () => { const { switchSpots } = await import('./render/trains.js'), c = game.view.cam, s = switchSpots(game.world, c)[0]; return { x: s.x * innerWidth / c.W, y: s.y * innerHeight / c.H, k: s.s.k }; });
-  let s = await spot(); await page.touchscreen.tap(s.x, s.y); await frames(page);
-  expect((await spot()).k === s.k, 'a claimed switch stays as it is');
-  await page.evaluate(({ a, x }) => { const w = game.world, A = w.trains.list.get(a); for (let i = 0; i < 900 && A.path[0].x < x + 30; i++) w.step(); }, at); await frames(page);
-  s = await spot(); await page.touchscreen.tap(s.x, s.y); await frames(page);
-  expect((await spot()).k !== s.k, 'a free one is set by a tap');
 }

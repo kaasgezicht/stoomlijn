@@ -187,6 +187,7 @@ export const T = {
   },
   trainList: {
     names: (l, more) => (more ? `${l.join(', ')} and ${more} more` : l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l.join('')),
+    noStops: n => `Train ${n} has no stops and waits. Give it some with Route.`,
     circle: n => `Trains ${n} wait on each other and can't go on.`,
     out: n => `Send train ${n} to a depot (Go to depot): its way there is free.`, noOut: 'None of them can get away: add a depot or a passing loop beside them.',
     behind: n => (n === 1 ? 'Another train waits behind them.' : `${n} more trains wait behind them.`),
@@ -245,7 +246,7 @@ export const T = {
     change: 'Change wagons', changeTip: 'Change the coaches while the train stands in the depot', apply: 'Apply', cancel: 'Cancel',
     changed: c => (c > 0 ? `Wagons changed: paid £${Math.round(c).toLocaleString('en')}.` : c < 0 ? `Wagons changed: £${Math.round(-c).toLocaleString('en')} back.` : 'Wagons changed.'),
     tenderFirst: v => `tender first, ${v} km/h`, backwards: 'Engine at the back', backSlow: (v, top) => `Slower this way: ${v} km/h at most, not ${top}.`, backHint: (n, v, top) => `Train ${n} runs with its engine at the back. That is slower: ${v} km/h at most, not ${top}.`,
-    bought: n => `Train ${n} bought.`, boughtFirst: n => `Train ${n} bought. It leaves the depot by itself and stops at every station.`, train: n => `Train ${n}`,
+    bought: n => `Train ${n} bought.`, boughtFirst: n => `Train ${n} bought. Now give it stops: press Route.`, train: n => `Train ${n}`,
     why: { plans: 'Buy the plans of this engine first.', iron: 'Not enough iron: bring it to a factory, or buy it on the market (map view).', noDepot: 'That depot is gone.', depotBusy: 'A train is in the way at the depot.', noRoom: 'Not enough track in front of the depot for this train.',
       tooLong: 'Too many coaches.', money: 'Not enough money: borrow more or wait for the fares.', unknown: 'Unknown engine or coach.', noTrain: 'That train is gone.', notInDepot: 'The train must stand in a depot to change its wagons.' },
     stop: 'Stop', go: 'Go', turn: 'Turn round', turnTip: 'Turn round (when it stands still)', follow: 'Follow', unfollow: 'Stop following', whistle: 'Whistle', clone: 'Clone', sell: 'Sell',
@@ -257,7 +258,6 @@ export const T = {
     profit: (y, l) => `Profit this year ${y}${l === null ? '' : ` · last year ${l}`}`,
     state: { run: 'Running', station: n => `At ${n}`, turning: 'Turning round', waiting: n => `Waiting for train ${n}`, red: n => `At a red signal: train ${n} is in the way`, held: 'Stopped', starting: 'Starting',
       drawing: n => `Drawing forward at ${n}`, loading: n => `Loading at ${n}`, unloading: n => `Unloading at ${n}`, noCoal: 'Out of coal: crawling to the next coal', noWater: 'Out of water: crawling to the next water', water: 'Taking water', broke: s => `Broken down: the crew needs ${s} s more`, failed: s => `Failed: a crew comes from a depot, ${s} s away`, rescued: s => `The crew mends it: ${s} s more`, service: 'Being serviced', limp: 'Limping to a depot after a breakdown', coal: 'Taking coal', overhaul: 'Being overhauled' },
-    switched: 'Switch set.', switchBusy: 'A train is on this switch or coming over it.',
     stationInfo: (cls, len, tracks) => `${cls}, ${len} tiles${tracks > 1 ? `, ${tracks} tracks` : ''}. Trains stop here.`,
     serves: v => `Serves ${v}.`, servesNone: 'No village in reach.', rename: 'Rename', ok: 'OK',
     industry: { sawmill: 'the sawmill', coalmine: 'the colliery', ironmine: 'the iron mine', workshop: 'the wood yard', factory: 'the ironworks' },
@@ -295,7 +295,9 @@ export const T = {
   // routes (PLAN §26.5)
   orders: {
     title: 'Route', tip: 'The stops this train calls at, in turn', done: 'Done', clear: 'Clear', drop: 'Take this stop off', goTip: 'Go here next',
-    none: 'No stops: it runs to the end of the line and back and stops everywhere.', one: 'Tap another station to make a route.', hint: 'Tap stations to add stops, in the world or in the map view. It finds its own way and sets the switches.',
+    none: 'This train has no stops, so it waits. Tap stations, or choose “All suitable stations”.', idle: 'No stops: waiting',
+    all: 'All suitable stations', allTip: 'Visit every station it can get to that suits its wagons. Replaces the stops it has.', allNone: 'No station suits these wagons yet.', allNoWay: 'It can\'t get to any station that suits its wagons.',
+    allDone: (n, left) => `${n} station${n === 1 ? '' : 's'} on its route.${left ? ` ${left} more can\'t be reached or don\'t fit in the list.` : ''}`, one: 'Tap another station to make a route.', hint: 'Tap stations to add stops, in the world or in the map view. It finds its own way and sets the switches.',
     modes: { stop: 'Stop', auto: 'Load/unload', full: 'Until full', unload: 'Unload only', none: 'No loading', pass: 'Drive through' },
     via: 'Via this track', viaPlace: { water: 'Via the water tower', coal: 'Via the coal stage' }, viaButton: 'Via point', viaTip: 'Make the train go over a piece of track you choose', viaHint: 'Now tap the track the train must go over.', viaAdded: n => `Stop ${n}: over that track.`, viaNo: 'Tap on track.',
     lane: n => (n ? `Platform ${n}` : 'Any platform'), laneTip: 'The platform it stops at; if that stays taken for long it uses another (tap to change)',

@@ -1,11 +1,11 @@
 // What a tap on the world means (PLAN §102). Three rounds, the nearest winning in each:
-// 1. on a small thing as drawn: a switch, a signal, a train, a water tower or coal stage; one that is hidden
+// 1. on a small thing as drawn: a signal, a train, a water tower or coal stage; one that is hidden
 //    behind a building doesn't count, nor a train inside its depot;
 // 2. on the picture of a depot or station, pixel for pixel, the one in front;
 // 3. close by: whatever of these is nearest within a finger's width (44 px across on a touch screen at every
 //    zoom), a village by its middle, so a big building takes no taps meant for its small neighbours.
 import { toScreen, pick } from '../render/ghost.js';
-import { switchSpots, carsOf, depotPart } from '../render/trains.js';
+import { carsOf, depotPart } from '../render/trains.js';
 import { signalSpots } from '../render/signals.js';
 import { stationSprites } from '../render/stations.js';
 import { partSprite } from '../render/atlas.js';
@@ -26,7 +26,7 @@ function onPicture(cam, o, px, py) {
 function toLine(px, py, [ax, ay], [bx, by]) { const dx = bx - ax, dy = by - ay, f = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + dx * f - px, ay + dy * f - py); }
 
 /**
- * The thing a tap at (px, py) means: { kind: 'switch' | 'signal' | 'train' | 'place' | 'depot' | 'station' | 'village', of }, or null.
+ * The thing a tap at (px, py) means: { kind: 'signal' | 'train' | 'place' | 'depot' | 'station' | 'village', of }, or null.
  * reach: how near counts, in the canvas's pixels.
  */
 export function thingAt(w, cam, px, py, reach) {
@@ -48,7 +48,6 @@ export function thingAt(w, cam, px, py, reach) {
   big.sort((a, b) => b.z - a.z); const front = big[0]?.z ?? -Infinity;
   // the small things; z: how near to the eye, to know what hides them
   const add = (kind, of, d, r, z) => { if (d < r && z > front - 12) small.push({ kind, of, d }); if (z > front - 12 || !big.length) far.push({ kind, of, d }); };
-  for (const sp of switchSpots(w, cam)) add('switch', sp.s, Math.hypot(sp.x - px, sp.y - py), 8 * v, Infinity);               // its mark lies over everything
   for (const { g, x, y } of signalSpots(w, cam)) if (near(x, y, 1)) add('signal', g, Math.hypot(x - px, (y - py) * 0.7), 9 * v, (g.x + g.y + 1) * 16 + 14);
   for (const tr of w.trains.list.values()) for (const c of carsOf(w, tr)) {
     if (st.depotAt(Math.floor(c.X / 16), Math.floor(c.Y / 16))) continue;

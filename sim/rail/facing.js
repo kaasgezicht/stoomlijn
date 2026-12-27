@@ -1,23 +1,21 @@
 // The engine in front (PLAN §100.1). A loop keeps the end that leads in front, turning on the spot changes it. For trains that find
 // their way it is a matter of cost (wayfind.js), looking past the next stop (late): one that would run backwards round after round turns
-// on the spot once and uses the loops from then on; with a loop at one end only it goes round that. A train without a route follows the
-// switches as they are set, except that it takes a loop rather than the end of the line (or a depot there), that it turns at a station when
-// it would go round backwards for ever, and that it finds its way to a depot when it is due there. All follows
+// on the spot once and uses the loops from then on; with a loop at one end only it goes round that. All follows
 // from the track, the stations and the train, but for what the player is told: once a game, when a train that is slower backwards has run most of
 // FEW legs that way, that it is (tr.legs: tiles since the last station, those with the engine at the back, legs mostly so; told, hint: its id).
 import { PIECES, otherSide } from '../track/bits.js';
 import { STOCK } from '../data.js';
-import { along, flipPiece, nextPiece, plen } from './path.js';
+import { plen } from './path.js';
 import { findWay, place, wallsOf } from './wayfind.js';
 import { stops } from './orders.js';
 
-const FAR = 400, NEAR = 80, WALK = 5000;                     // tiles looked at: ahead for a loop, back along the way it came; pieces for a whole round
+const WALK = 5000;                                           // tiles looked at for a loop
 const FEW = 4, SHORT = 10;                                   // legs with the engine at the back before the player hears of it; tiles: a leg shorter than that doesn't count
 const LATER = 0.9, ROUNDS = 20;                              // what the next leg counts for beside this one; rounds looked ahead
 
 export class Facing {
   /** @param {import('../world.js').World} world */
-  constructor(world) { this.world = world; this.key = ''; this.known = new Map(); this.stops = new Map(); this.values = new Map(); this.told = false; this.hint = 0; }
+  constructor(world) { this.world = world; this.key = ''; this.values = new Map(); this.told = false; this.hint = 0; }
 
   export() { return { told: this.told }; }
   import(o) { this.told = !!o.told; }
@@ -34,15 +32,8 @@ export class Facing {
   /** Forget what was worked out when track, signals or stations have changed. */
   fresh() {
     const w = this.world, key = `${w.graph.version},${w.stations.version}`;
-    if (key !== this.key) { this.key = key; this.known.clear(); this.stops.clear(); this.values.clear(); }
+    if (key !== this.key) { this.key = key; this.values.clear(); }
   }
-  /** Is there a station on edge e? */
-  stop(e) {
-    let is = this.stops.get(e.id);
-    if (is === undefined) { const st = this.world.stations; is = e.pieces.some(([x, y]) => st.stationAt(x, y)); this.stops.set(e.id, is); }
-    return is;
-  }
-
   /**
    * Every way on from an edge run in one direction: calls f(edge, dir, tiles up to its start) for each; f says whether to go on past it.
    * One-way signals seen from behind end a way.
@@ -57,45 +48,6 @@ export class Facing {
       for (const m of j < 0 ? [] : n.partners[j]) { const to = enter(n.ends[m]); if (to) todo.push([to, d + e.len]); }
     }
   }
-  /**
-   * What lies behind end b of point pt for a train that comes out of end i: { stop (a station, or more track than is looked at), back
-   * (it comes round to where it came from, heading the other way, after more than its own length) }. Every way over the switches further on counts.
-   */
-  behind(pt, i, b, len) {
-    const from = new Map(), out = { stop: false, back: false };                  // from: the way it came, run back: edge and direction -> tiles behind pt
-    this.walk(pt.ends[i], (e, dir, d) => { const k = `${e.id},${dir}`; if (!from.has(k)) from.set(k, d); return d + e.len < NEAR; });
-    this.walk(b, (e, dir, d) => {
-      const r = from.get(`${e.id},${dir}`); if (r !== undefined) { if (d + r >= len + 0.5) out.back = true; return false; }
-      if (this.stop(e) || d > FAR) { out.stop = true; return false; } return true;
-    });
-    return out;
-  }
-
-  /** The end a train without a route takes at a switch instead of the set one (`set`), or null: out of end i of point pt, a loop rather than an empty end of the line. */
-  instead(tr, pt, i, set) {
-    if (!set) return null; this.fresh();
-    const key = `${set.x},${set.y},${set.p}|${pt.ends[i].x},${pt.ends[i].y},${pt.ends[i].p}|${tr.len}`; let to = this.known.get(key);
-    if (to === undefined) {
-      const at = this.behind(pt, i, set, tr.len); to = null;
-      if (!at.stop && !at.back) to = this.world.trains.branches(pt, i).find(b => b !== set && this.behind(pt, i, b, tr.len).back) || null;
-      this.known.set(key, to);
-    }
-    return to;
-  }
-
-  /** A train without a route is about to leave a station: true if it turns on the spot first. It goes to a depot by itself when it is due there. */
-  leave(tr) { tr.depotRun = this.world.upkeep.due(tr); return !tr.depotRun && tr.flip && this.round(tr, tr.path[tr.path.length - 1]) && this.round(tr, flipPiece(tr.path[along(tr, tr.len).i]), true); }
-  /** Would train tr go round for ever from piece q on, by loops at both ends or on a ring, never to turn at the end of the line? calls: or does it come to another station that way (a ring with a line to a terminus)? */
-  round(tr, q, calls = false) {
-    const been = new Set(), sig = this.world.signals, st = this.world.stations; let other = false;
-    for (let n = 0; n < WALK; n++) {
-      const k = `${q.x},${q.y},${q.p},${q.s}`; if (been.has(k)) return true; been.add(k);
-      if (calls) { const s = st.stationAt(q.x, q.y); other ||= !!s && s.id !== tr.station; }
-      q = nextPiece(this.world, q, tr); if (!q || (sig.size && sig.barred(q))) return other;
-    }
-    return false;
-  }
-
   /**
    * What it costs train tr, over all the rounds to come, to arrive at order `at` with its engine at the back rather than in front (below 0: that is
    * better, as it has to turn next). Worked out from the ways between its orders on empty track, so it is the same for every train like it.

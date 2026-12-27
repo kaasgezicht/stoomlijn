@@ -50,7 +50,7 @@ export function createCab({ getWorld, getCam, trains, notice, onTake = () => {},
     const w = getWorld(), tr = w?.trains.list.get(n); if (!tr) return;
     onTake(); w.driving.take(tr); trains.open(null); notice(matchMedia('(pointer: coarse)').matches ? D.hintTouch : D.hint, 9000); update(performance.now(), true);
   }
-  function giveBack() { const tr = train(); if (!tr) return; getWorld().driving.give(tr); notice(D.given(tr.name)); update(performance.now(), true); }
+  function giveBack() { const tr = train(); if (!tr) return; getWorld().driving.give(tr); notice((getWorld().orders.idle(tr) ? D.givenIdle : D.given)(tr.name)); update(performance.now(), true); }
 
   const set = (tr, k, n) => { getWorld().driving.set(tr, k, n); if (k === 'reg' && n > 0) getWorld().driving.set(tr, 'brake', 0); if (k === 'brake' && n > 0) getWorld().driving.set(tr, 'reg', 0); back(); levers(tr); };      // one hand: steam lets the brake off, the brake shuts the steam
   function act(k) {

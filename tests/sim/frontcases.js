@@ -1,5 +1,5 @@
 // Where a train could have its engine in front (Q1, PLAN §111.1): lines, loops, triangles and rings of every sort, each with a train that starts
-// either way round, with a route or without. share(): how much of the way it runs with its engine at the back once it has settled.
+// either way round. share(): how much of the way it runs with its engine at the back once it has settled.
 import { layPath } from '../../sim/track/lay.js';
 import { openEnds } from '../../sim/build/pieces.js';
 import { anchorAt } from '../../sim/build/templates.js';
@@ -42,7 +42,7 @@ export const LAYS = {
   'very large loops': [w => { line(w, 80, 169); loop(w, 169, true, 'large'); loop(w, 80, false, 'large'); return [station(w, 90), station(w, 158)]; }, 0],
 };
 
-export function setUp(name, { route = true, back = false, loco = 'mixed', cars = 2, signals = true, trains = 1, open = null } = {}) {
+export function setUp(name, { back = false, loco = 'mixed', cars = 2, signals = true, trains = 1, open = null } = {}) {
   const w = world(), st = LAYS[name][0](w); if (!signals) for (const g of [...w.signals.list.values()]) w.signals.remove(g.x, g.y, g.p, g.s);
   open?.(w);
   const s = w.stations.list.get(st[0]), out = [];            // the depot on a branch of its own beside the first station
@@ -50,7 +50,7 @@ export function setUp(name, { route = true, back = false, loco = 'mixed', cars =
   for (const [i, j] of [[0, 0], [1, 0], [0, -1], [1, -1], [-1, 0], [0, 1]]) if (!d?.id) d = w.stations.addDepot(e.x + i, e.y + j); if (!d.id) throw new Error(`depot: ${d.why}`);
   for (let n = 0; n < trains; n++) {
     let tr = null; for (let i = 0; i < 4000 && !tr?.id; i++) { tr = w.trains.buy(d.id, loco, Array(cars).fill('coach')); if (!tr.id) w.step(); } if (!tr.id) throw new Error(tr.why);
-    if (route) w.orders.set(tr, st.map(id => ({ id, mode: 'auto' }))); if (back) tr.flip = true; out.push(tr);
+    w.orders.set(tr, st.map(id => ({ id, mode: 'auto' }))); if (back) tr.flip = true; out.push(tr);
   }
   return { w, trs: out, st };
 }

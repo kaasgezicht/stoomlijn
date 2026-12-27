@@ -1,6 +1,7 @@
 // A line that winds up a hill (R2, PLAN §83): built on a phone by touch with "Land" and "Up", curves and slanting pieces
 // climbing too, a branch and a crossing on the slope, and a train on it. Pictures: the ghost with the slope buttons
 // (-ghost), the line at 1x, 2x and 4x (-1x, -2x, -4x), the switch and the crossing on the slope (-joint).
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands&hour=11';
 export const device = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 

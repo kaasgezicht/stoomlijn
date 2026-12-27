@@ -2,7 +2,7 @@
 // known layouts that lock, cleared by a driver; at random among other trains nothing ever touches, and a save goes on the same.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { World } from '../../sim/world.js';
+import { World, wander } from './wander.js';
 import { Rng } from '../../sim/rng.js';
 import { readSave, SAVE_VERSION } from '../../sim/save.js';
 import { flatWorld, lay, randomLayout, touching } from './layouts.js';
@@ -11,7 +11,7 @@ const steps = (w, n, f = () => false) => { let i = 0; for (; i < n && !f(); i++)
 const head = tr => tr.path[tr.path.length - 1], kmh = (w, tr) => w.trains.speedKmh(tr);
 /** A line with a depot at each end; a train standing (held) with its head near x, and one more at the depot, driven. */
 function two(x, kind, { signal = 40, side = 0 } = {}) {
-  const w = flatWorld('jam'); lay(w, 5, 40, 2, 0, '110S'); const d = w.stations.addDepot(5, 40), D = w.driving, o = w.trains.buy(d.id, 'tank', ['coach']);
+  const w = wander(flatWorld('jam')); lay(w, 5, 40, 2, 0, '110S'); const d = w.stations.addDepot(5, 40), D = w.driving, o = w.trains.buy(d.id, 'tank', ['coach']);
   D.take(o); D.set(o, 'reg', 4); steps(w, 3000, () => head(o).x >= x); D.set(o, 'reg', 0); D.set(o, 'brake', 3); steps(w, 300, () => o.v === 0); D.give(o); o.hold = true;
   if (kind) assert.equal(w.signals.add(signal, 40, 0, side, kind), null);
   const tr = w.trains.buy(d.id, 'mixed', ['coach', 'coach']); assert.ok(tr.id, tr.why); D.take(tr); D.set(tr, 'reg', 4); steps(w, 40); return { w, D, o, tr, d };
@@ -44,7 +44,7 @@ test('a one-way signal from behind: the end of the way, until the driver passes 
 
 /** A line from A to B with one loop (x 51 to 73), n trains; signals of a kind round the loop; or 'outer': block signals before it only. */
 function loop(signals, n) {
-  const w = flatWorld('lock'); lay(w, 10, 40, 2, 0, '100S'); lay(w, 50, 40, 2, 0, 'R 7S L 14S L 7S R');
+  const w = wander(flatWorld('lock')); lay(w, 10, 40, 2, 0, '100S'); lay(w, 50, 40, 2, 0, 'R 7S L 14S L 7S R');
   const d = w.stations.addDepot(10, 40), A = w.stations.add(20, 40, 6), B = w.stations.add(98, 40, 6), sg = (x, y, s, k) => assert.equal(w.signals.add(x, y, 0, s, k), null);
   if (signals === 'path') { for (const y of [40, 44]) { sg(66, y, 0, 'path'); sg(58, y, 2, 'path'); } sg(48, 40, 0, 'path'); sg(78, 40, 2, 'path'); }
   if (signals === 'oneway') { sg(66, 40, 0, 'oneway'); sg(58, 44, 2, 'oneway'); sg(47, 40, 0, 'path'); sg(79, 40, 2, 'path'); }
@@ -68,7 +68,7 @@ for (const [signals, n] of [['path', 3], ['path', 4], ['oneway', 4]]) test(`a li
 });
 
 test('a train at red before a loop with one track free: the driver takes it in there, and the other gets out', () => {
-  const w = flatWorld('meet'); lay(w, 10, 40, 2, 0, '100S'); lay(w, 50, 40, 2, 0, 'R 7S L 14S L 7S R'); const d = w.stations.addDepot(10, 40), e = w.stations.addDepot(109, 40), D = w.driving;
+  const w = wander(flatWorld('meet')); lay(w, 10, 40, 2, 0, '100S'); lay(w, 50, 40, 2, 0, 'R 7S L 14S L 7S R'); const d = w.stations.addDepot(10, 40), e = w.stations.addDepot(109, 40), D = w.driving;
   w.signals.add(48, 40, 0, 0, 'block'); w.signals.add(70, 40, 0, 2, 'block');
   const o = w.trains.buy(e.id, 'tank', ['coach']); D.take(o); D.set(o, 'reg', 3); steps(w, 3000, () => head(o).x <= 66); D.set(o, 'reg', 0); D.set(o, 'brake', 3); steps(w, 200, () => o.v === 0); assert.ok(head(o).y === 40 && head(o).x > 52, JSON.stringify(head(o))); D.give(o); o.hold = true;
   const tr = w.trains.buy(d.id, 'tank', ['coach']); D.take(tr); D.set(tr, 'reg', 3); steps(w, 40); steps(w, 3000, () => tr.v === 0); assert.equal(head(tr).x, 48); assert.equal(tr.behind, o.id);

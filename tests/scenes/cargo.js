@@ -1,6 +1,7 @@
 // Goods wagons and their stations (H1, PLAN §41). Main picture: every load stage side by side: timber wagons (empty, one bundle,
 // two), coal hoppers and iron hoppers (empty, a quarter, half, three quarters, heaped). Then a sawmill in its woods on a phone, its
 // panel opened by a tap (-woods), and after the woods are felled and nobody came for a long time (-felled).
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0';
 export const device = { viewport: { width: 900, height: 640 }, deviceScaleFactor: 2, hasTouch: true };
 

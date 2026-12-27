@@ -2087,3 +2087,20 @@ Those of today (junction and grand stations, faster machinery, steel arch) stay 
 3. The starting supplies can't be sold. Reason: they would be the quickest money in the game.
 4. The crane engine takes no wagons at all. Reason: "dedicated"; a train that does both is what it replaces.
 5. All numbers above are first guesses until S4 and S7 have measured them.
+
+## 119. Trains do the switching (26 Dec 2026)
+The player: "Trains tend to not set the switches by themselves so they run loops. It's very confusing. I just want the trains to do the switching, like in factorio."
+
+**What was wrong.** Trains with a route always set their switches. Trains without one followed the switches as they lay, with rules of their own for loops (§101) and passing places (§106). In the player's save two such trains ran round a triangle before Fenley and back again, and never called there.
+
+**The player's answers.**
+1. A train without stops waits, and a message says so. The Route panel gets "All suitable stations": the train then visits every station that suits its wagons.
+2. Tapping a switch is gone altogether.
+3. Two trains that jam each other on a single line are left to the player to solve.
+
+**How it works.**
+- `Orders.idle`: no driver, no stops, no depot to go to, no track to mend. Such a train brakes, stands and claims nothing. After ten seconds it is an alert ('nostops', stuck.js) with a Route button. Not for one the player stopped, nor for a repair train.
+- `allstops.js`: suitable is a halt or station for coaches, a wood station for timber wagons, a coal and iron station for hoppers. The brake van's seats don't count on a goods train. It goes to the nearest station it hasn't had each time, by track, and calls at those it passes: there and back on a line, round and round on a ring. At most 24 stops.
+- The outcome is a plain list of stops. A station built later, or other wagons, don't change it: press the button again.
+- Gone: the rules for trains without a route (`passing.js`, half of `facing.js`), so §106 and what §101 says of them no longer hold.
+- The guided start asks for the stops in its step "Off it goes".

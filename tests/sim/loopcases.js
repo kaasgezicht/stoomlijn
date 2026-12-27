@@ -12,8 +12,8 @@ export const BY_HAND = {
   pear: ['7S R 2S R 1S R 2S R 1S R 9S', false], left: ['7S L 2S L 1S L 2S L 1S L 9S', false],
 };
 
-/** opts: n (tiles of line), b (second station), ends (loops at 'both', 'east', 'west'), stub (tiles of line past the loop), size, hand, signals, back (starts backwards), route, loco, cars. */
-export function build({ n = 60, b = 80, ends = 'both', stub = 0, size = 'small', hand = '', signals = true, back = false, route = true, loco = 'mixed', cars = 2, third = false, depotEnd = false } = {}) {
+/** opts: n (tiles of line), b (second station), ends (loops at 'both', 'east', 'west'), stub (tiles of line past the loop), size, hand, signals, back (starts backwards), loco, cars. */
+export function build({ n = 60, b = 80, ends = 'both', stub = 0, size = 'small', hand = '', signals = true, back = false, loco = 'mixed', cars = 2, third = false, depotEnd = false } = {}) {
   const w = flatWorld('loops', 224, 128); w.money.cash = 1e7; Object.assign(w.stores.have, { wood: 1e5, iron: 1e5, coal: 1e5 });
   layPath(w.track, { x: X0, y: Y, side: 2, h: 0, z: 16 }, `${n}S`); layPath(w.track, { x: 58, y: Y, side: 2, h: 0, z: 16 }, '2S R 3S');      // the depot's own branch
   const spur = openEnds(w.track, w.graph).find(e => e.y !== Y); let d = null; for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [-1, -1], [1, 1]]) if (!d?.id) d = w.stations.addDepot(spur.x + i, spur.y + j);
@@ -33,7 +33,7 @@ export function build({ n = 60, b = 80, ends = 'both', stub = 0, size = 'small',
   if (!signals) for (const g of [...w.signals.list.values()]) w.signals.remove(g.x, g.y, g.p, g.s);
   const a = w.stations.add(47, Y, 4), s = w.stations.add(b, Y, 4), c = third && w.stations.add(X0 + n - 6, Y, 4); if (!a.id || !s.id || (third && !c.id)) throw new Error(`station: ${a.why} ${s.why} ${c?.why}`);
   const tr = w.trains.buy(d.id, loco, Array(cars).fill('coach')); if (!tr.id) throw new Error(tr.why);
-  if (route) w.orders.set(tr, [{ id: s.id, mode: 'auto' }, { id: a.id, mode: 'auto' }]); if (back) tr.flip = true;
+  w.orders.set(tr, [{ id: s.id, mode: 'auto' }, { id: a.id, mode: 'auto' }]); if (back) tr.flip = true;
   return { w, tr, a, b: s, c };
 }
 

@@ -109,8 +109,6 @@ export class Driving {
     if (!sw.ends.some(e => this.world.claims.owner(e, tr.id))) this.world.trains.switches.set(sw.key, to);      // seen at once
     return null;
   }
-  /** A switch set by a tap in the world counts for the driver too. */
-  flipped(key) { this.current?.plan?.turns.delete(key); }
 
   // ---- in Trains.run ----
   /** Before it moves: standing with the levers at rest it calls where it is. True when it stays where it is. */

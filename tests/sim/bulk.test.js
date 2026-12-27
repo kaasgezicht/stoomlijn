@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TileMap } from '../../sim/map.js';
-import { World } from '../../sim/world.js';
+import { World } from './wander.js';
 import { layPath } from '../../sim/track/lay.js';
 import { CARGO, STOCK, STORES, UPKEEP, STATION_CLASSES } from '../../sim/data.js';
 import { haulPay } from '../../sim/rail/gantry.js';

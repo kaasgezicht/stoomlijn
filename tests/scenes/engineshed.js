@@ -1,6 +1,7 @@
 // The depot's store, the engine shed, the rescue and the track office (PLAN §48). Main picture: a failed engine with the
 // crew's trolley beside it, an engine shed and a plain depot. -depot, -store, -upgrades: the panels by mouse. -office: on a
 // phone, by touch, the conditions, and a repair train that goes by itself. -shed: the shed close by, both ways round.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0';
 export const device = { viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
 

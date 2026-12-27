@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PACE } from '../../sim/clock.js';
 import { TileMap } from '../../sim/map.js';
-import { World } from '../../sim/world.js';
+import { World } from './wander.js';
 import { TRACK } from '../../sim/data.js';
 import { layPath } from '../../sim/track/lay.js';
 

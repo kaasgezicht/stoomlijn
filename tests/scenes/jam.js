@@ -1,6 +1,7 @@
 // Out of a jam by hand (V13, PLAN §92), by touch on a phone: a train at a red signal before a loop, the other one stands in the loop. The Reverse
 // button brakes and turns; "Drive it out" in the list of trains; "Pass this signal" shows only when a signal holds the train, and takes it into the free
 // track on sight. Then a phone on its side, a narrow one, and a computer with keys.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0';
 export const device = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

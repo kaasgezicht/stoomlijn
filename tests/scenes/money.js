@@ -2,6 +2,7 @@
 // on their platforms; a train that boards them and pays out at the next station ("+£" over it);
 // the station, train and Money panels; Borrow; a plan you can't afford is red. Pictures: the crowd
 // at 2x, the pay-out, the panels.
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 };
 

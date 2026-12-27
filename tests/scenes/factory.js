@@ -1,6 +1,7 @@
 // The factory station (I3, PLAN §46). Main picture: a strip of unloading: a wagon's doors open over the pit, coal and iron run out, the
 // conveyor carries them to their piles, the piles grow, the furnace works. The same train emptied in view and out of view: the
 // same tonnes at the same moment. On a phone, by touch: the station's panel saying what both kinds bring (-panel).
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
 

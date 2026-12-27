@@ -1,6 +1,7 @@
 // Turning loops (V3, PLAN §66): on a phone, by touch: the Junctions tool shows gold rings, a tap on one puts the ghost
 // of a loop there (its side, size, price), Build builds it; a train runs in and comes out engine first (pictures). Then
 // by mouse beside a line that goes on, along the grid and diagonal, and red where there is no room.
+export const wander = true;
 export const query = '?seed=c6&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

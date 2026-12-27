@@ -64,7 +64,10 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
         const d = [...w.stations.depots.values()].at(-1), at = d && [d.x, d.y], m = trains.state.mode;
         return m === 'store' ? one(G.buy, 'buy') : m === 'depot' ? one(G.store, 'store') : one(tool ? G.toolOff : G.train, tool ? 'cancel' : '', at, at ? [mark(at, null)] : []);
       }
-      case 'run': return one(G.run, 'speed');
+      case 'run': {
+        const ts = [...w.trains.list.values()]; if (!ts.every(t => w.orders.idle(t))) return one(G.run, 'speed');      // first it needs stops (PLAN §119)
+        const h = ts[0].path.at(-1), { mode, id } = trains.state; return mode === 'orders' ? one(G.stopsAll, 'allStops') : mode === 'train' && w.trains.list.has(id) ? one(G.stopsRoute, 'orders') : one(tool ? G.toolOff : G.stops, tool ? 'cancel' : '', [h.x, h.y], [mark([h.x, h.y], null)]);
+      }
       case 'loop': {
         const marks = s.loops.map(q => mark([q.x, q.y], g.village(q.v))), at = [marks[0].x, marks[0].y];
         if (tool !== 'template') return one(marks.length > 1 ? G.loop : G.loop2(marks[0].name), 'template', at, marks);

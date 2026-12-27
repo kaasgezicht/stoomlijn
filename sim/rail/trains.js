@@ -230,14 +230,13 @@ export class Trains extends Switches {
       tr.v = 0; tr.lastMove = 0;
       if (--tr.wait === 0) tr.work = '';
       if (tr.wait === 0 && tr.turn) { tr.turn = false; reverse(tr); w.orders.turned(tr); this.refreshOcc(); }
-      else if (tr.wait === 0 && !tr.hold && !tr.drive && !(tr.pull > 0) && !routed(tr) && tr.station && w.facing.leave(tr)) { tr.wait = TURN_WAIT; tr.turn = true; }      // engine at the back, and nothing but a loop ahead
       return;
     }
     if (tr.broke > 0 && tr.v === 0) { tr.lastMove = 0; w.upkeep.mend(tr); return; }
     if (tr.v === 0 && !tr.hold && !tr.drive && w.repair.work(tr)) { tr.lastMove = 0; return; }
     if (tr.hold && tr.v === 0) { tr.lastMove = 0; return; }      // stopped by the player: it keeps no track ahead of it from the others
     if (tr.drive && w.driving.stand(tr)) { tr.lastMove = 0; return; }
-    const stay = !tr.hold && !(tr.pull > 0) && routed(tr) && w.orders.hold(tr);
+    const idle = !(tr.pull > 0) && w.orders.idle(tr), stay = idle || (!tr.hold && !(tr.pull > 0) && routed(tr) && w.orders.hold(tr));      // without stops it waits for some
     if (stay && tr.v === 0) { tr.lastMove = 0; return; }
     const mass = this.massOf(tr), ts = this.targets(tr, brake, had);
     let allowed = tr.hold || stay ? 0 : tr.pull > 0 ? Math.min(DRAW_MS, this.limitHere(tr)) : this.limitHere(tr), stop = null, why = tr.drive?.sight || tr.drive?.pass ? 'sight' : 'limit';
@@ -270,7 +269,7 @@ export class Trains extends Switches {
     w.upkeep.ran(tr, force, r.moved / PACE);
     if (r.end) tr.v = 0;
     if (tr.v === 0 && tr.drive) w.driving.stopped(tr, stop);
-    else if (tr.v === 0 && !tr.hold && !(tr.broke > 0)) this.arrive(tr, stop, r.end);
+    else if (tr.v === 0 && !tr.hold && !idle && !(tr.broke > 0)) this.arrive(tr, stop, r.end);
   }
 
   /** Steps a train stands at station s at least: longer when it is longer than the platform. */

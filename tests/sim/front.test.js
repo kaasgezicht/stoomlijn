@@ -7,12 +7,8 @@ import { LAYS, setUp, share } from './frontcases.js';
 
 // the most of the way it may run with its engine at the back once it has settled; the old game: 0.5 for all that are not 0 here
 const MOST = { 'loops before both stations': 0.26, 'one before, one past': 0.15, 'triangles before both stations': 0.22, 'loops before both, a long line': 0.16, 'triangle past one, loop past the other': 0.12, 'loop past a middle station': 0.24, 'ring with a branch to a terminus': 0.53 };
-for (const back of [false, true]) test(`with a route, starting ${back ? 'backwards' : 'forwards'}: a loop or triangle is used wherever it lies`, () => {
+for (const back of [false, true]) test(`starting ${back ? 'backwards' : 'forwards'}: a loop or triangle is used wherever it lies`, () => {
   for (const [name, [, best]] of Object.entries(LAYS)) { const r = share(name, { back }), most = MOST[name] ?? (best ? 0.53 : 0); assert.ok(r.back <= most, `${name}: ${r.back.toFixed(2)} of the way, at most ${most}`); assert.ok(r.calls > 1.2 && r.stuck < 300, `${name}: ${JSON.stringify(r)}`); }
-});
-
-test('without a route it never runs backwards for ever, on a ring either', () => {
-  for (const name of Object.keys(LAYS)) for (const back of [false, true]) { const r = share(name, { back, route: false }), best = LAYS[name][1]; assert.ok(r.back <= (best ? 0.58 : 0), `${name}, back ${back}: ${r.back.toFixed(2)}`); assert.ok(r.calls > 1.2, name); }
 });
 
 test('it stops with its tail just clear of the switch, sets back, and a save in the middle of it goes on the same', () => {

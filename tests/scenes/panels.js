@@ -2,6 +2,7 @@
 // on a wide screen by mouse: nothing left in the old look, everything inside the screen, the build bar free, the title
 // and the × in view after scrolling, buttons big enough. Selling asks in the panel; Clone is dull when money is short.
 // Every build tool's options and status too. Pictures: -<panel> of each on the phone, the wide screen (main).
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

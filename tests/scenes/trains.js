@@ -1,7 +1,7 @@
 // Trains scene (D1-D2): a line with a branch, a station and a depot put down with the tools, a train
-// bought in the depot panel; it leaves the depot, calls at the station, and the switch sends it the
-// way it is set (tapping the switch flips it). Pictures: the station with the train, the depot,
+// bought in the depot panel; it leaves the depot and calls at the station; a tap on a switch does nothing. Pictures: the station with the train, the depot,
 // zoomed out sprites (1/2, 1/4), the train panel. Also: a save round trip keeps the train.
+export const wander = true;
 export const query = '?seed=7&map=512&speed=0';
 export const device = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 };
 
@@ -66,7 +66,7 @@ export async function run(page, { shot, expect }) {
   expect(t1.station === stn.id && t1.x === stn.x + 3, `the train calls at the station, its head at the platform end (${JSON.stringify(t1)})`);
   await look(P.x + 8, P.y + 1); await shot('-station');
 
-  // tap the train: its panel; tap the switch: it flips
+  // tap the train: its panel; a tap on the switch leaves it as it is
   const car = await page.evaluate(() => { const t = [...game.world.trains.list.values()][0]; return t.path[t.path.length - 1]; });
   await page.mouse.click(...await at(car.x, car.y)); await frames(page);
   expect(await page.evaluate(() => game.trains.state.mode === 'train'), 'tapping the train opens its panel');
@@ -79,10 +79,10 @@ export async function run(page, { shot, expect }) {
   });
   await page.mouse.click(...spot.p); await frames(page);
   const k2 = await page.evaluate(() => game.world.trains.switchList()[0].k);
-  expect(k2 !== spot.k, `tapping the switch flips it (${spot.k} -> ${k2})`);
+  expect(k2 === spot.k, `a tap leaves the switch as it is (${spot.k} -> ${k2})`);
   await shot('-switch');
 
-  // after the stop the train goes on; with the switch flipped to the branch it takes the branch
+  // after the stop the train goes on; the way the switch lies
   const branchSet = await page.evaluate(() => { const s = game.world.trains.switchList()[0]; return s.to.p !== 0; });
   await page.evaluate(() => game.setSpeed(4));
   await page.waitForFunction(() => { const t = [...game.world.trains.list.values()][0]; return t.path.some(q => q.y !== t.path[0].y) || t.path[t.path.length - 1].x > game.world.stations.list.values().next().value.x + 10; }, null, { timeout: 30000 });

@@ -1,6 +1,7 @@
 // Water towers and coal stages (J3a, PLAN §47). Main picture: a tender engine taking water beside one of each,
 // on lines both ways across the screen. -run: the spout swinging out and running. By mouse: the Depot tool's
 // Water tower choice, its ghost, Build. On a phone, by touch: a coal stage, its panel, the train's panel.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0';
 export const device = { viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
 

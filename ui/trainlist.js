@@ -36,6 +36,7 @@ export function alertText(w, a) {
   const behind = a.behind.length ? ' ' + L.behind(a.behind.length) : '';
   if (a.kind === 'circle') return `${L.circle(names(w, a.ids))}${behind} ${cure(w, a)}`;
   const tr = w.trains.list.get(a.ids[0]);
+  if (a.kind === 'nostops') return L.noStops(tr?.name) + behind;
   if (a.kind === 'failed') return L.failed(tr?.name, money(w.money.cost(rescueCost(tr)))) + behind;
   if (a.kind === 'held') return L.held(tr?.name, names(w, a.behind), why(w, a.ids[0]));
   const o = tr?.orders[tr.at];
@@ -65,7 +66,7 @@ export function listHtml(w, stateOf, sort) {
     const p = profitOf(w, tr.id), run = runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs;
     return `<div class="train"><button class="row ${bad.get(tr.id) === 2 ? 'bad' : ''}" data-train="${tr.id}"><span class="scene pic">${stockArt(tr.loco)}</span><b>${R.train(tr.name)}</b><b class="sum ${p < 0 ? 'red' : 'green'}">${money(p)}</b><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small><small class="sum">${L.running(money(run))}</small></button><button class="goto" data-goto="${tr.id}" title="${L.goto(tr.name)}" aria-label="${L.goto(tr.name)}">${ICONS.goto}</button></div>`;
   }).join('');
-  return `<h3>${R.trains} (${list.length})</h3>${alerts.map(a => `<div class="jam">${place('red', alertText(w, a), a.at)}${a.kind === 'failed' ? '' : driveOut(w, a)}</div>`).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
+  return `<h3>${R.trains} (${list.length})</h3>${alerts.map(a => `<div class="jam">${place('red', alertText(w, a), a.at)}${a.kind === 'failed' ? '' : a.kind === 'nostops' ? `<button class="go" data-route="${a.ids[0]}" title="${T.orders.tip}">${ICONS.route}<span>${T.orders.title}</span></button>` : driveOut(w, a)}</div>`).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
     ${list.length > 1 ? `<div class="sorts"><small>${L.sort}</small>${SORTS.map(s => `<button data-sort="${s}" class="${s === sort ? 'on' : ''}">${L.sorts[s]}</button>`).join('')}</div>` : ''}${rows}<p><small>${L.year}</small></p>`;
 }
 

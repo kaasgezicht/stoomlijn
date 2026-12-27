@@ -1,6 +1,7 @@
 // Every coach and wagon in the detailed style (PLAN §74): the sheet of all stock in the finer sprites, side on and at an angle (main), trains
 // at 4x (-coaches, -goods: loaded, -works), at 2x (-2x), 1x (-1x), by night (-night), and wagons turning in the store on a
 // phone (-store). Checks that nothing is left coarse at 2x and 4x, that the wheels turn, loads show, and one is added by touch.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0&hour=12';
 export const device = { viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

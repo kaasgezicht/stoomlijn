@@ -1,6 +1,7 @@
 // The railway on the map view (Q2, PLAN §113) on a phone by touch, then at a desk: lines on all sorts of land, tunnels dashed, stations,
 // depots, trains; up to date after building and demolishing; a tap opens a station; the glide between map and world; night, winter; the cost.
 // Pictures: the map on a phone. -winter, -night, -glide, -station, -big (a large network): phone; -desk, -side (a phone on its side).
+export const wander = true;
 export const query = '?seed=7&map=512&speed=0&hour=12&weather=fair';
 export const device = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

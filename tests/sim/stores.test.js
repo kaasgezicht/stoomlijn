@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TileMap } from '../../sim/map.js';
-import { World } from '../../sim/world.js';
+import { World } from './wander.js';
 import { layPath } from '../../sim/track/lay.js';
 import { planPieces, headOnGround } from '../../sim/build/pieces.js';
 import { STORES, STOCK, MONEY, PRICES } from '../../sim/data.js';

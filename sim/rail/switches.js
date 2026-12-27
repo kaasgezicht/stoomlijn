@@ -1,11 +1,10 @@
 // Switch settings (D2, E1; the base of Trains). A switch is known by its facing end (the piece a
 // train comes from when it has a choice); its setting is the end it sends trains into. Ends are
 // keyed by tile and piece, so the setting does not depend on which side of the point the graph lists
-// first. A train's route sets a switch once it has claimed the track (claims.js); by hand it can be
-// set while no train stands on it or has claimed it.
-import { PIECES, otherSide } from '../track/bits.js';
+// first. The trains set them (PLAN §119): a train's route sets a switch once it has claimed the track (claims.js),
+// a driver by choosing a way in the cab (driving.js). The player can't set one by a tap.
+import { PIECES } from '../track/bits.js';
 import { wallsOf } from './wayfind.js';
-import { freeWay } from './passing.js';
 
 export class Switches {
   constructor() { this.switches = new Map(); }     // facing end -> chosen end (endKey)
@@ -27,18 +26,6 @@ export class Switches {
   }
   /** The end a train leaving through end i of point pt runs into (null at a track end). */
   way(pt, i) { const bs = this.branches(pt, i); return bs.length ? bs[bs.length > 1 ? this.setIndex(pt, i) : 0] : null; }
-  /** The same for train tr: without a route it goes round a loop rather than to an empty end of the line (facing.js), and takes a free track beside one on which another train comes towards it (passing.js). */
-  wayOf(tr, pt, i) {
-    const set = this.way(pt, i); if (!tr || pt.partners[i].length < 2 || tr.drive || this.world.orders.routed(tr)) return set;
-    const to = this.world.facing.instead(tr, pt, i, set) || set; return freeWay(this.world, tr, pt, i, to) || to;
-  }
-  /** Set switch (node, facing end i) to its next way. Refused while a train stands on it or is coming over it. */
-  flip(node, i) {
-    if (node.ends.some(e => this.world.claims.owner(e, 0))) return false;
-    const bs = this.branches(node, i), k = (this.setIndex(node, i) + 1) % bs.length;
-    if (k) this.switches.set(Switches.endKey(node.ends[i]), Switches.endKey(bs[k])); else this.switches.delete(Switches.endKey(node.ends[i]));
-    this.world.driving.flipped(Switches.endKey(node.ends[i])); return true;
-  }
   /** Every switch on the map (or only at the nodes for which seen(node) is true): [{ node, i (facing end), n, k (set way), to (that end) }]. */
   switchList(seen = null) {
     const out = [];
@@ -48,12 +35,6 @@ export class Switches {
     }
     return out;
   }
-  /** A train has claimed n, coming from q: set the switch between them its way, if it chose that way itself. */
-  setFor(tr, q, n) {
-    const k = Switches.endKey(q), to = Switches.endKey(n);
-    if (tr.plan?.turns.has(k)) return void this.switches.set(k, to);
-    if (tr.drive || this.world.orders.routed(tr)) return;
-    const pt = this.world.graph.point(q.x, q.y, otherSide(q.p, q.s), q.p), i = pt.partners.length > 2 ? pt.ends.findIndex(e => Switches.endKey(e) === k) : -1;
-    if (i >= 0 && pt.partners[i].length > 1 && Switches.endKey(this.way(pt, i)) !== to) this.switches.set(k, to);
-  }
+  /** A train has claimed n, coming from q: set the switch between them its way. */
+  setFor(tr, q, n) { const k = Switches.endKey(q); if (tr.plan?.turns.has(k)) this.switches.set(k, Switches.endKey(n)); }
 }

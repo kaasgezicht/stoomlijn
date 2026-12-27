@@ -2,7 +2,7 @@
 // is safe stays so whatever the driver does (random driving among other trains); a save holds it; handed back it goes on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { World } from '../../sim/world.js';
+import { World } from './wander.js';
 import { Rng } from '../../sim/rng.js';
 import { readSave, SAVE_VERSION } from '../../sim/save.js';
 import { flatWorld, lay, randomLayout, touching } from './layouts.js';

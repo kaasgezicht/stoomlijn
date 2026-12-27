@@ -1,6 +1,7 @@
 // A first train on a phone whose browser covers part of the page (PLAN §59): the page is 780 px high, but only 640 of it shows.
 // The till with Buy stays in what shows, also when the store is scrolled; bought by touch the train leaves the depot by
 // itself. Then the stations' signs at 2x, 1x, 1/2 and 1/4 (-signs), and a tap on one opens its station.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0';
 export const device = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true };
 const SEEN = 640;
@@ -24,7 +25,7 @@ export async function run(page, { shot, expect }) {
   await page.evaluate(() => { document.querySelector('#trains .strip').scrollIntoView(); }); await frames(page);
   expect(/not bought yet/i.test(await page.evaluate(() => document.querySelector('#trains .panel').innerText)), 'it says the train is not bought yet'); await shot();
   await page.tap('#trains [data-act="buy"]'); await frames(page);
-  expect(/leaves the depot by itself/.test(await page.evaluate(() => document.querySelector('#note').innerText)), 'told what happens now'); await shot('-bought');
+  expect(/Now give it stops/.test(await page.evaluate(() => document.querySelector('#note').innerText)), 'told what happens now'); await shot('-bought');
   const out = await page.evaluate(() => { const w = game.world, t = [...w.trains.list.values()][0]; let n = 0; while (w.trains.inDepot(t) && n++ < 1200) w.step(); const left = n; while (!w.stations.list.get(S[1]).at && t.path.at(-1).x < 70 && n++ < 9000) w.step(); return { left, n, x: t.path.at(-1).x }; });
   expect(out.left < 1200 && out.x >= 70, `it leaves by itself and reaches the other station (${JSON.stringify(out)})`);
 

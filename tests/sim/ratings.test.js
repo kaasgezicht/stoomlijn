@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TileMap, FLAG } from '../../sim/map.js';
-import { World } from '../../sim/world.js';
+import { World } from './wander.js';
 import { layPath } from '../../sim/track/lay.js';
 import { RATINGS, CARGO, STATION_CLASSES } from '../../sim/data.js';
 import { TICKS_PER_DAY } from '../../sim/clock.js';

@@ -1,5 +1,6 @@
 // Trains at their new pace (PLAN §63), followed by touch: a train at full speed four moments a step apart, with the camera on
 // it, no ring round its engine, smoke behind it; its panel tells honest km/h while the ground goes by four times as fast.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0';
 export const device = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

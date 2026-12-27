@@ -3,6 +3,7 @@
 // the pit, the stockpiles and the stores grow and the furnace burns; the panels say so. Pictures: the colliery
 // through one cycle at full size (-coal1 .. -coal5), the iron mine (-ore), the factory (-works1,
 // -works2), the depot and train panels (-depot, -train).
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 900, height: 640 }, deviceScaleFactor: 1 };
 

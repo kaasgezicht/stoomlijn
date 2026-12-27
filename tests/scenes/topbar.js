@@ -1,6 +1,7 @@
 // The top of the screen (PLAN §62.8, §64) at four sizes, by touch: what the bar and what hangs under it take of the height, with
 // short and long amounts, a message that can be tapped, an alert on the Trains button, a train's panel and the guide's card.
 // Pictures: at the start (left) and in a rich company with a message and a panel (right), a sheet for each size.
+export const wander = true;
 export const query = '?seed=7&map=256&speed=0';
 export const device = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const SIZES = [[390, 844, 114], [844, 390, 64], [768, 1024, 114], [1440, 900, 64], [360, 740, 114]];          // and the bar's height before

@@ -24,7 +24,8 @@ export async function play(page, tap, { shot, expect }, pre) {
   await says(/Tap the ring|needs one too/); await go(); await press('#build [data-act="build"]');
   await says(/A depot/); await press('#build [data-tool="depot"]'); await go(); await wait(page, 400); await says(/Put the tool away/); await press('#build [data-act="cancel"]');
   await says(/Tap the depot/); await shot(`${pre}-depot`); await go(); await says(/Press Store/); await press('#trains [data-act="store"]'); await says(/Press Buy/); await middle(page, '#trains [data-act="buy"]'); await shot(`${pre}-buy`); await press('#trains [data-act="buy"]');
-  await says(/Off it goes/); await shot(`${pre}-run`); const cash = await page.evaluate(() => game.world.money.cash); expect(cash > 20000, `money is left without a loan (${cash})`);
+  await says(/Off it goes.*Press Route/); await press('#trains [data-act="orders"]'); await says(/All suitable stations/); await press('#trains [data-act="allStops"]');
+  await says(/finds its own way/); await shot(`${pre}-run`); const cash = await page.evaluate(() => game.world.money.cash); expect(cash > 20000, `money is left without a loan (${cash})`);
   for (let k = 0; k < 40 && !(await page.evaluate(() => { const w = game.world; for (let i = 0; i < 200 && !w.goals.places.size; i++) w.step(); return w.goals.places.size; })); k++);
   await wait(page, 500); await says(/Turning loops.*A loop at both ends/); expect(await shines() === 'template', 'the Junctions tool shines'); await shot(`${pre}-loop`);
   await press('#build [data-tool="template"]');

@@ -3,6 +3,7 @@
 // Undo takes it back; the blocks are coloured, the busy one red and dashed. Pictures: the three kinds
 // at stop and at go (-types), a planned row (-plan), the blocks (-blocks), a red signal's panel (-why),
 // zoomed out (-far).
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands';
 export const device = { viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1, hasTouch: true };
 

@@ -1,6 +1,7 @@
 // The wood workshop at work (H3, PLAN §43). Main picture: a strip of the yard filling up as a train is unloaded, with the two sawyers
 // at the pit and the day's boards. Then the pit close up (-pit), a workshop turned the other way (-turned), and on a phone by
 // touch the panel of a workshop without logs (-empty).
+export const wander = true;
 export const query = '?seed=f6&map=1024&speed=0';
 export const device = { viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
 

@@ -8,7 +8,7 @@
 // Goods, coal, iron and wear in these panels: ui/goods.js. A train's Route: ui/orders.js; while it is
 // open, taps on stations add stops. A repair train's track: ui/repair.js; while that is open, drags
 // over the world select track.
-// Taps on the world with no build tool go here first: a switch flips, a signal, train, depot, station or village opens (ui/village.js, with the news).
+// Taps on the world with no build tool go here first: a signal, train, depot, station or village opens (ui/village.js, with the news).
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { STOCK, MONEY } from '../sim/data.js';
@@ -28,6 +28,7 @@ import { depotHtml, storeHtml, editHtml, officeHtml, storeClick } from './store.
 import { StationEnds, whyText } from './stationends.js';
 import { StationTracks } from './stationtracks.js';
 import { ordersHtml, ordersClick, routeState, roundOf, sharedWith, stationMid, stationNear, viaMid, trackNear } from './orders.js';
+import { visitAll } from '../sim/rail/allstops.js';
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
 import { canRepair } from '../sim/rail/repair.js';
 import { signalHtml } from './signaltool.js';
@@ -49,7 +50,7 @@ const doorsText = (w, tr) => { const e = w.passengers.exchange(tr.id); return e 
 const R = T.rail, money = T.build.money;
 
 /** Is it in trouble (an alert), or held at a red signal for a while? */
-const jammed = (w, tr) => !tr.drive && (tr.atRed && tr.blocked > 300 || w.stuck.list.some(a => a.kind !== 'failed' && (a.ids.includes(tr.id) || a.behind.includes(tr.id))));
+const jammed = (w, tr) => !tr.drive && (tr.atRed && tr.blocked > 300 || w.stuck.list.some(a => !['failed', 'nostops'].includes(a.kind) && (a.ids.includes(tr.id) || a.behind.includes(tr.id))));
 export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo = () => {}, onBuilt = () => {}, onWhistle = () => {}, onDrive = () => {}, onGoals = () => {}, onMap = () => null, messages }) {
   const el = document.getElementById('trains');
   el.innerHTML = `<button class="toggle" data-act="list" title="${R.trainsTip}">${ICONS.trains}<small>${R.trains}</small><b class="badge" hidden>0</b></button><div class="panel" hidden></div>`;
@@ -99,7 +100,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const inside = !!w.trains.inDepot(tr), home = tr.depotRun === 'stay', seats = seatsOf(tr.wagons).all, riding = w.passengers.inside(tr.id), clone = w.trains.price(tr.loco, tr.wagons), lack = lackOf(w, clone, w.trains.bill(tr.loco, tr.wagons));
       if (st.selling && !inside) st.selling = false;
       return `<h3>${R.train(tr.name)}</h3><div class="scene strip" title="${consist(tr)}">${[tr.loco, ...tr.wagons].map(k => stockArt(k)).join('')}</div>
-        <p class="live state">${stateOf(tr)} · <b>${R.kmh(w.trains.speedKmh(tr))}</b></p>${tr.flip ? `<p class="back"><b>${R.backwards}</b>${w.facing.slower(tr) ? ` <small>${R.backSlow(w.facing.slower(tr), STOCK.locos[tr.loco].vmax)}</small>` : ''}</p>` : ''}
+        <p class="live state">${stateOf(tr)} · <b>${R.kmh(w.trains.speedKmh(tr))}</b></p>${w.orders.idle(tr) && !canRepair(tr) ? `<p class="warn"><small>${T.orders.none}</small></p>` : ''}${tr.flip ? `<p class="back"><b>${R.backwards}</b>${w.facing.slower(tr) ? ` <small>${R.backSlow(w.facing.slower(tr), STOCK.locos[tr.loco].vmax)}</small>` : ''}</p>` : ''}
         <div class="gauges">${goodsHtml(w, tr)}${seats ? gauge(R.riders(riding, seats) + doorsText(w, tr), riding / seats) : ''}${conditionHtml(tr)}</div>
         <p><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>${trainGoing(w, tr)}
         <div class="acts wrap">${act('orders', 'route', T.orders.title + (tr.orders.length ? ` (${tr.orders.length})` : ''), { cls: 'go', tip: T.orders.tip })}${inside ? '' : act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : '', tip: T.orders.depotTip })}${canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: 'go', tip: T.repair.tip }) : ''}
@@ -167,6 +168,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (b.dataset.kind) { st.kind = b.dataset.kind; return show(); }
     if (b.dataset.log) return messages.tap(Number(b.dataset.log));
     if (b.dataset.sort) { st.sort = b.dataset.sort; return show(); }
+    if (b.dataset.route) return open('orders', Number(b.dataset.route));
     if (b.dataset.driveout) { const o = w.trains.list.get(Number(b.dataset.driveout)); if (o && !o.drive) onDrive(o); return; }
     if (b.dataset.train) return open('train', Number(b.dataset.train));
     if (b.dataset.station) return open('station', Number(b.dataset.station));
@@ -182,6 +184,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'repairClear': if (tr) w.repair.clear(tr); return show();
       case 'repairDone': case 'ordersDone': return open('train', st.id);
       case 'ordersClear': if (tr) w.orders.set(tr, []); return show();
+      case 'allStops': { if (!tr) return; const r = visitAll(w, tr), O = T.orders; st.via = false; notice(r.n ? O.allDone(r.n, r.left) : r.left ? O.allNoWay : O.allNone); return show(); }
       case 'via': st.via = !st.via; return show();
       case 'toDepot': if (tr) w.orders.toDepot(tr); return show();
       case 'list': return st.mode === 'list' ? open(null) : open('list');
@@ -249,7 +252,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || labelAt(px, py) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
     const sign = labelAt(px, py); if (sign) { open('station', sign.id); return true; }
     const css = cam.W / (document.getElementById('game').clientWidth || cam.W), t = thingAt(w, cam, px, py, css * (matchMedia('(pointer: coarse)').matches ? FINGER : MOUSE)); if (!t) return false;
-    if (t.kind === 'switch') notice(w.trains.flip(t.of.node, t.of.i) ? R.switched : R.switchBusy); else open(t.kind, t.kind === 'signal' ? t.of : t.of.id);
+    open(t.kind, t.kind === 'signal' ? t.of : t.of.id);
     return true;
   }
 

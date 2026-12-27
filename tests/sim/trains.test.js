@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PACE } from '../../sim/clock.js';
 import { TileMap } from '../../sim/map.js';
-import { World } from '../../sim/world.js';
+import { World, flip } from './wander.js';
 import { layPath } from '../../sim/track/lay.js';
 import { readSave, SAVE_VERSION } from '../../sim/save.js';
 import { DWELL } from '../../sim/rail/trains.js';
@@ -134,7 +134,7 @@ test('a switch sends a train the way it is set; flipping it changes the way', ()
     const sw = w.trains.switchList();
     assert.equal(sw.length, 1, 'one switch');
     assert.equal(sw[0].n, 2);
-    if (setTo) assert.ok(w.trains.flip(sw[0].node, sw[0].i));
+    if (setTo) assert.ok(flip(w, sw[0].node, sw[0].i));
     assert.equal(w.trains.switchList()[0].k, setTo);
     const tr = w.trains.buy(d.id, 'tank', []);
     let branch = false;
@@ -180,7 +180,7 @@ test('saves keep stations, depots, trains and switches; the run goes on the same
   lay(w, 12, 10, 0, 'S R 3S L 6S');
   const d = w.stations.addDepot(5, 10);
   w.stations.add(25, 10, 3);
-  const sw = w.trains.switchList()[0]; w.trains.flip(sw.node, sw.i);
+  const sw = w.trains.switchList()[0]; flip(w, sw.node, sw.i);
   w.trains.buy(d.id, 'mixed', ['coach', 'coach']);
   run(w, 230);
   const save = JSON.parse(JSON.stringify(w.toSave()));

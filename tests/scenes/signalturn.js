@@ -1,6 +1,7 @@
 // A tapped signal is turned with its button (Q4, PLAN §115), on a phone by touch, then at a desk by mouse and keys: the arrow over it turns
 // too, the i button opens and closes its text in place, a pair says so, a one-way signal waits for the train about to pass it, undo.
 // Pictures: the panel; -info: the text open; -pair; -coming; -desk.
+export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands&hour=12&weather=fair';
 export const device = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

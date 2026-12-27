@@ -2,6 +2,7 @@
 // lines crossing it on the level, branches, stations, a depot at every line end, signals here and there.
 import { TileMap } from '../../sim/map.js';
 import { World } from '../../sim/world.js';
+import { wander } from './wander.js';
 import { Rng } from '../../sim/rng.js';
 import { layPath } from '../../sim/track/lay.js';
 import { planSignals } from '../../sim/build/signalplan.js';
@@ -16,7 +17,7 @@ export function flatWorld(name, W = 160, H = 96) {
 export const lay = (w, x, y, side, h, moves) => { try { layPath(w.track, { x, y, side, h, z: 16 }, moves); return true; } catch { return false; } };
 
 export function randomLayout(seed, trains, signals = 0) {
-  const w = flatWorld(`layout ${seed}`), r = new Rng(`layout ${seed}`), int = (a, b) => a + r.int(b - a + 1), ids = [];
+  const w = wander(flatWorld(`layout ${seed}`)), r = new Rng(`layout ${seed}`), int = (a, b) => a + r.int(b - a + 1), ids = [];
   const Y = 44;
   lay(w, 4, Y, 2, 0, '150S');
   for (let x = int(14, 22); x < 118; x += int(38, 50)) lay(w, x, Y, 2, 0, r.next() < 0.5 ? `R 7S L ${int(12, 18)}S L 7S R` : `L 7S R ${int(12, 18)}S R 7S L`);
