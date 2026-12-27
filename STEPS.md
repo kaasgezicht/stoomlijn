@@ -8,14 +8,14 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Phase W, step W4: messages that say what is wrong** (below, "Phase W"; PLAN §124), then W5 trains that roll in and out of the depot (PLAN §122); the player's questions are answered there. Build §122.6 and §124.4 as written unless the player says otherwise. Phase S, W0, W0b, W1, W2 and W3 are done.
 
 Handover from W3 The engine in front, also among other trains (27 Dec 2026, PLAN §126.4):
-- Most of it was three small faults in the waiting at passing places (`waits`, `comes` in `sim/rail/meet.js`). The player's trains now run 0 to 2 % of the way with the engine at the back instead of 9 to 19 %, and turn 0 to 3 times an hour instead of 20 to 64.
+- Most of it was three small faults in the waiting at passing places (`waits`, `comes` in `sim/rail/meet.js`). In all three of the player's saves the two trains locked within the hour before; now they run on, 0 to 2 % of the way with the engine at the back instead of 7 to 19 %, turning 0 to 3 times an hour instead of 13 to 45.
 - `tr.gave` (`gaveUp`, `gives`, `moved` in `sim/rail/orders.js`): turned back twice for the same train, it waits two minutes or until something has changed. The plan said once; that locked lines with three trains.
 - `sim/rail/outlook.js` `outlook(world, tr)`: where a train gets its engine to the front, or why not; `ui/facing.js` says it. Words about what a train does and why go into `ui/strings-trains.js`: W4 can use it.
 - A `data-place` button in the trains panel shows the place beside the panel, not under it.
 - Saves are v47 (`gave`); `tests/sim/saves/` has one of it. The fixed hash in `signalpair.test.js` is new, as the trains of that save run differently on purpose.
 - **Not quite met:** §126.3 holds taken together (fewer locked, more calls), but on lines without a passing place 172 of 456 lock instead of 171, with 1.4 % fewer calls.
 - Carried over to W4: two trains on a line without a place to pass send each other back for ever, each calling at one end only, and nothing is said.
-CHECKS
+- Checks: still running.
 
 Handover from W2 Coal is a resource (27 Dec 2026, PLAN §125.8):
 - `sim/rail/coaling.js` (`world.coaling`): `stays(train)` keeps a train where coal will come, `lasts()` and `level()` how long the store will do, `count` goes up at each of the three calls. `tr.nocoal` is the step since which a train waits (0: it doesn't). `ui/coal.js` has the panel, the button that buys and the words of the alert (`kind: 'coal'` in `world.stuck`).

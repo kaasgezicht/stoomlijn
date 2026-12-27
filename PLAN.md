@@ -2640,12 +2640,13 @@ So the loops are sound and used by a train with stops. They were not used by tra
 - To a depot and to mend track the engine's side counts for half. Out of storage it is always in front (this was so since §122).
 - The panel (`sim/rail/outlook.js`, `ui/facing.js`): "It turns round in the loop near ...", "Its engine comes to the front again near ...", or why not: too short (both lengths), closed by a one-way signal, not on its way, none there. A loop counts as near up to 70 tiles. **Show** brings the place into sight beside the panel, on a phone below it; every Show in these panels does so now.
 
-| The player's saves, an hour, both trains running | Before | Now |
-|---|---|---|
-| `fenley`: engine at the back, train 1 and 2 | 12 % and 19 %, turned 10 and 32 times (half an hour) | 0 % and 1 %, 0 and 2 times |
-| `fenley1` | 19 % and 18 %, 14 and 32 times (half an hour) | 0 % and 0 %, never |
-| `fenley2` | 9 % and 12 %, 11 and 24 times (half an hour) | 2 % and 0 %, 3 and 2 times |
-| the same, stops made in half an hour, all three | 13, 16, 30 | about 16, 16, 31 |
+The player's saves, an hour with both trains running; each figure for train 1 and train 2:
+
+| Save | Before: engine at the back | turned | calls | Now: engine at the back | turned | calls |
+|---|---|---|---|---|---|---|
+| `fenley` | 13 %, 19 % | 14, 41 | 9, 13, then locked | 0 %, 1 % | 0, 2 | 17, 15 |
+| `fenley1` | 16 %, 17 % | 20, 45 | 9, 16, then locked | 0 %, 0 % | 0, 0 | 16, 16 |
+| `fenley2` | 7 %, 10 % | 13, 30 | 22, 28, then locked | 2 %, 0 % | 3, 2 | 32, 31 |
 
 | Others (§126.3) | Before | Now |
 |---|---|---|
