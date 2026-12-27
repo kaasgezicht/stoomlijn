@@ -2104,3 +2104,62 @@ The player: "Trains tend to not set the switches by themselves so they run loops
 - The outcome is a plain list of stops. A station built later, or other wagons, don't change it: press the button again.
 - Gone: the rules for trains without a route (`passing.js`, half of `facing.js`), so §106 and what §101 says of them no longer hold.
 - The guided start asks for the stops in its step "Off it goes".
+
+## 120. Signals in tight places (planned 26 Dec 2026, step T1)
+The player, with a picture of a junction: "The signals are a mess in tight spaces. Tapping a signal makes it disappear, but sometimes you want to have two signals close to each other. Or when you want the signal to change direction. Tapping a signal when the signal button is active should open a small menu with what to do: change direction or delete it. The arrows are too big."
+
+### 120.1 What is wrong, measured
+- **A tap on a signal misses it.** The tool looks for the track under the finger (`pieceNear`), never for the signal drawn there. A signal is drawn beside the track and stands up from it: a tap on its middle or its lamp meant another joint at all three zooms and in all three directions tried (12 of 12); only its foot was right. So a tap changes or adds a signal next door.
+- **One tap, four meanings.** One way, the other way, both, gone (`cycle`), and with another kind chosen it changes the kind. Nothing shows which comes next, except a line of text afterwards.
+- **The arrows are longer than the room.** Joint: where two pieces of track meet, the only place for a signal.
+
+| zoom | from joint to joint | on a diagonal | arrow now |
+|---|---|---|---|
+| 2x | 36 px | 16 px | 70 px |
+| 1x | 18 px | 8 px | 40 px |
+| 1/2 | 9 px | 4 px | 40 px |
+
+  An arrow covers two to ten joints, and the signals on them.
+- **Two signals close together are allowed already**, one at every joint. It is only the tapping that gets in the way.
+
+### 120.2 Tapping, with the Signals tool on
+| Tap on | Does |
+|---|---|
+| a signal as it is drawn (post, arm, lamp or its arrow) | picks it: a ring round it, and its menu. Nothing changes yet |
+| track with no signal there | puts a signal of the chosen kind, one direction, as now |
+| the same place again | the signal just put is picked: its menu, never "gone" |
+| anywhere else, or the X | closes the menu, and does nothing more |
+- **Signals first, then track**; of several signals the nearest to the finger. The reach is 22 px (a finger's 44 px), and smaller where the track itself is clearly nearer.
+- **Too close to tell apart?** The same tap again picks the next signal within reach, and the ring moves.
+- A drag along track, "Whole line" and "Every 8" stay as they are, also when the drag starts on a signal.
+
+### 120.3 The menu
+A small panel beside the signal, never over it, always whole on the screen and clear of the build bar; buttons of 44 px. It moves with the map.
+1. **Change direction.** To the other side of the joint, as in the signal's own panel (`builder.turnSignal`, §115). Free. The menu stays open, so that one sees the arrow turn.
+2. **Both directions** / **One direction.** Adds the signal for the other way, or takes away one of the two; with the price. With a pair, "Change direction" is not there. Not for one-way signals: two of them would close the line.
+3. **Another close by.** Rings at the nearest free joint before and after it; a tap goes to the nearer ring, so there is no need to aim. The new signal has the same kind and direction and is picked in turn: a row of them is quickly put.
+4. **Delete.** At once, with the money back as now; Undo brings it back. No question first.
+- **Kind:** while a signal is picked, Block, Path and One-way in the bar show its kind, and a tap there changes it. Without a signal picked they choose the next one's, as now.
+- What can't be done stays visible but off, with the reason (a train is coming, a bridge on the other side).
+- Each action is one step for Undo. Desktop: Esc closes, Delete deletes.
+
+### 120.4 The arrows
+- **A small arrow head on the track itself**, at the joint, instead of a long arrow beside it: what belongs to which track is then plain. Never longer than 0.8 of the way to the next joint; for both directions two half ones, back to back.
+- Sizes: some 24 px at 2x on straight track, 12 px on a diagonal. Where less than 8 px would be left only the picked signal has one; the lamps still show where the signals are.
+- The picked signal: a gold ring, its arrow gold and larger. The plan of a drag: the same small arrows, green or red.
+- The lamps get no wider than the room to the next one, so that a row of signals stays a row.
+- The coloured blocks stay.
+
+### 120.5 How it is built
+- `ui/signalpick.js` (new): which signal a point means, the next one within reach. Uses `signalSpots`, stretched from foot to lamp, which the tap without the tool (`ui/worldtap.js`) then uses too.
+- `ui/signalmenu.js` (new): the menu; words in `T.signals`. `ui/signaltool.js` keeps drags and new signals.
+- `sim/build/signalplan.js`: `cycle` goes; new `bothWays`, `oneWay`, `beside` (the free joints before and after), beside `turnPlan`. All through `builder.signals`: prices and Undo as now, nothing new in the save.
+- `render/signals.js`: `signalMark` new, with the room to the next joint.
+- The second train's lesson (§105) keeps its rings; its words about the arrow still fit.
+
+### 120.6 Choices made while planning, to confirm
+1. Delete without asking. Reason: Undo is one tap away.
+2. A second tap on the same place opens the menu and no longer turns the signal. Reason: a tap then always means the same.
+3. "Another close by" was not asked for in so many words. Reason: on a diagonal at 1x the joints are 8 px apart, too close for any finger.
+4. Both directions stays possible, from the menu. Reason: the tap that made them goes.
+5. Without the tool, a tap on a signal opens its panel as now (what it shows and why). Reason: looking is not building.
