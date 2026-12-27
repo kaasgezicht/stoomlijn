@@ -7,7 +7,7 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 ## Next up
 **Step T1: signals in tight places** (below, before "Phase S"; PLAN §120, planned, nothing built yet; "Another close by" is confirmed, the other choices of §120.6 are built as written unless the player says otherwise).
 
-Then **Phase S, step S1: a tap on track shows its wear**, and S2 to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. Nothing of phase S is built yet.
+Then **Phase S, step S1: a tap on track shows its wear**, and S2, S3, S3b to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. Nothing of phase S is built yet.
 
 Handover from Trains do the switching (26 Dec 2026, PLAN §119), done between the steps:
 - Nothing is left open. Two trains that jam each other on a single line stay the player's to solve (their choice).
@@ -728,7 +728,7 @@ Refs: §120, §27.4, §105, §115. A tap on a signal opens a small menu instead 
 - First what a tap means (`ui/signalpick.js`), then the menu, then the arrows and lamps.
 - Done when: tests (a tap on foot, middle and lamp picks that signal, at every zoom, straight and diagonal, also with signals on neighbouring joints; no tap on a signal ever changes or removes one; each menu action and its Undo, prices, a train coming, a bridge on the other side); no two arrows touch in a row of signals on neighbouring joints; scene on a phone and a desktop: a junction as in the player's picture, before and after, the menu at each edge of the screen; scenes signals, signalturn, lesson and lessonphone still pass; drawing the marks costs no more than now.
 
-## Phase S: One thing after another (7 steps, added 26 Dec 2026, the player's wish)
+## Phase S: One thing after another (8 steps, added 26 Dec 2026, the player's wish)
 
 **S1 A tap on track shows its wear.** Refs: §118.6, §26.6, §102, §115. The panel Track, with the stretch coloured in the world.
 - Last in line for a tap: signals, switches, trains, stations, villages and all else go first, and a tap on open land near track still means the land.
@@ -736,13 +736,17 @@ Refs: §120, §27.4, §105, §115. A tap on a signal opens a small menu instead 
 - Done when: tests (which piece a tap means on two layers, at switches, at each zoom; numbers agree with `wear.limit`; the mend button picks the stretch); the scenes for taps still pass; scene on a phone and a desktop, by day and night, with new and worn track; a picture drawn with the panel open costs under 1 ms more.
 
 **S2 The repair engine: how it looks.** Refs: §118.5, §68, §69, §71, §73, §87, docs/style.md. A crane tank engine after a real one, at every zoom and in the store.
-- Photographs and measures of real ones first; one recipe for every size, as the other engines; wheels and rods move; the crane can turn and lift (steps, for S3).
+- Photographs and measures of real ones first; one recipe for every size, as the other engines; wheels and rods move; the crane turns all the way round, its hook goes up and down, it reaches one tile past either end (§118.9, for S3b); room for rails on it.
 - Done when: pictures at all zooms and headings beside the tank engine, by day and night; `tools/sizes.js` agrees; the atlas grows by no more than one engine does. It isn't for sale yet.
 
-**S3 The repair engine at work.** Refs: §118.5, §26.6, §48, §51, §54, §27, §31. Its own locomotive instead of a works wagon.
-- In the store, without wagons; only repairs; home when done; the crane moves while it mends; the i button's text, How to play, messages and the track office speak of the repair engine.
+**S3 The repair engine at work.** Refs: §118.5, §118.9 (where it works), §26.6, §48, §51, §54, §27, §31. Its own locomotive instead of a works wagon.
+- In the store, without wagons; only repairs; home when done; it mends the piece ahead of it, then rolls on; the i button's text, How to play, messages and the track office speak of the repair engine.
 - The works wagon can't be bought any more; trains that have one keep working, Clone leaves it out. The automatic player buys a repair engine.
-- Done when: tests (mends, waits for iron, gets out of the way, old saves with works wagons); random networks have no more stuck trains than before; money after six years within 10 % of before, or prices set right; scenes.
+- Done when: tests (mends, waits for iron, gets out of the way, worn track under it at the start, the end of a line, running backwards, at switches and signals, old saves with works wagons); random networks have no more stuck trains than before; money after six years within 10 % of before, or prices set right; scenes.
+
+**S3b Mending, to be seen.** Refs: §118.9, §118.5, §69, §89, §96, §103. The crane lifts the old rail out and lays a new one, the crew hammers it down, the engine rolls on.
+- First a strip of pictures of one lift at 4x, to look at before the rest is made; then the crew, dust and sparks, sound.
+- Done when: the pose comes from the simulation alone (same step, same picture; stops with the pause; nothing in the save); the hook, the rail and the hands meet within a pixel or two at every heading and on slopes; no jump when the track turns new; scene: a strip of one lift, straight, in a bend and on a slope, by day and night, 1x to 4x, waiting for iron; frame time with three repair engines at work as before.
 
 **S4 One thing after another, and the supplies.** ⚠ Refs: §118.2, §118.3, §118.4, §56, §23, §25, §26, §45, §57, §60. Stages in the simulation, what is hidden until then, the larger start.
 - `sim/stages.js` (`world.stages`), its rules in `data/stages.json`; `unlockOf` and the locked texts go; iron and coal apart (one kind of station, two openings; the tool is called Iron until coal is there); a factory works with ore alone.

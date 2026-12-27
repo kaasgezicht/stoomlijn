@@ -2060,7 +2060,7 @@ Automatic player, 4 worlds of 256² (d1, s1, b2, g7), minutes at 1x. It is no pe
 ### 118.5 The repair engine
 - **A crane tank engine**: a small steam engine with a crane on it, tools and some rails; such engines were really built. Look for a real one with photographs, as in §71, and don't take a name for granted.
 - `data/stock.json`: an engine with `works: true` that takes no wagons. First guess: 42 t, 50 km/h, £6,000 and 50 t of iron (a tank engine and a works wagon now cost £5,000 and 50 t).
-- **It only repairs.** No route, no passengers; it waits in a depot, goes out, mends, goes home. Its panel opens with Repair. While it mends, the crane turns and lifts a rail.
+- **It only repairs.** No route, no passengers; it waits in a depot, goes out, mends, goes home. Its panel opens with Repair. While it mends, the crane lifts out the old rail and lays a new one (§118.9).
 - **The works wagon goes from the store.** Trains that have one keep it and go on mending (old saves); Clone leaves it out.
 - One more train on the line: today's trains with a works wagon mend while they carry people. So look at jams on single lines, the track office (§48) and the automatic player, which gives each train a works wagon.
 
@@ -2087,6 +2087,35 @@ Those of today (junction and grand stations, faster machinery, steel arch) stay 
 3. The starting supplies can't be sold. Reason: they would be the quickest money in the game.
 4. The crane engine takes no wagons at all. Reason: "dedicated"; a train that does both is what it replaces.
 5. All numbers above are first guesses until S4 and S7 have measured them.
+6. Mending takes about twice as long as now. Reason: in two seconds a lift can't be followed. If the line is closed too long by it, S3b makes it shorter.
+
+### 118.9 Mending, to be seen (added 26 Dec 2026, step S3b)
+The player: "I also want a cool repair train animation that is simple but somewhat believably repairs the track."
+
+**Now:** the train stands on the worn track and mends the pieces under it, rear first, two seconds each at 1x (`repair.js`). Nothing moves; the rust is suddenly gone. A rail can't be lifted with an engine on top of it, so first the place of work changes.
+
+**Where it works.** The engine stops just before the worn piece and works on the one ahead of it, over its front or, running backwards, over its back: the crane turns either way. Then it rolls on over the new track to the next piece. So one sees it go forward, tile by tile, with rust before it and clean track behind it.
+- Worn track it stands on when it starts: it first moves off it, the way it has room. Without room (the end of a line, a train behind it) the crew mends it by hand, without the crane.
+- It claims the piece it works on, as it does the track it runs over: no other train comes there.
+
+**One piece, one lift, about four seconds at 1x** (a first guess; 2 seconds is too short to follow):
+
+| Part of the time | Crane | Crew of two |
+|---|---|---|
+| 0-20 % | turns over the track, the hook comes down | knock the old rail loose |
+| 20-45 % | lifts the rusty rail and swings it aside, onto the engine | stand back |
+| 45-75 % | brings a bright rail and lowers it | guide it with their hands |
+| 75-100 % | hook up, back to the middle | hammer it down in turns, small sparks; dust from the ballast |
+
+- **The change from worn to new happens in that dust**, at the end, so that no jump shows. While the old rail is up, its place shows bare sleepers.
+- One rail stands for the whole piece: simple, and enough to believe. In a bend it is the same straight rail.
+- **Waiting for iron:** the hook hangs still and the crew leans on their shovels, so that one sees why nothing happens. At night the engine's lamp lights the work.
+- **Second repair crew** (§118.7): two more people, everything twice as fast.
+- **By zoom:** 2x and 4x all of it; 1x the crane, the rail and the crew as small figures, without sparks; further out nothing but the engine.
+- **Sound:** hammer on steel, in time with the strokes, and the crane's rattle; under the slider the trains have; not at 4x speed.
+- Trains of old saves with a works wagon: the crew with hammers beside the wagon, without the lift, over the track they stand on as now.
+
+**How it is built.** `render/mending.js` (new): the pose is worked out from the train's `mending` and nothing else, so it stops with the pause, goes along with 1x to 4x, and adds nothing to the save. The crane and hook are steps of the engine's model (S2), the crew figures of `models/life/`, sparks and dust go through `render/steam.js`. In `sim/rail/repair.js` only the place of work and the time a piece takes change.
 
 ## 119. Trains do the switching (26 Dec 2026)
 The player: "Trains tend to not set the switches by themselves so they run loops. It's very confusing. I just want the trains to do the switching, like in factorio."
