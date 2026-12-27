@@ -2134,7 +2134,7 @@ The player: "Trains tend to not set the switches by themselves so they run loops
 - Gone: the rules for trains without a route (`passing.js`, half of `facing.js`), so §106 and what §101 says of them no longer hold.
 - The guided start asks for the stops in its step "Off it goes".
 
-## 120. Signals in tight places (planned 26 Dec 2026, step T1)
+## 120. Signals in tight places (27 Dec 2026, step T1)
 The player, with a picture of a junction: "The signals are a mess in tight spaces. Tapping a signal makes it disappear, but sometimes you want to have two signals close to each other. Or when you want the signal to change direction. Tapping a signal when the signal button is active should open a small menu with what to do: change direction or delete it. The arrows are too big."
 
 ### 120.1 What is wrong, measured
@@ -2193,6 +2193,13 @@ Number 3 is confirmed. The others were shown to the player or stand here only; b
 3. "Another close by": **confirmed by the player** ("Add it to the plan"). Reason: on a diagonal at 1x the joints are 8 px apart, too close for any finger.
 4. Both directions stays possible, from the menu. Reason: the tap that made them goes.
 5. Without the tool, a tap on a signal opens its panel as now (what it shows and why). Reason: looking is not building.
+
+### 120.7 As built
+- Scene signalmenu, tests `signaltap.test.js`: 4 directions, 3 zooms, alone, in rows on neighbouring joints and in pairs: a tap on foot, middle, lamp or arrow finds its signal every time.
+- "Delete" says what comes back. While "Another close by" is on, the menu is only its title and an X, so that the rings stay free; a tap further than 90 px from both rings puts nothing.
+- A one-way signal is also refused by changing a signal's kind, when a train is coming against it or its joint has a pair.
+- On a low screen (480 px) the row of tools hides while the menu is open: the build bar left 85 px of the map there.
+- The signal picked without the tool (§115) shows the larger of the new arrows, white.
 
 ## 121. The safety brake, only when there is a train (27 Dec 2026, step T0)
 The player, driving by hand: "I can't drive my train further because it says 'Train ahead: the safety brake is on' even though I could fit through."

@@ -126,6 +126,7 @@ export function createBuild({ getWorld, getCam }) {
     $('.status').innerHTML = st.msg || (st.tool === 'template' ? tpl.status(c, (k, p) => checkHtml(st, k, p)) : x && !(x === line && !line.kind) ? x.status() : statusHtml(st, w, route, planning()));
   }
 
+  sig.changed = () => { st.msg = ''; recompute(); };
   let saying = 0;
   function say(m) { st.msg = m; refresh(); clearTimeout(saying); saying = setTimeout(() => { if (st.msg === m) { st.msg = ''; refresh(); } }, 4000); }
 
@@ -170,7 +171,7 @@ export function createBuild({ getWorld, getCam }) {
 
   function undo() {
     const w = world(); if (!w) return;
-    const k = w.builder.undo();
+    const k = w.builder.undo(); sig.msg = '';
     const no = { blocked: 'train', ridden: 'ridden', depotUsed: 'depotUsed', plansUsed: 'plansUsed', upgradeUsed: 'upgradeUsed' }[k];
     if (no) { say(`<b class="red">${B.reasons[no]}</b>`); return; }
     st.steps = []; st.repeat = false; if (st.head && !st.head.ground) st.head = null;
@@ -179,7 +180,7 @@ export function createBuild({ getWorld, getCam }) {
 
   function cancel() {
     if (st.menu) { st.menu = null; refresh(); return true; }
-    if (st.tool === 'route' && route.stop()) { refresh(); return true; }
+    if ((st.tool === 'route' && route.stop()) || (st.tool === 'signals' && sig.close())) { refresh(); return true; }
     if ((st.tool === 'template' && tpl.fixed) || (st.tool === 'terraform' && terra.tiles) || own()?.fixed) { clearPlan(); recompute(); return true; }
     if ((st.tool === 'draw' || st.tool === 'route') && (st.head || st.drawErr || route.start)) { clearPlan(); recompute(); return true; }
     if (st.steps.length) { st.steps = []; st.repeat = false; } else if (st.head) st.head = null; else if (st.tool) st.tool = null; else return false;
@@ -285,7 +286,7 @@ export function createBuild({ getWorld, getCam }) {
         Enter: doBuild, Backspace: () => { if (st.repeat) unrepeat(); else st.steps.pop(); recompute(); },
       }[k];
       if (k === 'z' && (e.ctrlKey || e.metaKey)) { if (!dry) undo(); return true; }
-      const xa = extra() && !e.ctrlKey && !e.metaKey && { Enter: doBuild, ...(st.tool === 'template' && { q: () => tpl.turn(-1), e: () => tpl.turn(1) }) }[k];
+      const xa = extra() && !e.ctrlKey && !e.metaKey && { Enter: doBuild, ...(sig.picked && { Delete: () => sig.act('delete') }), ...(st.tool === 'template' && { q: () => tpl.turn(-1), e: () => tpl.turn(1) }) }[k];
       if (xa) { if (!dry) { xa(); recompute(); } return true; }
       if (!act || e.ctrlKey || e.metaKey || !(st.tool === 'pieces' && st.head)) return false;
       if (!dry) act();
@@ -316,7 +317,7 @@ export function createBuild({ getWorld, getCam }) {
     draw(ctx) {
       const w = world(), cam = getCam();
       if (w !== st.world) { st.world = w; st.tool = null; clearPlan(); recompute(); }
-      if (!w || !cam || cam.isMap || !st.tool) { st.rings = []; return; }
+      if (!w || !cam || cam.isMap || !st.tool) { st.rings = []; sig.menu.hide(); return; }
       if (st.check?.reasons?.some(r => r.code === 'train') && Math.abs(w.tick - (st.looked || 0)) >= 5) { st.looked = w.tick; recompute(); }      // green as soon as the train has gone
       drawTunnels(ctx, cam, [...w.track.spans.values()], '#ffffff');            // hidden track shows while building
       if (planning() && st.plan?.spans.length) drawTunnels(ctx, cam, st.plan.spans.map(q => q.span), STATUS_LINE[st.check ? st.check.status : 'red']);

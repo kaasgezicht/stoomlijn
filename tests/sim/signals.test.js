@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { PACE } from '../../sim/clock.js';
 import { flatWorld, lay, touching, randomLayout } from './layouts.js';
 import { World, wander } from './wander.js';
-import { chainTo, wholeLine, planSignals, cycle } from '../../sim/build/signalplan.js';
+import { chainTo, wholeLine, planSignals } from '../../sim/build/signalplan.js';
 
 const run = (w, n, f = () => false) => { let i = 0; for (; i < n; i++) { w.step(); assert.equal(touching(w).length, 0, `touching at ${w.tick}`); if (f()) break; } return i; };
 const head = tr => tr.path.at(-1);
@@ -106,17 +106,6 @@ test('a whole line runs from switch to switch, also round a ring', () => {
   assert.equal(planSignals(w, line, 'block', 12).signals.at(-1).kind, 'path');
   const r = wander(flatWorld('ring')); lay(r, 40, 40, 2, 0, '10S R R 10S R R 10S R R 10S R R'); const e = [...r.graph.edges.values()][0], [x, y, p, s] = e.pieces[3];
   assert.ok(wholeLine(r, { x, y, p, s }).length <= e.pieces.length + 2, 'once round');
-});
-
-test('taps go round: one way, the other way, both, none; from either side; the kind is changed first', () => {
-  const ends = [{ x: 20, y: 44, p: 0, s: 0 }, { x: 21, y: 44, p: 0, s: 2 }];
-  for (const [a, b] of [ends, [...ends].reverse()]) {
-    const w = wander(flatWorld('taps')); lay(w, 4, 44, 2, 0, '40S'); const cash = w.money.cash, seen = [];
-    for (let i = 0; i < 4; i++) { w.builder.signals(cycle(w, a, b, 'block')); seen.push([a, b].map(q => (w.signals.get(q.x, q.y, q.p, q.s) ? 1 : 0)).join('')); }
-    assert.equal(seen.at(-1), '00', `${seen}`); assert.deepEqual(seen, ['10', '01', '11', '00'], 'the tapped side first');
-    assert.ok(w.money.cash < cash, 'half comes back'); for (let i = 0; i < 4; i++) w.builder.undo(); assert.equal(w.money.cash, cash); assert.equal(w.signals.size, 0);
-    w.builder.signals(cycle(w, a, b, 'block')); w.builder.signals(cycle(w, a, b, 'path')); assert.deepEqual([...w.signals.list.values()].map(g => g.kind), ['path']); assert.equal(w.signals.size, 1);
-  }
 });
 
 test('path and one-way signals at random on random layouts: nothing touches, and a save goes on the same', () => {

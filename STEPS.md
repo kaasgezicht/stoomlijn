@@ -5,9 +5,12 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap, 7 steps) is planned and open from S1 on; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Step T1: signals in tight places** (below, before "Phase S"; PLAN §120, planned, nothing built yet; "Another close by" is confirmed, the other choices of §120.6 are built as written unless the player says otherwise).
+**Phase S, step S1: a tap on track shows its wear**, and S2, S3, S3b to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. Nothing of phase S is built yet.
 
-Then **Phase S, step S1: a tap on track shows its wear**, and S2, S3, S3b to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. Nothing of phase S is built yet.
+Handover from T1 Signals in tight places (27 Dec 2026, PLAN §120, §120.7):
+- Nothing is left open. A tap's meaning is in `ui/signalpick.js` (tested without a browser), the menu in `ui/signalmenu.js`; what the menu does are plans in `sim/build/signalplan.js`.
+- `placeMenu` (signalmenu.js) puts any small menu beside a thing on the map; of use for S1 and S2.
+- On a phone on its side the build bar leaves 85 px of the map; while a signal's menu is open the tools step aside. The other tools still have that little: carried over to S7.
 
 Handover from T0 The safety brake (27 Dec 2026, PLAN §121):
 - Nothing is left open. A train holds what `held(tr)` (path.js) says; use it wherever "where does a train stand" is meant. `tr.path` is up to 2 tiles longer, for drawing.
@@ -730,10 +733,7 @@ Asked by the player on 24 Dec 2026. Findings, measurements and defaults: PLAN §
 
 T0 The safety brake, only when there is a train (27 Dec 2026, PLAN §121): done.
 
-## T1 Signals in tight places (added 26 Dec 2026, the player's wish)
-Refs: §120, §27.4, §105, §115. A tap on a signal opens a small menu instead of changing it; small arrows on the track.
-- First what a tap means (`ui/signalpick.js`), then the menu, then the arrows and lamps.
-- Done when: tests (a tap on foot, middle and lamp picks that signal, at every zoom, straight and diagonal, also with signals on neighbouring joints; no tap on a signal ever changes or removes one; each menu action and its Undo, prices, a train coming, a bridge on the other side); no two arrows touch in a row of signals on neighbouring joints; scene on a phone and a desktop: a junction as in the player's picture, before and after, the menu at each edge of the screen; scenes signals, signalturn, lesson and lessonphone still pass; drawing the marks costs no more than now.
+T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 
 ## Phase S: One thing after another (8 steps, added 26 Dec 2026, the player's wish)
 
@@ -771,6 +771,8 @@ Refs: §120, §27.4, §105, §115. A tap on a signal opens a small menu instead 
 - Done when: tests of each (what it does, undo, saves); each pays itself back in a normal game but not at once; pictures before and after; frame time as before.
 
 **S7 The whole game, played through.** Refs: §118, §99, §22.6. From the first line to coal, by the automatic player and by touch.
+- Carried over from T0: three trains on one loop with a single platform at one end lock (PLAN §121.3); does the lesson or `lockrisk.js` say so in time?
+- Carried over from T1: on a phone on its side the build bar leaves 85 px of the map (§120.7); make it lower there for every tool.
 - Six worlds, normal and long, easy and hard: when each stage opens, what is in store, money each half hour; set the numbers right and write them in §118. One scene plays the first half hour by touch.
 - Done when: no stage out of the bounds of S4; money after six years no more than 15 % from before phase S, or a reason in the plan; no stuck trains; old saves of every version play on. Then the benchmark, compared in turns with the game from before phase S (commit `e198cb6`).
 

@@ -238,7 +238,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   /** The open Route, or the track's wear, over the world or the map. */
   function drawOrders(ctx) {
     if (st.mode === 'find') return finder.draw(ctx);
-    if (st.mode === 'signal' && world() && getCam() && !getCam().isMap && st.id.kind) return signalMark(ctx, world(), getCam(), st.id, '#ffffff');
+    if (st.mode === 'signal' && world() && getCam() && !getCam().isMap && st.id.kind) return signalMark(ctx, world(), getCam(), st.id, '#ffffff', true);
     if (st.mode === 'repair' && world() && getCam()) return drawWear(ctx, world(), getCam());
     const w = world(), cam = getCam(), tr = w && st.mode === 'orders' && w.trains.list.get(st.id); if (!tr || !cam) return;
     const at = new Map(); tr.orders.forEach((o, i) => { const k = o.via ? o.via.join() : o.id; at.set(k, [...(at.get(k) || []), i + 1]); });

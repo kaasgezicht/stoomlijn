@@ -7,6 +7,7 @@
 import { toScreen, pick } from '../render/ghost.js';
 import { carsOf, depotPart } from '../render/trains.js';
 import { signalSpots } from '../render/signals.js';
+import { toLine } from './signalpick.js';
 import { stationSprites } from '../render/stations.js';
 import { partSprite } from '../render/atlas.js';
 import { isYard } from '../sim/rail/yardplan.js';
@@ -22,9 +23,6 @@ function onPicture(cam, o, px, py) {
   if (i < 0 || j < 0 || i >= s.w || j >= s.h) return null;
   const d = s.dep[j * s.w + i]; return d === -Infinity ? null : d + o.X + o.Y + o.Z;
 }
-/** Distance from (px, py) to the line from a to b, on the screen. */
-function toLine(px, py, [ax, ay], [bx, by]) { const dx = bx - ax, dy = by - ay, f = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + dx * f - px, ay + dy * f - py); }
-
 /**
  * The thing a tap at (px, py) means: { kind: 'signal' | 'train' | 'place' | 'depot' | 'station' | 'village', of }, or null.
  * reach: how near counts, in the canvas's pixels.
@@ -48,7 +46,7 @@ export function thingAt(w, cam, px, py, reach) {
   big.sort((a, b) => b.z - a.z); const front = big[0]?.z ?? -Infinity;
   // the small things; z: how near to the eye, to know what hides them
   const add = (kind, of, d, r, z) => { if (d < r && z > front - 12) small.push({ kind, of, d }); if (z > front - 12 || !big.length) far.push({ kind, of, d }); };
-  for (const { g, x, y } of signalSpots(w, cam)) if (near(x, y, 1)) add('signal', g, Math.hypot(x - px, (y - py) * 0.7), 9 * v, (g.x + g.y + 1) * 16 + 14);
+  for (const { g, x, y, foot, lamp } of signalSpots(w, cam)) if (near(x, y, 1)) add('signal', g, toLine(px, py, foot, lamp), 8 * v, (g.x + g.y + 1) * 16 + 14);
   for (const tr of w.trains.list.values()) for (const c of carsOf(w, tr)) {
     if (st.depotAt(Math.floor(c.X / 16), Math.floor(c.Y / 16))) continue;
     const l = c.len * 8 - 2, dx = Math.cos(c.th) * l, dy = Math.sin(c.th) * l, a = toScreen(cam, c.X - dx, c.Y - dy, c.Z + 6); if (near(...a, 2)) add('train', tr, toLine(px, py, a, toScreen(cam, c.X + dx, c.Y + dy, c.Z + 6)), 8 * v, c.X + c.Y + c.Z + 6);

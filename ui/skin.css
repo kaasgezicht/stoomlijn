@@ -276,3 +276,9 @@ canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; curso
 .item > .infotext { padding: 6px 8px; border: 6px solid transparent; border-image: var(--paper) 24 fill / 6px; color: var(--paper-ink); text-align: left; } #trains .item > .infotext p { font-size: 14px; line-height: 1.4; color: var(--paper-ink); } .item > .infotext b { font-weight: 600; }
 /* a good's page (ui/goodpanel.js) */
 #money .withinfo > .purse { display: flex; box-sizing: border-box; min-height: 46px; } #money .purse svg { width: 24px; height: 24px; } #money .acts [data-act=market] { display: flex; align-items: center; justify-content: center; gap: 8px; } #money .acts svg { width: 16px; height: 16px; }
+/* the menu of a signal picked with the Signals tool (PLAN §120) */
+#sigmenu { position: fixed; z-index: 1; box-sizing: border-box; width: min(326px, calc(100vw - 12px)); border: 6px solid transparent; border-image: var(--tray) 24 / 6px; background: var(--boards) padding-box; } #sigmenu[hidden], .driving #sigmenu { display: none; }
+#sigmenu header { display: flex; align-items: center; justify-content: space-between; padding-left: 6px; } #sigmenu h3 { margin: 0; font: 400 28.05px/1 var(--px-font); color: var(--gold); } #sigmenu .close { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; }
+#sigmenu .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } #sigmenu .ico2 { min-width: 0; min-height: 48px; padding: 0 4px; gap: 5px; text-align: left; line-height: 1; } #sigmenu .ico2 small { display: block; margin-top: 2px; font: 12px/1.1 system-ui, sans-serif; opacity: .9; }
+#sigmenu:not(:has(.grid)) { width: 170px; }
+@media (max-height: 480px) { body:has(#sigmenu:not([hidden])) #build .dock { display: none; } #sigmenu { width: 280px; } }      /* a phone on its side: the tools make room while it is open */

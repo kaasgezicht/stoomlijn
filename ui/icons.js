@@ -54,6 +54,7 @@ const DRAWN = {
   good: 'G D 8 8 7;g D 8 8 6;w W 4 7 7 10 11 5', warn: 'R F 8 0 0 15 16 15;r F 8 2 2 14 14 14;w R 7 6 2 4;w R 7 11 2 2', info: 'U D 8 8 7;u D 8 8 6;U R 7 3 2 2;U R 7 7 2 5',
   dear: 'B D 8 8 7;b D 8 8 6;B R 7 5 1 6;B R 8 4 2 1;B R 5 8 4 1;B R 5 11 6 1;r W 1 13 13 1', lock: 'C C 8 6 4;s C 8 6 4;B R 3 7 10 8;b R 3 7 10 7;y R 3 7 10 1;k R 7 9 2 4', coin: 'B D 8 8 7;b D 8 8 6;y D 7 7 4.5;B R 7 5 1 6;B R 8 4 2 1;B R 5 8 4 1;B R 5 11 6 1',
   clock: 'B D 8 8 7;w D 8 8 5.5;k R 7 4 2 5;k R 8 7 4 2',
+  oneDir: 'w R 1 7 9 2;w F 9 3 15 8 9 13', twoDirs: 'w R 5 7 6 2;w F 6 3 0 8 6 13;w F 10 3 16 8 10 13', beside: 'w R 3 4 2 11;r R 2 1 4 4;y R 11 4 2 2;y R 11 8 2 2;y R 11 12 2 2;y R 10 1 4 2',
   // signals: one arm, two arms, one arm and a plate
   signals: `${POST};r R 1 2 9 3;w R 3 2 1 3`, sig_path: `${POST};r R 1 2 9 3;w R 3 2 1 3;y R 1 7 9 3;k R 3 7 1 3`, sig_oneway: `${POST};r R 1 2 9 3;w R 3 2 1 3;U D 10 9.5 3.6;w F 8 8 13 10 8 12`,
   every: 'h R 1 13 14 2;w R 4 3 1 10;w R 9 3 1 10;w R 14 3 1 10;r R 1 3 3 3;r R 6 3 3 3;r R 11 3 3 3', whole: 's R 1 7 14 2;r R 1 3 2 10;r R 13 3 2 10;y F 5 3 11 8 5 13',

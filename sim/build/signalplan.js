@@ -1,7 +1,7 @@
 // Where the Signals tool puts signals (PLAN §27.4). A chain is a run of pieces as a train goes over
 // them ([{ x, y, p, s: the side it comes in by }]): the stretch dragged over, or the whole line between
 // two switches. Along it signals stand every so many tiles, for the direction of the chain; right
-// before a switch or crossing, and at the end of each platform, a path signal stands instead.
+// before a switch or crossing, and at the end of each platform, a path signal stands instead. Below: what the menu of a signal does (PLAN §120).
 import { otherSide } from '../track/bits.js';
 import { flipPiece, plen } from '../rail/path.js';
 
@@ -75,21 +75,47 @@ export function turnPlan(w, g) {
   const sig = w.signals, o = sig.beyond(g); if (!o || sig.get(g.x, g.y, g.p, g.s) !== g) return { why: 'noTrack' };
   if (sig.get(o.x, o.y, o.p, o.s)) return { why: 'pair' };
   const why = sig.whyNot(o.x, o.y, o.p, o.s); if (why) return { why };
-  const k = w.claims.key(o), tr = g.kind === 'oneway' && w.trains.list.get(w.claims.res.get(k));
-  if (tr) { const i = tr.res.indexOf(k), from = i > 0 ? tr.res[i - 1] : w.claims.key(tr.path[tr.path.length - 1]); if (from === w.claims.key(g)) return { why: 'coming', id: tr.id }; }
+  const id = g.kind === 'oneway' && against(w, o); if (id) return { why: 'coming', id };
   const to = { x: o.x, y: o.y, p: o.p, s: o.s, kind: g.kind };
   return { changes: [{ x: g.x, y: g.y, p: g.p, s: g.s, kind: null }, to], to };
 }
 
-/**
- * What a tap at a joint does: nothing there -> a signal for direction a, then only for b, then both,
- * then none. a, b: the two ends that meet there, the tapped side's first. Another kind there is
- * changed first. Returns the changes for builder.signals.
- */
-export function cycle(w, a, b, kind) {
-  const A = w.signals.get(a.x, a.y, a.p, a.s), B = w.signals.get(b.x, b.y, b.p, b.s), to = (q, k) => ({ x: q.x, y: q.y, p: q.p, s: q.s, kind: k });
-  if ((A && A.kind !== kind) || (B && B.kind !== kind)) return [A && to(a, kind), B && to(b, kind)].filter(Boolean);
-  if (A && B) return [to(a, null), to(b, null)];
-  if (!A && !B) return [to(a, kind)];
-  return A ? [to(a, null), to(b, kind)] : [to(a, kind)];
+/** The joint next to signal end g, for the same way: the one after it, or (back) the one before; where track splits or ends null. Any end of a piece will do for g. */
+export function nextJoint(w, g, back = false) {
+  const sig = w.signals, from = back ? { x: g.x, y: g.y, p: g.p, s: otherSide(g.p, g.s) } : g;
+  if (['end', 'switch', 'noTrack'].includes(sig.whyNot(from.x, from.y, from.p, from.s))) return null;
+  const o = sig.beyond(from); return o && { x: o.x, y: o.y, p: o.p, s: back ? o.s : otherSide(o.p, o.s) };
+}
+/** The signal for the other way at g's joint, if one stands there. */
+export function partner(w, g) { const o = w.signals.beyond(g); return (o && w.signals.get(o.x, o.y, o.p, o.s)) || null; }
+/** The train that has claimed its way over the joint of end g against it, or 0: a one-way signal put there would close its way. */
+function against(w, g) {
+  const o = w.signals.beyond(g), k = w.claims.key(g), tr = o && w.trains.list.get(w.claims.res.get(k)); if (!tr) return 0;
+  const i = tr.res.indexOf(k); return (i > 0 ? tr.res[i - 1] : w.claims.key(tr.path[tr.path.length - 1])) === w.claims.key(o) ? tr.id : 0;
+}
+/** Changes with their price, or why not. */
+const priced = (w, changes, more = {}) => { const cost = w.builder.signalCost(changes); return { changes, cost, why: cost > 0 && !w.money.can(cost) ? 'money' : null, ...more }; };
+const put = (q, kind) => ({ x: q.x, y: q.y, p: q.p, s: q.s, kind });
+
+/** Signal g also for the other way: { changes, cost, why }. why: 'pair' (it is there), 'shut' (two one-way signals close the line), 'span'. */
+export function bothWays(w, g) {
+  const o = w.signals.beyond(g); if (partner(w, g)) return { why: 'pair' };
+  if (g.kind === 'oneway') return { why: 'shut' };
+  const why = w.signals.whyNot(o.x, o.y, o.p, o.s); return why ? { why } : priced(w, [put(o, g.kind)]);
+}
+/** Of a pair only g stays. */
+export function oneWay(w, g) { const o = partner(w, g); return o ? priced(w, [put(o, null)]) : { why: 'single' }; }
+/** Signal g as another kind: { changes, cost, why, id }. */
+export function kindPlan(w, g, kind) {
+  if (kind === 'oneway' && partner(w, g)) return { why: 'shut' };
+  const id = kind === 'oneway' && g.kind !== kind ? against(w, g) : 0; return id ? { why: 'coming', id } : priced(w, [put(g, kind)]);
+}
+/** The nearest free joints before and after signal g: [{ x, y, p, s, kind }] for signals like it, none past a switch, a bridge or the line's end. */
+export function beside(w, g) {
+  const out = [];
+  for (const back of [true, false]) for (let q = nextJoint(w, g, back), n = 0; q && n < 60 && !w.signals.whyNot(q.x, q.y, q.p, q.s); q = nextJoint(w, q, back), n++) {
+    if (w.signals.get(q.x, q.y, q.p, q.s) || partner(w, q)) continue;
+    if (g.kind !== 'oneway' || !against(w, q)) out.push(put(q, g.kind)); break;
+  }
+  return out;
 }

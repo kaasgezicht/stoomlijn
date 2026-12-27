@@ -39,12 +39,15 @@ export async function run(page, { shot, expect }) {
   await page.tap('#build [data-tool="signals"]'); await frames(page);
   // the tapped side: left of the way to +x is -y
   await tap(8, 16, -0.3); let s = await sigs(); expect(s.length === 1 && s[0].split(',')[2] === '0', `a signal for the way whose left was tapped (${s})`);
-  await tap(8, 16, -0.3); s = await sigs(); expect(s.length === 1 && s[0].split(',')[2] === '2', `turned round (${s})`);
-  await tap(8, 16, -0.3); s = await sigs(); expect(s.length === 2, `both ways (${s})`);
-  await tap(8, 16, -0.3); s = await sigs(); expect(s.length === 0, `gone (${s})`);
+  // the same tap again opens its menu, and changes nothing; the menu turns it, makes a pair of it, takes it away (more of it: scene signalmenu)
+  const menu = k => page.tap(`#sigmenu [data-sm="${k}"]`).then(() => frames(page));
+  await tap(8, 16, -0.3); expect(await page.isVisible('#sigmenu') && (await sigs()).join() === s.join(), `its menu (${await sigs()})`);
+  await menu('turn'); s = await sigs(); expect(s.length === 1 && s[0].split(',')[2] === '2', `turned round (${s})`);
+  await menu('both'); s = await sigs(); expect(s.length === 2, `both ways (${s})`);
+  await menu('one'); await menu('delete'); s = await sigs(); expect(s.length === 0 && !await page.isVisible('#sigmenu'), `gone (${s})`);
   await tap(8, 16, 0.3); s = await sigs(); expect(s.length === 1 && s[0].split(',')[2] === '2', `the other side: the other way (${s})`);
   await tap(8, 28); expect((await page.textContent('#build .status')).includes('Tap on track'), 'beside the track it says so');
-  await page.tap('#build [data-act="undo"]'); await frames(page); expect((await sigs()).length === 2 || (await sigs()).length === 0, 'undo goes one tap back');
+  await page.tap('#build [data-act="undo"]'); await frames(page); expect((await sigs()).length === 0, 'undo goes one tap back');
   await page.evaluate(() => { const w = game.world; w.builder.signals([...w.signals.list.values()].map(g => ({ ...g, kind: null }))); });
   // a row by a finger drag
   const drag = async (from, to) => {
