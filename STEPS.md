@@ -10,6 +10,7 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 Handover from S1 A tap on track shows its wear (27 Dec 2026, PLAN §118.6 "As built"):
 - `canRepair(tr)` decides whether the panel has its button, so S3 only has to change that function; the words that name a works wagon (`T.track.how`, `T.repair`) are listed in S3.
 - On a phone the panel lies over the upper half of the map, so a piece tapped there is under it: carried over to S7, with the other panels, which do the same.
+- Checks: 907 tests; 125 scenes, two of them (raillines, install) timed out in the full run and passed when run again after stamping. Stamp before the full run when a step adds files: the install scene needs them in `files.json`.
 
 Handover from T1 Signals in tight places (27 Dec 2026, PLAN §120, §120.7):
 - Nothing is left open. A tap's meaning is in `ui/signalpick.js` (tested without a browser), the menu in `ui/signalmenu.js`; what the menu does are plans in `sim/build/signalplan.js`.
