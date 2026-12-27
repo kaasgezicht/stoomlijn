@@ -11,7 +11,7 @@ Handover from S3b Mending, to be seen (27 Dec 2026, PLAN §118.9 "As built"):
 - A piece takes 30 steps now (3 s), not 20. With two trains on a line in world d1 a company earns 11 to 12 % less in six years than before S3: carried over to S7, with the other numbers.
 - The second repair crew (§118.7, S6): `mendOf` makes the men in one loop over two; `post(s, m)` says where each stands. Carried over to S6.
 - Nothing new is saved; saves stay v40.
-- Checks: 140 test files, 946 tests, all pass; pictures, version and file lengths in order; the scene mending passes. The full run of all scenes was still going at this commit; its outcome comes in the next one.
+- Checks: 140 test files, 946 tests, all pass; pictures, version and file lengths in order; all 128 scenes have passed: 126 in the full run, `sound` after its count of sounds went from 31 to 33 (hammer and crane), `rolling` when run alone (it measures evenness of movement, on a busy machine).
 
 Handover from S3 The repair engine at work (27 Dec 2026, PLAN §118.5 "As built, at work"):
 - `repair.spot(tr)` says which piece it mends (`key`, `q`) and whether by hand (`hand`): what S3b draws from. `tr.mending` counts the steps, 20 a piece now (`data/track.json`). Making that 40 (§118.9) doubles how long a line is closed: carried over to S3b, measure it with two trains on a line.
