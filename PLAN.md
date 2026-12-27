@@ -2057,6 +2057,26 @@ Automatic player, 4 worlds of 256² (d1, s1, b2, g7), minutes at 1x. It is no pe
 - The milestones that gave wood and iron give money of the same worth: the player chose one supply at the start and no deliveries.
 - **A word when it runs low**, once for each good (at a quarter of the start, before anything is refused): "Your iron is running low." A tap opens its panel. With its stage open, the panel says where it comes from (it does already). For coal also that the game buys it by itself. It never tells which line to build.
 
+**As built (S4, 27 Dec 2026), §118.3 and §118.4.**
+- `data/stages.json` holds the conditions and what is sold from which stage; `sim/stages.js` opens them, looks every second, and refuses what isn't open: yard stations, coal stages, engines, plans, wagons. Signals are only hidden in the bar: junction layouts still lay theirs. The testing switch opens all for as long as it is on.
+- The 5 minutes count between two stages, not from the start of the game. A stage that is passed over holds nothing up; its engines still come at its number of passengers.
+- One tool for both mines, called Iron, Coal or Coal & iron by what is open. A tap on a works opens a panel (new): what it does, when it opens, its stations, the nearest works it goes with.
+- In the store, what isn't open isn't there; that now holds for company upgrades and the track office too, whose conditions are in Milestones.
+- Supplies: **650 t of wood, 850 t of iron, 150 t of coal**. `free` in `sim/stores.js` is what may be sold: the start counts as used first, and undo gives it back. The company's value counts only what may be sold.
+- The milestones of 200 passengers, 200 t of logs and the one that opens steel bridges pay £3,500, £6,000 and £9,000 instead of goods.
+- Measured with the automatic player, six worlds (minutes at 1x; iron left when iron opens):
+
+| World | signals | second train | wood | iron | coal | iron left |
+|---|---|---|---|---|---|---|
+| d1 | 3.0 | 5.0 | 8.0 | 25.4 | 37.2 | 272 t |
+| s1 | 2.3 | 5.0 | 7.3 | 30.1 | 45.7 | 389 t |
+| b2 | 3.0 | 5.0 | 20.2 | 43.1 | 54.2 | 182 t |
+| k4 | 3.3 | 5.0 | 10.2 | 36.8 | 44.4 | 195 t |
+| h1 | 2.8 | 5.0 | 15.4 | 28.1 | 37.6 | 389 t |
+| g7 | 2.1 | 5.0 | 11.8 | 36.4 | 85.8 | **649 t** |
+
+- **g7 is out of bounds** (150 to 400 t): there the automatic player finds no place for a third line, builds nothing for half an hour and so keeps its iron. Less at the start would leave k4 and b2 with too little for a mine line.
+
 ### 118.5 The repair engine
 - **A crane tank engine**: a small steam engine with a crane on it, tools and some rails; such engines were really built. Look for a real one with photographs, as in §71, and don't take a name for granted.
 - `data/stock.json`: an engine with `works: true` that takes no wagons. First guess: 42 t, 50 km/h, £6,000 and 50 t of iron (a tank engine and a works wagon now cost £5,000 and 50 t).

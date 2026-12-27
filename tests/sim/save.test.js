@@ -1,6 +1,7 @@
 // Saves: round trip, terrain edits, migration from old versions, clear errors, compression.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { asOld } from './oldgame.js';
 import { World } from '../../sim/world.js';
 import { readSave, SaveError, SAVE_VERSION } from '../../sim/save.js';
 import { pack, unpack } from '../../core/compress.js';
@@ -42,7 +43,7 @@ test('a v1 save (A1-A3 snapshot) is converted', () => {
   const s = readSave(v1);
   assert.equal(s.v, SAVE_VERSION);
   for (const i of w.industries.list.values()) i.prog = 0;        // a v1 snapshot knows nothing of the mines' winding
-  assert.equal(World.fromSave(v1).hash(), w.hash());
+  assert.equal(World.fromSave(v1).hash(), asOld(w).hash());
 });
 
 test('broken saves give clear reasons, never a crash', () => {

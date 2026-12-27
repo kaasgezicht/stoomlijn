@@ -24,7 +24,7 @@ export async function run(page, { shot, expect }) {
   await page.click('#hud .cash'); await page.click('#money [data-tab="goals"]'); await wait(page); await shot('-goals');
   const text = q => page.evaluate(s => document.querySelector(s).innerText, q); expect(/Carry 50 passengers \(0\)/.test(await text('#money')) && /Opens plans for junction stations/.test(await text('#money')), 'what is asked and what it opens');
   await page.click('#money .close'); await page.evaluate(() => { const w = game.world; w.passengers.carried = 230; for (let i = 0; i < 10; i++) w.step(); }); await wait(page, 700);
-  expect(/Milestone reached: carry 200 passengers\. You get 40 t wood/.test(await text('#note')), `the news (${await text('#note')})`); await shot('-news');
+  expect(/Milestone reached: carry 200 passengers\. You get £3,500/.test(await text('#note')), `the news (${await text('#note')})`); await shot('-news');
   await page.click('#note'); await wait(page); expect(/Reached: 2 of 10/.test(await text('#money')), 'a tap on it opens the milestones'); await page.click('#money .close');
 
   await page.evaluate(id => { const w = game.world; w.goals.done.add('town'); w.goals.done.add('reach'); game.trains.open('store', id); }, id); await page.click('#trains [data-tab="upgrades"]'); await wait(page); await shot('-store');

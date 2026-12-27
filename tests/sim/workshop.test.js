@@ -42,12 +42,12 @@ test('it stands still without logs, saws with some, twice as fast with a yard ha
 });
 
 test('from the first passengers to a wood line that pays and a village that grows on its goods', () => {
-  const w = new World('d1', { size: 256 }), a = new AutoPlayer(w); assert.ok(a.expand());
+  const w = new World('d1', { size: 256, open: false }), a = new AutoPlayer(w); assert.ok(a.expand());
   assert.equal(a.wood(), null, 'wood is locked at first');
   let l = null, before = 0; const net = [], months = 36, books = () => KINDS.reduce((s, k) => s + w.money.total[k], 0);
   for (let m = 0; m < months; m++) {
     a.play(TICKS_PER_MONTH); if (m % 12 === 11) net.push(w.money.cash - w.money.loan);
-    if (!l && w.passengers.carried >= 200 && w.money.cash > 30000) { before = w.money.cash - w.money.loan; l = a.wood(); assert.ok(l, 'a wood line'); }
+    if (!l && w.stages.has('wood') && w.money.cash > 30000) { before = w.money.cash - w.money.loan; l = a.wood(); assert.ok(l, 'a wood line'); }
   }
   assert.equal(w.money.cash, MONEY.start + w.money.loan + books()); const near = w.map.sites.villages.filter(v => !a.lines[0].villages.includes(v.id)).map(v => ({ v, n: w.villages.points.get(v.id) || 0 })).sort((p, q) => q.n - p.n)[0];
   assert.ok(w.industries.wood > 1200, `${w.industries.wood} t`); assert.ok(Math.abs(near.n - w.industries.wood * 0.2) < 1e-6, 'goods alone'); assert.equal(villageLevel(near.v), 1, `${near.v.name}: ${near.n} points`);

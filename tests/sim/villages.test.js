@@ -1,6 +1,7 @@
 // Villages by level and houses that make way for track (G1, PLAN §37).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { asOld } from './oldgame.js';
 import { World } from '../../sim/world.js';
 import { FLAG, GROUND } from '../../sim/map.js';
 import { VILLAGES as C } from '../../sim/data.js';
@@ -90,7 +91,7 @@ test('kept in a save: levels, houses, gaps; a v22 save has the generated village
   const save = JSON.parse(JSON.stringify(w.toSave())), w2 = World.fromSave(save); assert.equal(w2.hash(), w.hash());
   for (const v of w2.map.sites.villages) check(w2, v);
   const bad = JSON.parse(JSON.stringify(save)); bad.game.villages.list[0][2][3] = 'castle'; assert.throws(() => World.fromSave(bad), /damaged/);
-  const old = JSON.parse(JSON.stringify(world('g3').toSave())); old.v = 22; delete old.game.villages; delete old.game.news; assert.equal(World.fromSave(old).hash(), world('g3').hash());
+  const old = JSON.parse(JSON.stringify(world('g3').toSave())); old.v = 22; delete old.game.villages; delete old.game.news; assert.equal(World.fromSave(old).hash(), asOld(world('g3')).hash());
 });
 test('more homes bring more passengers at once', () => {
   const w = world('g2'), v = w.map.sites.villages[0]; layPath(w.track, { x: v.x, y: v.y - 2, side: 2, h: 0, z: w.map.corner(v.x, v.y - 2) * 4 }, '4S');

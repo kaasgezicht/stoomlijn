@@ -28,6 +28,7 @@ import { Driving } from './rail/driving.js';
 import { Lineside } from './rail/lineside.js';
 import { Repair } from './rail/repair.js';
 import { Goals } from './goals.js';
+import { Stages } from './stages.js';
 import { Guide } from './guide.js';
 import { Lesson } from './lesson.js';
 import { Upgrades } from './rail/upgrades.js';
@@ -48,9 +49,10 @@ export class World {
    * @param {{ size?: number, gen?: object, map?: import('./map.js').TileMap }} [o]
    *   size: tiles per side (multiple of 16); gen: generator settings (params.js);
    *   map: an already generated map for this seed, size and gen (from the worker);
-   *   pace: 'normal' or 'long'; rules: { income, costs } (the sliders, money.js)
+   *   pace: 'normal' or 'long'; rules: { income, costs } (the sliders, money.js); open: everything can be built and
+   *   bought from the start (stages.js): so for tests and tools, a new game passes false
    */
-  constructor(seed = 'stoomlijn', { size = 256, gen = defaultGen(), map = null, pace = 'normal', rules = {} } = {}) {
+  constructor(seed = 'stoomlijn', { size = 256, gen = defaultGen(), map = null, pace = 'normal', rules = {}, open = true } = {}) {
     this.seed = String(seed);
     this.tick = 0;
     this.rng = new Rng(this.seed);
@@ -78,6 +80,7 @@ export class World {
     this.repair = new Repair(this);        // repair trains
     this.roster = new Roster(this);        // engines whose plans are bought (§54)
     this.goals = new Goals(this);          // milestones (§56)
+    this.stages = new Stages(this, open);  // signals, wood, iron, coal: one after another (§118.3)
     this.upgrades = new Upgrades(this);    // what they open in the store
     this.lesson = new Lesson(this);        // passing loops and signals, with the second train (§105)
     this.guide = new Guide(this);          // the guided start (§57): it only looks
@@ -90,7 +93,7 @@ export class World {
     this.upkeep = new Upkeep(this);        // fuel, wear, overhauls (§25)
     this.stuck = new Stuck(this);          // trains that get nowhere (§31; tells, changes nothing)
     // Systems run in this order every step: { name, step(world) }.
-    this.systems = [this.trains, this.office, this.gantry, this.bulk, this.passengers, this.industries, this.stores, this.money, this.goals, this.stuck, this.lesson];
+    this.systems = [this.trains, this.office, this.gantry, this.bulk, this.passengers, this.industries, this.stores, this.money, this.goals, this.stages, this.stuck, this.lesson];
   }
 
   step() {
@@ -107,7 +110,7 @@ export class World {
   /** A save: seed + changes. meta is the shell's (name, camera, ...). */
   toSave(meta = {}) {
     return { format: FORMAT, v: SAVE_VERSION,
-      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: Math.max(OLDEST, this.gen.v) }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave(), villages: this.villages.export(), news: this.news.export(), books: this.books.export(), goals: this.goals.export(), upgrades: this.upgrades.export(), guide: this.guide.export(), lesson: this.lesson.export(), facing: this.facing.export(), places: this.bookmarks.export() }, meta };
+      game: { seed: this.seed, size: this.map.w, gen: { ...this.gen, v: Math.max(OLDEST, this.gen.v) }, tick: this.tick, rng: this.rng.save(), edits: this.map.exportEdits(), track: this.track.export(), spans: this.track.exportSpans(), wear: this.wear.export(), signals: this.signals.export(), rail: this.railSave(), money: this.money.export(), pax: { ...this.passengers.export(), ratings: this.ratings.export() }, wood: this.woodSave(), villages: this.villages.export(), news: this.news.export(), books: this.books.export(), goals: this.goals.export(), stages: this.stages.export(), upgrades: this.upgrades.export(), guide: this.guide.export(), lesson: this.lesson.export(), facing: this.facing.export(), places: this.bookmarks.export() }, meta };
   }
 
   /** Industries, their stations' machinery, goods on trains, the stores (save v12). */
@@ -135,7 +138,7 @@ export class World {
     try { w.stations.import(g.rail.stations); w.lineside.import(g.rail.lineside); w.roster.import(g.rail.roster); w.trains.import(g.rail.trains); w.office.import(g.rail.office); } catch (e) { throw new SaveError(`its stations or trains are damaged (${e.message})`); }
     try { w.money.import(g.money); w.passengers.import(g.pax); w.ratings.import(g.pax.ratings); } catch (e) { throw new SaveError(`its money or passengers are damaged (${e.message})`); }
     try { w.industries.import(g.wood.industries); w.gantry.import(g.wood.gantry); w.industries.wood = g.wood.delivered; w.bulk.import(g.wood.bulk); w.stores.import(g.wood.stores); } catch (e) { throw new SaveError(`its industries are damaged (${e.message})`); }
-    try { w.goals.import(g.goals); w.upgrades.import(g.upgrades); w.guide.import(g.guide); w.lesson.import(g.lesson); w.facing.import(g.facing); w.bookmarks.import(g.places); } catch (e) { throw new SaveError(e.message); }
+    try { w.goals.import(g.goals); w.stages.import(g.stages); w.upgrades.import(g.upgrades); w.guide.import(g.guide); w.lesson.import(g.lesson); w.facing.import(g.facing); w.bookmarks.import(g.places); } catch (e) { throw new SaveError(e.message); }
     w.meta = s.meta;
     return w;
   }
@@ -148,7 +151,7 @@ export class World {
 
   /** Short hash of the snapshot, for tests and the debug overlay. */
   hash() {
-    const s = JSON.stringify(this.snapshot()) + this.map.hash() + this.track.hash() + JSON.stringify(this.railSave()) + JSON.stringify(this.money.export()) + JSON.stringify(this.passengers.export()) + JSON.stringify(this.ratings.export()) + JSON.stringify([this.goals.export(), this.upgrades.export()]) + JSON.stringify(this.woodSave()) + JSON.stringify([this.villages.export().points, this.news.export(), this.books.export()]);
+    const s = JSON.stringify(this.snapshot()) + this.map.hash() + this.track.hash() + JSON.stringify(this.railSave()) + JSON.stringify(this.money.export()) + JSON.stringify(this.passengers.export()) + JSON.stringify(this.ratings.export()) + JSON.stringify([this.goals.export(), this.stages.export(), this.upgrades.export()]) + JSON.stringify(this.woodSave()) + JSON.stringify([this.villages.export().points, this.news.export(), this.books.export()]);
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return (h >>> 0).toString(16).padStart(8, '0');

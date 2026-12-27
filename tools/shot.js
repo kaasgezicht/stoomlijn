@@ -2,7 +2,8 @@
 //   node tools/shot.js            all scenes in tests/scenes/
 //   node tools/shot.js boot       one scene
 // A scene module exports { query, run(page, ctx) } and optionally `device` (page options:
-// viewport, deviceScaleFactor, isMobile, hasTouch) to emulate a phone, and `wander`: trains without stops run on, as in tests/sim/wander.js. Fails on any console error,
+// viewport, deviceScaleFactor, isMobile, hasTouch) to emulate a phone, `wander`: trains without stops run on, as in tests/sim/wander.js, and `stages`:
+// the game as a player gets it, one thing after another (PLAN §118.3); without it a world from the URL has everything open. Fails on any console error,
 // page error or failed check (ctx.expect).
 import { createRequire } from 'node:module';
 import { mkdirSync, readdirSync } from 'node:fs';
@@ -42,7 +43,7 @@ for (const name of names) {
     expect: (ok, msg) => { if (!ok) errors.push('check failed: ' + msg); },
   };
   try {
-    await page.goto(`http://127.0.0.1:${PORT}/index.html${scene.query || ''}`);
+    await page.goto(`http://127.0.0.1:${PORT}/index.html${scene.stages || !scene.query ? scene.query || '' : `${scene.query}&open=1`}`);
     await page.waitForFunction(() => window.game, null, { timeout: 5000 });
     await page.evaluate(() => window.game.ready);                  // a world from the URL is made in a worker
     if (scene.wander) await page.evaluate(() => { window.game.world.orders.constructor.prototype.idle = () => false; });

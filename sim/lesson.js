@@ -22,7 +22,7 @@ export class Lesson {
 
   stop() { this.on = false; this.over = true; }
   step() {
-    const w = this.world; if (this.over || w.tick % EVERY) return;
+    const w = this.world; if (this.over || w.tick % EVERY || !w.stages.has('signals')) return;
     if (this.on) return this.watch();
     const key = `${w.graph.version},${w.stations.version},${w.trains.list.size}`; if (running(w).length !== 2 || this.looked === key) return;
     this.looked = key; const n = this.net(); if (n && !this.wide(n) && this.place(n)) this.on = true;

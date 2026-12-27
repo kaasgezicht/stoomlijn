@@ -106,8 +106,8 @@ test('balance: one train earns the goods for 100 tiles of track, or a new engine
   const long = haul('ironmine', 'factory', 'bulk', 'hopper', 100, 'long');
   near(long.t, iron.t / 2, 'the Long game takes twice as long'); near(long.pay, iron.pay / 2, 'and pays half', 1);
 });
-test('balance: the first line fits in the starting stores, a second needs hauling or the market', () => {
+test('balance: the first two lines fit in the starting stores, five need hauling or the market', () => {
   const { wood, iron } = STORES.start, B = STORES.build, first = k => 200 * (T[k] || 0) + 2 * (B.station[k] || 0) + (B.depot[k] || 0) + (k === 'iron' ? STOCK.locos.tank.iron + 2 * STOCK.wagons.coach.iron : 0);
-  assert.ok(first('wood') < wood * 0.7 && first('iron') < iron * 0.7, `${first('wood')} wood, ${first('iron')} iron`);
-  assert.ok(2 * first('wood') > wood && 2 * first('iron') > iron);
+  assert.ok(2 * first('wood') < wood * 0.7 && 2 * first('iron') < iron * 0.7, `${first('wood')} wood, ${first('iron')} iron`);
+  assert.ok(5 * first('wood') > wood * 1.2 && 5 * first('iron') > iron);
 });

@@ -38,13 +38,19 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 40;
+export const SAVE_VERSION = 41;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v40 -> v41 (§118.3, §118.4): game.stages: an older game keeps all it could use: signals, every engine and wagon, coal stages; wood after 200 passengers, iron and
+  // coal together after 200 t of logs, or where such a station stands. All its stores may be sold, and it isn't told that they run low
+  40: s => {
+    const g = s.game, cls = (g.rail.stations.stations || []).map(q => q[2]), open = ['signals'], st = g.wood.stores; if ((g.pax.carried || 0) >= 200 || cls.includes('wood')) open.push('wood'); if ((g.wood.delivered || 0) >= 200 || cls.includes('bulk')) open.push('iron', 'coal');
+    return { ...s, v: 41, game: { ...g, stages: { all: false, wares: true, crane: true, ore: 0, last: null, open: open.map(k => [k, g.tick]) }, wood: { ...g.wood, stores: { ...st, kept: { wood: -1e9, iron: -1e9, coal: -1e9 }, warned: ['wood', 'iron', 'coal'] } } } };
+  },
   // v38 -> v39 (§112): trains add stop (where the plan has it stop to set back: [x, y, p, s, tiles into it] or null) and legs ([tiles since the last station, those
   // with the engine at the back, how many legs were mostly so]); game.facing.told: the player has heard that this is slower
   // v39 -> v40: the stores keep their months, and what was bought and sold

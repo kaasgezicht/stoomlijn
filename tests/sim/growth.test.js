@@ -1,8 +1,9 @@
 // Villages that grow by what trains bring, and the news of it (G2a, PLAN §38).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { asOld } from './oldgame.js';
 import { World } from '../../sim/world.js';
-import { VILLAGES as C } from '../../sim/data.js';
+import { GOALS, VILLAGES as C } from '../../sim/data.js';
 import { CITY, villageLevel } from '../../sim/villages.js';
 import { KEEP } from '../../sim/news.js';
 import { TICKS_PER_DAY, TICKS_PER_MONTH } from '../../sim/clock.js';
@@ -19,7 +20,7 @@ test('a village served for most of a year is a town, and pays no more in a year 
   // it goes on the same from a save
   const s = JSON.parse(JSON.stringify(w.toSave())), o = World.fromSave(s); assert.equal(o.hash(), w.hash()); assert.deepEqual(o.news.export(), w.news.export());
   days(w, 3); days(o, 3); assert.equal(o.hash(), w.hash());
-  a.play(TICKS_PER_MONTH - 3 * TICKS_PER_DAY); cash.push(worth()); assert.ok(cash[1] - cash[0] < 55000, `${cash}`);      // 51,800; it was 37,000 while the train took a works wagon along and paid for its own mending
+  a.play(TICKS_PER_MONTH - 3 * TICKS_PER_DAY); cash.push(worth()); assert.ok(cash[1] - cash[0] - GOALS.list[1].money < 55000, `${cash}`);      // 51,800 and a milestone; it was 37,000 while the train took a works wagon along and paid for its own mending
 });
 
 test('passengers give points by the rating, shared by the villages of a station', () => {
@@ -63,5 +64,5 @@ test('the newest news stays; damaged growth or news is refused; a v23 save start
   bad(g => { g.news[0][2] = 'war'; }); bad(g => { g.villages.points = [[0, -5]]; }); bad(g => { delete g.news; });
   assert.equal(World.fromSave(JSON.parse(s)).news.count, KEEP + 5);
   const old = JSON.parse(JSON.stringify(world('g2').toSave())); old.v = 23; old.game.villages = old.game.villages.list; delete old.game.news;
-  assert.equal(World.fromSave(old).hash(), world('g2').hash());
+  assert.equal(World.fromSave(old).hash(), asOld(world('g2')).hash());
 });

@@ -23,6 +23,7 @@ export function newGameHTML(guide = false) {
     <label class="row">${T.mapSize}<select data-f="size">${SIZES.map(s => `<option value="${s}" ${s === DEFAULT_SIZE ? 'selected' : ''}>${s} × ${s}${s >= 2048 ? ' ' + T.huge : ''}</option>`).join('')}</select></label>
     <label class="row">${T.seed}<input data-f="seed" value="${randomSeed()}" maxlength="24" autocomplete="off"><button data-act="dice" title="${T.randomSeed}" aria-label="${T.randomSeed}">${ICONS.dice}</button></label>
     <label class="row sw" title="${T.guide.offerTip}"><input type="checkbox" data-f="guide" ${guide ? 'checked' : ''}> ${T.guide.offer}</label>
+    <label class="row sw" title="${T.growth.allTip}"><input type="checkbox" data-f="open"> ${T.growth.all}</label>
     <fieldset><legend>${T.groups.company}</legend>
     <label class="row" title="${T.fin.paceTips.normal} ${T.fin.paceTips.long}">${T.fin.pace}<select data-f="pace">${PACES.map(k => `<option value="${k}" title="${T.fin.paceTips[k]}">${T.fin.paces[k]}</option>`).join('')}</select></label>
     <label class="row" title="${T.fin.levelTip}">${T.fin.level}<select data-f="level">${[...Object.keys(MONEY.levels), 'custom'].map(k => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${T.fin.levels[k]}</option>`).join('')}</select></label>
@@ -71,10 +72,10 @@ export function syncNewGame(el, target) {
 }
 
 /** The "making the world" panel body, and how to update its progress bar. */
-export const makingHTML = (train = '') => `<h2>${T.making}</h2><div class="scene run"><span class="train">${train}</span></div><progress max="100" value="0"></progress><p class="small" data-stage>${T.stages.shape}</p>`;
+export const makingHTML = (train = '') => `<h2>${T.making}</h2><div class="scene run"><span class="train">${train}</span></div><progress max="100" value="0"></progress><p class="small" data-stage>${T.growth.shape}</p>`;
 export function showProgress(el, f, stage) {
   const bar = el.querySelector('progress'), st = el.querySelector('[data-stage]');
   if (bar) bar.value = Math.round(f * 100);
   const run = el.querySelector('.run .train'); if (run) run.style.right = `${Math.round(f * 50) * 2}%`;            // it leaves to the left as the world is made
-  if (st && T.stages[stage]) st.textContent = T.stages[stage];
+  if (st && T.growth[stage]) st.textContent = T.growth[stage];
 }

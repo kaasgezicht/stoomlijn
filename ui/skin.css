@@ -282,3 +282,4 @@ canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; curso
 #sigmenu .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } #sigmenu .ico2 { min-width: 0; min-height: 48px; padding: 0 4px; gap: 5px; text-align: left; line-height: 1; } #sigmenu .ico2 small { display: block; margin-top: 2px; font: 12px/1.1 system-ui, sans-serif; opacity: .9; }
 #sigmenu:not(:has(.grid)) { width: 170px; }
 @media (max-height: 480px) { body:has(#sigmenu:not([hidden])) #build .dock { display: none; } #sigmenu { width: 280px; } }      /* a phone on its side: the tools make room while it is open */
+.goal small.or { margin: 3px 0; opacity: .7; } .goal.next { border-top: 0; }

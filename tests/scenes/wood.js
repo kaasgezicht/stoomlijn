@@ -29,9 +29,9 @@ async function line(page, type) {
 
 export async function run(page, { shot, expect }) {
   await page.evaluate(() => { game.world.money.cash = 1e6; });
-  const locked = await page.evaluate(() => { const s = game.world.map.sites.industries.find(i => i.type === 'sawmill'); return s && game.world.stations.plan({ x: s.track[0], y: s.track[1], len: 0, cls: 'wood' })?.why; });
-  expect(locked === 'woodLocked', `the wood station is locked before 200 passengers (${locked})`);
-  await page.evaluate(() => { game.world.passengers.carried = 200; });
+  const locked = await page.evaluate(() => { game.world.stages.all = false; const s = game.world.map.sites.industries.find(i => i.type === 'sawmill'); return s && game.world.stations.plan({ x: s.track[0], y: s.track[1], len: 0, cls: 'wood' })?.why; });
+  expect(locked === 'woodLocked', `the wood station waits for its stage (${locked})`);
+  await page.evaluate(() => { game.world.stages.at.set('wood', 0); });
 
   const a = await line(page, 'sawmill');
   expect(!a.why, `a line and a wood station at the sawmill (${JSON.stringify(a)})`);

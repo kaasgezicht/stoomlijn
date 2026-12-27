@@ -28,7 +28,7 @@ export async function run(page, { shot, expect }) {
   await page.click('#trains [data-act="buy"]'); await frames(page); const t = await page.evaluate(() => [...game.world.trains.list.keys()][0]); expect(t, 'a train bought in the store');
   await page.evaluate(id => game.trains.open('depot', id), ids.d); await frames(page); expect(/Train 1/.test(await text(page)), 'the depot shows the train in it');
   await page.click('#trains [data-act="store"]'); await page.click('#trains [data-tab="upgrades"]'); await frames(page);
-  const up = await text(page); expect(/Engine shed/.test(up) && /Mend 300 pieces/.test(up), `the upgrades (${up})`); await shot('-upgrades');
+  const up = await text(page); expect(/Engine shed/.test(up) && !/track office/i.test(up), `the upgrades (${up})`); await shot('-upgrades');
   await page.click('#trains [data-act="buyShed"]'); await frames(page); expect(await page.evaluate(id => game.world.stations.depots.get(id).shed, ids.d) && /Built/.test(await text(page)), 'the engine shed is built');
   await page.click('#build [data-tool="depot"]'); await page.keyboard.press('Control+z'); await page.click('#build [data-tool="depot"]'); await frames(page); expect(!await page.evaluate(id => game.world.stations.depots.get(id).shed, ids.d), 'Undo takes it away');
   await page.evaluate(id => { game.trains.open('store', id); }, ids.d); await page.click('#trains [data-act="buyShed"]'); await frames(page);

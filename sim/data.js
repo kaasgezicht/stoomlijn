@@ -13,6 +13,7 @@ import track from '../data/track.json' with { type: 'json' };
 import ratings from '../data/ratings.json' with { type: 'json' };
 import villages from '../data/villages.json' with { type: 'json' };
 import goals from '../data/goals.json' with { type: 'json' };
+import stages from '../data/stages.json' with { type: 'json' };
 
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
@@ -98,7 +99,7 @@ export const UPKEEP = freeze(upkeep);
 export const TRACK = freeze(track);
 
 /**
- * The company's stores and the market (PLAN §26). start (t); low (t): hardly any left; yield: t in the stores per t delivered;
+ * The company's stores and the market (PLAN §26). start (t); low (t): hardly any left; warn: the share of the start at which the player is told; yield: t in the stores per t delivered;
  * market: price (£ a tonne to buy), sell (what selling pays of that), lots (t a button trades), move
  * (the price's change per 10 t), back (share of the way back to normal a day), min and max (× the
  * price); build: goods per tile of track or span, per station by class, per depot.
@@ -127,7 +128,13 @@ export const VILLAGES = freeze(villages);
 
 /**
  * Milestones and upgrades (PLAN §56). list: id, kind (people: carried; places: villages served; logs, freight: tonnes
- * brought; level: a served village's), need, money and goods it pays, opens (a yard station or an upgrade). upgrades: goal
+ * brought; level: a served village's), need, money it pays, opens (an upgrade). upgrades: goal
  * (the milestone that opens it), price, bill; machines: speed (times that of cranes, chutes and pits).
  */
 export const GOALS = freeze(goals);
+
+/**
+ * Stages (PLAN §118.3; sim/stages.js). gap: steps between two; list: id, needs (works that must be on the map), any (one of these is enough; within one all
+ * must be met: people carried, trains, places served, logs and ore brought in t); wares: the stage from which an engine or wagon is sold (none: from the start).
+ */
+export const STAGES = freeze(stages);

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { TileMap } from '../../sim/map.js';
 import { World } from './wander.js';
 import { layPath } from '../../sim/track/lay.js';
-import { GOALS, STATION_CLASSES, STOCK } from '../../sim/data.js';
+import { GOALS, STOCK } from '../../sim/data.js';
 import { GOAL_LIST } from '../../sim/goals.js';
 import { UPGRADES } from '../../sim/rail/upgrades.js';
 import { planPieces } from '../../sim/build/pieces.js';
@@ -18,16 +18,16 @@ import { AutoPlayer } from './autoplayer.js';
 const flat = (rules = {}, pace = 'normal') => { const map = new TileMap(96, 96); map.heights.fill(8); const w = new World('goals', { map, rules, pace }); return { w, map }; };
 const steps = (w, n) => { for (let i = 0; i < n; i++) w.step(); };
 
-test('a milestone is reached once, pays into the books and the stores, and is told', () => {
-  const { w } = flat(), cash = w.money.cash, wood = w.stores.have.wood; steps(w, 20); assert.equal(w.goals.done.size, 0);
+test('a milestone is reached once, pays into the books, and is told', () => {
+  const { w } = flat(), cash = w.money.cash, wood = w.stores.have.wood; steps(w, 20); assert.equal(w.goals.done.size, 0); const [a, b] = GOALS.list;
   w.passengers.carried = 210; steps(w, 40); assert.deepEqual([...w.goals.done], ['first', 'wood']);
-  assert.equal(w.money.total.rewards, GOALS.list[0].money); assert.equal(w.money.cash - cash, GOALS.list[0].money); assert.equal(w.stores.have.wood - wood, 40);
+  assert.equal(w.money.total.rewards, a.money + b.money); assert.equal(w.money.cash - cash, a.money + b.money); assert.equal(w.stores.have.wood, wood, 'money only (PLAN §118.4)');
   assert.deepEqual(w.news.list.map(e => [e.kind, e.name]), [['goal', 'first'], ['goal', 'wood']]);
   const h = flat({ income: 0 }, 'long').w; h.passengers.carried = 60; steps(h, 10); assert.equal(h.money.total.rewards, Math.round(GOALS.list[0].money * h.money.factor)); assert.ok(h.money.factor < 0.5);
 });
 
-test('the list fits the game: the yard stations unlock at the same counts, every upgrade has its milestone and texts', () => {
-  const of = o => GOAL_LIST.find(g => g.opens === o); for (const c of ['wood', 'bulk']) assert.equal(of(c).need, STATION_CLASSES[c].unlock);
+test('the list fits the game: every upgrade has its milestone and texts', () => {
+  const of = o => GOAL_LIST.find(g => g.opens === o);
   for (const k of UPGRADES) { assert.equal(of(k).id, GOALS.upgrades[k].goal); for (const t of ['names', 'info', 'bought', 'opened', 'next']) assert.ok(T.upgrades[t][k], `${t} ${k}`); }
   const { w } = flat(); for (const g of GOAL_LIST) { assert.ok(T.upgrades.titles[g.id]); assert.match(goalText(g.id, w), /^Milestone reached: .+ You get /); assert.match(goalsHtml(w), new RegExp(T.upgrades.titles[g.id])); }
 });
@@ -75,8 +75,8 @@ test('an older save: what was reached counts without its reward; who could build
   const v = World.fromSave(old, map); assert.deepEqual([...v.goals.done], ['first', 'wood']); steps(v, 20); assert.equal(v.money.total.rewards, 0); assert.equal(v.news.list.length, 0); assert.deepEqual(v.upgrades.export(), ['junction']);
 });
 
-test('the automatic player reaches the first milestones, and the store shows the rest locked', () => {
+test('the automatic player reaches the first milestones, and the store leaves the rest to the milestones', () => {
   const w = new World('s1', { size: 256 }), a = new AutoPlayer(w); assert.ok(a.expand()); a.play(3000 * 11); assert.ok(w.goals.done.size >= 3, [...w.goals.done].join());
   assert.equal(w.money.total.rewards, GOAL_LIST.filter(g => w.goals.has(g.id)).reduce((s, g) => s + (g.money || 0), 0));
-  const h = storeHtml(w, { id: [...w.stations.depots.keys()][0], tab: 'upgrades', loco: 'tank', ed: { loco: 'tank', wagons: [], sel: -1 } }); assert.match(h, /data-act="upgrade:junction"/); assert.match(h, /Grand stations.*grows into a city/s); assert.ok(!/data-act="upgrade:grand"/.test(h));
+  const h = storeHtml(w, { id: [...w.stations.depots.keys()][0], tab: 'upgrades', loco: 'tank', ed: { loco: 'tank', wagons: [], sel: -1 } }); assert.match(h, /data-act="upgrade:junction"/); assert.ok(!/Grand stations/.test(h)); assert.match(goalsHtml(w), /grows into a city/); assert.ok(!/data-act="upgrade:grand"/.test(h));
 });

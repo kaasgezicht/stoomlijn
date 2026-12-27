@@ -32,14 +32,14 @@ export function yardHtml(w, s) {
     yard = kind ? R.bunker[kind](Math.round(i.stock), cap) : R.works(Math.round(i.stock), Math.round(i.iron), cap);
     lines.push((kind ? R.winds : R.smelts)(r1(w.industries.rate(i)), i.level)); waits = kind ? R.bunkerEmpty : R.worksFull;
     if (idle) lines.push(R.idle[idle]);
-    if (!kind && !idle) { const p = Math.round((C.both - 1) * 100), only = i.stock < 0.01 ? 'coal' : i.iron < 0.01 ? 'iron' : ''; lines.push(only ? R.onePay(only, p) : R.bothPay(p)); }
+    if (!kind && !idle) { const p = Math.round((C.both - 1) * 100), only = i.stock < 0.01 ? 'coal' : i.iron < 0.01 ? 'iron' : ''; lines.push(only ? (w.stages.has(only) ? R.onePay(only, p) : '') : R.bothPay(p)); }
   }
   if (w.industries.neglected(i)) lines.push(R.neglected(i.idle));
   if (i.type === 'workshop' || i.type === 'factory') lines.push(R.toStores[s.cls]);
   lines.push(R.reach(Math.max(1, Math.floor((s.len - STOCK.locos.tank.parts[0].len) / (STOCK.wagons.hopper.parts[0].len + STOCK.gap)))));
   if (t) lines.push(k.wait > WAITS ? waits : wood ? R.craneBusy(R.train(t.name)) : R.machineBusy[kind ? 'mine' : 'factory'](R.train(t.name)));
   if (t) lines.push(R.aboard(Math.round(w.gantry.onBoard(t, s.cls)), capOf(t, s.cls)));
-  return `<p>${info}</p><p class="live">${yard}<br><small>${lines.join('<br>')}</small></p>`;
+  return `<p>${info}</p><p class="live">${yard}<br><small>${lines.filter(Boolean).join('<br>')}</small></p>`;
 }
 
 /** A figure of a train as text with a bar under it: full from 0 to 1; low: it needs care. */

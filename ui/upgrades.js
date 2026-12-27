@@ -2,7 +2,8 @@
 // milestones that open them (sim/goals.js) as a page of the Money panel, with how far each is.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
-import { GOALS } from '../sim/data.js';
+import { GOALS, STAGES, STOCK, TRACK } from '../sim/data.js';
+import { STAGE } from '../sim/stages.js';
 import { GOAL, GOAL_LIST } from '../sim/goals.js';
 import { UPGRADES } from '../sim/rail/upgrades.js';
 import { TileMap } from '../sim/map.js';
@@ -37,24 +38,39 @@ function levelPart(w, g) {
   return Math.min(1, Math.max(0, ...w.villages.list.filter(v => w.goals.places.has(v.id)).map(v => ((v.level || 0) >= g.need ? 1 : (w.villages.points.get(v.id) || 0) / w.villages.pointsFor(g.need)))));
 }
 
-/** The company's upgrades as cards. card, sale: the store's own parts (ui/store.js). */
+/** The company's upgrades as cards, those a milestone has opened (what is still to come: goalsHtml). card, sale: the store's own parts (ui/store.js). */
 export function upgradeCards(w, { card, sale }) {
-  return UPGRADES.map(k => {
-    const up = w.upgrades, own = up.has(k), locked = up.locked(k), p = up.price(k), g = GOAL[GOALS.upgrades[k].goal];
-    return card(`tall ${own ? 'have' : locked ? 'locked' : ''}`, PICS[k]({ cls: locked ? 'shade' : '' }), U.names[k], D.company, U.info[k],
-      own ? `<p class="done"><i class="ico good"></i> ${U.have}</p>` : locked ? `<div class="need"><i class="ico lock"></i>${progress(w, g)}</div>` : sale(`upgrade:${k}`, U.names[k], p.money, p.bill));
+  return UPGRADES.filter(k => !w.upgrades.locked(k)).map(k => {
+    const own = w.upgrades.has(k), p = w.upgrades.price(k);
+    return card(`tall ${own ? 'have' : ''}`, PICS[k](), U.names[k], D.company, U.info[k],
+      own ? `<p class="done"><i class="ico good"></i> ${U.have}</p>` : sale(`upgrade:${k}`, U.names[k], p.money, p.bill));
   }).join('');
 }
 
+/** What opens next (sim/stages.js): what it brings, and each way there with how far it is. */
+function nextHtml(w) {
+  const n = w.stages.next(), S = T.growth; if (!n) return '';
+  const way = c => Object.keys(c).map(k => { const got = Math.min(c[k], Math.floor(w.stages.got(k))); return `<small>${S.need[k](c[k])} (${got.toLocaleString('en')})</small><span class="bar"><i style="width:${Math.round(100 * got / c[k])}%"></i></span>`; }).join('');
+  return `<div class="goal next"><i class="ico clock"></i><div><b>${S.next(S.names[n.stage.id])}</b><small class="opens">${S.brings[n.stage.id]}</small>${n.soon ? `<small>${S.soon}</small>` : n.stage.any.map(way).join(`<small class="or">${S.or}</small>`)}</div></div>`;
+}
+/** The track office, as long as it can't be bought: how much is mended. */
+const officeNext = w => (w.office.locked && !w.office.built && w.office.mended ? `<div class="goal"><i class="ico clock"></i><div><b>${D.office}</b><small>${D.officeLocked(w.office.mended, TRACK.office.unlock)}</small><span class="bar"><i style="width:${Math.round(100 * w.office.mended / TRACK.office.unlock)}%"></i></span></div></div>` : '');
+/** The news of a stage that opened. there: its works are on this map. */
+export const stageText = (id, there) => (there ? T.growth.opened[id] : T.growth.plans(Object.keys(STOCK.locos).filter(k => STAGES.wares[k] === id && !STOCK.locos[k].works).map(k => T.rail.locos[k])));
+/** When the works of this type can be used: words for its panel, or '' when it is open. */
+export const waitsText = (w, type) => stageWaits(w.stages.waits(type));
+/** When stage id opens, in words; '' for none. */
+export function stageWaits(id) { const s = STAGE[id]; return s ? T.growth.waits(T.growth.names[id], s.any.map(c => Object.keys(c).map(k => T.growth.need[k](c[k])).join(T.growth.and)).join(T.growth.orElse)) : ''; }
+
 /** The milestones, those still ahead first: what is asked, what it pays and what it opens. */
 export function goalsHtml(w) {
-  const open = GOAL_LIST.filter(g => !w.goals.has(g.id)), done = GOAL_LIST.filter(g => w.goals.has(g.id)), GOODS = { wood: 'logs', iron: 'iron' };
-  const pays = g => { const r = w.goals.reward(g); return (r.money ? tag(`+${money(r.money)}`) : '') + Object.entries(r.goods).map(([k, t]) => tag(`+${T.build.tonnes(t)}`, false, ICONS[GOODS[k]])).join(''); };
+  const open = GOAL_LIST.filter(g => !w.goals.has(g.id)), done = GOAL_LIST.filter(g => w.goals.has(g.id));
+  const pays = g => { const r = w.goals.reward(g); return r ? tag(`+${money(r)}`) : ''; };
   const row = (g, got) => `<div class="goal${got ? ' got' : ''}"><i class="ico ${got ? 'good' : 'clock'}"></i><div><b>${U.titles[g.id]}</b>${got ? `<small>${U.goals[g.kind](g.need)}</small>` : progress(w, g)}${g.opens ? `<small class="opens">${U.opens(U.opened[g.opens])}</small>` : ''}</div><span class="tags">${pays(g)}</span></div>`;
-  return `<p><small>${U.how}</small></p>${open.length ? open.map(g => row(g, false)).join('') : `<p>${U.all}</p>`}${done.length ? `<h4>${U.reached(done.length, GOAL_LIST.length)}</h4>${done.map(g => row(g, true)).join('')}` : ''}`;
+  return `${nextHtml(w)}<p><small>${U.how}</small></p>${officeNext(w)}${open.length ? open.map(g => row(g, false)).join('') : `<p>${U.all}</p>`}${done.length ? `<h4>${U.reached(done.length, GOAL_LIST.length)}</h4>${done.map(g => row(g, true)).join('')}` : ''}`;
 }
 /** A milestone's news, with what it brought. */
 export function goalText(id, w) {
-  const g = GOAL[id], r = w ? w.goals.reward(g) : { money: 0, goods: {} }, got = [r.money ? money(r.money) : '', ...Object.entries(r.goods).map(([k, t]) => `${T.build.tonnes(t)} ${T.build.goods[k]}`)].filter(Boolean).join(', ');
+  const g = GOAL[id], r = w ? w.goals.reward(g) : 0, got = r ? money(r) : '';
   return `${U.news(U.goals[g.kind](g.need), got)}${g.opens ? ` ${U.next[g.opens]}` : ''}`;
 }

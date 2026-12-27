@@ -13,6 +13,7 @@ import { stationSprites } from '../render/stations.js';
 import { partSprite } from '../render/atlas.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { villageAt } from './village.js';
+import { worksAt } from './workspanel.js';
 
 /** Half a finger, half a mouse's reach, in CSS pixels. */
 export const FINGER = 22, MOUSE = 14;
@@ -25,7 +26,7 @@ function onPicture(cam, o, px, py) {
   const d = s.dep[j * s.w + i]; return d === -Infinity ? null : d + o.X + o.Y + o.Z;
 }
 /**
- * The thing a tap at (px, py) means: { kind: 'signal' | 'train' | 'place' | 'depot' | 'station' | 'village' | 'track' (of: its key), of }, or null.
+ * The thing a tap at (px, py) means: { kind: 'signal' | 'train' | 'place' | 'depot' | 'station' | 'village' | 'works' | 'track' (of: its key), of }, or null.
  * reach: how near counts, in the canvas's pixels.
  */
 export function thingAt(w, cam, px, py, reach) {
@@ -59,5 +60,6 @@ export function thingAt(w, cam, px, py, reach) {
   const vil = hit && villageAt(w, hit.x, hit.y);
   if (vil) { const [x, y] = toScreen(cam, (vil.x + vil.w / 2) * 16, (vil.y + vil.h / 2) * 16, w.map.corner(Math.floor(vil.x + vil.w / 2), Math.floor(vil.y + vil.h / 2)) * 8), d = Math.hypot(x - px, y - py); return best([...far.filter(q => q.d < Math.min(reach, d)), { kind: 'village', of: vil, d }]); }
   const by = best(far.filter(q => q.d < reach)); if (by) return by;
-  const q = trackAt(w, cam, px, py, reach); return q && { kind: 'track', of: q.key };       // last in line: the track itself (PLAN §118.6)
+  const q = trackAt(w, cam, px, py, reach); if (q) return { kind: 'track', of: q.key };       // nearly last in line: the track itself (PLAN §118.6)
+  const i = hit && worksAt(w, hit.x, hit.y); return i && { kind: 'works', of: i };
 }

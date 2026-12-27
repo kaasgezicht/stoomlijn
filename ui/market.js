@@ -18,14 +18,14 @@ export function createMarket({ getWorld, notice, onFind = () => {} }) {
 
   function row(w, k) {
     const S = w.stores, L = S.last, lot = (n, sell) => {
-      const ok = sell ? S.have[k] >= n : w.money.can(S.quote(k, n));
+      const ok = sell ? S.free(k) >= n - 1e-6 : w.money.can(S.quote(k, n));
       return `<button class="${ok || sell ? '' : 'dear'}" data-${sell ? 'sell' : 'buy'}="${k}" data-n="${n}" ${ok ? '' : 'disabled'}><b>${M.tonnes(n)}</b><small>${money(S.quote(k, n, sell))}</small></button>`;
     };
     const p = Math.round((S.level[k] - 1) * 100);
     return `<section class="good"><div class="ware">${ICONS[k === 'wood' ? 'logs' : k]}<h4>${M.names[k]}<b>${B.tonnes(Math.floor(S.have[k]))}</b></h4>
         <p><small>${M.each(money(S.price(k)))} · <span class="trend">${ICONS[p > 0 ? 'up' : p < 0 ? 'down' : 'same']}${M.trend(p)}</span><br>${M.flow(Math.round(L.in[k]), Math.round(L.out[k]))}</small></p></div>
       <div class="lots"><span>${M.buy}</span>${LOTS.map(n => lot(n, false)).join('')}<span>${M.sell}</span>${LOTS.map(n => lot(n, true)).join('')}</div>
-      <p><small>${M.use[k]}</small></p></section>`;
+      <p><small>${M.use[k]}${S.free(k) < S.have[k] - 0.5 && S.free(k) < LOTS.at(-1) ? ` ${M.kept(Math.floor(S.have[k] - S.free(k)))}` : ''}</small></p></section>`;
   }
   const html = w => (open ? `<div class="panel"><header><h3>${M.title}</h3><button class="close" data-act="toggle" title="${T.rail.close}">${ICONS.cancel}</button></header><div class="awning"></div>
       ${GOODS.map(k => row(w, k)).join('')}
@@ -44,7 +44,7 @@ export function createMarket({ getWorld, notice, onFind = () => {} }) {
     if (b.dataset.act === 'toggle') open = !open;
     if (b.dataset.act === 'auto') S.autoCoal = b.checked;
     if (buy) { const m = money(S.quote(buy, N)); notice(S.buy(buy, N) ? T.rail.why.money : M.bought(N, B.goods[buy], m)); }
-    if (sell) { const m = money(S.quote(sell, N, true)); notice(S.sell(sell, N) ? M.short(B.goods[sell]) : M.sold(N, B.goods[sell], m)); }
+    if (sell) { const m = money(S.quote(sell, N, true)), why = S.sell(sell, N); notice(why ? why === 'kept' ? M.kept(Math.floor(S.have[sell] - S.free(sell))) : M.short(B.goods[sell]) : M.sold(N, B.goods[sell], m)); }
     show();
   });
   return {

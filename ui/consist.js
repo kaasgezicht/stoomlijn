@@ -25,7 +25,7 @@ export function consistHtml(ed, w, spare, note = '', isNew = false) {
     <div class="adds"><button data-carmove="-1" title="${R.carLeft}" aria-label="${R.carLeft}" ${sel && ed.sel > 0 ? '' : 'disabled'}>${ICONS.carLeft}</button><button data-carmove="1" title="${R.carRight}" aria-label="${R.carRight}" ${sel && ed.sel < ed.wagons.length - 1 ? '' : 'disabled'}>${ICONS.carRight}</button><button data-carmove="0" title="${R.carRemove}" ${sel ? '' : 'disabled'}>${ICONS.bin}${D.takeOff}</button>
       ${sel ? '' : `<small>${R.pickCar}</small>`}</div>${sel ? `<div class="showroom small">${turnHtml(ed.wagons[ed.sel])}<div><h4>${R.wagonNames[ed.wagons[ed.sel]]}</h4><p>${R.wagonInfo[ed.wagons[ed.sel]]}</p></div></div>` : ''}
     <p class="sums"><small>${R.cars(ed.wagons.length + 1)} · ${R.summary(seats, len, STOCK.locos[ed.loco].vmax)}</small></p>${note}
-    <h4>${D.wagons}</h4><div class="shelf wagons">${WAGON_KINDS.map(card).join('')}</div>`;
+    <h4>${D.wagons}</h4><div class="shelf wagons">${WAGON_KINDS.filter(k => w.stages.sells(k) || ed.wagons.includes(k)).map(card).join('')}</div>`;
 }
 
 /** Put fresh HTML in the panel, and leave the train where it was scrolled to, or go to the chosen car. */

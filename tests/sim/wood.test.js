@@ -24,10 +24,10 @@ function setup(L = 80, unlock = true) {
 }
 const run = (w, n, until = () => false) => { for (let i = 0; i < n && !until(); i++) w.step(); };
 
-test('wood stations are locked until 200 passengers', () => {
-  const { w } = setup(80, false);
+test('wood stations wait for their stage', () => {
+  const { w } = setup(80, false); w.stages.all = false;
   assert.equal(w.stations.add(12, 20, 0, 'wood').why, 'woodLocked');
-  w.passengers.carried = 200;
+  w.stages.at.set('wood', 0);
   const s = w.stations.add(12, 20, 0, 'wood');
   assert.ok(s.id, JSON.stringify(s));
 });

@@ -14,6 +14,7 @@ export class Roster {
   buy(k) {
     if (!STOCK.locos[k]) return 'unknown';
     if (this.has(k)) return 'taken';
+    if (!this.world.stages.sells(k)) return 'locked';
     const p = this.price(k); if (!this.world.money.can(p)) return 'money';
     this.world.money.book('build', -p); this.owned.add(k); return null;
   }

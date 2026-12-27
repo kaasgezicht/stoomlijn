@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { TileMap } from '../../sim/map.js';
 import { World } from './wander.js';
 import { layPath } from '../../sim/track/lay.js';
-import { CARGO, STOCK, STORES, UPKEEP, STATION_CLASSES } from '../../sim/data.js';
+import { CARGO, STOCK, STORES, UPKEEP } from '../../sim/data.js';
 import { haulPay } from '../../sim/rail/gantry.js';
 import { siteCounts } from '../../sim/gen/index.js';
 import { defaultGen, normGen } from '../../sim/gen/params.js';
@@ -27,10 +27,10 @@ function setup(type = 'coalmine', L = 80, unlock = true) {
 const run = (w, n, until = () => false) => { for (let i = 0; i < n && !until(); i++) w.step(); };
 const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, `${m}: ${a} and ${b}`);
 
-test('coal and iron stations unlock after 200 t of logs, one per industry, on its row', () => {
-  const { w } = setup('coalmine', 80, false);
-  assert.equal(w.stations.add(13, 20, 0, 'bulk').why, 'bulkLocked');
-  w.industries.wood = STATION_CLASSES.bulk.unlock;
+test('coal stations wait for their stage; one per industry, on its row', () => {
+  const { w } = setup('coalmine', 80, false); w.stages.all = false;
+  assert.equal(w.stations.add(13, 20, 0, 'bulk').why, 'coalLocked');
+  w.stages.at.set('coal', 0);
   assert.equal(w.stations.add(40, 20, 0, 'bulk').why, 'bulkRow');
   assert.equal(w.stations.add(13, 20, 0, 'bulk').len, 8);
   assert.equal(w.stations.add(13, 20, 0, 'bulk').why, 'yardTaken');

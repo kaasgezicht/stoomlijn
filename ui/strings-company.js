@@ -57,11 +57,26 @@ export const COMPANY = {
   },
   // wood, iron and coal, from the top bar (PLAN §117)
   good: {
-    tip: 'Wood, iron and coal in store', price: 'Price a tonne', sells: m => `Selling pays ${m}.`, toMarket: 'To the market', noGraph: 'After the first month a graph shows here how it goes.',
+    tip: 'Wood, iron and coal in store', low: k => ({ wood: 'Your wood is running low.', iron: 'Your iron is running low.', coal: 'Your coal is running low. The game buys it by itself when there is none left.' })[k], byItself: 'When there is none left, the game buys what the engines need by itself.', onlyMarket: 'For now you can only buy it on the market.', price: 'Price a tonne', sells: m => `Selling pays ${m}.`, toMarket: 'To the market', noGraph: 'After the first month a graph shows here how it goes.',
     store: 'In store, month by month', flow: 'In and out, each month', in: 'Came in', out: 'Went out', share: f => (f >= 1 ? 'All' : f === 0.5 ? 'Half' : `${Math.round(f * 100)}%`),
     what: { wood: 'Wood: logs sawn into planks and beams.', iron: 'Iron: made from ore, for rails and machines.', coal: 'Coal: what the engines burn.' },
     use: { wood: 'You need it for track, bridges, stations and depots.', iron: 'You need it for track, engines, wagons and repairs, and for large bridges.', coal: 'Every engine takes it on at depots and stations.' },
     get: { wood: s => `Bring logs from a sawmill to a wood workshop: ${s.toLowerCase()} of it goes into your stores. Or buy it on the market.`, iron: s => `Bring iron ore from a mine to a factory: ${s.toLowerCase()} of it goes into your stores. Or buy it on the market.`, coal: s => `Bring coal from a mine to a factory: ${s.toLowerCase()} of it goes into your stores. Or buy it on the market.` },
+  },
+  // one thing after another (PLAN §118.3)
+  growth: {
+    names: { signals: 'Signals', wood: 'Wood', iron: 'Iron', coal: 'Coal' }, next: n => `Next: ${n}`, or: 'or', and: ' and ', orElse: ', or ', soon: 'Ready: it opens in a few minutes.',
+    need: { people: n => `carry ${n.toLocaleString('en')} passengers`, trains: n => `have ${n} trains`, places: n => `serve ${n} villages`, logs: n => `bring ${n} t of logs to a wood workshop`, ore: n => `bring ${n} t of iron ore to a factory` },
+    brings: { signals: 'Signals, so that trains can share a line', wood: 'Wood stations, timber wagons and a goods engine', iron: 'Iron stations, hopper wagons and the repair engine', coal: 'Coal stations, coal stages and the heavy engines' },
+    opened: { signals: 'Signals are open: with them more trains can share a line.', wood: 'Wood is open: put a wood station at a sawmill and one at a wood workshop.', iron: 'Iron is open: bring ore from an iron mine to a factory. Half of it goes into your stores.', coal: 'Coal is open: bring it from a coal mine to a factory. A factory with both coal and iron pays more.' },
+    plans: l => `New in the Store: plans for ${l.join(', ')}.`, waits: (n, how) => `${n} is not open yet. To open it: ${how}.`,
+    all: 'Everything open from the start', allTip: 'For who knows the game: signals, wood, iron, coal and all engines are there at once, instead of one after another',
+  },
+  // a works' own panel
+  works: {
+    does: { sawmill: 'It saws logs, more of them with many trees around.', workshop: 'It turns logs into planks and beams.', ironmine: 'It digs iron ore.', coalmine: 'It digs coal.', factory: 'It makes iron from ore, and works best with coal too.' },
+    build: { wood: () => 'With the Wood tool you can build a station along its yard.', bulk: n => `With the ${n} tool you can build a station along its yard.` }, away: n => `${n} tiles away`, alone: 'This map has no works to go with it.',
+    pair: { sawmill: 'Its logs go to:', workshop: 'Its logs come from:', ironmine: 'Its ore goes to:', coalmine: 'Its coal goes to:', factory: 'It takes from:' },
   },
   // villages and news (PLAN §38)
   village: {
@@ -97,8 +112,8 @@ export const COMPANY = {
     bought: { junction: 'Junction stations: tap a station and Upgrade it.', grand: 'Grand stations: tap a junction station and Upgrade it.', machines: 'Every crane, chute and pit works faster now.', steel: 'Steel bridges can be built now.' },
     titles: { first: 'All aboard', wood: 'A regular service', places: 'Four on the map', bulk: 'Timber trade', town: 'A town grows', people: 'Busy platforms', steel: 'Coal and iron', reach: 'Across the land', crowd: 'Everybody travels', city: 'A city grows' },
     goals: { people: n => `Carry ${n.toLocaleString('en')} passengers`, places: n => `Serve ${n} villages`, logs: n => `Bring ${n} t of logs to wood workshops`, freight: n => `Bring ${n} t of coal and iron to a factory`, level: n => `A village you serve grows into a ${n === 3 ? 'city' : 'town'}` },
-    opened: { wood: 'wood stations', bulk: 'coal and iron stations', junction: 'plans for junction stations', grand: 'plans for grand stations', machines: 'faster machinery', steel: 'steel bridges' },
-    next: { wood: 'Wood stations unlocked: put one at a sawmill and one at a wood workshop.', bulk: 'Coal and iron unlocked: bring them from the mines to a factory.', junction: 'Junction stations are in the Store now.', grand: 'Grand stations are in the Store now.', machines: 'Faster machinery is in the Store now.', steel: 'Steel bridges are in the Store now.' },
+    opened: { junction: 'plans for junction stations', grand: 'plans for grand stations', machines: 'faster machinery', steel: 'steel bridges' },
+    next: { junction: 'Junction stations are in the Store now.', grand: 'Grand stations are in the Store now.', machines: 'Faster machinery is in the Store now.', steel: 'Steel bridges are in the Store now.' },
     opens: s => `Opens ${s}`, how: 'Each milestone pays once. Some open something new to build or to buy in a depot\'s Store.', all: 'You have reached them all!', reached: (n, all) => `Reached: ${n} of ${all}`,
     have: 'Bought', news: (g, got) => `Milestone reached: ${g[0].toLowerCase()}${g.slice(1)}.${got ? ` You get ${got}.` : ''}`,
   },

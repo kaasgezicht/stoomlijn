@@ -38,10 +38,10 @@ export async function run(page, { shot, expect }) {
   const dear = await page.evaluate(() => ({ off: document.querySelector('#trains [data-act="buy"]').disabled, tags: [...document.querySelectorAll('#trains .till .tag')].filter(t => t.classList.contains('dear')).length, cards: document.querySelectorAll('#trains .card .tag.dear').length }));
   expect(dear.off && dear.tags === 2 && dear.cards > 1 && /short/.test(await text(page)), `too dear shows (${JSON.stringify(dear)})`); await shot('-dear');
 
-  // upgrades: one to buy, one locked as a silhouette, then both bought
+  // upgrades: one to buy, the other once enough track is mended, then both bought
   await page.click('#trains [data-tab="upgrades"]'); await frames(page); expect(await page.evaluate(() => document.querySelector('#trains [data-act="buyShed"]').className) === 'dear' || await page.evaluate(() => document.querySelector('#trains [data-act="buyShed"]').disabled) === false, 'the shed has a price');
   await page.evaluate(() => { const w = game.world; [w.money.cash, w.stores.have.iron] = w.kept; delete w.kept; }); await page.waitForTimeout(300);
-  expect(await page.evaluate(() => !!document.querySelector('#trains .upgrade.locked .shade')) && /Mend 300/.test(await text(page)), 'the track office is a silhouette with what it needs'); await shot('-upgrades');
+  expect(await page.evaluate(() => !document.querySelector('#trains .upgrade.locked, #trains .shade')) && !/track office/i.test(await text(page)), 'the track office isn\'t there yet'); await shot('-upgrades');
   await page.click('#trains [data-act="buyShed"]'); await page.evaluate(() => { game.world.office.mended = 300; }); await page.waitForTimeout(300);
   await page.click('#trains [data-act="buyOffice"]'); await frames(page); await page.evaluate(id => game.trains.open('store', id), id); await frames(page);
   expect(await page.evaluate(() => document.querySelectorAll('#trains .upgrade.have').length) === 2, 'both are bought'); await shot('-bought');

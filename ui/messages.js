@@ -29,7 +29,7 @@ export class Messages {
   html(w, kind) {
     const date = t => { const d = dateOf(t); return `<small>${d.day + 1} ${T.months[d.month]} ${d.year}</small><br>`; };
     const rows = this.rows(w, kind).map(({ tick, e, n, text, times, tap }) => {
-      if (e) return `<button class="row pict" data-place="${e.at}" title="${T.trainList.showTip}">${ICONS[{ grew: 'house', goal: 'good' }[e.kind] || 'trains']}<span>${date(tick)}${safe(newsText(e, w))}</span></button>`;
+      if (e) return `<button class="row pict" data-place="${e.at}" title="${T.trainList.showTip}">${ICONS[{ grew: 'house', goal: 'good', stage: 'good' }[e.kind] || 'trains']}<span>${date(tick)}${safe(newsText(e, w))}</span></button>`;
       const body = `<span>${date(tick)}${safe(text)}${times > 1 ? ` <small>${M.times(times)}</small>` : ''}</span>`;
       return tap ? `<button class="row pict" data-log="${n}" title="${T.trainList.showTip}"><i class="ico warn"></i>${body}</button>` : `<div class="row pict plain">${body}</div>`;
     });

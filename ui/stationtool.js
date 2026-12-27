@@ -13,7 +13,7 @@ import { catchment } from '../sim/rail/stationnames.js';
 import { layoutOf } from '../sim/rail/stations.js';
 import { goodsList } from './market.js';
 import { StationSpots } from './stationspots.js';
-import { isYard, unlockOf, rowIndustry } from '../sim/rail/yardplan.js';
+import { isYard, rowIndustry } from '../sim/rail/yardplan.js';
 
 const B = T.build;
 
@@ -71,9 +71,7 @@ export class StationTool {
 
   status() {
     const p = this.plan;
-    const w0 = this.world(), { got, need } = w0 ? unlockOf(w0, this.cls) : { got: 0, need: 0 };
-    if (got < need) return `<b class="red">${B.locked[this.cls](Math.floor(got), need)}</b>`;
-    if (!p) return B.stnHint[this.cls];
+    if (!p) { const h = B.stnHint[this.cls]; return typeof h === 'string' ? h : h[this.world()?.stages.bulk() || 'both']; }
     if (p.why) return `<b class="red">${B.status.red}</b> ${B.placeWhy[p.why] || p.why}`;
     const w = this.world(), s = p.result, old = p.id && w.stations.list.get(p.id);
     const row = isYard(s.cls) && rowIndustry(w, this.press.x, this.press.y, s.cls);

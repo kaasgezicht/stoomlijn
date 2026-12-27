@@ -43,6 +43,7 @@ export class Lineside {
   /** Where a tap on (x, y), a track tile or one beside it, puts a place: { type, x, y, tx, ty, p, land, cost, bill } or { why }. */
   plan(type, x, y) {
     const w = this.world, m = w.map, own = !!w.track.bitsAt(x, y), spots = [];
+    if (type === 'coal' && !w.stages.tool('coalStage')) return { why: 'coalLocked' };
     if (!m.inside(x, y)) return { why: 'lineNoTrack' };
     if (this.at(x, y)) return { why: 'lineTaken' };
     if (own) {

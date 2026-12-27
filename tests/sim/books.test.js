@@ -21,7 +21,7 @@ const line = (rules = {}) => {
 test('a company grows steadily, not by leaps: every year it is worth more, never much more than the year before', () => {
   const { w } = play('d1', 5, { lines: 2 }), ms = w.books.months; assert.equal(ms.length, 60); assert.deepEqual(ms.map(e => e.m), [...Array(60).keys()]);
   const v = [12, 24, 36, 48, 60].map(n => ms[n - 1].value), up = v.slice(1).map((x, i) => x - v[i]); assert.ok(up.every(d => d > 10000), `${v}`);
-  assert.ok(Math.max(...up) < 4 * Math.min(...up) && v.at(-1) < 5 * MONEY.start, `no runaway: ${v}`);
+  assert.ok(Math.max(...up) < 4 * Math.min(...up) && v.at(-1) < 5.5 * MONEY.start, `no runaway: ${v}`);      // 540,000; 493,000 before the start held 550 t more iron, which it then bought for 56,000 (PLAN §118.4)
   // the months add up to the books, and to the cash
   for (const k of KINDS) assert.equal(ms.reduce((s, e) => s + e[k], 0) + w.money.month[k], w.money.total[k], k);
   let cash = MONEY.start; for (const e of ms) { const loan = e.m ? ms[e.m - 1].loan : 0; cash += sum(e) + e.loan - loan; assert.equal(e.cash, cash, `month ${e.m}`); }
@@ -40,7 +40,7 @@ test('trains and stations have their own books, and the parts add up', () => {
 
 test('buying and building move cash into value; only the newest months are kept', () => {
   const { w } = line(), v = w.books.value(), c = w.money.cash; w.money.borrow(); assert.equal(w.books.value(), v, 'a loan makes nobody richer');
-  const d = [...w.stations.depots.values()][0]; for (let i = 0; i < 600; i++) w.step(); const iron = w.trains.bill('tank', ['coach']), scrap = Object.entries(iron).reduce((s, [k, n]) => s + n * w.stores.price(k, true), 0), v1 = w.books.value(), c1 = w.money.cash, t2 = w.trains.buy(d.id, 'tank', ['coach']); assert.ok(t2.id, t2.why); assert.ok(c1 - w.money.cash > 3000 && Math.abs(v1 - w.books.value() - scrap) < 3, 'a train keeps its price; its iron is gone'); assert.ok(c > 0);
+  const d = [...w.stations.depots.values()][0]; for (let i = 0; i < 600; i++) w.step(); w.stores.kept.iron = 0; const iron = w.trains.bill('tank', ['coach']), scrap = Object.entries(iron).reduce((s, [k, n]) => s + n * w.stores.price(k, true), 0), v1 = w.books.value(), c1 = w.money.cash, t2 = w.trains.buy(d.id, 'tank', ['coach']); assert.ok(t2.id, t2.why); assert.ok(c1 - w.money.cash > 3000 && Math.abs(v1 - w.books.value() - scrap) < 3, 'a train keeps its price; its iron is gone'); assert.ok(c > 0);
   for (let i = 0; i < KEEP + 5; i++) { w.tick = (i + 1) * TICKS_PER_MONTH; w.books.month(); } assert.equal(w.books.months.length, KEEP); assert.equal(w.books.months.at(-1).m, KEEP + 4); for (const b of w.books.trains.values()) assert.ok(b.months.length <= KEEP_ONE);
 });
 

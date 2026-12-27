@@ -11,7 +11,7 @@ const B = T.build, L = B.line, KINDS = ['', 'water', 'coal'], ICON = { '': 'depo
 export class LinesideTool {
   constructor({ world, cam }) { this.world = world; this.cam = cam; this.kind = ''; this.forget(); }
   bar(btn) { return KINDS.map(k => btn(`data-line="${k}"`, ICON[k], L.names[k], L.tips[k])).join(''); }
-  sync(el) { el.querySelectorAll('[data-line]').forEach(b => b.classList.toggle('on', b.dataset.line === this.kind)); }
+  sync(el) { el.querySelectorAll('[data-line]').forEach(b => { b.classList.toggle('on', b.dataset.line === this.kind); b.hidden = b.dataset.line === 'coal' && !this.world()?.stages.tool('coalStage'); }); }
   click(b) { if (b.dataset.line === undefined) return false; this.kind = b.dataset.line; this.forget(); return true; }
 
   look(px, py) { const w = this.world(), h = w && px !== null && pick(w.map, this.cam(), px, py); this.hit = h ? { x: h.x, y: h.y } : null; this.replan(); }

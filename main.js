@@ -2,7 +2,6 @@
 // URL options: ?seed=abc&map=512 start that world at once (skips the menu; &preset=alpine &pace=long &income=0..10 &costs=0..10)  ?speed=0|1|2|4
 //              ?hour=22 (the light of that hour)  ?weather=rain (fair, dull, snow, fog)  ?guide=1 (the guided start)  ?debug=1  ?steps=N  ?view=gallery|parts  ?menu=1 (open the menu even with ?seed)
 import { World } from './sim/world.js';
-import { unlockOf } from './sim/rail/yardplan.js';
 import { SPEEDS, TICKS_PER_MONTH, lightHour } from './sim/clock.js';
 import { SIZES } from './sim/save.js';
 import { PRESETS, GEN_VERSION } from './sim/gen/params.js';
@@ -141,7 +140,7 @@ if (view === 'world') {
     // straight into a world (tests, links): made in the worker like a new game
     const gen = { v: GEN_VERSION, ...(PRESETS[q.get('preset')] || PRESETS.continent) };
     menu.inGame = true;
-    ready = session.create(q.get('seed') || 'stoomlijn', sizeOf(q.get('map')), gen, { pace: q.get('pace') || 'normal', rules: { income: Number(q.get('income') ?? 5), costs: Number(q.get('costs') ?? 5) } }).then(() => {
+    ready = session.create(q.get('seed') || 'stoomlijn', sizeOf(q.get('map')), gen, { pace: q.get('pace') || 'normal', rules: { income: Number(q.get('income') ?? 5), costs: Number(q.get('costs') ?? 5) }, open: q.get('open') === '1' }).then(() => {
       genMs = performance.now() - t0;
       for (let i = Number(q.get('steps')) || 0; i > 0; i--) session.world.step();
       if (q.get('guide') === '1') session.world.guide.start();
@@ -211,15 +210,11 @@ function frame(now) {
   const listening = menu.tick(); music.update(!session.backdrop && loop.speed === 0 && !listening);
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world, !session.backdrop);
-  if (session.world && !session.backdrop) {                // the yard stations unlock (PLAN §23, §25)
+  if (session.world && !session.backdrop) {                // what the player hears once: worn track, the track office, a store that runs low (PLAN §118.4)
     const w = session.world, same = w === unlockWorld; unlockWorld = w;
     const slow = w.wear.stages.some(n => n > 0); if (same && slow && !worn) hud.notice(T.repair.first, 8000); worn = slow;
-    for (const cls of ['wood', 'bulk']) {
-      const { got, need } = unlockOf(w, cls), on = got >= need;
-      if (same && on && !unlocked[cls]) hud.notice(T.build.unlocked[cls], 7000);
-      unlocked[cls] = on;
-    }
     const office = !w.office.locked; if (same && office && !unlocked.office) hud.notice(T.depot.unlocked, 7000); unlocked.office = office;
+    for (const k of w.stores.warned) { if (same && !unlocked[k]) hud.notice(T.good.low(k), 9000, () => { if (!moneyPanel.shows(k)) moneyPanel.good(k); }); unlocked[k] = true; } if (!same) for (const k of ['wood', 'iron', 'coal']) unlocked[k] = w.stores.warned.has(k);
   }
   moneyPanel.update(now); guide.update(now);
   hud.tickNotice();

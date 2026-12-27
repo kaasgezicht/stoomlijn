@@ -42,11 +42,11 @@ test('the doors open over the pit and the load runs out only while a wagon is em
   const lvl = f.level; run(w, 3001, () => false); assert.ok(f.level > lvl, 'served: it grows'); run(w, 12 * TICKS_PER_MONTH, () => f.level === 1); assert.equal(f.level, 1, 'left alone: back again');
 });
 
-for (const [pace, months, least] of [['normal', 60, 60000], ['long', 90, 25000]]) test(`the whole chain in a ${pace} game: wood opens coal and iron, both lines feed one factory and earn`, () => {
-  const w = new World('d1', { size: 256, pace }), a = new AutoPlayer(w), net = [], lines = {}; assert.ok(a.expand()); assert.equal(a.works(), null, 'coal and iron are locked at first'); let wood = null;
+for (const [pace, months, least] of [['normal', 60, 60000], ['long', 90, 25000]]) test(`the whole chain in a ${pace} game: wood opens iron, iron opens coal, both lines feed one factory and earn`, () => {
+  const w = new World('d1', { size: 256, pace, open: false }), a = new AutoPlayer(w), net = [], lines = {}; assert.ok(a.expand()); assert.equal(a.works(), null, 'coal and iron are locked at first'); let wood = null;
   for (let m = 1, no = 0; m <= months; m++) {
     a.play(TICKS_PER_MONTH); net.push(w.money.cash - w.money.loan);
-    if (!wood) { if (w.passengers.carried >= 200 && w.money.cash > 30000) wood = a.wood(); } else if (w.industries.wood >= 200 && w.money.cash > 80000 && Object.keys(lines).length < 2 && m >= no) { const l = a.works(); if (l) lines[l.mine] = l; else no = m + 3; }
+    if (!wood) { if (w.stages.has('wood') && w.money.cash > 30000) wood = a.wood(); } else if (w.stages.has('iron') && w.money.cash > 80000 && Object.keys(lines).length < 2 && m >= no) { const l = a.works(); if (l) lines[l.mine] = l; else no = m + 3; }
   }
   const { coalmine: c, ironmine: i } = lines; assert.ok(c && i, `both lines (${Object.keys(lines)})`); assert.equal(c.stations[1], i.stations[1], 'one factory'); assert.equal(w.signals.size, 2);
   for (const l of [c, i]) assert.equal(w.trains.list.get(l.train).lost, false);

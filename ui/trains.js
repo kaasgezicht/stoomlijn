@@ -18,6 +18,7 @@ import { stockArt } from './portrait.js';
 import { placeHtml, yardHtml, goodsHtml, gauge, conditionHtml, overhaulHtml, ailState } from './goods.js';
 import { stationGoing, trainGoing } from './going.js';
 import { villageHtml, NewsWatch } from './village.js';
+import { worksHtml } from './workspanel.js';
 import { listHtml, riskHtml, Watch } from './trainlist.js';
 import { createFinder } from './find.js';
 import { runningOf } from '../sim/money.js';
@@ -117,6 +118,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'news') return withTabs(T.lists.news, messages.html(w, st.kind));
     if (st.mode === 'find') return withTabs(T.lists.find, finder.html());
     if (st.mode === 'village') { const v = w.map.sites.villages.find(q => q.id === st.id); if (!v) { st.mode = null; return ''; } return villageHtml(w, v); }
+    if (st.mode === 'works') { const i = w.map.sites.industries.find(q => q.id === st.id); if (!i) { st.mode = null; return ''; } return worksHtml(w, i); }
     if (st.mode === 'station') {
       const s = w.stations.list.get(st.id); if (!s) { st.mode = null; return ''; }
       const c = catchment(w, s), ind = s.ind >= 0 && w.map.sites.industries.find(i => i.id === s.ind);

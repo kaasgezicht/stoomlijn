@@ -34,7 +34,7 @@ export class Books {
     for (const s of st.list.values()) v += stationCost(s) * MONEY.refund;
     v = m.cost(v + (st.depots.size * MONEY.depot + [...st.depots.values()].filter(d => d.shed).length * UPKEEP.shed.price) * MONEY.refund + w.track.count * PRICES.track * PRICES.refund);
     for (const tr of w.trains.list.values()) v += w.trains.valueOf(tr);
-    for (const k in w.stores.have) v += Math.max(0, w.stores.have[k]) * w.stores.price(k, true);
+    for (const k in w.stores.have) v += w.stores.free(k) * w.stores.price(k, true);
     return Math.round(m.cash - m.loan + v);
   }
 

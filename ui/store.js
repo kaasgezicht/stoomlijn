@@ -42,7 +42,7 @@ function showroom(k) {
 /** The first counter: an engine, its wagons, and the till. */
 function trainsHtml(w, st) {
   st.ed.loco = st.loco;
-  const shelf = `${showroom(st.loco)}<h4>${D.engines}</h4><div class="shelf engines">${Object.keys(STOCK.locos).map(k => engineCard(w, k, k === st.loco)).join('')}</div>`;
+  const shelf = `${showroom(st.loco)}<h4>${D.engines}</h4><div class="shelf engines">${Object.keys(STOCK.locos).filter(k => w.stages.sells(k)).map(k => engineCard(w, k, k === st.loco)).join('')}</div>`;
   if (!w.roster.has(st.loco)) {                          // its plans first: what it is, and the till for those
     const p = w.roster.price(st.loco), lack = lackOf(w, p);
     return `${shelf}
@@ -60,9 +60,9 @@ function upgradesHtml(w, id) {
   const card = (cls, pic, title, sub, info, body) => `<section class="card upgrade ${cls}"><div class="scene lawn">${pic}</div><h4>${title}</h4><small class="for">${sub}</small><p>${info}</p>${body}</section>`, done = `<p class="done"><i class="ico good"></i> ${D.done}</p>`;
   return `<div class="shelf upgrades">${card(d.shed ? 'have' : '', d.shed ? shedArt(true) : `${shedArt(false)}<span class="to">${ICONS.carRight}</span>${shedArt(true)}`, D.engineShed, D.here, D.shedInfo(money(w.money.cost(cheap * S.cost)), Math.round((1 - S.chance) * 100), Math.round((1 - S.overhaul) * 100)),
     `<div class="changes">${change(D.breaks, S.chance)}${change(D.wears, S.wear)}${change(D.bill, S.overhaul)}${change(D.time, S.time)}</div>${d.shed ? done : sale('buyShed', D.engineShed, w.money.cost(S.price), placeBill(S.bill, f))}`)}
-    ${card(o.built ? 'have' : o.locked ? 'locked' : '', officeArt(o.locked && !o.built ? 'shade' : ''), D.office, D.company, D.officeInfo, `<div class="changes words"><p><b>${D.now}</b> ${D.nowSend}</p><p><b>${D.then}</b> ${D.thenSend}</p></div>${
+    ${o.locked && !o.built ? '' : card(o.built ? 'have' : '', officeArt(''), D.office, D.company, D.officeInfo, `<div class="changes words"><p><b>${D.now}</b> ${D.nowSend}</p><p><b>${D.then}</b> ${D.thenSend}</p></div>${
       o.built ? `${done}<div class="acts"><button class="ico2" data-act="office">${ICONS.clock}${D.settings}</button></div>`
-        : o.locked ? `<div class="need"><i class="ico lock"></i><small>${D.officeLocked(o.mended, O.unlock)}</small><span class="bar"><i style="width:${Math.round(100 * o.mended / O.unlock)}%"></i></span></div>` : sale('buyOffice', D.office, p.money, p.bill)}`)}
+        : sale('buyOffice', D.office, p.money, p.bill)}`)}
     ${upgradeCards(w, { card, sale })}</div>
     <div class="till"><button data-act="depot">${D.back}</button></div>`;
 }

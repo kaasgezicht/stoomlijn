@@ -79,6 +79,7 @@ export class Trains extends Switches {
     const st = this.world.stations, d = st.depots.get(depotId);
     if (!d) return { why: 'noDepot' };
     if (!STOCK.locos[loco] || wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
+    if (![loco, ...wagons].every(k => this.world.stages.sells(k))) return { why: 'locked' };
     if (!this.world.roster.has(loco)) return { why: 'plans' };
     if (wagons.some(w => STOCK.wagons[w].old)) return { why: 'old' };
     if (wagons.length > (STOCK.locos[loco].works ? 0 : STOCK.maxWagons)) return { why: 'tooLong' };
@@ -122,6 +123,7 @@ export class Trains extends Switches {
     if (!d) return { why: 'notInDepot' };
     if (wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
     const old = l => l.filter(w => STOCK.wagons[w].old).length; if (old(wagons) > old(tr.wagons)) return { why: 'old' };       // those it has it may keep
+    if (wagons.some(k => !this.world.stages.sells(k) && !tr.wagons.includes(k))) return { why: 'locked' };
     if (wagons.length > (hasCrane(tr) ? 0 : STOCK.maxWagons)) return { why: 'tooLong' };
     const { money, stores } = this.world, cost = this.price(tr.loco, wagons) - this.price(tr.loco, tr.wagons);
     const bill = { iron: this.bill(tr.loco, wagons).iron - this.bill(tr.loco, tr.wagons).iron };

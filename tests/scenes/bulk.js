@@ -35,13 +35,11 @@ const run_ = (page, n) => page.evaluate(k => { for (let i = 0; i < k; i++) game.
 
 export async function run(page, { shot, expect }) {
   await page.evaluate(() => { game.world.money.cash = 1e6; game.world.stores.have.iron = 400; game.world.stores.have.wood = 1000; });
-  const locked = await page.evaluate(() => { const s = game.world.map.sites.industries.find(i => i.type === 'coalmine'); return game.world.stations.plan({ x: s.track[0], y: s.track[1], len: 0, cls: 'bulk' }).why; });
-  expect(locked === 'bulkLocked', `coal and iron are locked before 200 t of logs (${locked})`);
-  await page.click('#build [data-tool="bulk"]'); await frames(page);
-  expect(/200 t of logs/.test(await page.textContent('#build .status')), 'the tool says what unlocks it');
-  await page.evaluate(() => { game.world.industries.wood = 200; }); await frames(page); await frames(page);
-  expect(/Coal and iron unlocked/.test(await page.textContent('#note')), 'a notice when it unlocks');
-  await page.evaluate(() => game.build.setTool(null));
+  const locked = await page.evaluate(() => { game.world.stages.all = false; const s = game.world.map.sites.industries.find(i => i.type === 'coalmine'); return game.world.stations.plan({ x: s.track[0], y: s.track[1], len: 0, cls: 'bulk' }).why; });
+  expect(locked === 'coalLocked', `coal waits for its stage (${locked})`);
+  await frames(page); expect(!await page.isVisible('#build [data-tool="bulk"]'), 'its tool isn\'t there yet');
+  await page.evaluate(() => { const w = game.world; for (const k of ['signals', 'wood', 'iron']) w.stages.at.set(k, 0); w.stages.last = -9e3; w.passengers.carried = 1e4; for (let i = 0; i < 10; i++) w.step(); }); await page.waitForTimeout(400);
+  expect(/Coal is open/.test(await page.textContent('#note')), 'a notice when it opens'); expect(await page.isVisible('#build [data-tool="bulk"]'), 'and its tool is there');
 
   const c = await line(page, 'coalmine');
   expect(!c.why, `a line and a station at the coal mine (${JSON.stringify(c)})`);

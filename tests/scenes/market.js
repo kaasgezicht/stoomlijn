@@ -13,7 +13,7 @@ export async function run(page, { shot, expect }) {
   const s0 = await S();
   expect(s0.rules.income === 7 && s0.rules.costs === 4, `the sliders come from the link (${JSON.stringify(s0.rules)})`);
   expect(await page.isHidden('#market'), 'no market outside the map view');
-  expect(/400.*300.*100/.test(await page.textContent('#stores')), `the stores in the top bar (${await page.textContent('#stores')})`);
+  expect(/650.*850.*150/.test(await page.textContent('#stores')), `the stores in the top bar (${await page.textContent('#stores')})`);
   await page.click('#zoom [data-zoom="map"]'); await page.waitForSelector('#market .open', { state: 'visible' });
   const over = await page.evaluate(() => { const a = document.getElementById('maplegend').getBoundingClientRect(), b = document.querySelector('#market .open').getBoundingClientRect(); return b.top >= a.bottom; });
   expect(over, 'the button lies under the legend'); await shot('-button');
@@ -21,9 +21,11 @@ export async function run(page, { shot, expect }) {
   await page.click('#market [data-buy="iron"][data-n="50"]'); await frames(page);
   const s1 = await S();
   expect(s1.iron === s0.iron + 50 && s1.cash < s0.cash - 7500 && s1.p > s0.p, `iron bought, dearer now (${JSON.stringify([s0, s1])})`);
+  expect(await page.isDisabled('#market [data-sell="wood"][data-n="10"]') && /650 t is left of what you started with/.test(await page.textContent('#market')), 'the start can\'t be sold, and it says so');
+  await page.click('#market [data-buy="wood"][data-n="10"]'); await frames(page); const b = await S();
   await page.click('#market [data-sell="wood"][data-n="10"]'); await frames(page);
   const s2 = await S();
-  expect(s2.wood === s0.wood - 10 && s2.cash > s1.cash, `wood sold (${JSON.stringify(s2)})`);
+  expect(b.wood === s0.wood + 10 && s2.wood === s0.wood && s2.cash > b.cash, `wood bought is sold (${JSON.stringify(s2)})`);
   await page.click('#market [data-act="auto"]'); expect(await page.evaluate(() => game.world.stores.autoCoal) === false, 'buying coal by itself can be switched off');
   await frames(page); await shot('-desk');
   await page.setViewportSize({ width: 390, height: 780 }); await frames(page); await shot('-phone');

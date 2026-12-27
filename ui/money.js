@@ -98,6 +98,8 @@ export function createMoney({ getWorld, notice, openOne = () => {}, onMarket = (
     toggle() { open = !open || isGood(tab); if (isGood(tab)) tab = 'money'; show(); },
     good(k) { k ??= good; open = !(open && tab === k); tab = good = k; closeInfo(); show(); },
     /** Escape: true if it was open and is closed now. */
+    /** Is the panel of good k open? */
+    shows(k) { return open && tab === k; },
     cancel() { if (!open) return false; open = false; show(); return true; },
     get open() { return open; },
     /** Per frame: keep the numbers fresh (4 times a second). */

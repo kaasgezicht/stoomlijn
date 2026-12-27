@@ -115,9 +115,9 @@ export function createMenu({ session, settings, music, onOpen, onClose, onSettin
       else if (act === 'start') {
         const size = Number(el.querySelector('[data-f=size]').value), seed = el.querySelector('[data-f=seed]').value.trim() || randomSeed();
         const gen = readGen(el), back = view;
-        const pace = el.querySelector('[data-f=pace]').value, rules = readRules(el);
+        const pace = el.querySelector('[data-f=pace]').value, rules = readRules(el), open = el.querySelector('[data-f=open]').checked;
         const guide = el.querySelector('[data-f=guide]').checked, ready = preview.take({ size, seed, gen });
-        try { await withProgress(() => session.create(seed, size, gen, { pace, rules }, ready)); onNewGame({ guide }); } catch (err) { view = back; fail(T.cantMake, err); }
+        try { await withProgress(() => session.create(seed, size, gen, { pace, rules, open }, ready)); onNewGame({ guide }); } catch (err) { view = back; fail(T.cantMake, err); }
       } else if (act === 'load') {
         const back = view;
         try { await withProgress(() => session.load(b.dataset.id)); } catch (err) { view = back; fail(T.cantLoad, err); }

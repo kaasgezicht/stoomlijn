@@ -7,6 +7,7 @@ import { GOODS, LOW } from '../sim/stores.js';
 import { START_YEAR, TICKS_PER_MONTH, dateOf } from '../sim/clock.js';
 import { graph, BLUE, GREEN, RED } from './graphs.js';
 import { info } from './parts.js';
+import { stageWaits } from './upgrades.js';
 
 const G = T.good, M = T.market, B = T.build, icon = k => ICONS[k === 'wood' ? 'logs' : k];
 export const isGood = k => GOODS.includes(k);
@@ -31,7 +32,7 @@ export function monthsAxis(ms) {
 export function goodHtml(w, k) {
   const S = w.stores, ms = S.months, p = Math.round((S.level[k] - 1) * 100), key = l => `<p class="key">${l.map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}</p>`;
   let html = `<div class="withinfo"><p class="big purse ${S.have[k] < LOW ? 'low' : ''}">${icon(k)}<span>${M.have}</span><b>${M.tonnes(Math.floor(S.have[k]).toLocaleString('en'))}</b></p>${info('good', `<p>${G.what[k]}</p><p>${G.use[k]}</p><p>${G.get[k](G.share(STORES.yield[k]))}</p>`)}</div>
-    <p><span>${G.price}</span> <b>${B.money(Math.round(S.price(k)))}</b> <small>${M.trend(p)}. ${G.sells(B.money(Math.round(S.price(k, true))))}</small></p><div class="acts"><button data-act="market">${ICONS.market} ${G.toMarket}</button></div>`, points = {};
+    <p><span>${G.price}</span> <b>${B.money(Math.round(S.price(k)))}</b> <small>${M.trend(p)}. ${G.sells(B.money(Math.round(S.price(k, true))))}</small></p><div class="acts"><button data-act="market">${ICONS.market} ${G.toMarket}</button></div>${S.low(k) ? `<p class="low"><small>${w.stages.has(k) ? G.get[k](G.share(STORES.yield[k])) + (k === 'coal' ? ` ${G.byItself}` : '') : `${G.onlyMarket} ${stageWaits(k)}`}</small></p>` : ''}`, points = {};
   if (!ms.length) return { html: `${html}<p>${G.noGraph}</p>`, points };
   const { xs, marks } = monthsAxis(ms), o = { xs, marks, unit: brief, say: v => M.tonnes(Math.round(v).toLocaleString('en')) };
   const a = graph('store', { ...o, label: G.store, series: [{ name: M.have, colour: GREEN, values: ms.map(e => e.have[k]) }] });

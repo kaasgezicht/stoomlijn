@@ -5,7 +5,7 @@ import { pxLine } from '../render/marks.js';
 import { toScreen } from '../render/ghost.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
 import { canStand } from '../sim/rail/levelplan.js';
-import { isYard, unlockOf } from '../sim/rail/yardplan.js';
+import { isYard } from '../sim/rail/yardplan.js';
 import { STATION_CLASSES } from '../sim/data.js';
 
 const BUDGET = 3, FILL = 'rgba(255, 208, 80, 0.38)', LINE = '#ffd24a', EMPTY = 'rgba(255, 208, 80, 0.14)';      // ms per frame spent asking
@@ -17,9 +17,8 @@ export class StationSpots {
   collect(w, cls) {
     const out = [], tr = w.track;
     if (!isYard(cls)) { for (let t = 0; t < tr.bits.length; t++) if ((tr.bits[t] === 1 || tr.bits[t] === 2) && !tr.bits1[t]) out.push([t % tr.w, (t - t % tr.w) / tr.w, tr.bits[t] - 1]); return out; }
-    const u = unlockOf(w, cls); if (u.got < u.need) return out;
     for (const i of w.map.sites?.industries || []) {
-      if (!STATION_CLASSES[cls].industries.includes(i.type) || [...w.stations.list.values()].some(s => s.cls === cls && s.ind === i.id)) continue;
+      if (!STATION_CLASSES[cls].industries.includes(i.type) || w.stages.waits(i.type) || [...w.stations.list.values()].some(s => s.cls === cls && s.ind === i.id)) continue;
       const [x0, y0, x1, y1] = i.track; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push([x, y, i.rot ? 1 : 0]);
     }
     return out;
@@ -28,7 +27,7 @@ export class StationSpots {
   /** The lit tiles for class cls in view: [{ x, y, z, axis, ok }]; asks for BUDGET ms (all: until done). */
   spots(w, cam, cls, separate, all = false) {
     if (w !== this.world) { this.world = w; w.track.onChange(() => { this.rev++; }); this.key = null; }
-    const key = [this.rev, w.stations.version, w.stations.depots.size, cls, separate, isYard(cls) && unlockOf(w, cls).got >= unlockOf(w, cls).need].join();
+    const key = [this.rev, w.stations.version, w.stations.depots.size, cls, separate, isYard(cls) && (cls === 'bulk' ? w.stages.bulk() : w.stages.tool(cls))].join();
     if (key !== this.key) { this.key = key; this.tiles = this.collect(w, cls); this.known = new Map(); }
     const t0 = performance.now(), out = [];
     for (const [x, y, axis] of this.tiles) {

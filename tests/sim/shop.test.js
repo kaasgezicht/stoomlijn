@@ -44,9 +44,9 @@ test('what is short is rounded up, never to nothing', () => {
   assert.equal(lackOf(w, -50, {}), '');           // taking wagons off while in debt
 });
 
-test('upgrades: locked, to buy, bought', () => {
+test('upgrades: not there before their milestone, to buy, bought', () => {
   const { w, st, id } = shop(); st.tab = 'upgrades';
-  let h = storeHtml(w, st); assert.match(h, /upgrade locked/); assert.match(h, /data-act="buyShed"/); assert.ok(!/buyOffice/.test(h));
+  let h = storeHtml(w, st); assert.ok(!/track office/i.test(h) && !/upgrade:/.test(h), 'what can\'t be bought yet isn\'t shown'); assert.match(h, /data-act="buyShed"/); assert.ok(!/buyOffice/.test(h));
   w.office.mended = 1e4; h = storeHtml(w, st); assert.match(h, /data-act="buyOffice"/);
   assert.ok(!w.builder.shed(id)); h = storeHtml(w, st); assert.match(h, /upgrade have/); assert.ok(!/buyShed/.test(h));
 });
