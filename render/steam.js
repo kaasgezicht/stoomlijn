@@ -7,6 +7,7 @@
 // - white puffs from a sawmill's engine and sawdust flying from its blade while it cuts;
 // - dark smoke from the chimneys of a colliery that winds and a factory in blast;
 // - smoke, dust and chaff of the farms' machines (render/farms/index.js puffs);
+// - sparks where the crew of a repair train strikes a rail, dust from the ballast while the piece turns new (mending.js);
 // - sparks at the wheels of every car while the train brakes hard (read from the speed falling
 //   between simulation steps).
 import { lightAt } from './light.js';
@@ -18,6 +19,8 @@ import { MILL, millPose } from '../models/wood/mill.js';
 import { PIT, PIT_R, pitPose } from '../models/wood/pit.js';
 import { siteFrame, tripOf } from './woodwork.js';
 import { WOOD_TYPES } from '../sim/rail/industries.js';
+import { mendOf, TIMES } from './mending.js';
+import { HIT } from '../models/life/crew.js';
 
 const SPARK_DECEL = 0.9;            // m/s² of falling speed that strike sparks
 const COLOURS = { smoke: [225, 225, 230], hearth: [206, 208, 218], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255], dust: [226, 190, 122], earth: [158, 126, 92], chaff: [228, 204, 142] };
@@ -26,7 +29,7 @@ const DRIFT = 16;                   // how fast (units a second) a full wind car
 const BILLOW = ['smoke', 'hearth', 'soot', 'steam', 'valve', 'earth', 'chaff'];
 
 export class Steam {
-  constructor() { this.parts = []; this.seen = new Map(); this.wind = 0; this.toots = []; this.homes = null; }
+  constructor() { this.parts = []; this.seen = new Map(); this.wind = 0; this.toots = []; this.homes = null; this.mending = new Map(); }
 
   /** A whistle: the player's, for train id; those a train gives by itself are seen in watch(). len: seconds. */
   toot(id, len = 0.9) { this.toots.push({ id, left: len }); }
@@ -46,7 +49,7 @@ export class Steam {
   draw(ctx, world, cam, dt, carsFor, hour = null, farms = null) {
     const L = hour === null ? [1, 1, 1] : lightAt(hour).map(v => 0.12 + 0.88 * v);      // steam is lit by the hour too (light.js), sparks shine
     this.watch(world);
-    const R = Math.random, add = p => this.parts.push({ age: 0, vx: 0, vy: 0, vz: 0, ...p });
+    const R = Math.random, tr = this.mending, add = p => this.parts.push({ age: 0, vx: 0, vy: 0, vz: 0, ...p });
     for (const t of world.trains.list.values()) {
       const cars = carsFor(t); if (!cars) continue;         // far off the screen
       const loco = cars.find(c => c.loco), spec = STOCK.locos[t.loco], acc = this.seen.get(t.id)?.acc || 0;
@@ -58,6 +61,7 @@ export class Steam {
       }
       if (standing && t.wait > 0 && R() < dt * 6) add({ kind: 'valve', ...at(k * 0.25, 0, 21), vz: 28, vx: 2, life: 0.5 + R() * 0.3, r: 0.8, grow: 2.5 });
       if (this.toots.some(o => o.id === t.id) && R() < dt * 45) add({ kind: 'valve', ...at(-k * 0.35, 0, 20), vz: 34 + R() * 8, vx: 1, life: 0.45 + R() * 0.35, r: 1, grow: 5 });      // the whistle, before the cab
+      if (tr.has(t.id) || t.mending > 0) this.mended(world, t, cars, cam, dt, add, tr);
       if (acc < -SPARK_DECEL && t.v > 3) for (const c of cars) if (R() < dt * 25) {
         const cx = Math.cos(c.th), cy = Math.sin(c.th), d = (R() - 0.5) * c.len * 10, s = R() < 0.5 ? -1 : 1;
         add({ kind: 'spark', X: c.X + cx * d - cy * s * 3.5, Y: c.Y + cy * d + cx * s * 3.5, Z: c.Z - 0.5, vx: (R() - 0.5) * 30, vy: (R() - 0.5) * 30, vz: 6 + R() * 10, life: 0.15 + R() * 0.2, r: 0 });
@@ -122,6 +126,17 @@ export class Steam {
       }
     } };
     for (const q of list) puff(q, RIM); for (const q of list) puff(q, ROUND);
+  }
+
+  /** A repair crew at work: small sparks at each blow (not at 1x), dust under the rail that turns new. */
+  mended(world, t, cars, cam, dt, add, last) {
+    const m = t.mending > 0 && cam.vis >= 0.9 ? mendOf(world, t, 1, cars) : null, R = Math.random; if (!m || m.t === null) { last.delete(t.id); return; }
+    const was = last.get(t.id), from = was && was.key === m.key && was.t <= m.t ? was.t : m.t; last.set(t.id, { key: m.key, t: m.t }); const T = TIMES, s = m.place, c = Math.cos(s.th), q = Math.sin(s.th);
+    for (const [h, who] of m.hits) if (h > from && h <= m.t) {
+      const p = m.men[who], X = p.X + Math.cos(p.th) * HIT, Y = p.Y + Math.sin(p.th) * HIT; if (cam.vis > 1.5) for (let i = 0; i < 6; i++) add({ kind: 'spark', X, Y, Z: s.Z + 1.6, vx: (R() - 0.5) * 34, vy: (R() - 0.5) * 34, vz: 9 + R() * 14, life: 0.12 + R() * 0.2, r: 0 });
+      add({ kind: 'earth', X, Y, Z: s.Z, vz: 3, life: 0.5 + R() * 0.3, r: 0.8, grow: 2.5 });
+    }
+    if (m.t > T.fade - 0.04 && m.t > from && R() < 0.9) for (let i = 0; i < 2; i++) { const u = (R() - 0.5) * 14, v = (R() - 0.5) * 11; add({ kind: 'earth', X: s.X + c * u - q * v, Y: s.Y + q * u + c * v, Z: s.Z + s.k * u, vz: 3 + R() * 3, life: 0.5 + R() * 0.5, r: 0.9 + R() * 0.5, grow: 2.6 }); }
   }
 
   clear() { this.parts.length = 0; }

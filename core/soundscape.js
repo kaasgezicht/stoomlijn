@@ -5,6 +5,8 @@ import { TILE, FLAG, LEVEL_Z } from '../sim/map.js';
 import { siteFrame, tripOf } from '../render/woodwork.js';
 import { busy } from '../render/villagers.js';
 import { flockOf, airy, birdAt, CELL } from '../render/birds.js';
+import { Wear } from '../sim/track/wear.js';
+import { strokesOf, pieceTime } from '../render/mending.js';
 import { coverAt, iceAt } from '../render/snow.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { MINES } from '../sim/rail/industries.js';
@@ -24,10 +26,10 @@ export function landIn(map, cam) {
 }
 
 /**
- * view: { cam, hour (0..24), stage (step of the year), weather, t (seconds, for the birds), herd (animals about), engines (farm machines under way: X, Y, Z), paused }, prev: what this gave
+ * view: { cam, hour (0..24), stage (step of the year), weather, t (seconds, for the birds), herd (animals about), engines (farm machines under way: X, Y, Z), speed, paused }, prev: what this gave
  * last time. Returns { loops: { name: { gain, pan } }, calls: [{ name, rate (a minute), gain, pan }], now: [the same, at once], bell, signals }.
  */
-export function scapeOf(world, { cam, hour = 12, stage = 8, weather = QUIET, t = 0, herd = [], engines = [], paused = false }, prev = null) {
+export function scapeOf(world, { cam, hour = 12, stage = 8, weather = QUIET, t = 0, herd = [], engines = [], paused = false, speed = 1 }, prev = null) {
   const map = world.map, loops = {}, calls = [], now = [], zoom = zoomOf(cam), w = { ...QUIET, ...weather };
   // several of a kind are one loop: louder, and between them
   const hum = (name, X, Y, Z, v) => { const h = hearing(cam, X, Y, Z), g = h.gain * v; if (g < 0.01) return; const l = loops[name] ||= { gain: 0, pan: 0 }, all = Math.hypot(l.gain, g); l.pan = (l.pan * l.gain ** 2 + h.pan * g * g) / (all * all); l.gain = Math.min(1, all); };
@@ -64,6 +66,12 @@ export function scapeOf(world, { cam, hour = 12, stage = 8, weather = QUIET, t =
   }
   // a signal's arm falls or rises
   for (const [key, g] of world.signals.list) { const X = (g.x + 0.5) * TILE, Y = (g.y + 0.5) * TILE, Z = landZ(map, X, Y); if (hearing(cam, X, Y, Z).gain < 0.12) continue; const go = !!world.signals.shows(g).go, was = prev?.signals?.get(key); signals.set(key, go); if (!paused && was !== undefined && was !== go) call(now, 'clank', X, Y, Z, 0, 0.25); }
-  return { loops, calls, now, toll, signals, carry };
+  // a repair train at work: the crane's rattle, a blow for every stroke of the men, a moment ahead so that each falls when it is seen (render/mending.js); at 4x it would only be noise
+  const mends = new Map(); if (!paused && speed < 4) for (const tr of world.trains.list.values()) {
+    if (!(tr.mending > 0)) continue; const [x, y] = Wear.piece(world, world.repair.spot(tr)?.key ?? -1), X = (x + 0.5) * TILE, Y = (y + 0.5) * TILE; if (!(x >= 0)) continue; const Z = landZ(map, X, Y); if (hearing(cam, X, Y, Z).gain < 0.05) continue;
+    const m = strokesOf(world, tr), was = prev?.mends?.get(tr.id), from = was && was.key === m.key && was.to >= m.t ? was.to : m.t, to = m.t + 0.35 * speed / pieceTime(); mends.set(tr.id, { key: m.key, to: m.short ? m.t : to }); if (m.short) continue;
+    if (m.lifts) hum('derrick', X, Y, Z, 0.3); for (const [h] of m.hits) if (h > from && h <= to) { const s = hearing(cam, X, Y, Z); now.push({ name: 'spike', gain: s.gain * 0.45, pan: s.pan, after: (h - m.t) * pieceTime() / speed }); }
+  }
+  return { loops, calls, now, toll, signals, carry, mends };
 }
 function landZ(map, X, Y) { const x = clamp(Math.floor(X / TILE), 0, map.w - 1), y = clamp(Math.floor(Y / TILE), 0, map.h - 1); return map.corner(x, y) * LEVEL_Z; }

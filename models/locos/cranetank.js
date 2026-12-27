@@ -61,16 +61,21 @@ const frames = S => [
 export const craneTank = (S = 4) => [...frames(S), ...boiler(S), ...tanks(S), ...cab(S), ...seat(S)];
 
 // ---- the crane ----
-/** How the crane stands: turn (radians from the engine's front, to the left), out (0: in, 1: a tile past the buffers), down (the hook: 0 up, 1 on the rails), wound (turns of its wheel). */
+/** How the crane stands: turn (radians from the engine's front, to the left), out (0: in, 1: a tile past the buffers), down (the hook: 0 up, 1 on the rails), wound (turns of its wheel);
+ *  back (units, or none): how far the hook has run in along the jib, to reach what lies on the engine itself. */
 export const REST = Object.freeze({ turn: 0, out: 0, down: 0, wound: 0 });
-const IN = 12.6, REACH = END + 16, SLOPE = 0.07, axis = x => 15.7 + SLOPE * x;
+/** Where rails lie on the engine, their middle and foot: what comes off the line on its right, new ones on its left. */
+export const RACK = { old: [1.9, -3.9, TOP + 0.35], fresh: [1.9, 3.5, TOP + 0.35] };
+const HANG = 0.8, IN = 12.6, REACH = END + 16 - HANG, SLOPE = 0.07, axis = x => 15.7 + SLOPE * x;
 /** The head of the jib from the middle of the engine: how far off, how high; and where the hook hangs (its lowest point). */
 export const head = ({ out }) => { const x = IN + (REACH - IN) * out; return { x, z: axis(x) + 0.2 }; };
-export const hookAt = p => { const h = head(p), top = h.z - 3.8; return { x: h.x, z: top + (0.2 - top) * p.down }; };
+export const hookAt = p => { const h = head(p), top = h.z - 3.8; return { x: h.x + HANG - (p.back || 0), z: top + (0.2 - top) * p.down }; };
+/** The pose with the hook x from the middle, its lowest point at z. */
+export function poseAt(turn, x, z, wound = 0) { const out = Math.max(0, Math.min(1, (x - HANG - IN) / (REACH - IN))), h = head({ out }), top = h.z - 3.8; return { turn, out, down: (z - top) / (0.2 - top), wound, back: h.x + HANG - x }; }
 
 /** The crane in its own plane (x along the jib, z up, y across), as live parts for render/live.js. */
 export function jib(pose = REST, S = 4) {
-  const { x: hx, z: hz } = head(pose), hook = hookAt(pose), fine = S > 2, some = S > 1, W0 = [1.6, 16.6], a = (pose.wound || 0) * 2 * Math.PI;
+  const { x: hx, z: hz } = head(pose), hook = hookAt(pose), kx = hook.x - HANG, run = (pose.back || 0) > 0.05, fine = S > 2, some = S > 1, W0 = [1.6, 16.6], a = (pose.wound || 0) * 2 * Math.PI;
   const part = (x0, z0, x1, z1, y0, y1, f, n = () => [0, 1]) => ({ x0, z0, x1, z1, y0, y1, f, n });
   /** A plated beam round the axis from x0 to x1: h(x) half its height; its edges angle irons with rivets. */
   const beamOf = (x0, x1, y, h, m, edge, holes) => { const H = Math.max(h(x0), h(x1)); return part(x0, axis(x0) - H, x1, axis(x1) + H, -y, y, (x, z) => {
@@ -88,8 +93,20 @@ export function jib(pose = REST, S = 4) {
     // the head: its pulley between two cheeks, the rope along the top and down to the block with its hook
     disc(hx, hz, 1.05, -0.7, 0.7, d => (d < 0.3 ? 'brass' : d < 0.8 ? 'verm' : 'castI')),
     part(-1.6, 17.6, hx, Math.max(18.9, hz + 1.4), -0.12, 0.12, (x, z) => (Math.abs(z - (18.6 + (hz + 1 - 18.6) * (x + 1.6) / (hx + 1.6))) < rope ? 'soot' : null)),
-    part(hx + 0.55, hook.z + 2.8, hx + 1.05, hz, -0.15, 0.15, (x, z) => (Math.abs(x - hx - 0.8) < rope ? 'soot' : null), () => [1, 0]),
-    part(hx + 0.2, hook.z + 1.9, hx + 1.4, hook.z + 2.9, -0.45, 0.45, () => 'verm', (x, z) => (z > hook.z + 2.7 ? [0, 1] : [x > hx + 0.8 ? 1 : -1, 0])),
-    part(hx - 0.3, hook.z, hx + 1.9, hook.z + 2, -0.2, 0.2, (x, z) => { const u = x - hx - 0.8, v = z - hook.z - 0.9, d = Math.hypot(u, v); return (Math.abs(d - 0.65) < (some ? 0.24 : 0.4) && !(u < 0 && v > 0)) || (Math.abs(u) < 0.24 && v > 0.5) ? 'rodC' : null; }, () => [1, 0]),
+    // the work lamp under it: by night its light falls on the rail and the crew, whichever way the crane is turned
+    part(hx - 3.2, axis(hx) - 2.9, hx - 1.6, axis(hx) - 0.9, -1.25, 1.25, (x, z) => (z > axis(hx) - 1.3 || (some && z < axis(hx) - 2.65) ? 'soot' : 'lamp'), (x, z) => (z > axis(hx) - 1.1 ? [0, 1] : [x > hx - 2.4 ? 1 : -1, 0])),
+    ...(run ? [part(kx - 0.1, axis(kx) - 2.3, kx + 1.7, axis(kx) - 1.1, -1.15, 1.15, () => 'castI', (x, z) => [0, z > axis(kx) - 1.3 ? 1 : -1])] : []),      // what the hook runs in on
+    part(kx + 0.55, hook.z + 2.8, kx + 1.05, run ? Math.max(hook.z + 2.8, axis(kx) - 1.6) : hz, -0.15, 0.15, (x, z) => (Math.abs(x - kx - 0.8) < rope ? 'soot' : null), () => [1, 0]),
+    part(kx + 0.2, hook.z + 1.9, kx + 1.4, hook.z + 2.9, -0.45, 0.45, () => 'verm', (x, z) => (z > hook.z + 2.7 ? [0, 1] : [x > kx + 0.8 ? 1 : -1, 0])),
+    part(kx - 0.3, hook.z, kx + 1.9, hook.z + 2, -0.2, 0.2, (x, z) => { const u = x - kx - 0.8, v = z - hook.z - 0.9, d = Math.hypot(u, v); return (Math.abs(d - 0.65) < (some ? 0.24 : 0.4) && !(u < 0 && v > 0)) || (Math.abs(u) < 0.24 && v > 0.5) ? 'rodC' : null; }, () => [1, 0]),
   ];
+}
+
+// ---- the rail it lifts ----
+export const RAIL = { len: 15.8, h: 1.2 };
+/** A rail lying along x round the middle, its foot at z = 0 there, k: how much it rises a unit; worn, or new and bright. */
+export function loose(fresh, k = 0, S = 4) {
+  const X = RAIL.len / 2, up = Math.abs(k) * X, foot = fresh ? 'castI' : 'rust', top = fresh ? 'bright' : 'rust', some = S > 1;
+  const bar = (y, a, b, m) => ({ x0: -X, z0: a - up, x1: X, z1: b + up, y0: -y, y1: y, f: (x, z) => { const q = z - k * x; return q < a || q > b ? null : some && Math.abs(x) > X - 1.1 && Math.abs(Math.abs(x) - X + 0.55) < 0.2 && q > 0.3 && q < 0.7 ? 'soot' : m; }, n: (x, z) => (Math.abs(x) > X - 0.12 ? [Math.sign(x), 0] : [-k, z - k * x > (a + b) / 2 ? 1 : -1]) });
+  return [bar(0.5, 0, 0.3, foot), bar(some ? 0.18 : 0.3, 0.25, 0.85, foot), bar(0.36, 0.75, RAIL.h, top)];
 }

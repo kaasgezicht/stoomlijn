@@ -2142,6 +2142,18 @@ The player: "I also want a cool repair train animation that is simple but somewh
 
 **How it is built.** `render/mending.js` (new): the pose is worked out from the train's `mending` and nothing else, so it stops with the pause, goes along with 1x to 4x, and adds nothing to the save. The crane and hook are steps of the engine's model (S2), the crew figures of `models/life/`, sparks and dust go through `render/steam.js`. In `sim/rail/repair.js` only the place of work and the time a piece takes change.
 
+**As built (S3b, 27 Dec 2026).**
+- **Three seconds a piece** (`steps` 30 in `data/track.json`), not four: with four, two trains on a line earned up to 12 % less in six years; with three at most 6 % less than with two seconds.
+- `render/mending.js` (`mendOf`): the crane, the rail on its hook, the two men and the state of the piece, from `tr.mending` alone; between two steps it goes on smoothly. `render/mendsprites.js` makes sprites of it. `models/life/crew.js`: standing, leaning on a shovel, walking, six steps of a swing, eight of holding a rail; their hands and hammer are found by arithmetic, so they meet the rail.
+- The old rail goes to the rack on the engine's right, the new one comes from the rack on its left; the hook runs in along the jib to reach them. While the crane carries, one man steps down the bank, the other over to the far side. Between two pieces they walk along; over a longer way they ride on the engine.
+- **The track itself** (`mend` in `render/finetrack.js`): from the lift on the piece lacks that one rail; under the dust it turns new dot by dot, to just what new track looks like.
+- **By night** a work lamp under the tip of the jib lights the rail and the crew: running backwards, the engine's own lamps shine the wrong way.
+- The crane and the rail throw their shadow on the ground.
+- Sparks at 2x and 4x only, a puff at each blow and dust at the end also at 1x.
+- **Sound**: `spike` and `derrick` in `core/synth.js`; Sound settings have a slider "Track repairs" among the trains. The blows are set a moment ahead, so that they fall when they are seen. Not at 4x speed.
+- By hand (an old works wagon, or no room for the crane): two men hammer beside the piece, which turns new at the end; no lift.
+- A picture with three repair engines at work takes as long as with them at rest (scene mending): 3.2 ms at 1x, 2.2 at 2x, about 4.7 at 4x.
+
 ## 119. Trains do the switching (26 Dec 2026)
 The player: "Trains tend to not set the switches by themselves so they run loops. It's very confusing. I just want the trains to do the switching, like in factorio."
 

@@ -23,7 +23,7 @@ export const HELP = {
   sounds: {
     title: 'Every sound by itself', how: 'Tap a name to hear it. 100% is how the game was made.', listen: 'Listen', off: 'Off', reset: 'As it was',
     groups: { trains: 'Trains', water: 'Water', weather: 'Weather', birds: 'Birds', farm: 'On the farm', people: 'People', works: 'Works', signals: 'Signals' },
-    of: { engine: 'Engine', whistle: 'Whistle', wheels: 'Wheels', brakes: 'Brakes', rivers: 'Rivers', lakes: 'Lakes', rain: 'Rain', wind: 'Wind', thunder: 'Thunder', beasts: 'Animals', tractors: 'Machines', talking: 'Talking', bells: 'Church bells', saws: 'Saws', furnace: 'Furnaces', cranes: 'Cranes, mines' },
+    of: { engine: 'Engine', whistle: 'Whistle', wheels: 'Wheels', brakes: 'Brakes', mending: 'Track repairs', rivers: 'Rivers', lakes: 'Lakes', rain: 'Rain', wind: 'Wind', thunder: 'Thunder', beasts: 'Animals', tractors: 'Machines', talking: 'Talking', bells: 'Church bells', saws: 'Saws', furnace: 'Furnaces', cranes: 'Cranes, mines' },
   },
   help: {
     title: 'How to play', keysTitle: 'Keys',

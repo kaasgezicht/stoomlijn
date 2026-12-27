@@ -8,6 +8,7 @@ export const SOURCES = {
   whistle: { sounds: ['whistle', 'whistle2', 'pip'], try: [['whistle', 0.7]] },
   wheels: { sounds: ['roll'], try: [['roll', 0.5, 0, 3]] },
   brakes: { sounds: ['brake'], try: [['brake', 0.3, 0, 2.5]] },
+  mending: { sounds: ['spike', 'derrick'], try: [['derrick', 0.3, 0, 1.4], ['spike', 0.45, 1.6], ['spike', 0.4, 2], ['spike', 0.45, 2.4]] },
   rivers: { sounds: ['stream'], try: [['stream', 0.18, 0, 4]] },
   lakes: { sounds: ['lake'], try: [['lake', 0.4, 0, 4]] },
   rain: { sounds: ['rain'], try: [['rain', 0.6, 0, 3]] },
@@ -24,12 +25,14 @@ export const SOURCES = {
   signals: { sounds: ['clank'], try: [['clank', 0.5]] },
 };
 /** The groups in the settings; one with a single source is not folded. */
-export const GROUPS = [['trains', ['engine', 'whistle', 'wheels', 'brakes']], ['water', ['rivers', 'lakes']], ['weather', ['rain', 'wind', 'thunder']], ['farm', ['beasts', 'tractors']], ['people', ['talking', 'bells']], ['works', ['saws', 'furnace', 'cranes']], ['birds', ['birds']], ['signals', ['signals']]];
+export const GROUPS = [['trains', ['engine', 'whistle', 'wheels', 'brakes', 'mending']], ['water', ['rivers', 'lakes']], ['weather', ['rain', 'wind', 'thunder']], ['farm', ['beasts', 'tractors']], ['people', ['talking', 'bells']], ['works', ['saws', 'furnace', 'cranes']], ['birds', ['birds']], ['signals', ['signals']]];
 
 export const keyOf = source => `mix-${source}`;
 /** The settings a new player has. */
 export const MIX = Object.fromEntries(Object.keys(SOURCES).map(s => [keyOf(s), USUAL]));
 const OF = new Map(Object.entries(SOURCES).flatMap(([id, s]) => s.sounds.map(n => [n, id])));
+/** Sounds of core/synth.js that go with the trains, under their volume. */
+export const WITH_TRAINS = new Set(SOURCES.mending.sounds);
 export const sourceOf = sound => OF.get(sound);
 /** What a sound's loudness is multiplied by: 1 as made, 0 is off. */
 export function levelOf(settings, sound) { const v = settings[keyOf(OF.get(sound))]; return ((Number.isFinite(v) ? Math.max(0, Math.min(MOST_MIX, v)) : USUAL) / 100) ** 2; }

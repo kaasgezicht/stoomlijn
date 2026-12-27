@@ -2,10 +2,16 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S3b on, S1 to S3 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S4 on, S1 to S3b are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase S, step S3b: mending, to be seen**, then S4 to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. S1, S2 and S3 are built.
+**Phase S, step S4: one thing after another, and the supplies**, then S5 to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. S1, S2, S3 and S3b are built.
+
+Handover from S3b Mending, to be seen (27 Dec 2026, PLAN §118.9 "As built"):
+- A piece takes 30 steps now (3 s), not 20. With two trains on a line in world d1 a company earns 11 to 12 % less in six years than before S3: carried over to S7, with the other numbers.
+- The second repair crew (§118.7, S6): `mendOf` makes the men in one loop over two; `post(s, m)` says where each stands. Carried over to S6.
+- Nothing new is saved; saves stay v40.
+- Checks: 140 test files, 946 tests, all pass; pictures, version and file lengths in order; the scene mending passes. The full run of all scenes was still going at this commit; its outcome comes in the next one.
 
 Handover from S3 The repair engine at work (27 Dec 2026, PLAN §118.5 "As built, at work"):
 - `repair.spot(tr)` says which piece it mends (`key`, `q`) and whether by hand (`hand`): what S3b draws from. `tr.mending` counts the steps, 20 a piece now (`data/track.json`). Making that 40 (§118.9) doubles how long a line is closed: carried over to S3b, measure it with two trains on a line.
@@ -771,10 +777,11 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Carried over from S2: in `data/stock.json` its part is `loco.crane`, len 1.7, wheel 2.35, chimney 9.8; take the stand-in out of the scene craneengine then.
 - Done when: tests (mends, waits for iron, gets out of the way, worn track under it at the start, the end of a line, running backwards, at switches and signals, old saves with works wagons); random networks have no more stuck trains than before; money after six years within 10 % of before, or prices set right; scenes.
 
-**S3b Mending, to be seen.** Refs: §118.9, §118.5, §69, §89, §96, §103. The crane lifts the old rail out and lays a new one, the crew hammers it down, the engine rolls on.
+**S3b Mending, to be seen.** ✔ Refs: §118.9, §118.5, §69, §89, §96, §103. The crane lifts the old rail out and lays a new one, the crew hammers it down, the engine rolls on.
 - Carried over from S3: `repair.spot(tr)` gives the place, `tr.mending` the moment. Twice the time a piece closes a line twice as long: measure money and fares with two trains on a line (`play(seed, 6, { grow: true })`), and make the lift shorter if they fall more than 10 %.
 - Carried over from S2: the crane's shadow on the ground (its body has one, the crane doesn't); `hookAt(pose)` in `models/locos/cranetank.js` says where the hook is, `cranes.pose` in `render/jib.js` is what to replace.
 - First a strip of pictures of one lift at 4x, to look at before the rest is made; then the crew, dust and sparks, sound.
+- Done 27 Dec 2026: all points below met, §118.9 "As built".
 - Done when: the pose comes from the simulation alone (same step, same picture; stops with the pause; nothing in the save); the hook, the rail and the hands meet within a pixel or two at every heading and on slopes; no jump when the track turns new; scene: a strip of one lift, straight, in a bend and on a slope, by day and night, 1x to 4x, waiting for iron; frame time with three repair engines at work as before.
 
 **S4 One thing after another, and the supplies.** ⚠ Refs: §118.2, §118.3, §118.4, §56, §23, §25, §26, §45, §57, §60. Stages in the simulation, what is hidden until then, the larger start.
@@ -789,6 +796,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Done when: no two cards or messages of this kind at once in a whole game; each card ends in whatever order things are done; no text over two short lines, none tells how to solve a puzzle; scenes of each stage on a phone and a desktop.
 
 **S6 Upgrades that go with it.** Refs: §118.7, §56, §26.6, §36, §47. The five of §118.7, each with something to see.
+- Carried over from S3b: the second repair crew is drawn too: `mendOf` (render/mending.js) makes the men in a loop over two, `post(s, m)` says where each stands; blows and sparks follow `HITS`.
 - Stronger brakes change how far trains look ahead (§27): bought while trains run, no train may pass a signal or a stop.
 - Done when: tests of each (what it does, undo, saves); each pays itself back in a normal game but not at once; pictures before and after; frame time as before.
 
@@ -796,6 +804,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Carried over from T0: three trains on one loop with a single platform at one end lock (PLAN §121.3); does the lesson or `lockrisk.js` say so in time?
 - Carried over from T1: on a phone on its side the build bar leaves 85 px of the map (§120.7); make it lower there for every tool.
 - Carried over from S1: on a phone a panel lies over the upper half of the map, and what was tapped there is hidden under it (track, trains, stations alike); let the map move just enough, or the panel stand lower.
+- Carried over from S3b: with two trains on a line world d1 earns 11 to 12 % less in six years than before S3 (the time a piece takes: `steps` in data/track.json, the engine's price and cost: data/stock.json).
 - Six worlds, normal and long, easy and hard: when each stage opens, what is in store, money each half hour; set the numbers right and write them in §118. One scene plays the first half hour by touch.
 - Done when: no stage out of the bounds of S4; money after six years no more than 15 % from before phase S, or a reason in the plan; no stuck trains; old saves of every version play on. Then the benchmark, compared in turns with the game from before phase S (commit `e198cb6`).
 

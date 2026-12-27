@@ -4,7 +4,7 @@
 // they carry (render/track.js). Anything nearer than those, a hill or a bridge, stays in front.
 import { TILE, CHUNK } from '../sim/map.js';
 import { piecesOf } from '../sim/track/bits.js';
-import { LG, hash } from './voxel.js';
+import { LG, hash, even } from './voxel.js';
 import { view, courseOf, curveOf, trackLook, nearJoint, OVER, WEEDS, MEASURE, TRACK_LIT, TRACK_DARK } from './track.js';
 import { rowsIn } from './pen.js';
 import { inShade } from './light.js';
@@ -12,13 +12,14 @@ import { PALETTE } from '../models/palette.js';
 
 const STEPS = { 2: 0.25, 4: 0.14 }, PAD = 2, MAX = 200;       // units between samples by pixels a unit; tiles round a chunk; shapes kept (150 KB each at 4x)
 const NEW = { 2: 20, 4: 6 };                                                // shapes drawn in one frame at most: the others wait a frame, the coarser track shows
+const LOG = Math.log2(CHUNK);
 const NEARER = 8;                                             // depth by which something else is another thing, not the coarser track itself
 const { BED, HALF, SHOULDER, DROP, SLEEPER, SL_W, SL_HALF, SL_UP, GAUGE, RAIL_UP } = MEASURE;
 const SL = OVER[2], RL = OVER[3];
 const IRON = PALETTE.MAT[PALETTE.MI.iron].r;
 const lit = (nx, ny, nz) => 0.52 + 0.56 * Math.max(0, nx * LG[0] + ny * LG[1] + nz * LG[2]);
 
-/** One piece shape as a sprite with its origin at its tile's corner, height of its first end: { w, h, ox, oy, col, dep }. */
+/** One piece shape as a sprite with its origin at its tile's corner, height of its first end: { w, h, ox, oy, col, dep }. q.out: the rail that is lifted out (1: left of its course, -1: right). */
 export function shapeSprite(q, p, S = 4) {
   const STEP = STEPS[S], CELL = S > 2 ? 0.85 : 1.35, flat = !!q.sp;
   const L = trackLook(q.wear), { pts, acc } = curveOf(q), N = pts.length - 1, len = acc[N], dz = q.zb - q.za, n = Math.max(1, Math.round(len / SLEEPER)), gap = len / n, seed = p * 31 + 7;
@@ -55,7 +56,7 @@ export function shapeSprite(q, p, S = 4) {
     }
     // and above the crest of its far side, where the slope beyond is out of sight
     if (!flat) for (const sg of [-1, 1]) for (let z = 0; z < 1.6; z += STEP) { const X = cx + nx * sg * HALF, Y = cy + ny * sg * HALF, x = Math.floor((X - Y) * S) - ox, y = Math.floor(((X + Y) / 2 - top - z) * S) - oy, k = y * w + x; if (y >= 0 && dep[k] === -Infinity) { dep[k] = X + Y + top - 6; col[k] = 24; } }
-    for (const g of [-GAUGE, GAUGE]) {                                                 // a rail: foot, web, head
+    for (const g of [-GAUGE, GAUGE]) if (!(q.out * g > 0)) {                                                 // a rail: foot, web, head
       for (let r = -0.5; r <= 0.5; r += STEP) {
         const X = cx + nx * (g + r), Y = cy + ny * (g + r), a = Math.abs(r);
         put(X, Y, top + 0.55, L.rail[1], RL);
@@ -83,6 +84,23 @@ export class FineTrack {
     }
     if (this.chunks.size > 60) this.chunks.clear();
     this.chunks.set(key, list); return list;
+  }
+
+  /** Pieces a repair train works on (render/mending.js patch): over the track that is drawn already, a rail taken out (bare, side) and, dot by dot (fade: 0..1), what it is when new. Only
+   *  pixels that show that very piece change, so nothing before it or beside it does. */
+  mend(frame, S, ox, oy, list) {
+    const { W, H, FB, FD } = frame;
+    for (const m of list) {
+      const e = this.piecesIn(m.x >> LOG, m.y >> LOG).find(e => e.X === m.x * TILE && e.Y === m.y * TILE && e.p === m.p); if (!e) continue;
+      const shape = (key, q) => { let s = this.shapes.get(S + key); if (!s) { if (this.shapes.size >= MAX) this.shapes.delete(this.shapes.keys().next().value); s = shapeSprite(q, e.p, S); this.shapes.set(S + key, s); } return s; };
+      const was = shape(e.key, e.q), bare = m.bare ? shape(`${e.key} out${m.side}`, { ...e.q, out: m.side }) : was, fresh = m.fade > 0 ? shape(`${e.key} new`, { ...e.q, wear: 0 }) : bare;
+      const bx = Math.round((e.X - e.Y - ox) * S + was.ox), by = Math.round(((e.X + e.Y) / 2 - e.Z - oy) * S + was.oy), dOff = e.X + e.Y + e.Z;
+      for (let y = Math.max(0, -by); y < was.h && by + y < H; y++) for (let x = Math.max(was.rows[2 * y], -bx), x1 = Math.min(was.rows[2 * y + 1], W - bx); x < x1; x++) {
+        const k = y * was.w + x, c = was.col[k]; if (c < 256) continue; const s = m.fade > 0 && even(x, y) < m.fade ? fresh : bare, to = s.col[k]; if (to === c || to < 256) continue;
+        const o = (by + y) * W + bx + x, now = FB[o], dark = now !== c; if (dark && now !== inShade(c)) continue;
+        FB[o] = dark ? inShade(to) : to; FD[o] = s.dep[k] + dOff;
+      }
+    }
   }
 
   /** Lay it into `frame` (S pixels a unit, its origin at world pixel ox, oy) over the chunks [[cx, cy], ...]. */

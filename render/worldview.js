@@ -228,7 +228,7 @@ export class WorldView {
     const m = r.scale, out = this.frameFor(r.fw * m, r.fh * m), { frame } = out, ox = r.ox * m, oy = r.oy * m, G = this.ghost;
     const at = s => [(s.X - s.Y) * m - ox, ((s.X + s.Y) / 2 - s.Z) * m - oy, s.X + s.Y + s.Z], ghost = () => frame.compUp(G.spr, -ox, -oy, 0, m, G.xray);
     this.ground(f, frame, r); if (this.mover && this.weather.wind > 0.1) stir(frame.FB, frame.W, this.mover, ox, oy, m, this.weather.wind, this.clock());
-    this.farms.lay(frame, ox, oy, 'busy');
+    this.farms.lay(frame, ox, oy, 'busy'); const mends = this.extra.filter(s => s.mends); if (mends.length) this.track.mend(frame, m, r.ox, r.oy, mends.map(s => s.mends));
     const done = this.track.mask;         // shadows on the ground: of trains at 4x, of machines at 2x too
     if (this.last.animals) this.animals.draw(frame, r.ox, r.oy, this.animalF, m, this.built.sprites, done);
     for (const s of this.extra) if (s.cast) { const g = s.cast; if (g.ground.w) frame.shadow(g.ground, (g.X - g.Y) * m - ox, ((g.X + g.Y) / 2 - g.Z) * m - oy, g.Z, m, r.oy, inShade, done, m / g.S, g.over); }

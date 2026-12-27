@@ -206,7 +206,7 @@ function frame(now) {
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
     document.body.classList.toggle('onmap', mapped); mapLegend.update(mapped ? w : null); market.update(performance.now(), mapped);
     audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
-    ambience.update(session.backdrop ? null : w, () => ({ cam: wv.cam, hour: wv.hour ?? 12, stage: wv.year, weather: wv.weather, t: wv.clock(), herd: wv.animals.inEar(wv.cam), engines: wv.farms.running(), paused: loop.speed === 0 }));
+    ambience.update(session.backdrop ? null : w, () => ({ cam: wv.cam, hour: wv.hour ?? 12, stage: wv.year, weather: wv.weather, t: wv.clock(), herd: wv.animals.inEar(wv.cam), engines: wv.farms.running(), speed: loop.speed, paused: loop.speed === 0 }));
   }
   const listening = menu.tick(); music.update(!session.backdrop && loop.speed === 0 && !listening);
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
