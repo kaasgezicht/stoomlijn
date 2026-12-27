@@ -5,7 +5,9 @@
 // Per train: gang (the track office may send it: trackoffice.js), sent (0, or it did), job (Map piece key -> [x, y, p]), mending (steps spent on the present piece).
 import { STOCK, TRACK } from '../data.js';
 import { PIECES } from '../track/bits.js';
+import { Wear } from '../track/wear.js';
 import { plen } from './path.js';
+import { findWay } from './wayfind.js';
 
 const R = TRACK.repair, NEAR = 0.05;
 export const canRepair = tr => tr.wagons.some(w => STOCK.wagons[w].works);
@@ -25,6 +27,12 @@ export class Repair {
     tr.hold = false; tr.sent = 0; if (tr.depotRun === 'stay') tr.depotRun = '';
     w.orders.replan(tr);
     return true;
+  }
+  /** The repair train to send to these pieces: a free one before one with work before one the player stopped, then the nearest, if it can get there. { tr } or { why: 'train' | 'way' }. */
+  nearest(keys) {
+    const w = this.world, goals = keys.map(k => { const [x, y, p] = Wear.piece(w, k); return { x, y, p }; }), h = tr => tr.path[tr.path.length - 1], far = tr => Math.min(...goals.map(g => Math.hypot(h(tr).x - g.x, h(tr).y - g.y)));
+    const all = [...w.trains.list.values()].filter(tr => canRepair(tr) && !tr.drive && !tr.broke && !tr.limp).map(tr => ({ tr, busy: tr.hold && !w.trains.inDepot(tr) ? 2 : tr.job.size ? 1 : 0, d: far(tr) })).sort((a, b) => a.busy - b.busy || a.d - b.d || a.tr.id - b.tr.id);
+    const go = all.find(({ tr }) => findWay(w, tr, goals, { turn: tr.v === 0 })); return go ? { tr: go.tr } : { why: all.length ? 'way' : 'train' };
   }
   drop(tr, key) { if (tr.job.delete(key)) this.ended(tr); }
   clear(tr) { if (tr.job.size) { tr.job.clear(); this.ended(tr); } }

@@ -1,5 +1,15 @@
 // The words for money, villages, news and where people go; part of ui/strings.js (T), which is what everyone imports.
 export const COMPANY = {
+  // the panel of a piece of track (PLAN §118.6)
+  track: {
+    title: 'Track', here: n => `Here: ${n}% worn`, worst: n => `Worst: ${n}% worn`, free: 'Trains run at full speed here.', bend: v => `Up to ${v} km/h: a bend.`, slow: v => `Worn: only ${v} km/h.`,
+    next: (n, v) => `From ${n}% worn: ${v} km/h.`, worstSlow: v => `The worst piece slows trains to ${v} km/h.`, fine: 'This stretch needs no mending.',
+    mend: (n, t, have, short) => `Mending this stretch (${n} piece${n === 1 ? '' : 's'}) takes <b class="${short ? 'red' : ''}">${t} t of iron</b>. In store: ${have} t.`,
+    button: 'Mend this stretch', by: n => `Train ${n} is to mend it`, sent: (n, k) => `Train ${n} goes to mend ${k} piece${k === 1 ? '' : 's'} of track.`,
+    why: { none: 'Nothing to mend here.', train: 'No repair train can go now.', way: 'No repair train can get there now.' },
+    about: 'Every train wears the track it runs over; heavy ones wear it more. Worn track slows trains down, but it never closes. The colours show this stretch, up to the next switch or station.',
+    how: 'A repair train mends it: an engine with a works wagon, from a depot\'s Store.',
+  },
   guide: {
     offer: 'Guided start', offerTip: 'Shows you step by step how to build your first line', stepOf: (n, of) => `Step ${n} of ${of}`,
     show: 'Show me', showTip: 'Go to the place', skip: 'Skip', skipTip: 'End the guided start', goals: 'Milestones',

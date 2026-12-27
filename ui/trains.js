@@ -32,12 +32,13 @@ import { visitAll } from '../sim/rail/allstops.js';
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
 import { canRepair } from '../sim/rail/repair.js';
 import { signalHtml } from './signaltool.js';
+import { trackPanel, sendMender } from './trackpanel.js';
 import { closeInfo } from './parts.js';
 import { signalMark } from '../render/signals.js';
 import { ratingHtml } from './rating.js';
 import { labelAt } from '../render/stationlabels.js';
 import { drawRoute } from '../render/routeline.js';
-import { drawWear } from '../render/wearline.js';
+import { drawWear, piecesOnScreen } from '../render/wearline.js';
 import { carsOf } from '../render/trains.js';
 import { thingAt, FINGER, MOUSE } from './worldtap.js';
 import { pick, toScreen } from '../render/ghost.js';
@@ -109,6 +110,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     }
     if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via, riskHtml(w, tr)); }
     if (st.mode === 'repair') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
+    if (st.mode === 'track') { const q = trackPanel(w, st.id); if (!q) { st.mode = null; return ''; } st.look = q.look; return q.html; }
     if (st.mode === 'signal') { if (![...w.signals.list.values()].includes(st.id)) { st.mode = null; return ''; } return signalHtml(w, st.id); }
     if (st.mode === 'place') { const o = w.lineside.list.get(st.id); if (!o) { st.mode = null; return ''; } return placeHtml(w, o); }
     if (st.mode === 'news') return withTabs(T.lists.news, messages.html(w, st.kind));
@@ -179,6 +181,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'orders' && tr && ordersClick(w, tr, b)) return show();
     switch (b.dataset.act) {
       case 'turnSignal': { const r = w.builder.turnSignal(st.id); if (r.signal) { st.id = r.signal; onBuilt(); } return show(); }
+      case 'mendTrack': notice(sendMender(w, st.id)); return show();
       case 'orders': return open('orders', st.id);
       case 'repair': return open('repair', st.id);
       case 'repairClear': if (tr) w.repair.clear(tr); return show();
@@ -239,6 +242,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   function drawOrders(ctx) {
     if (st.mode === 'find') return finder.draw(ctx);
     if (st.mode === 'signal' && world() && getCam() && !getCam().isMap && st.id.kind) return signalMark(ctx, world(), getCam(), st.id, '#ffffff', true);
+    if (st.mode === 'track' && world() && getCam() && st.look) return drawWear(ctx, world(), getCam(), piecesOnScreen(world(), getCam(), st.look.keys), st.id);
     if (st.mode === 'repair' && world() && getCam()) return drawWear(ctx, world(), getCam());
     const w = world(), cam = getCam(), tr = w && st.mode === 'orders' && w.trains.list.get(st.id); if (!tr || !cam) return;
     const at = new Map(); tr.orders.forEach((o, i) => { const k = o.via ? o.via.join() : o.id; at.set(k, [...(at.get(k) || []), i + 1]); });
@@ -252,7 +256,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || labelAt(px, py) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
     const sign = labelAt(px, py); if (sign) { open('station', sign.id); return true; }
     const css = cam.W / (document.getElementById('game').clientWidth || cam.W), t = thingAt(w, cam, px, py, css * (matchMedia('(pointer: coarse)').matches ? FINGER : MOUSE)); if (!t) return false;
-    open(t.kind, t.kind === 'signal' ? t.of : t.of.id);
+    if (t.kind === 'track' && (st.mode === 'orders' || st.mode === 'repair' || [...w.trains.list.values()].some(tr => tr.drive))) return false;       // choosing track or stops, or driving
+    open(t.kind, ['signal', 'track'].includes(t.kind) ? t.of : t.of.id);
     return true;
   }
 

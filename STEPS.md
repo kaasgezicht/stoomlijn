@@ -2,10 +2,14 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap, 7 steps) is planned and open from S1 on; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S2 on, S1 is done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase S, step S1: a tap on track shows its wear**, and S2, S3, S3b to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. Nothing of phase S is built yet.
+**Phase S, step S2: the repair engine, how it looks**, then S3, S3b and S4 to S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. S1 is built.
+
+Handover from S1 A tap on track shows its wear (27 Dec 2026, PLAN §118.6 "As built"):
+- `canRepair(tr)` decides whether the panel has its button, so S3 only has to change that function; the words that name a works wagon (`T.track.how`, `T.repair`) are listed in S3.
+- On a phone the panel lies over the upper half of the map, so a piece tapped there is under it: carried over to S7, with the other panels, which do the same.
 
 Handover from T1 Signals in tight places (27 Dec 2026, PLAN §120, §120.7):
 - Nothing is left open. A tap's meaning is in `ui/signalpick.js` (tested without a browser), the menu in `ui/signalmenu.js`; what the menu does are plans in `sim/build/signalplan.js`.
@@ -737,7 +741,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 
 ## Phase S: One thing after another (8 steps, added 26 Dec 2026, the player's wish)
 
-**S1 A tap on track shows its wear.** Refs: §118.6, §26.6, §102, §115. The panel Track, with the stretch coloured in the world.
+**S1 A tap on track shows its wear.** Refs: §118.6, §26.6, §102, §115 · done 27 Dec 2026. The panel Track, with the stretch coloured in the world.
 - Last in line for a tap: signals, switches, trains, stations, villages and all else go first, and a tap on open land near track still means the land.
 - Wear of the piece and the worst of its stretch, the speed allowed now, when trains get slower, iron to mend it; the button to mend it for who has a repair train (until S3: one with a works wagon); an i button.
 - Done when: tests (which piece a tap means on two layers, at switches, at each zoom; numbers agree with `wear.limit`; the mend button picks the stretch); the scenes for taps still pass; scene on a phone and a desktop, by day and night, with new and worn track; a picture drawn with the panel open costs under 1 ms more.
@@ -749,6 +753,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 **S3 The repair engine at work.** Refs: §118.5, §118.9 (where it works), §26.6, §48, §51, §54, §27, §31. Its own locomotive instead of a works wagon.
 - In the store, without wagons; only repairs; home when done; it mends the piece ahead of it, then rolls on; the i button's text, How to play, messages and the track office speak of the repair engine.
 - The works wagon can't be bought any more; trains that have one keep working, Clone leaves it out. The automatic player buys a repair engine.
+- Carried over from S1: `T.track.how` and `T.repair` (`first`, `worn`) name an engine with a works wagon; they must name the repair engine. The Track panel's button follows `canRepair`.
 - Done when: tests (mends, waits for iron, gets out of the way, worn track under it at the start, the end of a line, running backwards, at switches and signals, old saves with works wagons); random networks have no more stuck trains than before; money after six years within 10 % of before, or prices set right; scenes.
 
 **S3b Mending, to be seen.** Refs: §118.9, §118.5, §69, §89, §96, §103. The crane lifts the old rail out and lays a new one, the crew hammers it down, the engine rolls on.
@@ -773,6 +778,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 **S7 The whole game, played through.** Refs: §118, §99, §22.6. From the first line to coal, by the automatic player and by touch.
 - Carried over from T0: three trains on one loop with a single platform at one end lock (PLAN §121.3); does the lesson or `lockrisk.js` say so in time?
 - Carried over from T1: on a phone on its side the build bar leaves 85 px of the map (§120.7); make it lower there for every tool.
+- Carried over from S1: on a phone a panel lies over the upper half of the map, and what was tapped there is hidden under it (track, trains, stations alike); let the map move just enough, or the panel stand lower.
 - Six worlds, normal and long, easy and hard: when each stage opens, what is in store, money each half hour; set the numbers right and write them in §118. One scene plays the first half hour by touch.
 - Done when: no stage out of the bounds of S4; money after six years no more than 15 % from before phase S, or a reason in the plan; no stuck trains; old saves of every version play on. Then the benchmark, compared in turns with the game from before phase S (commit `e198cb6`).
 

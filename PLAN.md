@@ -2069,6 +2069,12 @@ Automatic player, 4 worlds of 256² (d1, s1, b2, g7), minutes at 1x. It is no pe
 - That stretch shows in the colours of wear (`render/wearline.js`) as long as the panel is open.
 - With a repair engine: a button that has it mend this stretch. Without one: only what is so.
 - Not while building, driving, or choosing track in Repair or Route.
+- **As built (S1, 27 Dec 2026).** `ui/trackpanel.js` (`trackAt`: the piece under a finger; the panel), `sim/track/stretch.js` (`stretchOf`, `wearHere`, `mendStretch`), `repair.nearest`, `piecesOnScreen` in `wearline.js`.
+  - A tap counts for track within 0.4 of a finger's reach (or 6 px at 1x), last of all in `thingAt`. A bridge goes before the line below it, but only on the deck itself; a tunnel has no tap.
+  - The speed shown is the lower of the bend's and the wear's, and the panel says which of the two it is; it says when trains get slower only where wear will be slower than the bend.
+  - A stretch ends at a switch, a station or the end of the line; on a station's track it is that one piece (in practice the tap means the station).
+  - The button sends a free repair train before one at work, and one the player stopped on the line last; among these the nearest that can get there. No train or no way: a message says so. The office's iron to keep doesn't count here, as in Repair.
+  - The panel's stretch costs 0.18 ms a picture (scene tracktap).
 
 ### 118.7 Upgrades
 Bought in the store as now (§56), each once, each with a goal of its stage. At most two new ones at a time and too dear to take both at once, so that there is a choice. Each has something to see, not only a number.
