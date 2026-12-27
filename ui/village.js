@@ -30,7 +30,7 @@ export class NewsWatch {
   news(w) {
     if (this.w !== w) { this.w = w; this.seen = w.news.count; return null; }
     if (w.news.count <= this.seen) return null;
-    const fresh = w.news.list.filter(e => e.n > this.seen), e = fresh.filter(q => q.kind === 'stage').at(-1) || fresh.filter(q => q.kind === 'goal').at(-1) || fresh.filter(q => q.kind === 'grew').at(-1) || fresh.at(-1); this.seen = w.news.count;
-    return { goal: e.kind === 'goal' || e.kind === 'stage', text: newsText(e, w) + (fresh.length > 1 ? ' ' + V.more(fresh.length - 1) : ''), at: e.at };
+    const fresh = w.news.list.filter(e => e.n > this.seen && e.kind !== 'stage'), e = fresh.filter(q => q.kind === 'goal').at(-1) || fresh.filter(q => q.kind === 'grew').at(-1) || fresh.at(-1); this.seen = w.news.count; if (!e) return null;      // a stage: ui/teller.js
+    return { goal: e.kind === 'goal', text: newsText(e, w) + (fresh.length > 1 ? ' ' + V.more(fresh.length - 1) : ''), at: e.at };
   }
 }

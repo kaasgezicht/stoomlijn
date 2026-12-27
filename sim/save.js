@@ -38,13 +38,15 @@ import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 41;
+export const SAVE_VERSION = 42;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v41 -> v42 (§118.3): the introductions of new things: none for what is open already
+  41: s => ({ ...s, v: 42, game: { ...s.game, intro: { on: null, base: 0, queue: [], told: [], fresh: [], rest: 0, end: null } } }),
   // v40 -> v41 (§118.3, §118.4): game.stages: an older game keeps all it could use: signals, every engine and wagon, coal stages; wood after 200 passengers, iron and
   // coal together after 200 t of logs, or where such a station stands. All its stores may be sold, and it isn't told that they run low
   40: s => {

@@ -85,7 +85,7 @@ export function createBuild({ getWorld, getCam }) {
   function refresh() {
     el.hidden = !world();
     const w = world(), c = st.check, on = st.tool === 'pieces' && !!st.head, show = (q, v) => $$(q).forEach(b => { b.hidden = !v; });
-    $$('[data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === st.tool); b.hidden = !!w && !w.stages.tool(b.dataset.tool); });       // what isn't open yet isn't there (PLAN §118.3)
+    $$('[data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === st.tool); b.hidden = !!w && !w.stages.tool(b.dataset.tool); b.classList.toggle('new', !!w && w.intro.fresh.has(b.dataset.tool)); });       // what isn't open yet isn't there (PLAN §118.3)
     { const k = w?.stages.bulk() || 'both', b = $('[data-tool="bulk"]'); if (b.dataset.for !== k) { b.dataset.for = k; b.title = B.bulkTips[k]; b.querySelector('small').textContent = B.bulkTool[k]; } }
     $('.palette').hidden = !on;
     if (!on) st.menu = null;
@@ -133,7 +133,7 @@ export function createBuild({ getWorld, getCam }) {
 
   function setTool(t) {
     if (st.tool !== t && world() && !world().stages.tool(t)) return;
-    st.tool = st.tool === t ? null : t;
+    st.tool = st.tool === t ? null : t; if (t) world()?.intro.use(t);
     if (STATION_CLASSES[t]) stn.cls = t;
     clearPlan(); st.repeat = false; st.msg = '';
     $('.toolbar').innerHTML = extra()?.bar(btn) || '';
@@ -306,7 +306,7 @@ export function createBuild({ getWorld, getCam }) {
     /** Before the world view draws: hand it the ghost as track (full-size pixels only). */
     prepare(wv) {
       if (!wv) return;
-      { const w = world(), now = w && `${w.seed} ${w.stages.at.size} ${!!w.real} ${w.stages.all}`; if (now !== st.open) { st.open = now; refresh(); } }      // a stage has opened, or another game
+      { const w = world(), now = w && `${w.seed} ${w.stages.at.size} ${!!w.real} ${w.stages.all} ${[...w.intro.fresh]}`; if (now !== st.open) { st.open = now; refresh(); } }      // a stage has opened, or another game
       if (st.tool === 'draw') draw.tick();
       const p = (planning() || st.tool === 'template') && st.plan?.pieces.length ? st.plan : null, status = st.check ? st.check.status : 'red';
       if (!p) { st.ghost = null; wv.setGhost(null); return; }

@@ -2051,6 +2051,13 @@ Automatic player, 4 worlds of 256² (d1, s1, b2, g7), minutes at 1x. It is no pe
 - **"Everything open"**: a switch in New game for who knows the game. Off by default. The testing switch opens all, as now.
 - **Old saves**: what a game could use stays usable. A game of v40 or older gets every stage open that it had reached under the old rules, and iron and coal together.
 
+**The introductions, as built (S5, 27 Dec 2026).**
+- **A message, then a card**, never both: the message keeps its nine seconds (or until it is tapped) and a card that is up steps aside for it, its place kept so that nothing moves. `ui/teller.js` shows messages one at a time: a stage first, then low stores, worn track and the track office, then trouble, then news; news that has waited 20 seconds is left out, it stands under Messages.
+- **The cards** (`sim/intro.js`) of wood, iron and coal: a station at the mine, one where it goes, a train; over with the first load brought, however that came about. They say what, not how: the way there is the player's. "Show me" goes to works near the railway whose other end isn't far, or to the player's own once one has a station. Signals have no card: their lesson comes with the second train (§105).
+- One at a time: after the guided start; the second train's lesson goes first; half a minute of rest between two. The last page goes by itself after half a minute. Done, put away or had in another game: not again, until a new game with the guided start.
+- **The button of a new tool shines** until it is taken up, and once more when coal joins iron.
+- How to play has "Wood, iron and coal". Saves v42.
+
 ### 118.4 The supplies
 - **At the start 600 t of wood, 900 t of iron and 150 t of coal** (now 400, 300, 100). To be settled in S4 with `tools/pace.js`. Aim: when iron opens there is still iron for the mine line (some 200 to 300 t), but not for much more: running low is what makes iron worth bringing.
 - **They can't be sold**: 900 t of iron would be worth some £35,000 on the market. Only what lies above the part of the start not yet used can be sold.

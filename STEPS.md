@@ -2,10 +2,15 @@
 
 The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read only those.
 
-**Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S5 on, S1 to S4 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
+**Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S6 on, S1 to S5 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase S, step S5: each new thing introduced**, then S6 and S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. S1 to S4 are built.
+**Phase S, step S6: upgrades that go with it**, then S7, in that order (below, "Phase S"). Read PLAN §118 first: the player's answers, the research, the numbers and the design are all there. S1 to S5 are built.
+
+Handover from S5 Each new thing introduced (27 Dec 2026, PLAN §118.3 "The introductions, as built"):
+- Nothing is left open. New things S6 brings that a player should hear once go through `Once` in `ui/teller.js` (a kind, its rank, how long), never straight to `hud.notice`: that keeps messages one at a time.
+- Saves are v42; `tests/sim/saves/` has one of it.
+- Checks, run in parts instead of one `tools/check.sh`: all 975 tests pass; pictures, version and file lengths in order; all 131 scenes have passed: 128 in the full run, `growth` after a fix (newer news had to wait for older), `mending` and `rolling` when run alone (they measure times, on a busy machine).
 
 Handover from S4 One thing after another, and the supplies (27 Dec 2026, PLAN §118.4 "As built"):
 - `new World(...)` has everything open unless `open: false`; the game passes that, tests and scenes don't (a scene that wants the stages exports `stages = true`). `world.stages` answers what is open and what comes next.
@@ -798,7 +803,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - `node tools/oldsave.js`, then SAVE_VERSION up with a migration: nothing an old game could use is lost.
 - Done when: tests of each opening, both ways in, maps without some works, old saves of every version; with `tools/pace.js` on six worlds: signals before the second train, wood after 5 to 25 minutes, at least 5 minutes between two stages, iron left when iron opens between 150 and 400 t, nothing at 0 before its stage; the build bar on a phone at each stage.
 
-**S5 Each new thing introduced.** Refs: §118.1, §118.3, §118.4, §57, §105, §97. A stage opens with something to do, not to read.
+**S5 Each new thing introduced. ✔ (27 Dec 2026)** Refs: §118.1, §118.3, §118.4, §57, §105, §97. A stage opens with something to do, not to read.
 - When a stage opens: one message; its button shines until it is used; "Show me" goes to the nearest works that suit; a card with two or three short steps, like the second train's lesson, that follows what the player does and can be put away. Never while another card is there. How to play keeps what was told.
 - "Your iron is running low", once for each good (§118.4).
 - Carried over from S4: a stage opens with one message now (`T.growth.opened`, news kind 'stage'), and low supplies are told once (`stores.warned`, main.js); S5 must keep these from meeting each other and its cards. `world.stages.last` says when the last one opened.

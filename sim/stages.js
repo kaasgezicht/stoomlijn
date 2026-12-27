@@ -48,7 +48,7 @@ export class Stages {
     for (const s of D.list) {
       if (this.at.has(s.id)) continue; const there = this.possible(s);
       if (s.any.some(c => (there || c.people) && this.met(c))) {
-        const at = w.stations.list.values().next().value; this.at.set(s.id, w.tick); this.last = w.tick;
+        const at = w.stations.list.values().next().value; this.at.set(s.id, w.tick); this.last = w.tick; w.intro.opened(s.id, there);
         w.news.add('stage', s.id, at ? [at.x, at.y] : [w.map.w >> 1, w.map.h >> 1], there ? 1 : 0); return;
       }
       if (there) return;

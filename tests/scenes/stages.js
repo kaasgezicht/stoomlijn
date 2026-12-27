@@ -9,6 +9,7 @@ const BAR = ['pieces', 'draw', 'route', 'template', 'halt', 'station', 'depot', 
 export async function run(page, { shot, expect }) {
   const bar = () => page.evaluate(() => [...document.querySelectorAll('#build .dock [data-tool]')].filter(b => b.offsetWidth).map(b => b.dataset.tool));
   const wide = () => page.evaluate(() => { const d = document.querySelector('#build .dock'); return document.documentElement.scrollWidth - innerWidth + Math.max(0, d.getBoundingClientRect().right - innerWidth); });
+  const quiet = () => page.evaluate(() => { game.teller.clear(); document.querySelector('#note').hidden = true; });       // the message is read
   const same = (a, b) => a.length === b.length && b.every(k => a.includes(k));
   await wait(page, 1200); let b = await bar(); expect(same(b, BAR), `only what carries passengers (${b})`); expect(await wide() <= 0, 'the bar fits'); await shot('-0');
   await page.keyboard.press('i'); expect(await page.evaluate(() => game.build.state?.tool ?? null) !== 'signals', 'the key of a tool that isn\'t there does nothing');
@@ -22,7 +23,7 @@ export async function run(page, { shot, expect }) {
   await page.tap('#hud .cash'); await page.tap('#money [data-tab="goals"]'); await wait(page); expect(/Next: Signals[\s\S]*carry 50 passengers \(0\)/.test(await text(page, '#money')), `what comes next (${(await text(page, '#money')).slice(0, 200)})`);
   await page.evaluate(() => { const w = game.world; w.passengers.carried = 60; for (let i = 0; i < 10; i++) w.step(); w.passengers.carried = 400; w.goals.places.add(1); }); await wait(page);
   expect(/Next: Wood[\s\S]*have 2 trains \(0\)[\s\S]*or[\s\S]*carry 1,000 passengers \(400\)/i.test(await text(page, '#money')), `then wood, both ways in (${(await text(page, '#money')).slice(0, 300)})`); await shot('-next');
-  await page.click('#money .close'); await wait(page, 300); b = await bar(); expect(same(b, [...BAR, 'signals']), `signals (${b})`); await shot('-1');
+  await page.click('#money .close'); await quiet(); await wait(page, 300); b = await bar(); expect(same(b, [...BAR, 'signals']), `signals (${b})`); await shot('-1');
 
   // the store before wood, with only what is open
   const id = await page.evaluate(async () => { const { layPath } = await import('./sim/track/lay.js'), w = game.world; for (let y = 100; y < 130; y++) for (let x = 100; x < 150; x++) { w.map.setCorner(x, y, 5); w.map.setFlags(x, y, 0); w.map.setGround(x, y, 0); } layPath(w.track, { x: 104, y: 110, side: 2, h: 0, z: 20 }, '30S'); w.money.cash = 1e6; const d = w.stations.addDepot(104, 110); game.trains.open('store', d.id); return d.id; });
@@ -33,7 +34,7 @@ export async function run(page, { shot, expect }) {
   const next = async (set, n, word, plus, label) => {
     await page.evaluate(s => { const w = game.world; for (let i = 0; i < 3000; i++) w.step(); Object.assign(s === 'coal' ? w.stages : s === 'wood' ? w.passengers : w.industries, { [s === 'coal' ? 'ore' : s === 'wood' ? 'carried' : 'wood']: s === 'wood' ? 1000 : 100 }); for (let i = 0; i < 10; i++) w.step(); game.view.cam.moved = true; }, set);
     await wait(page, 700); expect(word.test(await text(page, '#note')), `the message (${await text(page, '#note')})`); if (n === 2) await shot('-wood');
-    b = await bar(); expect(same(b, [...BAR, 'signals', ...plus]), `${set}: ${b}`); expect(await wide() <= 0, 'the bar fits'); if (label) expect(await text(page, '#build [data-tool="bulk"] small') === label, `called ${label}`); await page.evaluate(() => { document.querySelector('#note').hidden = true; }); await shot(`-${n}`);
+    b = await bar(); expect(same(b, [...BAR, 'signals', ...plus]), `${set}: ${b}`); expect(await wide() <= 0, 'the bar fits'); if (label) expect(await text(page, '#build [data-tool="bulk"] small') === label, `called ${label}`); await quiet(); await shot(`-${n}`);
   };
   await next('wood', 2, /Wood is open/, ['wood']); await next('iron', 3, /Iron is open/, ['wood', 'bulk'], 'Iron'); await next('coal', 4, /Coal is open/, ['wood', 'bulk'], 'Coal & iron');
   await page.evaluate(d => game.trains.open('store', d), id); await wait(page, 600); [l, c] = await shop(); expect(l.includes('mallard') && l.includes('crane') && c.includes('hopper') && c.includes('timber'), 'all is for sale'); await page.evaluate(() => game.trains.open(null));

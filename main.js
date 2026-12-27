@@ -19,6 +19,7 @@ import { attachControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
 import { createGuide } from './ui/guide.js';
+import { Once, Teller } from './ui/teller.js';
 import { drawLamps } from './render/signals.js';
 import { linesWanted } from './render/raillines.js';
 import { loadSettings, storeSettings } from './ui/settings.js';
@@ -65,7 +66,8 @@ function resumeFrom(why) { if (pausedBy === why) { pausedBy = null; setSpeed(las
 
 const messages = new Messages();          // every line shown at the bottom, for the panel's Messages
 const hud = createHud({ onNote: (t, tap, good) => { if (session.world && !session.backdrop && !good) messages.add(session.world, t, tap); },
-  onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle(), onGood: k => moneyPanel.good(k) });
+  onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle(), onGood: k => moneyPanel.good(k), onClosed: () => teller.closed() });
+const teller = new Teller(m => hud.notice(m.text, m.ms, m.tap, m.good)), once = new Once();       // one message at a time (ui/teller.js)
 const audio = new TrainAudio(settings, VERSION), ambience = new Ambience(audio, settings), tryout = new Tryout(audio, ambience), music = new Music(audio, settings);
 const menu = createMenu({
   session, settings, music,
@@ -73,7 +75,7 @@ const menu = createMenu({
   onTry: id => tryout.play(id),
   onClose: () => { tryout.stop(); resumeFrom('menu'); if (session.backdrop) menu.open('main'); },
   onSettings: k => { if (k === 'debug') hud.showDebug(settings.debug); if (k === 'sunlight' && settings.sunlight && session.wv) { session.wv.better = true; session.wv.prepare(); if (!session.wv.sunny) hud.notice(T.noSunlight, 8000); } if (k === 'sound' || k.startsWith('vol')) audio.setVolume(); },
-  onNotice: t => hud.notice(t, 7000), onNewGame: o => { if (o.guide) { session.world.guide.start(); settings.lesson = true; storeSettings(settings); } },
+  onNotice: t => hud.notice(t, 7000), onNewGame: o => { if (o.guide) { session.world.guide.start(); settings.lesson = true; settings.intro = []; storeSettings(settings); } },
 });
 
 // ---- building (the bar at the bottom; hidden on the start screen) ----
@@ -82,12 +84,13 @@ const build = createBuild({ getWorld: () => (session.backdrop ? null : session.w
 const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : session.world), notice: t => hud.notice(t, 3500), openOne: (mode, id) => trains.open(mode, id),
   onMarket: () => { const c = session.wv?.cam; if (c && !c.isMap) zoomButton('map'); market.show(); } });
 const trains = createTrains({ onMap: (x, y) => railOverlay.map.stationAt(x, y), getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: (t, ms = 3500) => hud.notice(t, ms),
-  alert: (t, f, good) => hud.notice(t, 12000, f, good), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); }, onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals'), messages });
+  alert: (text, tap, good) => teller.tell({ kind: good ? 'news' : 'trouble', text, tap, good }, performance.now()), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); }, onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals'), messages });
 const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, trains, notice: (t, ms = 3500) => hud.notice(t, ms), onTake: () => { while (build.cancel()); }, onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); } });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }
 const guide = createGuide({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, build, trains, goTo: (x, y) => showTile(x, y), onGoals: () => moneyPanel.show('goals'), onDone: () => { settings.guide = false; storeSettings(settings); },
-  lessons: () => settings.lesson, onLesson: () => { settings.lesson = false; storeSettings(settings); } });
+  lessons: () => settings.lesson, onLesson: () => { settings.lesson = false; storeSettings(settings); },
+  known: () => settings.intro, onIntro: ids => { const all = [...new Set([...settings.intro, ...ids])]; if (all.length > settings.intro.length) { settings.intro = all; storeSettings(settings); } }, quiet: () => teller.busy });
 build.guided(guide.spot, guide.via, guide.loop, guide.signal);
 // ---- sound: real recordings of steam engines (core/audio.js); browsers allow it after the first tap or key ----
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { audio.unlock(); music.unlock(); }, { capture: true });
@@ -171,7 +174,7 @@ watchVersion(() => hud.banner(T.newVersion, T.reload, () => location.reload()));
 // ---- frame loop ----
 const frameTimes = [];
 let last = performance.now(), fps = 60, stepsPerSec = 0, secAcc = 0, secSteps = 0;
-let unlockWorld = null, worn = false; const unlocked = {};
+let toldWorld = null;
 function frame(now) {
   const realDt = (now - last) / 1000;
   last = now;
@@ -210,11 +213,10 @@ function frame(now) {
   const listening = menu.tick(); music.update(!session.backdrop && loop.speed === 0 && !listening);
   frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world, !session.backdrop);
-  if (session.world && !session.backdrop) {                // what the player hears once: worn track, the track office, a store that runs low (PLAN §118.4)
-    const w = session.world, same = w === unlockWorld; unlockWorld = w;
-    const slow = w.wear.stages.some(n => n > 0); if (same && slow && !worn) hud.notice(T.repair.first, 8000); worn = slow;
-    const office = !w.office.locked; if (same && office && !unlocked.office) hud.notice(T.depot.unlocked, 7000); unlocked.office = office;
-    for (const k of w.stores.warned) { if (same && !unlocked[k]) hud.notice(T.good.low(k), 9000, () => { if (!moneyPanel.shows(k)) moneyPanel.good(k); }); unlocked[k] = true; } if (!same) for (const k of ['wood', 'iron', 'coal']) unlocked[k] = w.stores.warned.has(k);
+  if (session.world && !session.backdrop) {                // one message at a time, first what the player hears once (PLAN §118.3)
+    const w = session.world; if (w !== toldWorld) { toldWorld = w; teller.clear(); }
+    for (const m of once.look(w)) teller.tell({ ...m, tap: m.kind === 'stage' ? () => moneyPanel.show('goals') : m.kind === 'low' ? () => { if (!moneyPanel.shows(m.id)) moneyPanel.good(m.id); } : null }, now);
+    teller.tick(now);
   }
   moneyPanel.update(now); guide.update(now);
   hud.tickNotice();
@@ -234,7 +236,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Hook for tests and debugging in the console.
-window.game = { cab,
+window.game = { cab, teller,
   loop, setSpeed, version: VERSION, atlasReady, ready, session, menu, settings, frameTimes,
   get world() { return session.world; },
   get view() { return session.wv; },

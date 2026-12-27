@@ -10,11 +10,13 @@ import { toScreen, landAt } from '../render/ghost.js';
 import { pxPlate, pxRing, pxArrow, RIM, GOLD } from '../render/marks.js';
 import { LESSON_STEPS } from '../sim/lesson.js';
 import { lessonNow, LESSON_ICON } from './lesson.js';
+import { INTRO_STEPS } from '../sim/intro.js';
+import { introNow, introWords, introIcon } from './intro.js';
 import { stampedInit } from '../workers/load.js';
 
 const G = T.guide, ICON = { line: 'route', stations: 'station', depot: 'depot', train: 'trains', run: 'play', loop: 'turnloop', end: 'good' }, SNAP_PX = 30;
 
-export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, onDone, lessons, onLesson }) {
+export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, onDone, lessons, onLesson, known, onIntro, quiet }) {
   const el = document.createElement('div'); el.className = 'guide'; el.hidden = true; build.el.prepend(el);
   let shown = '', last = 0, job = null;                       // job: the search now running, { world, worker }
 
@@ -81,24 +83,30 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
 
   /** The lesson with the second train, once the guided start is over; not for who has had it or skipped it in another game. */
   const taught = w => !!w && !w.guide.on && w.lesson.on && lessons();
-  const active = w => !!w && (w.guide.on || taught(w));
-  let cur = null, lesson = false;
+  /** A new trade's card (sim/intro.js), once the others are over; not for who has had it in another game. */
+  const told = w => !!w && w.intro.shows;
+  const active = w => !!w && (w.guide.on || taught(w) || told(w));
+  let cur = null, lesson = false, intro = null, mine = null;      // mine: how many cards of this game were over at the last look
   function update(t, force = false) {
     const w = getWorld(), on = !!w?.guide.on;
     if (job && (job.world !== w || !on)) { job.worker?.terminate(); job = null; }
     if (on && w.guide.looking && !job) look(w);
     if (!force && t - last < 200) return; last = t;
-    lesson = taught(w); cur = on ? now(w) : lesson ? lessonNow(w, build) : null;
-    const G = lesson ? { ...T.guide, ...T.lesson } : T.guide, STEPS = lesson ? LESSON_STEPS : GUIDE_STEPS, icon = lesson ? LESSON_ICON : ICON;
+    if (w && w.lesson.on && !lessons() && (w.intro.on || w.intro.queue.length)) w.lesson.stop();      // it isn't shown, so it mustn't keep another card waiting
+    if (w && w.intro.on && known().includes(w.intro.on)) w.intro.skip(); if (w && (mine?.w !== w || mine.n !== w.intro.told.length)) { mine = { w, n: w.intro.told.length }; if (mine.n) onIntro(w.intro.told); }
+    lesson = taught(w); intro = !on && !lesson && told(w) ? w.intro.on : null; cur = on ? now(w) : lesson ? lessonNow(w, build) : intro ? introNow(w, build) : null;
+    const G = lesson ? { ...T.guide, ...T.lesson } : intro ? { ...T.guide, ...introWords(intro) } : T.guide, STEPS = lesson ? LESSON_STEPS : intro ? INTRO_STEPS : GUIDE_STEPS, icon = lesson ? LESSON_ICON : intro ? introIcon(intro) : ICON;
     const i = cur && STEPS.indexOf(cur.step), h = !cur ? '' : `<i class="big">${ICONS[icon[cur.step]]}</i><div><b>${G.titles[cur.step]}</b>${i < 0 ? '' : `<span class="pips" title="${G.stepOf(i + 1, STEPS.length)}">${STEPS.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</span>`}<p>${cur.text}</p></div>
-      <div class="side">${cur.at ? `<button data-guide="show" title="${G.showTip}">${G.show}</button>` : ''}${i < 0 && lesson ? `<button data-guide="skip" class="go">${G.done}</button>` : i < 0 ? `<button data-guide="goals" class="go">${G.goals}</button>` : `<button data-guide="skip" title="${G.skipTip}">${G.skip}</button>`}</div>`;
+      <div class="side">${cur.at ? `<button data-guide="show" title="${G.showTip}">${G.show}</button>` : ''}${i < 0 && (lesson || intro) ? `<button data-guide="skip" class="go">${G.done}</button>` : i < 0 ? `<button data-guide="goals" class="go">${G.goals}</button>` : `<button data-guide="skip" title="${G.skipTip}">${G.skip}</button>`}</div>`;
     if (h !== shown) { shown = h; el.innerHTML = h; el.hidden = !h; }
+    { const v = quiet() ? 'hidden' : ''; if (el.style.visibility !== v) el.style.visibility = v; }      // a message heard once: one thing at a time; its place stays
     const press = cur?.press || ''; if ((document.body.dataset.guide || '') !== press) document.body.dataset.guide = press;
   }
   el.addEventListener('click', e => {
     const b = e.target.closest('button'), w = getWorld(); if (!b || !w) return; e.stopPropagation();
-    if (b.dataset.guide === 'show' && cur?.at) { if (cur.step === 'loop' && innerWidth < 640) trains.open(null); return show(cur.at); }      // a phone has no room for the train's panel beside it
+    if (b.dataset.guide === 'show' && cur?.at) { if ((cur.step === 'loop' || intro) && innerWidth < 640) trains.open(null); return show(cur.at); }      // a phone has no room for the train's panel beside it
     if (b.dataset.guide === 'goals') { end(w); return onGoals(); }
+    if (b.dataset.guide === 'skip' && intro) { w.intro.skip(); return update(0, true); }
     if (b.dataset.guide === 'skip') { if (!lesson) return end(w); w.lesson.stop(); onLesson(); update(0, true); }
   });
 

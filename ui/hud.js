@@ -7,7 +7,7 @@ import { ICONS } from './icons.js';
 
 const $ = (sel) => document.querySelector(sel), FAST = SPEEDS.filter(s => s > 0);
 
-export function createHud({ onSpeed, onZoom, onMenu, onMoney, onGood, onNote = () => {} }) {
+export function createHud({ onSpeed, onZoom, onMenu, onMoney, onGood, onNote = () => {}, onClosed = () => {} }) {
   const bar = $('#hud'); let speed = 1, pace = 1;              // now, and when it runs
   bar.innerHTML = `
     <button class="menu" data-menu title="${T.menu}">${ICONS.menu}</button>
@@ -37,7 +37,7 @@ export function createHud({ onSpeed, onZoom, onMenu, onMoney, onGood, onNote = (
   });
   const dbg = $('#debug'), note = $('#note');
   let noteUntil = 0, noteTap = null;
-  note.addEventListener('click', () => { const f = noteTap; note.hidden = true; if (f) f(); });
+  note.addEventListener('click', () => { const f = noteTap; note.hidden = true; onClosed(); if (f) f(); });
 
   return {
     setSpeed(s) {

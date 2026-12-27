@@ -28,6 +28,13 @@ export const COMPANY = {
     loopWait: 'The train is in the way. Let the time run until it has gone.', loopPut: v => `Tap the ring at ${v}: the loop goes there.`,
     end: 'The first passengers have been on board. The milestones show what to aim for next.',
   },
+  // a card for each trade that opens (PLAN §118.3)
+  intro: {
+    skip: 'Put away', skipTip: 'Close this card; How to play has it too',
+    wood: { title: 'A wood line', from: 'Put a wood station on track beside a sawmill.', to: 'Now one beside a wood workshop.', train: 'Then send a train with timber wagons to both.', run: 'A train is on its way for logs.', end: 'You are paid, and all the wood goes into your stores.', done: 'The first logs are in' },
+    iron: { title: 'An iron line', from: 'Put a station on track beside an iron mine.', to: 'Now one beside a factory.', train: 'Then send a train with hoppers to both.', run: 'A train is on its way for ore.', end: 'You are paid for the ore, and half the iron is yours.', done: 'The first ore is in' },
+    coal: { title: 'A coal line', from: 'Put a station on track beside a coal mine.', to: 'Now one beside a factory.', train: 'Then send a train with hoppers to both.', run: 'A train is on its way for coal.', end: 'A factory with both coal and iron pays more.', done: 'The first coal is in' },
+  },
   // the second train's lesson (PLAN §105)
   lesson: {
     titles: { loop: 'Two trains, one line', signals: 'Signals', run: 'Watch the lamps', end: 'Now you know signals' }, skipTip: 'End this lesson', done: 'Done',
@@ -57,7 +64,7 @@ export const COMPANY = {
   },
   // wood, iron and coal, from the top bar (PLAN §117)
   good: {
-    tip: 'Wood, iron and coal in store', low: k => ({ wood: 'Your wood is running low.', iron: 'Your iron is running low.', coal: 'Your coal is running low. The game buys it by itself when there is none left.' })[k], byItself: 'When there is none left, the game buys what the engines need by itself.', onlyMarket: 'For now you can only buy it on the market.', price: 'Price a tonne', sells: m => `Selling pays ${m}.`, toMarket: 'To the market', noGraph: 'After the first month a graph shows here how it goes.',
+    tip: 'Wood, iron and coal in store', low: k => ({ wood: 'Your wood is running low.', iron: 'Your iron is running low.', coal: 'Your coal is running low. With none left, the game buys it by itself.' })[k], byItself: 'When there is none left, the game buys what the engines need by itself.', onlyMarket: 'For now you can only buy it on the market.', price: 'Price a tonne', sells: m => `Selling pays ${m}.`, toMarket: 'To the market', noGraph: 'After the first month a graph shows here how it goes.',
     store: 'In store, month by month', flow: 'In and out, each month', in: 'Came in', out: 'Went out', share: f => (f >= 1 ? 'All' : f === 0.5 ? 'Half' : `${Math.round(f * 100)}%`),
     what: { wood: 'Wood: logs sawn into planks and beams.', iron: 'Iron: made from ore, for rails and machines.', coal: 'Coal: what the engines burn.' },
     use: { wood: 'You need it for track, bridges, stations and depots.', iron: 'You need it for track, engines, wagons and repairs, and for large bridges.', coal: 'Every engine takes it on at depots and stations.' },
@@ -68,7 +75,7 @@ export const COMPANY = {
     names: { signals: 'Signals', wood: 'Wood', iron: 'Iron', coal: 'Coal' }, next: n => `Next: ${n}`, or: 'or', and: ' and ', orElse: ', or ', soon: 'Ready: it opens in a few minutes.',
     need: { people: n => `carry ${n.toLocaleString('en')} passengers`, trains: n => `have ${n} trains`, places: n => `serve ${n} villages`, logs: n => `bring ${n} t of logs to a wood workshop`, ore: n => `bring ${n} t of iron ore to a factory` },
     brings: { signals: 'Signals, so that trains can share a line', wood: 'Wood stations, timber wagons and a goods engine', iron: 'Iron stations, hopper wagons and the repair engine', coal: 'Coal stations, coal stages and the heavy engines' },
-    opened: { signals: 'Signals are open: with them more trains can share a line.', wood: 'Wood is open: put a wood station at a sawmill and one at a wood workshop.', iron: 'Iron is open: bring ore from an iron mine to a factory. Half of it goes into your stores.', coal: 'Coal is open: bring it from a coal mine to a factory. A factory with both coal and iron pays more.' },
+    opened: { signals: 'Signals are open: with them more trains can share a line.', wood: 'Wood is open: a new trade, and a goods engine in the Store.', iron: 'Iron is open: half of what you bring is yours to build with.', coal: 'Coal is open: for your engines, and for the factories.' },
     plans: l => `New in the Store: plans for ${l.join(', ')}.`, waits: (n, how) => `${n} is not open yet. To open it: ${how}.`,
     all: 'Everything open from the start', allTip: 'For who knows the game: signals, wood, iron, coal and all engines are there at once, instead of one after another',
   },
