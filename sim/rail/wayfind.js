@@ -83,7 +83,7 @@ function trafficOf(world) {
 
 /**
  * The best way for train `tr` to any piece of `goals` ([{ x, y, p }]). opts: turn (may turn round where
- * it stands), avoid (true: never over track another train stands on), from (a node this returned: go
+ * it stands; 'back': it must), avoid (true: never over track another train stands on), from (a node this returned: go
  * on from there), on (with from: without turning round there), keep (Map facing end -> the end to take: a train
  * under way keeps to what it has claimed, or it could not stop in time; left out if that leads nowhere). A goal
  * marked `whole` is a tile of a platform: with a train anywhere on it, it is taken; goals.beside: the tiles of all its station's platforms.
@@ -153,7 +153,7 @@ function search(world, tr, goals, { turn, avoid, from, on, keep, late, want, fre
     if (!on) back(from, tr.len, (e, dir, off) => push(e, dir, off, TURN_COST, null, true, !from.flip));
   } else {
     const head = tr.path[tr.path.length - 1];
-    start(head, tr.d, 0, false);
+    if (turn !== 'back') start(head, tr.d, 0, false);
     if (turn) { const { i, t } = along(tr, tr.len); start(flipPiece(tr.path[i]), plen(tr.path[i]) - t, TURN_COST, true); }
   }
   for (;;) {

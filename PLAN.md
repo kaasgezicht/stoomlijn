@@ -2563,6 +2563,7 @@ So the loops are sound and used by a train with stops. They were not used by tra
 
 ### 126.2 What changes
 1. **Turn back once, then wait.** A train that turned back for another train and found no other way does not do so again for that same train until something has changed: the other one moved on, a signal turned, the track changed. It stands at its signal, engine in front if it did.
+   - Going back to a passing place is built (§127, 27 Dec 2026); measure §126.1 again before building the rest.
    - Only where standing doesn't make it worse: a train that stands in the way of the one it waits for still clears the way, once, to the nearest place where the other can pass, and waits there.
 2. **To the front again.** A train with its engine at the back because of another train looks for the way that puts it in front as soon as it has the line (`late`, `leave` in `facing.js` as for a train that starts), and may set back over a switch for it (§112).
 3. **Repair engines and trains on their way to a depot** count the engine's side as others do, at half the cost: they run once, not round after round.
@@ -2573,3 +2574,29 @@ So the loops are sound and used by a train with stops. They were not used by tra
 ### 126.3 What must not get worse
 - The 432 runs with two and three trains and the 120 random networks of §112: no more trains locked, no fewer calls.
 - §31 and §119 hold: the game doesn't solve a jam. A train that waits at red instead of running to and fro makes the jam visible, so that the alert comes after three minutes as for any other.
+
+## 127. Trains meet where they can pass (27 Dec 2026)
+The player: "My trains keep blocking each other here. The upper train could and should use the bypass to let the other train pass but it doesn't. Why not? Fix it."
+
+**What was wrong** (`tests/sim/players/fenley2.stoom`). The mixed train had left the bypass at (672, 958) while the tank engine was still at Fenley and had yet to come back over the same single line. Nothing kept it from going: its signal only looked as far as the next one, 35 tiles on. There it stood at red, for ever: a train never went back for another, only the repair engine did (§118.5). The tank engine ran to and fro between it and Fenley.
+
+**How** (`sim/rail/meet.js`, `aside.js`)
+- **Waits.** A train on a track of a passing place doesn't go onto the single line while another train is on it that has yet to come the other way, up to the next passing place or its stop, also when that one still has to call and turn round there. It stops at its signal there or before the switch, out of the block of the line, as at red. Only if a track beside it is free: otherwise waiting helps nobody.
+- **Goes back.** A train held up on the single line by one that comes towards it runs back to the nearest passing place (at most 80 tiles) that the other doesn't need, and waits there. `tr.any`: 2 before it turns, 3 on its way.
+- A passing place has two tracks side by side between the same two lines, or more. A loop to turn round in, a triangle and a siding with one end are none.
+- Trains driven by hand, stopped ones, repair engines and trains without stops keep to what they did.
+
+**Measured**, before and now:
+
+| | Before | Now |
+|---|---|---|
+| the player's save, half an hour: calls of train 1 and 2 | 28 (all at Fenley) and 0 | 10 and 14, both ends |
+| the same: cash at the end | £1,731 | £28,284 |
+| 456 lines with two or three trains: locked | 173 | 172, none that ran before |
+| the same: calls | 9,686 | 9,851 |
+| 200 random networks with 8 trains: locked | 121 | 116 |
+| 100 trains, path signals: distance | 1,642 | 2,006 |
+| the same: a step | 0.3 ms | 0.55 ms |
+| the automatic player's company, three worlds, four years | | the same to the pound |
+
+**What stays.** A block signal before a bypass without signals on its two tracks shuts the whole bypass as soon as one train is in it. That is what a block signal does; signals on the tracks, or path signals, open it. More trains than tracks to pass on still lock (§31).

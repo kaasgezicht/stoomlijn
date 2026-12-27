@@ -7,7 +7,7 @@
 // it to the nearest free depot: to stay there, or (due for an overhaul) to go on afterwards. A train
 // without orders stands still and waits for some (PLAN §119; stuck.js tells the player).
 // Per train: orders [{ id, mode, lane (or null) } or { id: 0, mode: 'pass', via }], at (index), any (any
-// platform will do now; a repair engine: it gets out of the way, aside.js), calling (at its stop now), depotRun ('', 'stay',
+// platform will do now; a repair engine: it gets out of the way, aside.js; others: 2 before they turn back for that, 3 on their way), calling (at its stop now), depotRun ('', 'stay',
 // 'visit'), job and mending (repair.js), plan { goal, turns } or null, lost.
 import { UPKEEP } from '../data.js';
 import { isYard } from './yardplan.js';
@@ -190,6 +190,8 @@ export class Orders {
   /** Turned round: plan again from here. One that gave up keeps clear of the trains it gave up for, or it would turn straight back. */
   turned(tr) {
     if (!routed(tr)) return; if (hasCrane(tr) && tr.any && this.stepAside(tr)) return;
+    if (tr.any === 2) { const way = aside(this.world, tr); if (way && !way.turnNow) { tr.any = 3; this.follow(tr, way); return; } }
+    if (tr.any === 3) { tr.any = false; this.replan(tr); return; }                 // there, and facing the way it wants to go: it waits (meet.js)
     this.replan(tr); const way = tr.any && this.way(tr, { avoid: true });
     if (way) this.follow(tr, way);
   }
@@ -197,6 +199,7 @@ export class Orders {
   /** Blocked for long by a train that isn't going on: another way round, else on to the next stop, else wait. */
   giveUp(tr) {
     if (hasCrane(tr)) { if (!this.stepAside(tr)) { const way = this.way(tr, { avoid: true }); if (way) this.follow(tr, way); } return; }
+    if (this.makeRoom(tr)) return;
     const tries = [tr.at, ...(tr.orders.length > 1 && !tr.depotRun && !tr.job.size ? [(tr.at + 1) % tr.orders.length] : [])];
     for (const at of tries) {
       const way = this.way(tr, { turn: true, avoid: true }, at, true);
@@ -204,6 +207,11 @@ export class Orders {
     }
   }
 
+  /** On the line with another coming towards it: back to the nearest place where that one can pass (aside.js). False if it needn't, or can't. */
+  makeRoom(tr) {
+    if (tr.any > 1) return false; const way = aside(this.world, tr); if (!way) return false;
+    tr.any = way.turnNow ? 2 : 3; this.follow(tr, way); return true;
+  }
   /** A repair engine in the way of others: to where it isn't (aside.js). False if it needn't, or can't. */
   stepAside(tr) { const way = aside(this.world, tr); tr.any = !!way; if (way) this.follow(tr, way); return !!way; }
 
@@ -221,7 +229,7 @@ export class Orders {
     return !!way;
   }
   /** Long before a red signal: another way on that has no train on it, if there is one. */
-  detour(tr) { if (hasCrane(tr)) return this.giveUp(tr); const way = this.way(tr, { avoid: true }, tr.at, true) || (tr.depotRun && this.way(tr, { avoid: true, turn: true }, tr.at, true)); if (way) { tr.any = true; this.follow(tr, way); } }
+  detour(tr) { if (hasCrane(tr)) return this.giveUp(tr); if (this.makeRoom(tr)) return; const way = this.way(tr, { avoid: true }, tr.at, true) || (tr.depotRun && this.way(tr, { avoid: true, turn: true }, tr.at, true)); if (way) { tr.any = true; this.follow(tr, way); } }
 
   /** The next stop where riders may get off (an id), or null. */
   nextFor(tr) {

@@ -850,6 +850,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Done when: tests of each warning at its time and not twice, of a train dry on the way and the crew, by hand, the repair engine, old saves of every version and the player's save; a company with nothing left gets going again (§125.4); the numbers of §125.5 are in the plan; no text says that coal is bought by itself; scenes of the warnings, the coal panel and a train waiting for coal on a phone and a desktop.
 
 **W3 The engine in front, also among other trains.** Refs: §126, §101, §112, §31, §27. A train held up by another turns back once, not again and again, and gets its engine to the front when the line is free.
+- Trains wait in, and go back to, a passing place since §127 (`sim/rail/meet.js`): measure the table of §126.1 again first, much of it may be gone.
 - Write the failing test first, from the player's save with both trains running: neither turns more than twice for the same train, and with the line free again each has its engine in front within a round.
 - Done when: the table of §126.1 again, with no train above 10 % that has a loop in reach; the second table kept as a test, each train alone and all together, from both of the player's saves (`fenley.stoom`, `fenley1.stoom`); each reason why a loop isn't used has a test; `front`, `facing`, `turnloop`, `jams` and `stuck` tests green; §126.3 measured and written down; tests of the repair engine and of trains sent to a depot; a scene with two trains, one held up, seen before and after.
 

@@ -12,6 +12,7 @@
 // Money (FT1): buying pays the price ('money' when the cash isn't there), selling gives it back,
 // (an engine for less as it wears), changing wagons pays or refunds the difference; at each station call the passengers get off and on.
 // A train driven by hand (tr.drive): driving.js. Coal, iron, wear and breakdowns are upkeep.js's; an engine that can't hold a gradient crawls over it.
+import { waits } from './meet.js';
 import { STOCK } from '../data.js';
 import { RUN_DT, PACE } from '../clock.js';
 import { otherSide, turn } from '../track/bits.js';
@@ -216,6 +217,7 @@ export class Trains extends Switches {
     }
     if (stn && (closed || end < Infinity)) out.push({ at: Math.min(stnEnd, end) - 0.05, v: 0, kind: 'station', id: stn.id });
     if (tr.depotRun && !tr.drive) { const k = pieces.findIndex(({ q, at }) => at + plen(q) >= 0.05 && at + plen(q) < end - 0.01 && this.wanted(tr, q)); if (k >= 0) out.push({ at: pieces[k].at + plen(pieces[k].q) - 0.05, v: 0, kind: 'depot' }); }      // a depot with track behind it: a loop, say
+    const meet = waits(w, tr, pieces, had); if (meet) out.push(meet);          // another train has yet to come the other way (meet.js)
     const block = w.claims.take(tr, pieces, Math.min(...out.map(t => t.at + (t.reach || 0)), Infinity), was, had);
     if (block) { out.push(block); const k = out.findIndex(t => t.reach); if (k >= 0) out.splice(k, 1); }      // someone else is there: it waits for them
     for (let i = 1; i < pieces.length; i++) {
