@@ -41,13 +41,15 @@ import { MONEY, STOCK, STORES } from './data.js';
 import { swapWagons } from './rail/oldwagons.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 46;
+export const SAVE_VERSION = 47;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v46 -> v47 (§126): no train has turned back for another yet
+  46: s => { const r = s.game.rail, old = t => ({ ...t, gave: [] }); return { ...s, v: 47, game: { ...s.game, rail: { ...r, trains: { ...r.trains, trains: r.trains.trains.map(old), stored: r.trains.stored.map(old) } } } }; },
   // v45 -> v46 (§125): coal is no longer bought by itself; trains learn what their ways take from now on
   45: s => {
     const g = s.game, r = g.rail, old = t => ({ ...t, nocoal: 0, from: '', burnt: 0, hauls: {} }), { autoCoal, ...stores } = g.wood.stores;

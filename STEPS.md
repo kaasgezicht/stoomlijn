@@ -5,7 +5,17 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S7 on, S1 to S6 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase W, step W3: the engine in front, also among other trains** (below, "Phase W"; PLAN §126), then W4 messages that say what is wrong (PLAN §124) and W5 trains that roll in and out of the depot (PLAN §122); the player's questions are answered there. Build §122.6 and §124.4 as written unless the player says otherwise. Phase S, W0, W0b, W1 and W2 are done.
+**Phase W, step W4: messages that say what is wrong** (below, "Phase W"; PLAN §124), then W5 trains that roll in and out of the depot (PLAN §122); the player's questions are answered there. Build §122.6 and §124.4 as written unless the player says otherwise. Phase S, W0, W0b, W1, W2 and W3 are done.
+
+Handover from W3 The engine in front, also among other trains (27 Dec 2026, PLAN §126.4):
+- Most of it was three small faults in the waiting at passing places (`waits`, `comes` in `sim/rail/meet.js`). The player's trains now run 0 to 2 % of the way with the engine at the back instead of 9 to 19 %, and turn 0 to 3 times an hour instead of 20 to 64.
+- `tr.gave` (`gaveUp`, `gives`, `moved` in `sim/rail/orders.js`): turned back twice for the same train, it waits two minutes or until something has changed. The plan said once; that locked lines with three trains.
+- `sim/rail/outlook.js` `outlook(world, tr)`: where a train gets its engine to the front, or why not; `ui/facing.js` says it. Words about what a train does and why go into `ui/strings-trains.js`: W4 can use it.
+- A `data-place` button in the trains panel shows the place beside the panel, not under it.
+- Saves are v47 (`gave`); `tests/sim/saves/` has one of it. The fixed hash in `signalpair.test.js` is new, as the trains of that save run differently on purpose.
+- **Not quite met:** §126.3 holds taken together (fewer locked, more calls), but on lines without a passing place 172 of 456 lock instead of 171, with 1.4 % fewer calls.
+- Carried over to W4: two trains on a line without a place to pass send each other back for ever, each calling at one end only, and nothing is said.
+CHECKS
 
 Handover from W2 Coal is a resource (27 Dec 2026, PLAN §125.8):
 - `sim/rail/coaling.js` (`world.coaling`): `stays(train)` keeps a train where coal will come, `lasts()` and `level()` how long the store will do, `count` goes up at each of the three calls. `tr.nocoal` is the step since which a train waits (0: it doesn't). `ui/coal.js` has the panel, the button that buys and the words of the alert (`kind: 'coal'` in `world.stuck`).
@@ -892,6 +902,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Done when: the table of §126.1 again, with no train above 10 % that has a loop in reach; the second table kept as a test, each train alone and all together, from both of the player's saves (`fenley.stoom`, `fenley1.stoom`); each reason why a loop isn't used has a test; `front`, `facing`, `turnloop`, `jams` and `stuck` tests green; §126.3 measured and written down; tests of the repair engine and of trains sent to a depot; a scene with two trains, one held up, seen before and after.
 
 **W4 Told what is wrong.** Refs: §124, §31, §118.3, §118.4, §119, §114. No fares, a via point where a stop was meant, trains that send each other back; works are called what the texts call them. After W1, which mends the depot that blocks its line.
+- Carried over from W3: on a single line without a place to pass two trains send each other back for ever, each calling at one end only (`orders.moved` counts that as a call); say so, and name the two.
 - Write the failing tests first, from the player's save (`tests/sim/players/fenley.stoom`; read it as `core/session.js` does): opened, it tells within a month why train 1 earns nothing; with the repair train sold and both trains running, it names the two that hold each other up.
 - Done when: each row of the table in §124.2 has a test with and without its cause; the save told of above earns fares again by doing only what the messages offer; no false alert in six worlds (§124.3); no two messages at once; saves of every version; scenes of each message and of the question at a via point on a phone and a desktop; the guide, How to play and the scenes that show names of works follow.
 

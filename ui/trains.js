@@ -47,6 +47,7 @@ import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { NAME_MAX } from '../sim/rail/stations.js';
 import { createRoom } from './makeroom.js'; import { buyCoal } from './coal.js';
+import { backHtml } from './facing.js';
 import { storageHtml, storedHtml, storedState, chooserHtml, goToDepot, sendTo, drawChoices, choiceAt } from './storage.js';
 
 /** ' · 12 getting off · 30 getting on' while a train stands at a platform. */
@@ -107,7 +108,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const inside = !!w.trains.inDepot(tr), home = tr.depotRun === 'stay', seats = seatsOf(tr.wagons), riding = w.passengers.inside(tr.id), crane = hasCrane(tr), rests = crane && !tr.job.size && !tr.depotRun && !inside, again = w.trains.cloneOf(tr), clone = w.trains.price(tr.loco, again), lack = lackOf(w, clone, w.trains.bill(tr.loco, again)), mend = canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: rests ? '' : 'go', tip: T.repair.tip }) : '', depot = act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : rests ? 'go' : '', tip: T.storage.goTip(riding) });
       if (st.selling && !w.trains.sellable(tr)) st.selling = false;
       return `<h3>${R.train(tr.name)}</h3><div class="scene strip" title="${consist(tr)}">${[tr.loco, ...tr.wagons].map(k => stockArt(k)).join('')}</div>
-        <p class="live state">${stateOf(tr)} · <b>${R.kmh(w.trains.speedKmh(tr))}</b></p>${w.orders.idle(tr) && !canRepair(tr) ? `<p class="warn"><small>${T.orders.none}</small></p>` : ''}${tr.flip && !crane ? `<p class="back"><b>${R.backwards}</b>${w.facing.slower(tr) ? ` <small>${R.backSlow(w.facing.slower(tr), STOCK.locos[tr.loco].vmax)}</small>` : ''}</p>` : ''}
+        <p class="live state">${stateOf(tr)} · <b>${R.kmh(w.trains.speedKmh(tr))}</b></p>${w.orders.idle(tr) && !canRepair(tr) ? `<p class="warn"><small>${T.orders.none}</small></p>` : ''}${backHtml(w, tr)}
         <div class="gauges">${goodsHtml(w, tr)}${seats ? gauge(R.riders(riding, seats) + doorsText(w, tr), riding / seats) : ''}${conditionHtml(tr)}</div>
         <p><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>${trainGoing(w, tr)}
         <div class="acts wrap">${rests ? depot : ''}${crane ? mend : act('orders', 'route', T.orders.title + (tr.orders.length ? ` (${tr.orders.length})` : ''), { cls: 'go', tip: T.orders.tip })}${rests ? '' : depot}${crane ? '' : mend}
@@ -165,7 +166,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   let mine = true; addEventListener('pointerdown', e => { mine = el.contains(e.target); }, true);
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setTimeout(() => { st.down = false; }, 0));
   /** Show a tile, closer when zoomed far out. */
-  const place = at => { st.follow = 0; if (innerWidth < 600 && TABS.includes(st.mode)) open(null); goTo(...at); };       // on a phone the list would hide it
+  const place = at => { st.follow = 0; if (innerWidth < 600 && TABS.includes(st.mode)) open(null); goTo(...at); const c = getCam(); if (c) room.see(c.W / 2, c.H / 2); };       // on a phone the list would hide it, and any panel lets it slide into sight
   const show1 = id => { const tr = world().trains.get(id), h = tr?.path.at(-1); if (h) place([h.x, h.y]); };
 
   el.addEventListener('click', e => {

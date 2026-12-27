@@ -36,16 +36,16 @@ export class Facing {
   }
   /**
    * Every way on from an edge run in one direction: calls f(edge, dir, tiles up to its start) for each; f says whether to go on past it.
-   * One-way signals seen from behind end a way.
+   * One-way signals seen from behind end a way, unless open. f's fourth: the key (edge,dir) it came from.
    */
-  walk(q, f) {
-    const g = this.world.graph, walls = wallsOf(this.world), enter = q => place(g, q);
-    const first = enter(q), todo = first ? [[first, 0]] : [], seen = new Set();
+  walk(q, f, open = false) {
+    const g = this.world.graph, walls = open ? new Map() : wallsOf(this.world), enter = q => place(g, q);
+    const first = enter(q), todo = first ? [[first, 0, '']] : [], seen = new Set();
     while (todo.length) {
-      const [{ e, dir, off }, d] = todo.shift(), k = `${e.id},${dir}`; if (seen.has(k)) continue; seen.add(k);
-      if (!f(e, dir, d) || walls.get(e.id)?.some(([w, at]) => w === dir && at >= off - 1e-6)) continue;
+      const [{ e, dir, off }, d, was] = todo.shift(), k = `${e.id},${dir}`; if (seen.has(k)) continue; seen.add(k);
+      if (!f(e, dir, d, was) || walls.get(e.id)?.some(([w, at]) => w === dir && at >= off - 1e-6)) continue;
       const [x, y, p, s] = dir === 0 ? e.pieces.at(-1) : e.pieces[0], n = g.point(x, y, dir === 0 ? otherSide(p, s) : s, p), j = n.ends.findIndex(o => o.x === x && o.y === y && o.p === p);
-      for (const m of j < 0 ? [] : n.partners[j]) { const to = enter(n.ends[m]); if (to) todo.push([to, d + e.len]); }
+      for (const m of j < 0 ? [] : n.partners[j]) { const to = enter(n.ends[m]); if (to) todo.push([to, d + e.len, k]); }
     }
   }
   /**

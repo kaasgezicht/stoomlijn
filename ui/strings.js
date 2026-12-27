@@ -3,10 +3,10 @@ const days = d => (d < 1.5 ? 'day' : `${Math.round(d)} days`);
 import { COMPANY } from './strings-company.js';
 import { HELP } from './strings-help.js';
 import { STOCK_TEXT } from './strings-stock.js';
-import { STORAGE_TEXT } from './strings-storage.js'; import { COAL_TEXT } from './strings-coal.js';
+import { STORAGE_TEXT } from './strings-storage.js'; import { COAL_TEXT } from './strings-coal.js'; import { TRAINS_TEXT } from './strings-trains.js';
 
 export const T = {
-  ...COMPANY, ...HELP, ...STOCK_TEXT, ...STORAGE_TEXT, ...COAL_TEXT,
+  ...COMPANY, ...HELP, ...STOCK_TEXT, ...STORAGE_TEXT, ...COAL_TEXT, ...TRAINS_TEXT,
   title: 'Stoomlijn',
   months: ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb'],      // a year of the company begins with spring
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },

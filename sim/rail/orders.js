@@ -21,8 +21,10 @@ import { PIECES, otherSide } from '../track/bits.js';
 export const MODES = ['auto', 'full', 'unload', 'none', 'pass'], MAX_ORDERS = 24;
 const LOOK = 25, LONG = 40, TURN = -1200;                                  // a repair engine lets others by first: steps between looks, and how many before it goes all the same; then it waits for its turn at red (tr.blocked counts up from TURN) and lets nobody by until it is over
 const ROUND = 130, TIMES = 2.5;                              // to have the engine in front a way may be this many times as long as the plain one, and this many tiles more
+export const TWICE = 2, REST = 1200, LINE = 30;                    // turning back for the same train: times, and steps before it tries again (long enough for the player to be told); steps between looks for a way that brings the engine to the front
+const ONCE = 0.5;                                            // to a depot or to mend track the engine's side counts for this much of what it does on a route: it runs there once (PLAN §126.2)
 export const TURN_WAIT = 10, AGAIN = 25;                    // steps: standing before running back; between tries to fill up
-export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', depotTo: 0, home: 0, plan: null, lost: false, job: new Map(), mending: 0 });
+export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', depotTo: 0, home: 0, plan: null, lost: false, job: new Map(), mending: 0, gave: [] });
 /** Does the train stop for this order? */
 export const stops = o => o.mode !== 'pass';
 /** Does it find its own way? (Not while the player drives it.) */
@@ -126,6 +128,7 @@ export class Orders {
   /** The way for order number `at` (or to the depot or its job): through its via points to the next stop. opts as findWay's. */
   way(tr, opts = {}, at = tr.at, any = tr.any) {
     const w = this.world; if (tr.v > 0) opts = { ...opts, keep: w.claims.kept(tr) };
+    if (tr.depotRun || tr.job.size) opts = { ...opts, mind: tr.any || opts.avoid ? 0 : ONCE };
     if (tr.depotRun) return findWay(w, tr, this.goals(tr, 'depot'), opts);
     if (tr.job.size) return findWay(w, tr, this.goals(tr, 'job'), opts) || w.repair.offWay(tr, opts.turn);
     let way = null;
@@ -169,6 +172,9 @@ export class Orders {
     const goal = this.goal(tr);
     if (still && tr.plan?.stop && this.toStop(tr, tr.path) < 0.1) return this.follow(tr, { turnNow: true });         // its tail is clear of the switch: back another way
     if (still && goal && tr.station === goal) { tr.wait = AGAIN; w.trains.callAt(tr, w.stations.list.get(goal)); tr.calling = true; return true; }   // its only stop
+    if (tr.any === true && tr.flip && !still && !tr.behind && !hasCrane(tr) && w.tick % LINE === tr.id % LINE) {      // it has the line again: a way that brings the engine to the front, if there is one (PLAN §126.2)
+      const way = this.way(tr, {}, tr.at, false); if (way && !way.node.flip) { tr.any = false; return this.follow(tr, way); }
+    }
     if (tr.plan?.version === w.graph.version) return still && this.lets(tr);
     if (tr.lost && tr.lost === w.graph.version && !still) return true;
     if (tr.lost === -w.graph.version) return true;           // tried standing still: no way until the track changes
@@ -201,18 +207,26 @@ export class Orders {
   /** Blocked for long by a train that isn't going on: another way round, else on to the next stop, else wait. */
   giveUp(tr) {
     if (hasCrane(tr)) { if (!this.stepAside(tr)) { const way = this.way(tr, { avoid: true }); if (way) this.follow(tr, way); } return; }
-    if (this.makeRoom(tr)) return;
+    if (this.gaveUp(tr) || this.makeRoom(tr)) return;
     const tries = [tr.at, ...(tr.orders.length > 1 && !tr.depotRun && !tr.job.size ? [(tr.at + 1) % tr.orders.length] : [])];
     for (const at of tries) {
       const way = this.way(tr, { turn: true, avoid: true }, at, true);
-      if (way) { tr.at = at; tr.any = true; this.follow(tr, way); return; }
+      if (way) { if (way.turnNow) this.gives(tr); tr.at = at; tr.any = true; this.follow(tr, way); return; }
     }
   }
+
+  // A train that turned back TWICE for the same other one waits for it from then on, engine as it stands, and tries again only after REST steps, or as soon
+  // as something has changed (PLAN §126.2): one of them called at a station, or the track or a signal did. Per train: gave [[the other's id, the version of the track then, times, the step of the last]].
+  gaveUp(tr) { const g = this.gave(tr); return !!g && g[2] >= TWICE && this.world.tick - g[3] < REST; }
+  gave(tr) { return tr.gave.find(([id, v]) => id === tr.behind && v === this.world.graph.version); }
+  gives(tr) { const v = this.world.graph.version, n = (this.gave(tr)?.[2] || 0) + 1; tr.gave = [...tr.gave.filter(g => g[0] !== tr.behind && g[1] === v), [tr.behind, v, n, this.world.tick]]; }
+  /** Train tr called at another station than before: it has moved on, for all that waited for it. */
+  moved(tr) { tr.gave = []; for (const o of this.world.trains.list.values()) if (o.gave.length) o.gave = o.gave.filter(([id]) => id !== tr.id); }
 
   /** On the line with another coming towards it: back to the nearest place where that one can pass (aside.js). False if it needn't, or can't. */
   makeRoom(tr) {
     if (tr.any > 1) return false; const way = aside(this.world, tr); if (!way) return false;
-    tr.any = way.turnNow ? 2 : 3; this.follow(tr, way); return true;
+    if (way.turnNow) this.gives(tr); tr.any = way.turnNow ? 2 : 3; this.follow(tr, way); return true;
   }
   /** A repair engine in the way of others: to where it isn't (aside.js). False if it needn't, or can't. */
   stepAside(tr) { const way = aside(this.world, tr); tr.any = !!way; if (way) this.follow(tr, way); return !!way; }
@@ -231,7 +245,7 @@ export class Orders {
     return !!way;
   }
   /** Long before a red signal: another way on that has no train on it, if there is one. */
-  detour(tr) { if (hasCrane(tr)) return this.giveUp(tr); if (this.makeRoom(tr)) return; const way = this.way(tr, { avoid: true }, tr.at, true) || (tr.depotRun && this.way(tr, { avoid: true, turn: true }, tr.at, true)); if (way) { tr.any = true; this.follow(tr, way); } }
+  detour(tr) { if (hasCrane(tr)) return this.giveUp(tr); if (!this.gaveUp(tr) && this.makeRoom(tr)) return; const way = this.way(tr, { avoid: true }, tr.at, true) || (tr.depotRun && this.way(tr, { avoid: true, turn: true }, tr.at, true)); if (way) { tr.any = true; this.follow(tr, way); } }
 
   /** The next stop where riders may get off (an id), or null. */
   nextFor(tr) {
@@ -265,10 +279,10 @@ export class Orders {
   export(tr) {
     const v = this.world.graph.version;
     return { orders: tr.orders.map(o => [o.id, o.mode, o.lane ?? null, o.via ?? null]), at: tr.at, any: tr.any, calling: tr.calling, depotRun: tr.depotRun, depotTo: tr.depotTo,
-      job: [...tr.job.values()], mending: tr.mending, turns: tr.plan?.version === v ? [...tr.plan.turns] : null, cut: !!tr.plan?.cut, stop: tr.plan?.version === v ? tr.plan.stop || null : null, lost: tr.lost === v ? 1 : tr.lost === -v ? -1 : 0 };
+      job: [...tr.job.values()], mending: tr.mending, turns: tr.plan?.version === v ? [...tr.plan.turns] : null, cut: !!tr.plan?.cut, stop: tr.plan?.version === v ? tr.plan.stop || null : null, lost: tr.lost === v ? 1 : tr.lost === -v ? -1 : 0, gave: tr.gave.filter(g => g[1] === v).map(([id, , n, at]) => [id, n, at]) };
   }
   import(o) {
     const v = this.world.graph.version, key = q => this.world.trains.key(...q);
-    return { job: new Map(o.job.map(q => [key(q), q])), mending: o.mending, orders: o.orders.map(([id, mode, lane, via]) => (via ? { id, mode, via } : { id, mode, lane })), at: o.at, any: o.any, calling: o.calling, depotRun: o.depotRun, depotTo: o.depotTo, plan: o.turns && { version: v, turns: new Map(o.turns), cut: o.cut, stop: o.stop }, lost: o.lost ? o.lost * v : false };
+    return { job: new Map(o.job.map(q => [key(q), q])), mending: o.mending, orders: o.orders.map(([id, mode, lane, via]) => (via ? { id, mode, via } : { id, mode, lane })), at: o.at, any: o.any, calling: o.calling, depotRun: o.depotRun, depotTo: o.depotTo, plan: o.turns && { version: v, turns: new Map(o.turns), cut: o.cut, stop: o.stop }, lost: o.lost ? o.lost * v : false, gave: o.gave.map(([id, n, at]) => [id, v, n, at]) };
   }
 }

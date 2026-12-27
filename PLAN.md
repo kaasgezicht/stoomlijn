@@ -2628,6 +2628,37 @@ So the loops are sound and used by a train with stops. They were not used by tra
 - The 432 runs with two and three trains and the 120 random networks of §112: no more trains locked, no fewer calls.
 - §31 and §119 hold: the game doesn't solve a jam. A train that waits at red instead of running to and fro makes the jam visible, so that the alert comes after three minutes as for any other.
 
+### 126.4 As built (W3, 27 Dec 2026)
+**Measured again first:** since §127 the 49 % was 9 to 19 %, but train 2 still turned 24 to 32 times in half an hour. Three small faults in the waiting of §127 were behind nearly all of it, all in `meet.js`:
+- A train that had stopped at its signal to wait counted, by a rounding of a hair, as standing past it, and drove off after a moment.
+- It wanted to wait at the last signal on its track of the passing place, also when that was the one where it comes in. There it didn't fit, so it didn't wait at all.
+- A train leaving its own passing place, with the line already claimed but its head not yet on it, was not seen by the other one.
+
+**Then the rules of §126.2:**
+- **Twice, not once** (`gave`, `gaveUp` in `orders.js`; saved). After turning back twice for the same train it waits. It tries again when one of the two has called at a station, when the track or a signal has changed, or after two minutes. Once, and waiting for ever, was tried: lines with three trains locked that ran before. Two minutes are enough for the alert of §31.
+- With the line free again it looks every three seconds for a way that brings the engine to the front, and takes it if there is one. Setting back over a switch it still does only when it leaves a station.
+- To a depot and to mend track the engine's side counts for half. Out of storage it is always in front (this was so since §122).
+- The panel (`sim/rail/outlook.js`, `ui/facing.js`): "It turns round in the loop near ...", "Its engine comes to the front again near ...", or why not: too short (both lengths), closed by a one-way signal, not on its way, none there. A loop counts as near up to 70 tiles. **Show** brings the place into sight beside the panel, on a phone below it; every Show in these panels does so now.
+
+| The player's saves, an hour, both trains running | Before | Now |
+|---|---|---|
+| `fenley`: engine at the back, train 1 and 2 | 12 % and 19 %, turned 10 and 32 times (half an hour) | 0 % and 1 %, 0 and 2 times |
+| `fenley1` | 19 % and 18 %, 14 and 32 times (half an hour) | 0 % and 0 %, never |
+| `fenley2` | 9 % and 12 %, 11 and 24 times (half an hour) | 2 % and 0 %, 3 and 2 times |
+| the same, stops made in half an hour, all three | 13, 16, 30 | about 16, 16, 31 |
+
+| Others (§126.3) | Before | Now |
+|---|---|---|
+| 216 lines with one or two passing places, 2 or 3 trains: locked | 51 | 33 (19 freed, 1 new) |
+| the same: calls | 5,726 | 6,236 |
+| 456 lines without passing places (loops, triangles, rings): locked | 171 | 172 |
+| the same: calls; turns | 13,206; 35,944 | 13,021; 19,243 |
+| 100 random networks with and without signals, 8 trains: without a call at the end | 715 | 718 |
+| the same: calls | 5,685 | 5,682 |
+
+- **Not quite met:** "no more trains locked, no fewer calls" holds taken together, not in each group. Of the lines without a passing place one more locks (three trains, one loop before and one past), and calls are 1.4 % fewer. Those are lines on which the trains only sent each other back to the station they came from.
+- **What stays:** on a single line without a place to pass, two trains still send each other back and each calls at one end only. The player isn't told, as both keep calling. That belongs to §124 (W4).
+
 ## 127. Trains meet where they can pass (27 Dec 2026)
 The player: "My trains keep blocking each other here. The upper train could and should use the bypass to let the other train pass but it doesn't. Why not? Fix it."
 

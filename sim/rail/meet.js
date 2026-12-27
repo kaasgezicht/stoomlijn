@@ -51,7 +51,8 @@ function comes(world, tr, first) {
     if (o === tr || o.hold || o.drive || hasCrane(o) || !world.orders.routed(o) || o.lost) continue;
     const here = new Set(); for (const q of o.path.slice(held(o))) here.add(g.at.get(world.claims.key(q))?.e.id); for (const k of o.res) here.add(g.at.get(k)?.e.id);
     if (![...here].some(id => mine.has(id) || loops.has(partOf(id)))) continue;
-    look: for (const leg of onward(world, o)) for (const [e, dir] of leg) { if (passing(world, e)) break look; if (mine.has(e.id) && mine.get(e.id) !== dir) return o.id; }
+    let out = o.res.some(k => mine.has(g.at.get(k)?.e.id));      // it leaves its own passing place: the line is claimed, its head not yet on it
+    look: for (const leg of onward(world, o)) for (const [e, dir] of leg) { if (passing(world, e)) { if (out) continue; break look; } out = false; if (mine.has(e.id) && mine.get(e.id) !== dir) return o.id; }
   }
   return 0;
 }
@@ -76,10 +77,11 @@ export function waits(world, tr, pieces, had) {
       const block = j => sig.parts().get(claims.key(pieces[j].q)), theirs = block(i); let j = k; while (j > 0 && block(j) === theirs && place(g, pieces[j - 1].q)?.e === a.e) j--;
       if (block(j) !== theirs && place(g, pieces[j].q).off + plen(pieces[j].q) >= tr.len + GAP * 2) k = j;
     }
+    const fits = at => a.off + at - pieces[i - 1].at >= tr.len + GAP;      // or its tail would be on the line behind it
     let at = pieces[k].at + plen(pieces[k].q) - GAP;
-    for (let j = k; j >= 0 && place(g, pieces[j].q)?.e === a.e; j--) if (sig.size && sig.at(pieces[j].q)) { at = pieces[j].at + plen(pieces[j].q) - AT_SIGNAL; break; }
-    if (at < 0) continue;                                    // it stands past it
-    if (a.off + at - pieces[i - 1].at < tr.len + GAP) continue;      // its tail would be on the line behind it
+    for (let j = k; j >= 0 && place(g, pieces[j].q)?.e === a.e; j--) if (sig.size && sig.at(pieces[j].q)) { const to = pieces[j].at + plen(pieces[j].q) - AT_SIGNAL; if (fits(to)) at = to; break; }      // the signal where it comes in is not one to wait at
+    if (at < -0.01) continue;                                // it stands past it (a hair is rounding)
+    if (!fits(at)) continue;
     const id = room(world, tr, a) && comes(world, tr, b.e.id); return id ? { at, v: 0, kind: 'signal', id } : null;
   }
   return null;

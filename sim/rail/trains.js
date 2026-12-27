@@ -313,7 +313,7 @@ export class Trains extends Switches {
   /** Do what there is to do at station s, by the order's mode; off: a driver's stop that is not on its route (people only get off). */
   callAt(tr, s, off = false) {
     const w = this.world, mode = (!off && tr.orders[tr.at]?.mode) || 'auto', ind = w.industries.get(s.ind);
-    const first = tr.station !== s.id; if (first) { tr.pull = 0; w.facing.called(tr); }
+    const first = tr.station !== s.id; if (first) { tr.pull = 0; w.facing.called(tr); w.orders.moved(tr); }
     tr.station = s.id; tr.blocked = 0;
     w.upkeep.call(tr, s, first);
     if (mode === 'none') return;

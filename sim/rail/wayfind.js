@@ -89,7 +89,7 @@ function trafficOf(world) {
  * marked `whole` is a tile of a platform: with a train anywhere on it, it is taken; goals.beside: the tiles of all its station's platforms.
  * The engine in front (PLAN §100.1, facing.js): late (what arriving with the engine at the back costs, or below 0: with it in
  * front), want (only ways that arrive with it at the back: true, or in front: false), free (as if there were no other trains).
- * mind: tiles with the engine at the back count for more. setBack: it may, once, run past a switch, stop when its tail is clear of it and go
+ * mind: tiles with the engine at the back count for more (a number: that share of it). setBack: it may, once, run past a switch, stop when its tail is clear of it and go
  * back another way (PLAN §112): stop is then [edge, dir, tiles into it], where its head has to stand.
  * Returns null, or { turns: Map (facing end -> the end to take) up to where it first turns round,
  * cut (it turns round on the way), stop, tiles (how long it is), turnNow, cost, node (its last node), edges: [[edge, dir, from, to (tiles into it)] on the whole way] }.
@@ -125,8 +125,8 @@ function search(world, tr, goals, { turn, avoid, from, on, keep, late, want, fre
   /** Tiles into the edge where another train stands in the way (Infinity: none). */
   const blockAt = (e, dir, off) => { let m = Infinity; const l = busy.get(e.id); if (l) for (const [o, id] of l) if (id !== me) { const at = dir === 0 ? o : e.len - o - 1; if (at >= off - 1e-6) m = Math.min(m, at); } return m; };
   const exit = n => { const [x, y, p, s] = n.dir === 0 ? n.e.pieces[n.e.pieces.length - 1] : n.e.pieces[0]; return { x, y, p, out: n.dir === 0 ? otherSide(p, s) : s }; };
-  const slow = backSpeed(tr), dislike = !mind ? 0 : slow < Infinity ? MIND : MIND_TANK, rate = (e, flip) => Math.max(1, FAST / Math.min(FAST, e.vmax, flip ? slow : FAST)) + (flip ? dislike : 0);
-  const turnCost = flip => (mind && flip ? TO_FRONT : TURN_COST);                      // flip: the engine is at the back before it turns
+  const slow = backSpeed(tr), dislike = +mind * (slow < Infinity ? MIND : MIND_TANK), rate = (e, flip) => Math.max(1, FAST / Math.min(FAST, e.vmax, flip ? slow : FAST)) + (flip ? dislike : 0);
+  const turnCost = flip => (flip ? TURN_COST - +mind * (TURN_COST - TO_FRONT) : TURN_COST);                      // flip: the engine is at the back before it turns
   const push = (e, dir, off, cost, prev, rev, flip) => {      // flip: the engine is at the back
     cost += meets(e, dir, off) + (beside.has(e.id) ? BESIDE : 0);
     const n = { e, dir, off, g: cost, prev, rev, flip, goal: false, set: !!prev?.set }, x = exit(n), wall = Math.min(avoid ? blockAt(e, dir, off) : Infinity, wallAt(e, dir, off));
