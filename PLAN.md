@@ -2440,7 +2440,7 @@ The two goods wagons take the plain names; the names in the data stay, so that s
 - **Full trains on hills:** a tank engine with two full long wagons on the steepest slope the tools build.
 - **Crowds:** a train carries at most 256 people now (8 coaches), not 496. Look with a large village whether more trains still keep the station from crowding. If not: numbers in the handover, and don't change fares in this step.
 
-## 124. Told what is wrong (planned 27 Dec 2026, step W2)
+## 124. Told what is wrong (planned 27 Dec 2026, step W3)
 The player: "How do I get coal now? I'm out of coal? Do my trains stop running? I didn't get a message about the coal running out and what I should do about it. There are no factories in this map I think?" With a save (v40, kept as `tests/sim/players/fenley.stoom`).
 
 ### 124.1 What was wrong there, measured
@@ -2452,15 +2452,14 @@ The player: "How do I get coal now? I'm out of coal? Do my trains stop running? 
 - **Six factories, all called "Ironworks"**: Find and the texts say factory, the signs on the map don't.
 
 ### 124.2 What changes
-1. **Coal at 0:** one message, "Your coal is used up. Your engines buy it now, about £300 a month." The sum is what the trains used in the last three months at today's price. A tap opens the coal panel. With buying by itself turned off it says instead that trains will crawl when their bunkers are empty, with a button that turns it on. The coal panel says the same as long as it is 0, and how to get one's own: the nearest coal mine and factory with "Show me", or what opens coal.
-   - It comes again only after there has been 50 t or more in store in between.
-   - Wood and iron need no such message: what can't be built says so itself.
-2. **Older saves are told too:** a save from before v41 is no longer marked as told; what is low or at 0 when it is opened gets its message then, one at a time.
+1. **Coal running out:** §125 (step W2), which came after this plan and replaces what stood here: nothing is bought by itself any more.
+2. **Older saves are told too:** a save from before v41 is no longer marked as told; what is low or at 0 when it is opened gets its message then, one at a time. For coal in W2 already.
 3. **No fares:** a train with a route that has earned nothing for a month (3,000 steps) is an alert, with the reason and a button for it. Checked in this order:
 
 | Reason | What it says | Button |
 |---|---|---|
 | Waits for another train or at red | as now, and what the other one does (standing in a depot, stopped, without stops) | on the other train: Go to depot, or Go |
+| Stands without coal | §125.2 | Buy coal |
 | Only one real stop | "Train 1 calls at one station only: nobody can travel with it." | Route |
 | Goes through a station it doesn't call at | "Train 1 drives through Fenley without stopping." | Stop there |
 | Nothing to carry: no village in reach, no goods | "Nobody waits at the stations of train 1." | Route |
@@ -2477,5 +2476,52 @@ The player: "How do I get coal now? I'm out of coal? Do my trains stop running? 
 
 ### 124.4 Choices made while planning, to confirm
 1. A message never stops the game or takes the view elsewhere. Reason: as all others.
-2. The coal message says that one's own coal exists, not which line to build. Reason: §118.4; "Show me" is there for who wants it.
-3. Buying coal by itself stays on from the start. Reason: without it a new player's trains would crawl before coal is open.
+
+## 125. Coal is a resource (planned 27 Dec 2026, step W2)
+The player: "When there is no coal, the trains should stop running, but the game should give early warnings for it. You should buy coal by hand if there is no coal lines going, since those give you coal. I don't want automatic buying of resources in the game right now, because then it's like there is only one resource: money."
+
+### 125.1 Nothing is bought by itself
+- `autoCoal` goes: the switch in the Market, `fuel` in `sim/stores.js` buying what is missing, `canFuel` counting on cash. It is the only thing the game buys by itself; wood and iron never were.
+- Engines burn what is in the company's store: the start (150 t), what coal lines bring, and what the player buys in the Market.
+- What the game takes from the store by itself stays: coal for engines, iron for repairs and overhauls. That is using, not buying.
+- This replaces "the game buys it by itself" in §26, §47 and §118.4, and its words in the messages, the coal panel, How to play and the i buttons.
+
+### 125.2 Without coal trains stop
+- **They stop where coal will come.** A train calling at a station that has coal, a depot or a coal stage, with too little in its bunker to reach the next such place and nothing in store, waits there: "Waiting for coal". People can still get on and off. When coal comes in, bought or brought, it fills up and goes on by itself; those that wait longest first.
+- **Too little to reach it:** what the way to the next filling place on its route takes, worked out from what the train used on its last round, with a quarter to spare. A new train sets out with a full bunker, as now; that coal comes with the engine.
+- **Dry on the way all the same** (halts only, a detour, a jam): it stands still, no more crawling at 10 km/h. When there is coal in store, a crew brings it 1 t from the nearest depot, the way the rescue works (§48), without a bill; enough to reach a filling place. Trains behind it wait.
+- Water stays as it is: free, and an engine without it crawls.
+- Trains driven by hand stop too when dry. The repair engine waits in its depot.
+
+### 125.3 Warned in time
+What counts is how long the coal lasts, not how many tons there are: what the engines took in the last three months, less what lines brought. With no use yet: by the running trains' bunkers.
+
+| When | Message | Again |
+|---|---|---|
+| Coal for less than 6 months (half an hour at 1x) | "Coal for about 6 months. Buy some, or bring it from a coal mine." | after it has been above 9 months |
+| Less than 2 months | "Coal for about 2 months. Without coal your trains stop." | after above 4 months |
+| Nothing left | "No coal left. Trains stop as their bunkers run empty." | after 20 t or more in store |
+| A train waits for coal | an alert with the trains' names, for as long as it is so | |
+
+- Each has the button **Buy 50 t** with its price, and a tap opens the coal panel. One tap buys: by hand, but without looking for the Market. With too little cash it says so and offers 10 t.
+- **The coal panel** shows "Lasts about 4 months" above the graphs, and the ways to get coal: Buy 10 t, Buy 50 t, and when coal is open the nearest coal mine and factory with "Show me"; when it isn't, what opens it.
+- The amount in the top bar turns orange below 6 months and red below 2.
+- They go through the one queue (`ui/teller.js`); the first and second not in the first ten minutes of a game.
+
+### 125.4 Always a way on
+Never game over (§9.1): a company without coal, cash or room for a loan must still get going.
+- A train that stands without coal can be sold where it stands, as if it were in a depot.
+- In that state only (no coal, cash too low for 10 t, loan at its most), the starting supplies of wood and iron may be sold (§118.4 forbids it otherwise).
+
+### 125.5 The numbers
+- The automatic player gets a hand for it: it buys 50 t when the second warning comes. Then the six worlds of §118.4, normal and hard: when the store would first be empty, what coal costs a year against the income, when coal opens. **Aim:** the first warning not before half an hour, and coal bought by hand costs enough to make a coal line worth it: a line pays itself back within two years with six trains running.
+- If that isn't so: the starting supply and the price in `data/stores.json`, not new rules.
+- How often one must buy: with three trains no more than once every quarter of an hour at 1x with lots of 50 t. If more often, a lot of 200 t comes with it.
+
+### 125.6 Older saves
+- The switch is dropped from the save. A save at 0, like the player's (`tests/sim/players/fenley.stoom`), gets "No coal left" with Buy 50 t at once; its engines go on with what is in their bunkers.
+
+### 125.7 Choices made while planning, to confirm
+1. A waiting train stays at its platform and may hold up others there. Reason: it needs coal just as they do soon; going aside costs coal.
+2. The crew brings coal only when there is some in store. Reason: otherwise coal would come from nowhere.
+3. No standing order ("buy 50 t whenever it runs low"). Reason: that is buying by itself again.
