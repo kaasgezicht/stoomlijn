@@ -3,7 +3,7 @@
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
 import { signalSpots } from '../render/signals.js';
-import { turnPlan, bothWays, oneWay, beside, partner } from '../sim/build/signalplan.js';
+import { turnPlan, bothWays, oneWay, beside, partner, twin } from '../sim/build/signalplan.js';
 
 const S = T.signals, M = S.menu, B = T.build, GAP = 8, EDGE = 6;
 const over = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
@@ -26,12 +26,12 @@ export function placeMenu(w, h, keep, area, others = [], last = null) {
 /** The menu's buttons for signal g: [{ act, icon, label, sub, off }]. */
 export function menuItems(w, g) {
   const no = p => (p.why === 'coming' ? M.no.coming(w.trains.list.get(p.id).name) : M.no[p.why] || S.why[p.why]), pay = c => (c > 0 ? B.money(c) : c < 0 ? M.back(B.money(-c)) : M.free);
-  const turn = turnPlan(w, g), two = !!partner(w, g), both = two ? oneWay(w, g) : bothWays(w, g), by = beside(w, g), cost = by.length ? w.builder.signalCost([by[0]]) : 0, poor = by.length && !w.money.can(cost) ? 'money' : by.length ? null : 'full';
+  const turn = turnPlan(w, g), two = !!partner(w, g), both = two ? oneWay(w, g) : bothWays(w, g), by = beside(w, g), cost = by.length ? w.builder.signalCost([by[0], by[0].back].filter(Boolean)) : 0, poor = by.length && !w.money.can(cost) ? 'money' : by.length ? null : 'full';
   return [
     ...(two ? [] : [{ act: 'turn', icon: 'round', label: M.turn, sub: turn.why ? no(turn) : M.free, off: !!turn.why }]),
     { act: two ? 'one' : 'both', icon: two ? 'oneDir' : 'twoDirs', label: two ? M.one : M.both, sub: both.why ? no(both) : pay(both.cost), off: !!both.why },
     { act: 'beside', icon: 'beside', label: M.beside, sub: poor ? no({ why: poor }) : pay(cost), off: !!poor },
-    { act: 'delete', icon: 'bin', label: M.delete, sub: pay(w.builder.signalCost([{ ...g, kind: null }])), off: false },
+    { act: 'delete', icon: 'bin', label: M.delete, sub: pay(w.builder.signalCost([g, twin(w, g)].filter(Boolean).map(q => ({ ...q, kind: null })))), off: false },
   ];
 }
 
@@ -39,13 +39,13 @@ export class SignalMenu {
   /** onAct(name): 'turn', 'both', 'one', 'beside', 'delete' or 'close'. */
   constructor(onAct) { this.onAct = onAct; this.el = null; this.html = ''; this.side = null; }
   hide() { if (this.el) this.el.hidden = true; }
-  /** Show it for signal g; rings: the places to choose from ("Another close by"), kept free of it too. */
-  show(w, cam, g, rings = null) {
+  /** Show it for signal g; rings: the places or directions to choose from, kept free of it too; ask: the question then. */
+  show(w, cam, g, rings = null, ask = M.where) {
     if (!this.el) {
       this.el = Object.assign(document.createElement('div'), { id: 'sigmenu', hidden: true }); this.el.setAttribute('role', 'group'); this.el.setAttribute('aria-label', M.title); document.body.append(this.el);
       this.el.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) this.onAct(b.dataset.sm); });
     }
-    const html = `<header><h3>${rings ? M.where : S.title[g.kind]}</h3><button class="close" data-sm="close" title="${T.rail.close}">${ICONS.cancel}</button></header>${rings ? '' : `<div class="grid">${menuItems(w, g).map(i => `<button class="ico2" data-sm="${i.act}"${i.off ? ' disabled' : ''}>${ICONS[i.icon]}<span>${i.label}<small>${i.sub}</small></span></button>`).join('')}</div>`}`;
+    const html = `<header><h3>${rings ? ask : S.title[g.kind]}</h3><button class="close" data-sm="close" title="${T.rail.close}">${ICONS.cancel}</button></header>${rings ? '' : `<div class="grid">${menuItems(w, g).map(i => `<button class="ico2" data-sm="${i.act}"${i.off ? ' disabled' : ''}>${ICONS[i.icon]}<span>${i.label}<small>${i.sub}</small></span></button>`).join('')}</div>`}`;
     if (html !== this.html) { const had = document.activeElement?.dataset?.sm; this.el.innerHTML = this.html = html; if (had) this.el.querySelector(`[data-sm="${had}"]`)?.focus(); }
     const c = document.getElementById('game').getBoundingClientRect(), k = c.width / cam.W, rect = q => { const r = document.querySelector(q)?.getBoundingClientRect(); return r?.width ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null; };
     const all = signalSpots(w, cam, [g, ...(rings || [])]), pts = all.flatMap(s => [s.foot, s.lamp, s.arrow]).map(([x, y]) => [c.left + x * k, c.top + y * k]), R = 20;

@@ -155,3 +155,4 @@
 - 2026-12-27 Phase S merged into main. Trains wait in a passing place while another has yet to come the other way, and one held up on the single line goes back to it (PLAN §127, `sim/rail/meet.js`), after the player's save.
 - 2026-12-27 Planned W0b: a pair of signals at one joint is one post for both directions, with the button in both panels (PLAN §128).
 - 2026-12-27 W0: one coach, one timber wagon, one hopper wagon; trains of older saves are changed while loading and the difference paid back (PLAN §123, `sim/rail/oldwagons.js`, saves v44).
+- 2026-12-27 W0b: one post, one lamp in two halves and one tap for a signal in both directions; the button also in the panel, a switch in the bar (PLAN §128, scene signalpair).

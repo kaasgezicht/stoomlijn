@@ -39,31 +39,42 @@ export function wholeLine(w, a) {
 }
 
 /**
- * Signals along a chain: { signals: [{ x, y, p, s, kind }], cost, why }. kind: the plain ones
+ * Signals along a chain: { signals: [{ x, y, p, s, kind }], posts: how many one sees of them, cost, why }. kind: the plain ones
  * ('block', 'path', 'oneway'), every: tiles between them. Signals already there with that kind are left out.
+ * both: those on the plain line for both directions (PLAN §128); before switches and at platforms each direction has its own, and none stands right
+ * after a switch, where a train that waits for it would stay on the switch.
  */
-export function planSignals(w, chain, kind, every) {
+export function planSignals(w, chain, kind, every, both = false) {
   const sig = w.signals, n = chain.length, out = q => otherSide(q.p, q.s);
   const free = k => k < n && !sig.whyNot(chain[k].x, chain[k].y, chain[k].p, out(chain[k]));
   const joint = k => w.claims.crossing(chain[k]).length > 0 || w.graph.point(chain[k].x, chain[k].y, out(chain[k]), chain[k].p).ends.length > 2;
   const stn = k => (k < n ? w.stations.stationAt(chain[k].x, chain[k].y)?.id : undefined);
-  const at = new Map();                                    // index in the chain -> kind
-  for (let k = 1; k < n; k++) if (joint(k) && !joint(k - 1)) for (let j = k - 1; j >= Math.max(0, k - 3); j--) if (free(j)) { at.set(j, kind === 'block' ? 'path' : kind); break; }
-  for (let k = 0; k < n; k++) if (stn(k) && stn(k + 1) !== stn(k) && free(k) && !at.has(k)) at.set(k, kind === 'block' ? 'path' : kind);
-  const must = [...at.keys()].sort((a, b) => a - b);
+  const at = new Map(), pathy = kind === 'block' ? 'path' : kind;      // index in the chain -> kind
+  for (let k = 1; k < n; k++) if (joint(k) && !joint(k - 1)) for (let j = k - 1; j >= Math.max(0, k - 3); j--) if (free(j)) { at.set(j, pathy); break; }
+  for (let k = 0; k < n; k++) if (stn(k) && stn(k + 1) !== stn(k) && free(k) && !at.has(k)) at.set(k, pathy);
+  const must = [...at.keys()].sort((a, b) => a - b), other = o => o && { x: o.x, y: o.y, p: o.p, s: o.s };
+  // for trains the other way: at the joint after chain[k], for their way out of chain[k + 1]
+  const back = new Set(), leave = k => k >= 0 && k + 1 < n && !sig.whyNot(chain[k + 1].x, chain[k + 1].y, chain[k + 1].p, chain[k + 1].s); if (kind === 'oneway') both = false;
+  if (both) {
+    for (let k = 0; k < n; k++) if ((k === 0 ? w.graph.point(chain[0].x, chain[0].y, chain[0].s, chain[0].p).ends.length > 2 : joint(k - 1)) && !joint(k)) for (let j = k; j < Math.min(n, k + 3); j++) if (leave(j)) { back.add(j); break; }
+    for (let k = 0; k + 1 < n; k++) if (stn(k + 1) && stn(k) !== stn(k + 1) && leave(k)) back.add(k);
+  }
   let gone = Infinity;                                     // tiles since the last signal
   for (let k = 0; k < n; k++) {
     if (k) gone += plen(chain[k]);
-    if (at.has(k)) { gone = 0; continue; }
+    if (at.has(k) || back.has(k)) { gone = 0; continue; }
     if (gone < every - 1e-6 || stn(k) || joint(k) || !free(k)) continue;
-    const next = must.find(j => j > k); let d = 0;
+    const next = [...must, ...back].filter(j => j > k).sort((a, b) => a - b)[0]; let d = 0;
     if (next !== undefined) for (let j = k + 1; j <= next && d < APART; j++) d += plen(chain[j]);
     if (next !== undefined && d < APART) continue;
     at.set(k, kind); gone = 0;
   }
-  const signals = [...at].sort((a, b) => a[0] - b[0]).map(([k, kd]) => ({ x: chain[k].x, y: chain[k].y, p: chain[k].p, s: out(chain[k]), kind: kd })).filter(g => sig.get(g.x, g.y, g.p, g.s)?.kind !== g.kind);
+  const own = ([k, kd]) => ({ x: chain[k].x, y: chain[k].y, p: chain[k].p, s: out(chain[k]), kind: kd }), all = [...at].sort((a, b) => a[0] - b[0]);
+  const signals = [...all.flatMap(([k, kd]) => { const g = own([k, kd]), o = both && !must.includes(k) && other(sig.beyond(g)); return o && !sig.whyNot(o.x, o.y, o.p, o.s) ? [g, { ...o, kind: kd }] : [g]; }),
+    ...[...back].map(k => ({ x: chain[k + 1].x, y: chain[k + 1].y, p: chain[k + 1].p, s: chain[k + 1].s, kind: pathy }))].filter(g => sig.get(g.x, g.y, g.p, g.s)?.kind !== g.kind);
   const cost = w.builder.signalCost(signals);
-  return { signals, chain, cost, why: !at.size ? 'noSpot' : !signals.length ? 'thereAlready' : w.money.can(cost) ? null : 'money' };
+  const pairs = both ? signals.filter(g => { const o = sig.beyond(g); return o && signals.some(q => q.kind === g.kind && q.x === o.x && q.y === o.y && q.p === o.p && q.s === o.s); }).length / 2 : 0;
+  return { signals, chain, cost, posts: signals.length - pairs, why: !at.size && !back.size ? 'noSpot' : !signals.length ? 'thereAlready' : w.money.can(cost) ? null : 'money' };
 }
 
 /**
@@ -88,6 +99,17 @@ export function nextJoint(w, g, back = false) {
 }
 /** The signal for the other way at g's joint, if one stands there. */
 export function partner(w, g) { const o = w.signals.beyond(g); return (o && w.signals.get(o.x, o.y, o.p, o.s)) || null; }
+/** The other half of signal g when the two are one signal for both directions (PLAN §128): of the same kind at the same joint; else null. */
+export function twin(w, g) { const o = g.kind === 'oneway' ? null : partner(w, g); return o?.kind === g.kind ? o : null; }
+const posted = new WeakMap();
+/** Every signal as it stands: Map of each signal in the list -> { g: the one that was there first, o: its twin or null }; twins share theirs. */
+export function posts(w) {
+  const had = posted.get(w.signals); if (had && had.version === w.signals.version && had.list === w.signals.list) return had.of;
+  const of = new Map(); for (const g of w.signals.list.values()) if (!of.has(g)) { const o = twin(w, g), p = { g, o }; of.set(g, p); if (o) of.set(o, p); }
+  posted.set(w.signals, { version: w.signals.version, list: w.signals.list, of }); return of;
+}
+/** One of each: the signals to draw and to tap. */
+export const standing = w => { const of = posts(w); return [...of.keys()].filter(g => of.get(g).g === g); };
 /** The train that has claimed its way over the joint of end g against it, or 0: a one-way signal put there would close its way. */
 function against(w, g) {
   const o = w.signals.beyond(g), k = w.claims.key(g), tr = o && w.trains.list.get(w.claims.res.get(k)); if (!tr) return 0;
@@ -105,17 +127,18 @@ export function bothWays(w, g) {
 }
 /** Of a pair only g stays. */
 export function oneWay(w, g) { const o = partner(w, g); return o ? priced(w, [put(o, null)]) : { why: 'single' }; }
-/** Signal g as another kind: { changes, cost, why, id }. */
+/** Signal g as another kind, one for both directions both halves of it: { changes, cost, why, id }. */
 export function kindPlan(w, g, kind) {
-  if (kind === 'oneway' && partner(w, g)) return { why: 'shut' };
+  if (kind === 'oneway' && partner(w, g)) return { why: 'shut' }; const o = twin(w, g); if (o) return priced(w, [put(g, kind), put(o, kind)]);
   const id = kind === 'oneway' && g.kind !== kind ? against(w, g) : 0; return id ? { why: 'coming', id } : priced(w, [put(g, kind)]);
 }
-/** The nearest free joints before and after signal g: [{ x, y, p, s, kind }] for signals like it, none past a switch, a bridge or the line's end. */
+/** The nearest free joints before and after signal g: [{ x, y, p, s, kind, back }] for signals like it, none past a switch, a bridge or the line's end. back: its other half, if g is for both directions. */
 export function beside(w, g) {
-  const out = [];
+  const out = [], two = twin(w, g);
   for (const back of [true, false]) for (let q = nextJoint(w, g, back), n = 0; q && n < 60 && !w.signals.whyNot(q.x, q.y, q.p, q.s); q = nextJoint(w, q, back), n++) {
     if (w.signals.get(q.x, q.y, q.p, q.s) || partner(w, q)) continue;
-    if (g.kind !== 'oneway' || !against(w, q)) out.push(put(q, g.kind)); break;
+    const o = two && w.signals.beyond(q); if (o && w.signals.whyNot(o.x, o.y, o.p, o.s)) continue;
+    if (g.kind !== 'oneway' || !against(w, q)) out.push({ ...put(q, g.kind), ...(o ? { back: put(o, g.kind) } : {}) }); break;
   }
   return out;
 }

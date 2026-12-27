@@ -1,5 +1,5 @@
 // A tapped signal is turned with its button (Q4, PLAN §115), on a phone by touch, then at a desk by mouse and keys: the arrow over it turns
-// too, the i button opens and closes its text in place, a pair says so, a one-way signal waits for the train about to pass it, undo.
+// too, the i button opens and closes its text in place, one for both directions says so, a one-way signal waits for the train about to pass it, undo.
 // Pictures: the panel; -info: the text open; -pair; -coming; -desk.
 export const wander = true;
 export const query = '?seed=d1&map=512&speed=0&preset=lowlands&hour=12&weather=fair';
@@ -35,7 +35,7 @@ export async function run(page, { shot, expect }) {
   const box = await page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.width, r.height]; }, i); expect(box.every(v => v >= 44), `44 px to touch (${box})`); expect(!await open(), 'the text is closed at first');
   await page.tap(i); await frames(page); expect(await open() && /arrow/.test(await text()), 'a tap opens the text'); await shot('-info');
   await page.tap(turn); await page.waitForTimeout(400); expect(await open(), 'it stays open when the panel changes'); await page.tap(i); await frames(page); expect(!await open(), 'a tap closes it');
-  await page.tap(i); await page.touchscreen.tap(...await spot('path')); await frames(page); expect(/one for each direction/.test(await text()) && !await page.$(turn) && !await open(), `a pair says so, the text closed (${await text()})`); await page.tap(i); await frames(page); await shot('-pair');
+  await page.tap(i); await page.touchscreen.tap(...await spot('path')); await frames(page); expect(/For both directions/.test(await text()) && !await page.$(turn) && !await open(), `a pair says so, the text closed (${await text()})`); await page.tap(i); await frames(page); await shot('-pair');
   // a one-way signal and a train about to pass it
   await page.evaluate(({ x, y }) => { const w = game.world; for (const g of [...w.signals.list.values()]) if (g.kind !== 'oneway') w.signals.remove(g.x, g.y, g.p, g.s); const d = w.stations.addDepot(x + 1, y), tr = window.tr = w.trains.buy(d.id, 'tank', ['coach']); for (let i = 0; i < 3000 && !w.claims.res.has(w.claims.key({ x: x + 30, y, p: 0 })); i++) w.step(); }, at);
   await page.touchscreen.tap(...await spot('oneway')); await settle(page); expect(/about to pass it/.test(await text()) && !await page.isEnabled(turn), `it waits for the train (${await text()})`); await shot('-coming');

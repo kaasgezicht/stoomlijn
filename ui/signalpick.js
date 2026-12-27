@@ -3,6 +3,7 @@
 import { pick } from '../render/ghost.js';
 import { pieceLine } from '../render/wearline.js';
 import { signalSpots } from '../render/signals.js';
+import { posts } from '../sim/build/signalplan.js';
 import { piecesOf, PIECES } from '../sim/track/bits.js';
 
 export const REACH = 22;                                   // px on the page round a finger
@@ -47,5 +48,5 @@ export function tapMeaning(w, cam, px, py, reach) {
   const end = !why ? one : !sig.whyNot(two.x, two.y, two.p, two.s) ? two : null; if (!end) return near ? { g: near.g } : { why };
   const o = sig.beyond(end), other = { x: o.x, y: o.y, p: o.p, s: o.s }, there = [end, other].map(e => sig.get(e.x, e.y, e.p, e.s)).filter(Boolean);
   if (near && (there.length || near.d <= q.d + CLEAR)) return { g: near.g };
-  return there.length ? { g: there[0] } : { put: leftOf(q, end.s) ? end : other };
+  return there.length ? { g: posts(w).get(there[0]).g } : { put: leftOf(q, end.s) ? end : other };
 }

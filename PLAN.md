@@ -2643,3 +2643,13 @@ The player: "For the block signal when tapped, add a button to make it bidirecti
 ### 128.4 Choices made while planning, to confirm
 1. The price stays that of two signals (£300 for block signals). Reason: it does the work of two; cheaper would make it always the better one.
 2. New signals are for one direction, until the player turns the switch. Reason: as now.
+
+**As built (W0b, 27 Dec 2026).**
+- `twin`, `posts` and `standing` in `sim/build/signalplan.js` say which two signals are one post: of one kind, at one joint. Trains and saves know nothing of it.
+- The post for both directions is a quarter tile higher (4 units), so that its inner arms hang clear of the engines, which are 21 units high. The atlas has it as `signal.block2` and `signal.path2`, 16 steps each (four of each arm).
+- Its lamp is a little larger than that of a single one; from 1x on it has two halves with a dark line between them, red with its bar, the others with a glint.
+- **Rows and whole lines for both directions:** on the plain line pairs; before a switch and at the end of a platform only a path signal for the trains that run onto it or leave it, each direction its own, and none right after a switch: a train that waits there would stand on the switch. So a whole line for both directions gets what one would give it by hand.
+- "One direction" asks with two arrows on the track; the tapped one stays. "Another close by" of a pair is a pair, and another kind changes both halves.
+- The panel without the tool has one line for each direction, told apart by an arrow as the track lies on the screen.
+- **On a phone** the buttons of the tool take two rows now instead of one.
+- The player's save shows 21 posts for its 26 signals.

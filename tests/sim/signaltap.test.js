@@ -5,7 +5,7 @@ import { flatWorld, lay } from './layouts.js';
 import { wander } from './wander.js';
 import { Camera } from '../../render/camera.js';
 import { toScreen } from '../../render/ghost.js';
-import { signalSpots, signalMark, markShape, lampSize } from '../../render/signals.js';
+import { signalSpots, signalMark, markShape, lampSize, waySpot } from '../../render/signals.js';
 import { SignalTool } from '../../ui/signaltool.js';
 import { placeMenu, menuItems } from '../../ui/signalmenu.js';
 import { thingAt, FINGER } from '../../ui/worldtap.js';
@@ -78,7 +78,7 @@ test('the menu: every action with its price, one Undo each', () => {
   const pick = () => { t.forget(); t.pick([...w.signals.list.values()][0]); }, back = () => { w.builder.undo(); assert.equal(state(w), was); assert.equal(w.money.cash, cash); };
   pick(); t.act('turn'); assert.equal(w.money.cash, cash); assert.notEqual(state(w), was); assert.ok(t.got, 'stays picked'); assert.equal(t.got.s, 2); back(); assert.equal(t.got?.s, 0, 'Undo turns it back, still picked');
   pick(); t.act('both'); assert.equal(w.signals.size, 2); assert.equal(w.money.cash, cash - price); assert.ok(partner(w, t.got)); assert.ok(!menuItems(w, t.got).some(i => i.act === 'turn'), 'a pair has no direction to change');
-  const one = t.got; t.act('one'); assert.equal(w.signals.size, 1); assert.equal(t.got, one); assert.equal(w.money.cash, cash - price / 2); w.builder.undo(); assert.equal(w.signals.size, 2); back();
+  const one = t.got; t.act('one'); assert.equal(w.signals.size, 2, 'it asks which'); t.tap(...waySpot(w, cam, one)); assert.equal(w.signals.size, 1); assert.equal(t.got, one); assert.equal(w.money.cash, cash - price / 2); w.builder.undo(); assert.equal(w.signals.size, 2); back();
   pick(); t.act('beside'); assert.equal(t.places.length, 2); assert.equal(w.signals.size, 1, 'nothing yet'); const [b, a] = t.places, [sa] = signalSpots(w, cam, [a]);
   t.tap(sa.arrow[0] + 40, sa.arrow[1] + 20); assert.equal(w.signals.size, 2); assert.deepEqual([t.got.x, t.got.s, t.got.kind], [a.x, a.s, 'block'], 'the nearer ring, the same kind and direction, picked in turn'); assert.equal(w.money.cash, cash - price); assert.equal(a.x - b.x, 2); back(); assert.equal(t.got, null, 'gone again: no menu');
   pick(); t.act('beside'); t.tap(20, 20); assert.equal(w.signals.size, 1, 'far from both: nothing'); assert.ok(t.got && !t.places);
@@ -101,7 +101,7 @@ test('what can\'t be done is off with the reason: a bridge, one-way signals, a t
   assert.deepEqual([items(g).turn, items(g).both].map(i => [i.off, i.sub]), [[true, M.span], [true, M.span]]); assert.deepEqual(beside(w, g).map(q => q.x), [19]); w.signals.whyNot = real;
   const t = tool(w, view(w, 20, 44, 1)); t.pick(g); w.money.cash = 0; w.money.loan = 0; assert.ok(items(g).both.off && items(g).both.sub === M.money && items(g).beside.off && !items(g).turn.off && !items(g).delete.off); t.act('both'); assert.match(t.msg, /red/); assert.equal(w.signals.size, 1); w.money.cash = 1e6;
   t.click({ dataset: { sig: 'oneway' } }); g = t.got; assert.equal(g.kind, 'oneway'); assert.ok(items(g).both.off && items(g).both.sub === M.shut); assert.equal(bothWays(w, g).why, 'shut');
-  t.click({ dataset: { sig: 'block' } }); t.act('both'); assert.equal(kindPlan(w, t.got, 'oneway').why, 'shut', 'nor by changing one of a pair'); t.act('one'); assert.equal(oneWay(w, t.got).why, 'single');
+  t.click({ dataset: { sig: 'block' } }); t.act('both'); assert.equal(kindPlan(w, t.got, 'oneway').why, 'shut', 'nor by changing one of a pair'); t.act('one'); t.tap(...waySpot(w, view(w, 20, 44, 1), t.got)); assert.equal(oneWay(w, t.got).why, 'single');
   // a train that comes from behind: no one-way signal in its face
   const d = w.stations.addDepot(4, 44), tr = w.trains.buy(d.id, 'tank', ['coach']); w.signals.remove(20, 44, 0, 0); w.signals.add(21, 44, 0, 2, 'block'); g = w.signals.get(21, 44, 0, 2);
   for (let i = 0; i < 2000 && !w.claims.res.has(w.claims.key({ x: 21, y: 44, p: 0 })); i++) w.step(); assert.equal(w.claims.res.get(w.claims.key({ x: 21, y: 44, p: 0 })), tr.id);

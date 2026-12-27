@@ -33,6 +33,7 @@ import { visitAll } from '../sim/rail/allstops.js';
 import { repairHtml, repairState, wornUnder, wornHtml, RepairPick } from './repair.js';
 import { canRepair, hasCrane } from '../sim/rail/repair.js';
 import { signalHtml } from './signaltool.js';
+import { bothWays } from '../sim/build/signalplan.js';
 import { trackPanel, sendMender } from './trackpanel.js';
 import { closeInfo } from './parts.js';
 import { signalMark } from '../render/signals.js';
@@ -184,6 +185,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     const tr = w.trains.list.get(st.id);
     if (st.mode === 'orders' && tr && ordersClick(w, tr, b)) return show();
     switch (b.dataset.act) {
+      case 'bothSignal': { const p = bothWays(w, st.id); if (!p.why && !w.builder.signals(p.changes).why) onBuilt(); return show(); }
       case 'turnSignal': { const r = w.builder.turnSignal(st.id); if (r.signal) { st.id = r.signal; onBuilt(); } return show(); }
       case 'mendTrack': notice(sendMender(w, st.id)); return show();
       case 'orders': return open('orders', st.id);

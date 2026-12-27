@@ -95,7 +95,7 @@ export function railSprites(world, atlas, cam, alpha) {
   const near = (X, Y, Z, tiles) => onScreen(cam, X, Y, Z, 120 + tiles * TILE * 1.5 * Math.max(1, cam.vis));
   const stnNear = s => near((s.x + 0.5) * TILE, (s.y + 0.5) * TILE, tr.pieceZ(...st.tiles(s)[0], s.axis)[0] * 2, s.len + 6);
   for (const s of st.list.values()) if (!isYard(s.cls) && stnNear(s)) { stationSprites(world, s, put); crowdSprites(world, s, world.passengers.standingAt(s.id), world.tick / 10, person); walkerSprites(world, s, (world.tick - 1 + alpha) / 10, person); }
-  signalSprites(world, (kind, th, go, X, Y, Z) => { ahead(`signal.${kind}#${go > 0.5 ? 4 : 0}`, th, X, Y, Z); out.push(semaphoreAt(atlas, kind, th, go, X, Y, Z, res)); }, (X, Y, Z) => onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis)));
+  signalSprites(world, (kind, th, go, back, X, Y, Z) => { const e = v => (v > 0.5 ? 4 : 0); ahead(back === null ? `signal.${kind}#${e(go)}` : `signal.${kind}2#${e(go)}${e(back)}`, th, X, Y, Z); out.push(semaphoreAt(atlas, kind, th, go, X, Y, Z, res, back)); }, (X, Y, Z) => onScreen(cam, X, Y, Z, 80 * Math.max(1, cam.vis)));
   if (res >= 0.5) villagerSprites(world, near, world.tick - 1 + alpha, person);
   linesideSprites(world, alpha, add, bill);
   const cars = t => carsOf(world, t, (1 - alpha) * t.lastMove);

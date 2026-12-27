@@ -19,8 +19,13 @@ export function someone(close, p, X, Y, Z, res) {
   const S = sizeOf(res), stand = `folk.${p.k}`; if (S === 1) return { spr: p.spr, X, Y, Z };
   return lively(p.spr, finestOf(close, p.step === null ? [stand] : [`${stand}#${Math.floor(p.step * WALK) % WALK}`, stand], p.th, S), X, Y, Z);
 }
-/** A signal, its arm at `go` (0..1). */
-export function semaphoreAt(atlas, kind, th, go, X, Y, Z, res) {
+/** A signal, its arm at `go` (0..1); back: of one for both directions the other arm, else null. */
+export function semaphoreAt(atlas, kind, th, go, X, Y, Z, res, back = null) {
+  if (back !== null) {
+    const S = sizeOf(res), q = v => Math.min(3, Math.floor(v * 3 + 0.01)), spr = atlas.sprite(`signal.${kind}2`, th, (q(go) * 4 + q(back) + 0.5) / 16); if (S === 1) return { spr, X, Y, Z };
+    const n = v => Math.round(v * (RISE - 1)), e = v => (v > 0.5 ? 4 : 0), l = [[n(go), n(back)], [e(go), e(back)], [4 - e(go), e(back)], [e(go), 4 - e(back)]];
+    return lively(spr, finestOf(atlas.close, l.map(i => `signal.${kind}2#${i.join('')}`), th, S, true), X, Y, Z);
+  }
   const S = sizeOf(res), spr = atlas.sprite(`signal.${kind}`, th, go > 0.99 ? 0.8 : go * 0.75); if (S === 1) return { spr, X, Y, Z };
   const n = Math.round(go * (RISE - 1)); return lively(spr, finestOf(atlas.close, [n, n > 1 ? 4 : 0, n > 1 ? 0 : 4].map(i => `signal.${kind}#${i}`), th, S, true), X, Y, Z);
 }

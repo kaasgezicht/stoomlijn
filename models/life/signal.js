@@ -3,6 +3,7 @@
 // lamp, the rod and the weight that pull it. The track runs along +x, the post stands to its left, the arm points away from it.
 import { P, box, cylZ, sph } from '../../render/voxel.js';
 import { pipe } from '../locos/plates.js';
+import { TALLER, about } from '../signals.js';
 
 const Y0 = -6.4, ARM = 9.5; export const RISE = 5;                  // the steps of an arm from level to 45 degrees
 
@@ -17,9 +18,9 @@ function arm(S, h, a, face, band) {
   for (const [u, v, m] of [[-1.75, 0, a > 0.4 ? 'glassG' : lit], [-1.35, 1.6, a > 0.4 ? lit : 'glassG']]) { const [y, z] = at(u, v), on = Math.hypot(y - ly, z - lz) < 1.05; out.push(P([-1.3, y - 1, z - 1, -0.75, y + 1, z + 1], (X, Y, Z) => Math.hypot(Y - y, Z - z) < 1, (X, Y, Z) => (Math.hypot(Y - y, Z - z) > 0.72 ? 'castI' : on ? lit : m === 'glassG' ? 'glassG' : 'glassR'))); }
   out.push(P([-1.5, Y0 - 0.75, h - 0.75, -0.6, Y0 + 0.75, h + 0.75], (X, Y, Z) => Math.hypot(Y - Y0, Z - h) < 0.7, 'castI')); return out;
 }
-/** kind: block, path, oneway; go: 0 (stop, level) .. 1 (up). */
-export function semaphore(S, kind, go = 0) {
-  const a = go * Math.PI / 4, two = kind !== 'block', top = two ? 31 : 24, fine = S > 2, taper = z => 0.95 - 0.3 * (z / top), out = [];
+/** kind: block, path, oneway; go: 0 (stop, level) .. 1 (up); back: of one for both directions the arm for trains the other way, else null. */
+export function semaphore(S, kind, go = 0, back = null) {
+  const two = kind !== 'block', top = (two ? 31 : 24) + (back === null ? 0 : TALLER), fine = S > 2, taper = z => 0.95 - 0.3 * (z / top), out = [];
   out.push(box(-2, 2, Y0 - 2, Y0 + 2, -3, 1.6, 'ashlar'), box(-1.6, 1.6, Y0 - 1.6, Y0 + 1.6, 1.6, 2.3, 'ashlar'));
   out.push(P([-1, Y0 - 1, 1.4, 1, Y0 + 1, top], (X, Y, Z) => Math.max(Math.abs(X), Math.abs(Y - Y0)) < taper(Z), (X, Y, Z) => (Z < 5.2 ? 'castI' : 'paintW')));
   out.push(box(-1.05, 1.05, Y0 - 1.05, Y0 + 1.05, top, top + 0.5, 'castI'), cylZ(0, Y0, 0.45, top + 0.5, top + 1, 'sigred'), sph(0, Y0, top + 1.5, 0.75, 'sigred'), cylZ(0, Y0, 0.24, top + 2.1, top + 2.9, 'sigred'));
@@ -27,9 +28,12 @@ export function semaphore(S, kind, go = 0) {
   const lad = z => 3.4 - 1.9 * (z / top), end = top - 1.5, w = fine ? 0.17 : 0.25; for (const y of [-0.75, 0.75]) out.push(...pipe([[lad(0), Y0 + y, 0], [lad(end), Y0 + y, end]], w, 'castI'));
   for (let z = 1.6; z < end; z += S > 1 ? 1.5 : 3) out.push(box(lad(z) - w, lad(z) + w, Y0 - 0.75, Y0 + 0.75, z - w, z + w, 'castI')); for (const z of [top * 0.35, top * 0.72]) out.push(box(1, lad(z), Y0 - 0.2, Y0 + 0.2, z - 0.18, z + 0.18, 'castI'));
   // the balance weight low on the post, and the rod up to each arm: up with the weight's fall
-  const wy = Y0 + 1.1, drop = go * 0.9; out.push(...pipe([[-0.4, Y0, 6.4], [-0.4, wy + 1.9, 6.4 - drop + 0.4]], 0.25, 'castI'), P([-1, wy + 1.5, 5.3 - drop, 0.2, wy + 2.7, 7 - drop], null, 'castI'));
-  if (S > 1) out.push(...pipe([[-0.8, wy, 6.4], [-0.8, wy, top - 4]], fine ? 0.13 : 0.2, 'castI'));
-  out.push(...arm(S, top - 3, a, 'sigred', 'paintW'), ...(two ? arm(S, top - 11, a, 'sigyellow', 'castI') : []));
+  const wy = Y0 + 1.1, arms = g => {
+    const a = g * Math.PI / 4, drop = g * 0.9, l = [...pipe([[-0.4, Y0, 6.4], [-0.4, wy + 1.9, 6.4 - drop + 0.4]], 0.25, 'castI'), P([-1, wy + 1.5, 5.3 - drop, 0.2, wy + 2.7, 7 - drop], null, 'castI')];
+    if (S > 1) l.push(...pipe([[-0.8, wy, 6.4], [-0.8, wy, top - 4]], fine ? 0.13 : 0.2, 'castI'));
+    return [...l, ...arm(S, top - 3, a, 'sigred', 'paintW'), ...(two ? arm(S, top - 11, a, 'sigyellow', 'castI') : [])];
+  };
+  out.push(...arms(go)); if (back !== null) out.push(...arms(back).map(about));
   if (kind === 'oneway') out.push(P([-1.4, Y0 - 3, 7, -0.9, Y0 + 3, 13], (X, Y, Z) => Math.hypot(Y - Y0, Z - 10) < 2.9, (X, Y, Z) => (Math.hypot(Y - Y0, Z - 10) > 2.35 ? 'castI' : 'paintW')));
   return out;
 }

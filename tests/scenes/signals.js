@@ -44,7 +44,7 @@ export async function run(page, { shot, expect }) {
   await tap(8, 16, -0.3); expect(await page.isVisible('#sigmenu') && (await sigs()).join() === s.join(), `its menu (${await sigs()})`);
   await menu('turn'); s = await sigs(); expect(s.length === 1 && s[0].split(',')[2] === '2', `turned round (${s})`);
   await menu('both'); s = await sigs(); expect(s.length === 2, `both ways (${s})`);
-  await menu('one'); await menu('delete'); s = await sigs(); expect(s.length === 0 && !await page.isVisible('#sigmenu'), `gone (${s})`);
+  await menu('one'); s = await sigs(); expect(s.length === 2, `it asks which (${s})`); { const q = await page.evaluate(async () => { const { waySpot } = await import('./render/signals.js'), c = game.view.cam, r = document.getElementById('game').getBoundingClientRect(), [x, y] = waySpot(game.world, c, [...game.world.signals.list.values()][0]); return [r.left + x * r.width / c.W, r.top + y * r.height / c.H]; }); await page.touchscreen.tap(...q); await frames(page); } s = await sigs(); expect(s.length === 1, `one stays (${s})`); await menu('delete'); s = await sigs(); expect(s.length === 0 && !await page.isVisible('#sigmenu'), `gone (${s})`);
   await tap(8, 16, 0.3); s = await sigs(); expect(s.length === 1 && s[0].split(',')[2] === '2', `the other side: the other way (${s})`);
   await tap(8, 28); expect((await page.textContent('#build .status')).includes('Tap on track'), 'beside the track it says so');
   await page.tap('#build [data-act="undo"]'); await frames(page); expect((await sigs()).length === 0, 'undo goes one tap back');

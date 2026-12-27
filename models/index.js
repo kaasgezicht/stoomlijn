@@ -19,6 +19,7 @@ export const MODELS = {
   'loco.tank': { recipe: tankLoco, angles: 32 },
   'coach.demo': { recipe: demoCoach, angles: 8 },
   ...Object.fromEntries(['block', 'path', 'oneway'].map(k => [`signal.${k}`, { recipe: ph => signal(k, ph * 4 / 3), angles: 8, phases: 4 }])),      // the arm goes up
+  ...Object.fromEntries(['block', 'path'].map(k => [`signal.${k}2`, { recipe: ph => { const n = Math.round(ph * 16); return signal(k, (n >> 2) / 3, (n & 3) / 3); }, angles: 8, phases: 16 }])),      // for both directions: four steps of each arm
   ...Object.fromEntries(engines), 'loco.crane': small(8, TAU * CRANE.R),      // the repair engine, not in data/stock.json before step S3
   ...all(['coach', 'timber', 'hopper', 'works'].map(k => `wagon.${k}`), () => rolls),
   // what comes in four pictures of its own (name#0 to #3): loads by how full, the men at the trolley, hay waggons
