@@ -31,9 +31,20 @@ for (const [signals, fits] of [['path', 2], ['oneway', 3]]) test(`a line with on
   const [a, ...rest] = bad.w.stuck.list; assert.equal(rest.length, 0); assert.equal(a.kind, 'circle'); assert.ok(a.ids.length >= 3 || signals === 'path');
   for (let i = 0; i < a.ids.length; i++) assert.equal(bad.w.trains.list.get(a.ids[i]).behind, a.ids[(i + 1) % a.ids.length]);
   assert.equal(new Set([...a.ids, ...a.behind]).size, fits + 1, 'all of them are in the message'); assert.ok(a.at[0] > 50 && a.at[0] < 80 && Math.abs(a.at[1] - 42) < 4, `at the loop: ${a.at}`);
-  // the train it says can get to a depot opens the lock, and parked there it is in nobody's way
+  // the train it says can get to a depot opens the lock, and stored there it is in nobody's way
   const out = bad.w.stuck.wayOut(a), rest3 = bad.ts.filter(t => t.id !== out); assert.ok(out); bad.w.orders.toDepot(bad.w.trains.list.get(out)); bad.run(3000);
-  assert.ok(bad.w.trains.inDepot(bad.w.trains.list.get(out))); bad.run(3000); assert.deepEqual(bad.w.stuck.list, []); assert.ok(alive({ ...bad, ts: rest3 }), 'the others run on');
+  assert.ok(bad.w.trains.stored.has(out)); bad.run(3000); assert.deepEqual(bad.w.stuck.list, []); assert.ok(alive({ ...bad, ts: rest3 }), 'the others run on');
+});
+
+test('a jam of five trains: sent to the depot one after another, the one the message names, or else the nearest, all are stored and the line is free (PLAN §122)', () => {
+  const J = line('path', 5), { w } = J; J.run(9000); assert.ok(!alive(J), 'they stand'); const seen = [];
+  for (let k = 0; k < 5; k++) {
+    const a = w.stuck.list[0], id = (a && w.stuck.wayOut(a)) || [...w.trains.list.values()].sort((p, q) => w.storage.choices(p)[0].tiles - w.storage.choices(q)[0].tiles)[0].id, tr = w.trains.list.get(id); assert.ok(tr, `${k}: one can go`);
+    w.orders.toDepot(tr); for (let i = 0; i < 6000 && !w.storage.has(tr); i++) w.step(); assert.ok(w.storage.has(tr), `${k}: train ${id} is in (${[...w.trains.list.values()].map(t => [t.id, t.path.at(-1).x, t.path.at(-1).y, t.depotRun, t.behind, t.flip])}, ${a && w.stuck.wayOut(a)})`); seen.push(id);
+  }
+  assert.equal(new Set(seen).size, 5); assert.equal(w.trains.list.size, 0); assert.equal(w.trains.occ.size, 0); assert.equal(w.claims.res.size, 0); assert.equal(w.stuck.list.length, 0);
+  // and out again, one by one, as there is room
+  for (const tr of [...w.trains.stored.values()]) w.storage.send(tr); for (let i = 0; i < 9000 && w.trains.stored.size > 3; i++) w.step(); assert.equal(w.trains.stored.size <= 3, true);
 });
 
 test('two trains on a line without any loop: a warning; one train: none', () => {

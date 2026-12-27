@@ -60,8 +60,8 @@ export function pxText(ctx, text, x, y, colour, size = 18.7) {
   ctx.font = `${size}px 'Jersey 10', system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = colour; ctx.fillText(text, Math.round(x), Math.round(y));
 }
 /** A small enamel plate with text on it, its point at (x, y): the stops of a route. */
-export function pxPlate(ctx, text, x, y, fill = GOLD, ink = '#26140c') {
-  ctx.font = "18.7px 'Jersey 10', system-ui, sans-serif"; const h = snap(Math.max(10, ctx.measureText(text).width / 2 + 6)), X = snap(x), Y = snap(y) - 34;
-  pxPoly(ctx, [[X - 6, Y + 20], [X + 6, Y + 20], [X, Y + 32]], fill); ctx.fillStyle = RIM; ctx.fillRect(X - h, Y - 2, 2 * h, 24); ctx.fillRect(X - h - 2, Y, 2 * h + 4, 20);
-  ctx.fillStyle = fill; ctx.fillRect(X - h, Y, 2 * h, 20); ctx.fillRect(X - 4, Y + 18, 8, 4); ctx.fillStyle = '#fbeaa2'; ctx.fillRect(X - h, Y, 2 * h, 2); pxText(ctx, text, X, Y + 11, ink);
+export function pxPlate(ctx, text, x, y, fill = GOLD, ink = '#26140c', aside = 0) {      // aside: the plate that far beside its point, to stay on the screen
+  ctx.font = "18.7px 'Jersey 10', system-ui, sans-serif"; const h = snap(Math.max(10, ctx.measureText(text).width / 2 + 6)), P = snap(x), X = snap(x + aside), Y = snap(y) - 34;
+  pxPoly(ctx, [[P - 6, Y + 20], [P + 6, Y + 20], [P, Y + 32]], fill); ctx.fillStyle = RIM; ctx.fillRect(X - h, Y - 2, 2 * h, 24); ctx.fillRect(X - h - 2, Y, 2 * h + 4, 20);
+  ctx.fillStyle = fill; ctx.fillRect(X - h, Y, 2 * h, 20); ctx.fillRect(P - 4, Y + 18, 8, 4); ctx.fillStyle = '#fbeaa2'; ctx.fillRect(X - h, Y, 2 * h, 2); pxText(ctx, text, X, Y + 11, ink);
 }

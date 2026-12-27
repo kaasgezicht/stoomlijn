@@ -68,7 +68,7 @@ export function createGuide({ getWorld, getCam, build, trains, goTo, onGoals, on
         return m === 'store' ? one(G.buy, 'buy') : m === 'depot' ? one(G.store, 'store') : one(tool ? G.toolOff : G.train, tool ? 'cancel' : '', at, at ? [mark(at, null)] : []);
       }
       case 'run': {
-        const ts = [...w.trains.list.values()].filter(t => !hasCrane(t)); if (!ts.every(t => w.orders.idle(t))) return one(G.run, 'speed');      // first it needs stops (PLAN §119)
+        const ts = w.trains.all().filter(t => !hasCrane(t)); if (!ts.every(t => w.orders.idle(t))) return one(G.run, 'speed');      // first it needs stops (PLAN §119)
         const h = ts[0].path.at(-1), { mode, id } = trains.state; return mode === 'orders' ? one(G.stopsAll, 'allStops') : mode === 'train' && w.trains.list.has(id) ? one(G.stopsRoute, 'orders') : one(tool ? G.toolOff : G.stops, tool ? 'cancel' : '', [h.x, h.y], [mark([h.x, h.y], null)]);
       }
       case 'loop': {

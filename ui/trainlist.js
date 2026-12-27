@@ -10,15 +10,17 @@ import { rescueCost } from '../sim/rail/rescue.js';
 import { roundOf } from './orders.js';
 import { ICONS } from './icons.js';
 import { stockArt } from './portrait.js';
+import { hasCrane } from '../sim/rail/repair.js';
+import { depotName, lostText, storedState } from './storage.js';
 
 const L = T.trainList, R = T.rail, money = T.build.money;
 export const SORTS = ['number', 'profit', 'trouble'];
 
-const names = (w, ids) => { const all = ids.map(id => w.trains.list.get(id)?.name ?? '?'), more = all.length - 6; return L.names(all.slice(0, more > 0 ? 6 : all.length), Math.max(0, more)); };
+const names = (w, ids) => { const all = ids.map(id => w.trains.get(id)?.name ?? '?'), more = all.length - 6; return L.names(all.slice(0, more > 0 ? 6 : all.length), Math.max(0, more)); };
 const profitOf = (w, id) => { const b = w.money.trains.get(id); return b ? b.year.income - b.year.costs : 0; };
 
 /** Why the train that holds up others stands still. */
-function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.hold : tr?.rescue ? L.why.failed : tr?.coal <= 0 ? L.why.coal : tr?.water <= 0 ? L.why.water : tr?.job.size ? L.why.repair : tr?.calling && tr.orders[tr.at]?.mode === 'full' ? L.why.full : L.why.other; }
+function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.hold : tr?.rescue ? L.why.failed : tr?.coal <= 0 ? L.why.coal : tr?.water <= 0 ? L.why.water : tr?.job.size ? L.why.repair : tr?.calling && tr.orders[tr.at]?.mode === 'full' ? L.why.full : tr && w.orders.idle(tr) && !tr.depotRun ? (hasCrane(tr) ? L.why.idle : L.why.nostops) : L.why.other; }
 
 /** Which train to send away, looked up again every few seconds of game time. */
 const outs = new Map();
@@ -40,10 +42,12 @@ export function alertText(w, a) {
   if (a.kind === 'failed') return L.failed(tr?.name, money(w.money.cost(rescueCost(tr)))) + behind;
   if (a.kind === 'held') return L.held(tr?.name, names(w, a.behind), why(w, a.ids[0]));
   const o = tr?.orders[tr.at];
-  return (tr?.depotRun ? L.lostDepot(tr.name) : tr?.job.size ? L.lostJob(tr.name) : L.lost(tr?.name, w.stations.list.get(o?.id)?.name ?? L.via)) + behind;
+  return (tr?.depotRun ? lostText(w, tr) : tr?.job.size ? L.lostJob(tr.name) : L.lost(tr?.name, w.stations.list.get(o?.id)?.name ?? L.via)) + behind;
 }
 /** "Drive it out": the train of an alert that can get to a depot, or else its first. */
 const driveOut = (w, a) => { const id = wayOut(w, a) || a.ids[0], tr = w.trains.list.get(id); return tr ? `<button class="go" data-driveout="${id}" title="${T.drive.outTip}">${ICONS.drive}<span>${T.drive.out} (${tr.name})</span></button>` : ''; };
+/** "Go to depot": for a train that holds others up, or lost the depot it was going to. */
+const toDepot = (w, a) => { const tr = w.trains.list.get(a.ids[0]), lost = a.kind === 'lost' && tr?.depotRun === 'stay'; return tr && !tr.rescue && (lost || a.kind === 'held' && tr.depotRun !== 'stay') ? `<button class="go" data-todepot="${tr.id}">${ICONS.depot}<span>${lost ? T.storage.other : T.orders.depot} (${tr.name})</span></button>` : ''; };
 export const riskText = (w, r) => L.risk(names(w, r.trains), r.most);
 
 let last = { w: null, key: '', list: [] };
@@ -57,7 +61,7 @@ export function risksOf(w) {
 export function riskHtml(w, tr) { const r = risksOf(w).find(r => r.trains.includes(tr.id)); return r ? `<p class="warn"><small>${riskText(w, r)} ${L.cure}</small> <button data-place="${r.at}">${L.show}</button></p>` : ''; }
 
 export function listHtml(w, stateOf, sort) {
-  const list = [...w.trains.list.values()]; if (!list.length) return `<h3>${R.trains}</h3><p>${R.none}</p>`;
+  const list = [...w.trains.list.values()], away = [...w.trains.stored.values()]; if (!list.length && !away.length) return `<h3>${R.trains}</h3><p>${R.none}</p>`;
   const alerts = w.stuck.list, bad = new Map(); alerts.forEach(a => { a.ids.forEach(id => bad.set(id, 2)); a.behind.forEach(id => bad.set(id, 1)); });
   if (sort === 'profit') list.sort((a, b) => profitOf(w, b.id) - profitOf(w, a.id) || a.id - b.id);
   if (sort === 'trouble') list.sort((a, b) => (bad.get(b.id) || 0) - (bad.get(a.id) || 0) || a.id - b.id);
@@ -66,8 +70,8 @@ export function listHtml(w, stateOf, sort) {
     const p = profitOf(w, tr.id), run = runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs;
     return `<div class="train"><button class="row ${bad.get(tr.id) === 2 ? 'bad' : ''}" data-train="${tr.id}"><span class="scene pic">${stockArt(tr.loco)}</span><b>${R.train(tr.name)}</b><b class="sum ${p < 0 ? 'red' : 'green'}">${money(p)}</b><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small><small class="sum">${L.running(money(run))}</small></button><button class="goto" data-goto="${tr.id}" title="${L.goto(tr.name)}" aria-label="${L.goto(tr.name)}">${ICONS.goto}</button></div>`;
   }).join('');
-  return `<h3>${R.trains} (${list.length})</h3>${alerts.map(a => `<div class="jam">${place('red', alertText(w, a), a.at)}${a.kind === 'failed' ? '' : a.kind === 'nostops' ? `<button class="go" data-route="${a.ids[0]}" title="${T.orders.tip}">${ICONS.route}<span>${T.orders.title}</span></button>` : driveOut(w, a)}</div>`).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
-    ${list.length > 1 ? `<div class="sorts"><small>${L.sort}</small>${SORTS.map(s => `<button data-sort="${s}" class="${s === sort ? 'on' : ''}">${L.sorts[s]}</button>`).join('')}</div>` : ''}${rows}<p><small>${L.year}</small></p>`;
+  return `<h3>${R.trains} (${list.length + away.length})</h3>${alerts.map(a => `<div class="jam">${place('red', alertText(w, a), a.at)}${a.kind === 'failed' ? '' : a.kind === 'nostops' ? `<button class="go" data-route="${a.ids[0]}" title="${T.orders.tip}">${ICONS.route}<span>${T.orders.title}</span></button>` : toDepot(w, a) + driveOut(w, a)}</div>`).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
+    ${list.length > 1 ? `<div class="sorts"><small>${L.sort}</small>${SORTS.map(s => `<button data-sort="${s}" class="${s === sort ? 'on' : ''}">${L.sorts[s]}</button>`).join('')}</div>` : ''}${rows}${list.length ? `<p><small>${L.year}</small></p>` : ''}${away.length ? `<h4>${T.storage.section(away.length)}</h4>${away.map(tr => `<div class="train"><button class="row" data-storage="${tr.depot}"><span class="scene pic">${stockArt(tr.loco)}</span><b>${R.train(tr.name)}</b><small>${depotName(w, w.stations.depots.get(tr.depot))} · ${storedState(w, tr)}</small></button></div>`).join('')}` : ''}`;
 }
 
 /** Says each new trouble once: news(w) -> { text, at } or null, when there is something new. */

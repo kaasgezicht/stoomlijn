@@ -20,6 +20,7 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v45 (§122): rail.trains.stored: the trains in storage, as those on the line, and out (it waits to come out); trains add depotTo (the depot chosen), home (where the track office took it from)
 // v44 (§123): only coaches, long timber wagons and big hoppers; riders without first class: [n, from, t, stops, village or null]
 // v36 (§92): drive adds turn (it stops to change direction), pass (the signal it may pass at red: its key, or 0), sight (it goes on sight)
 // v35 (§67): trains add drive ({ reg, brake, since, guard }: driven by hand) or null
@@ -40,13 +41,15 @@ import { MONEY, STOCK, STORES } from './data.js';
 import { swapWagons } from './rail/oldwagons.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 44;
+export const SAVE_VERSION = 45;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v44 -> v45 (§122): nothing is stored yet; trains that stand in a depot stay as they stand
+  44: s => { const r = s.game.rail; return { ...s, v: 45, game: { ...s.game, rail: { ...r, trains: { ...r.trains, stored: [], trains: r.trains.trains.map(t => ({ ...t, depotTo: 0, home: 0 })) } } } }; },
   // v43 -> v44 (§123): the wagons that left the game become those that stay; what needs the world follows on loading (game.swap: oldwagons.js)
   43: s => {
     const g = s.game, loads = new Map(g.wood.gantry.loads), swap = [], trains = g.rail.trains.trains.map(t => {

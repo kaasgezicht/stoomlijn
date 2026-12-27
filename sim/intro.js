@@ -45,7 +45,7 @@ export class Intro {
   state() {
     if (!this.on) return null; const w = this.world, t = TRADES[this.on], { from, to, a, b } = this.pair(t);
     const step = this.done() ? 'end' : !a ? 'from' : !b ? 'to' : 'train';
-    return { step, at: step === 'to' ? to : from, from, to, bought: !!from && [...w.trains.list.values()].some(tr => tr.wagons.some(k => STOCK.wagons[k].cargo === t.what) && tr.orders?.some(o => w.stations.list.get(o.id)?.ind === from.id)) };
+    return { step, at: step === 'to' ? to : from, from, to, bought: !!from && w.trains.all().some(tr => tr.wagons.some(k => STOCK.wagons[k].cargo === t.what) && tr.orders?.some(o => w.stations.list.get(o.id)?.ind === from.id)) };
   }
   /** The two works: those with a station already, or near the railway and each other; a, b: has it a station? */
   pair(t) {

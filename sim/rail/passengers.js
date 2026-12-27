@@ -75,6 +75,8 @@ export class Passengers {
   waitAt(id) { return this.waiting.get(id)?.wait || 0; }
   waitingAt(id) { return this.waiting.get(id)?.n || 0; }
   /** Riders on a train. */
+  /** Everybody out of train id, without paying: it goes into storage. */
+  empty(id) { this.riders.delete(id); this.boarding.delete(id); }
   onBoard(id) { return (this.riders.get(id) || []).reduce((n, g) => n + g.n, 0); }
 
   /** What still goes on at a train's doors: { id (station), off, on (people to go) }, or null. */

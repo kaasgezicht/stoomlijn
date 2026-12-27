@@ -33,7 +33,7 @@ export class Books {
     const w = this.world, m = w.money, st = w.stations; let v = 0;
     for (const s of st.list.values()) v += stationCost(s) * MONEY.refund;
     v = m.cost(v + (st.depots.size * MONEY.depot + [...st.depots.values()].filter(d => d.shed).length * UPKEEP.shed.price) * MONEY.refund + w.track.count * PRICES.track * PRICES.refund);
-    for (const tr of w.trains.list.values()) v += w.trains.valueOf(tr);
+    for (const tr of w.trains.all()) v += w.trains.valueOf(tr);
     for (const k in w.stores.have) v += w.stores.free(k) * w.stores.price(k, true);
     return Math.round(m.cash - m.loan + v);
   }
@@ -42,7 +42,7 @@ export class Books {
   month() {
     const w = this.world, m = w.money;
     push(this.months, { m: w.tick / TICKS_PER_MONTH - 1, cash: m.cash, loan: m.loan, value: this.value(), ...m.month }, KEEP);
-    for (const [map, list] of [[this.stations, w.stations.list], [this.trains, w.trains.list]]) for (const [id, b] of map) {
+    for (const [map, list] of [[this.stations, w.stations.list], [this.trains, new Map(w.trains.all().map(t => [t.id, t]))]]) for (const [id, b] of map) {
       if (!list.has(id)) { map.delete(id); continue; }
       push(b.months, b.now.map(Math.round), KEEP_ONE); b.now = b.now.map(() => 0);
     }

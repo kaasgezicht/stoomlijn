@@ -47,6 +47,7 @@ import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { NAME_MAX } from '../sim/rail/stations.js';
 import { createRoom } from './makeroom.js';
+import { storageHtml, storedHtml, storedState, chooserHtml, goToDepot, sendTo, drawChoices, choiceAt } from './storage.js';
 
 /** ' · 12 getting off · 30 getting on' while a train stands at a platform. */
 const doorsText = (w, tr) => { const e = w.passengers.exchange(tr.id); return e ? [e.off && T.rail.gettingOff(e.off), e.on && T.rail.gettingOn(e.on)].filter(Boolean).map(s => ` · ${s}`).join('') : ''; };
@@ -64,14 +65,14 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   const TABS = ['list', 'find', 'news'], tabs = () => `<div class="tabs">${TABS.map(k => `<button data-tab="${k}" class="${k === st.mode ? 'on' : ''}">${T.lists[k]}</button>`).join('')}</div>`, withTabs = (title, rest) => `<h3>${title}</h3>${tabs()}${rest}`;
   const watch = new Watch(), newsWatch = new NewsWatch();
   const world = () => getWorld();
-  const picker = new RepairPick(world, getCam, () => world()?.trains.list.get(st.id));
+  const picker = new RepairPick(world, getCam, () => world()?.trains.get(st.id));
 
   const openStation = () => (st.mode === 'station' ? world()?.stations.list.get(st.id) || null : null);
   const ends = new StationEnds(world, getCam, openStation), tracks = new StationTracks(world, openStation);
   const planned = () => ends.plan || tracks.plan, unplan = () => { ends.forget(); tracks.forget(); };
 
   function stateOf(tr) {
-    const w = world();
+    const w = world(); if (w.storage.has(tr)) return storedState(w, tr);
     const rests = hasCrane(tr) && !tr.job.size && !tr.drive && tr.v < 0.1 && w.trains.inDepot(tr);      // at home until there is work
     if (tr.hold && !rests) return R.state.held;
     const ail = ailState(w, tr); if (ail) return ail;
@@ -91,29 +92,31 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'list') {
       return (listHtml(w, stateOf, st.sort) + wornHtml(w)).replace('</h3>', `</h3>${tabs()}`);
     }
-    if (['depot', 'store', 'office'].includes(st.mode) && !w.stations.depots.has(st.id)) { st.mode = null; return ''; }
+    if (['depot', 'store', 'office', 'storage'].includes(st.mode) && !w.stations.depots.has(st.id)) { st.mode = null; return ''; }
     if (st.mode === 'depot') return depotHtml(w, st.id, stateOf);
+    if (st.mode === 'storage') return storageHtml(w, st.id);
     if (st.mode === 'office') return officeHtml(w);
     if (st.mode === 'store') return storeHtml(w, st);
     if (st.mode === 'edit') {
-      const tr = w.trains.list.get(st.id); if (!tr || !w.trains.inDepot(tr)) { st.mode = tr ? 'train' : null; return tr ? html() : ''; }
+      const tr = w.trains.get(st.id); if (!tr || !w.trains.inDepot(tr)) { st.mode = tr ? 'train' : null; return tr ? html() : ''; }
       return editHtml(w, st, tr);
     }
     if (st.mode === 'train') {
-      const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; }
+      const tr = w.trains.get(st.id); if (!tr) { st.mode = null; return ''; } if (w.storage.has(tr)) return storedHtml(w, tr, st.selling);
       const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
-      const inside = !!w.trains.inDepot(tr), home = tr.depotRun === 'stay', seats = seatsOf(tr.wagons), riding = w.passengers.inside(tr.id), crane = hasCrane(tr), again = w.trains.cloneOf(tr), clone = w.trains.price(tr.loco, again), lack = lackOf(w, clone, w.trains.bill(tr.loco, again)), mend = canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: 'go', tip: T.repair.tip }) : '';
+      const inside = !!w.trains.inDepot(tr), home = tr.depotRun === 'stay', seats = seatsOf(tr.wagons), riding = w.passengers.inside(tr.id), crane = hasCrane(tr), rests = crane && !tr.job.size && !tr.depotRun && !inside, again = w.trains.cloneOf(tr), clone = w.trains.price(tr.loco, again), lack = lackOf(w, clone, w.trains.bill(tr.loco, again)), mend = canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: rests ? '' : 'go', tip: T.repair.tip }) : '', depot = act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : rests ? 'go' : '', tip: T.storage.goTip(riding) });
       if (st.selling && !inside) st.selling = false;
       return `<h3>${R.train(tr.name)}</h3><div class="scene strip" title="${consist(tr)}">${[tr.loco, ...tr.wagons].map(k => stockArt(k)).join('')}</div>
         <p class="live state">${stateOf(tr)} · <b>${R.kmh(w.trains.speedKmh(tr))}</b></p>${w.orders.idle(tr) && !canRepair(tr) ? `<p class="warn"><small>${T.orders.none}</small></p>` : ''}${tr.flip && !crane ? `<p class="back"><b>${R.backwards}</b>${w.facing.slower(tr) ? ` <small>${R.backSlow(w.facing.slower(tr), STOCK.locos[tr.loco].vmax)}</small>` : ''}</p>` : ''}
         <div class="gauges">${goodsHtml(w, tr)}${seats ? gauge(R.riders(riding, seats) + doorsText(w, tr), riding / seats) : ''}${conditionHtml(tr)}</div>
         <p><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>${trainGoing(w, tr)}
-        <div class="acts wrap">${crane ? mend : act('orders', 'route', T.orders.title + (tr.orders.length ? ` (${tr.orders.length})` : ''), { cls: 'go', tip: T.orders.tip })}${inside ? '' : act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : '', tip: T.orders.depotTip })}${crane ? '' : mend}
+        <div class="acts wrap">${rests ? depot : ''}${crane ? mend : act('orders', 'route', T.orders.title + (tr.orders.length ? ` (${tr.orders.length})` : ''), { cls: 'go', tip: T.orders.tip })}${rests ? '' : depot}${crane ? '' : mend}
         ${act('drive', 'drive', jammed(w, tr) ? T.drive.out : T.drive.button, { tip: jammed(w, tr) ? T.drive.outTip : T.drive.tip, cls: tr.drive ? 'on' : 'go' })}${tr.drive ? '' : act('hold', tr.hold ? 'play' : 'pause', tr.hold ? R.go : R.stop, { cls: tr.hold ? 'go' : '' }) + act('turn', 'round', R.turn, { tip: R.turnTip, off: tr.v > 0.05 })}${act('follow', 'eye', st.follow === tr.id ? R.unfollow : R.follow, { cls: st.follow === tr.id ? 'on' : '' })}${act('whistle', 'whistle', R.whistle)}${act('clone', 'clone', R.clone, { tip: lack || money(clone), dear: !!lack })}${inside ? (crane ? '' : act('change', 'seats', R.change, { tip: R.changeTip })) + act('sell', 'coin', R.sell) : ''}${overhaulHtml(w, tr)}</div>
         ${st.selling ? `<div class="sure"><span>${R.confirmSell(money(w.trains.valueOf(tr)))}</span><button class="bad" data-act="sellYes">${R.sell}</button><button data-act="sellNo">${R.keep}</button></div>` : ''}`;
     }
-    if (st.mode === 'orders') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via, riskHtml(w, tr)); }
-    if (st.mode === 'repair') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
+    if (st.mode === 'toDepot') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = w.trains.get(st.id) ? 'train' : null; return html(); } return chooserHtml(w, tr); }
+    if (st.mode === 'orders') { const tr = w.trains.get(st.id); if (!tr) { st.mode = null; return ''; } return ordersHtml(w, tr, st.via, riskHtml(w, tr)); }
+    if (st.mode === 'repair') { const tr = w.trains.get(st.id); if (!tr) { st.mode = null; return ''; } return repairHtml(w, tr); }
     if (st.mode === 'track') { const q = trackPanel(w, st.id); if (!q) { st.mode = null; return ''; } st.look = q.look; return q.html; }
     if (st.mode === 'signal') { if (![...w.signals.list.values()].includes(st.id)) { st.mode = null; return ''; } return signalHtml(w, st.id); }
     if (st.mode === 'place') { const o = w.lineside.list.get(st.id); if (!o) { st.mode = null; return ''; } return placeHtml(w, o); }
@@ -163,7 +166,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setTimeout(() => { st.down = false; }, 0));
   /** Show a tile, closer when zoomed far out. */
   const place = at => { st.follow = 0; if (innerWidth < 600 && TABS.includes(st.mode)) open(null); goTo(...at); };       // on a phone the list would hide it
-  const show1 = id => { const tr = world().trains.list.get(id), h = tr?.path.at(-1); if (h) place([h.x, h.y]); };
+  const show1 = id => { const tr = world().trains.get(id), h = tr?.path.at(-1); if (h) place([h.x, h.y]); };
 
   el.addEventListener('click', e => {
     st.down = false; if (!mine && e.detail) return;
@@ -177,12 +180,15 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (b.dataset.sort) { st.sort = b.dataset.sort; return show(); }
     if (b.dataset.route) return open('orders', Number(b.dataset.route));
     if (b.dataset.driveout) { const o = w.trains.list.get(Number(b.dataset.driveout)); if (o && !o.drive) onDrive(o); return; }
+    if (b.dataset.storage) return open('storage', Number(b.dataset.storage));
+    if (b.dataset.todepot) { const o = w.trains.list.get(Number(b.dataset.todepot)); return o && sendAway(o, true); }
+    if (b.dataset.depot) { const o = w.trains.list.get(st.id); if (o && sendTo(w, o, Number(b.dataset.depot), notice)) open('train', o.id); return; }
     if (b.dataset.train) return open('train', Number(b.dataset.train));
     if (b.dataset.station) return open('station', Number(b.dataset.station));
     if (b.dataset.loco) { chooseLoco(st, b.dataset.loco); return show(); }
     if (consistClick(st.ed, b) || (tracks.plan && tracks.click(b))) return show();
-    if (['depot', 'store', 'office'].includes(st.mode) && storeClick(w, st, b, notice)) return show();
-    const tr = w.trains.list.get(st.id);
+    if (['depot', 'store', 'office', 'storage'].includes(st.mode) && storeClick(w, st, b, notice)) return show();
+    const tr = w.trains.get(st.id);
     if (st.mode === 'orders' && tr && ordersClick(w, tr, b)) return show();
     switch (b.dataset.act) {
       case 'bothSignal': { const p = bothWays(w, st.id); if (!p.why && !w.builder.signals(p.changes).why) onBuilt(); return show(); }
@@ -191,11 +197,14 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'orders': return open('orders', st.id);
       case 'repair': return open('repair', st.id);
       case 'repairClear': if (tr) w.repair.clear(tr); return show();
-      case 'repairDone': case 'ordersDone': return open('train', st.id);
+      case 'repairDone': case 'ordersDone': case 'toTrain': return open('train', st.id);
       case 'ordersClear': if (tr) w.orders.set(tr, []); return show();
       case 'allStops': { if (!tr) return; const r = visitAll(w, tr), O = T.orders; st.via = false; notice(r.n ? O.allDone(r.n, r.left) : r.left ? O.allNoWay : O.allNone); return show(); }
       case 'via': st.via = !st.via; return show();
-      case 'toDepot': if (tr) w.orders.toDepot(tr); return show();
+      case 'toDepot': return tr && sendAway(tr);
+      case 'sendOut': if (tr) { if (!w.storage.send(tr)) notice(T.storage.sent(tr.name)); } return show();
+      case 'keepIn': if (tr) w.storage.keep(tr); return show();
+      case 'allStored': return tr && open('storage', tr.depot);
       case 'list': return st.mode === 'list' ? open(null) : open('list');
       case 'close': return open(null);
       case 'endsCancel': case 'tracksCancel': unplan(); return show();
@@ -227,30 +236,39 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'clone': { if (!tr) return; const r = w.trains.clone(tr.id); if (r.why) return notice(R.why[r.why]); notice(R.bought(r.name)); return open('train', r.id); }
       case 'sell': st.selling = true; show(); return panel.querySelector('.sure')?.scrollIntoView({ block: 'nearest' });
       case 'sellNo': st.selling = false; return show();
-      case 'sellYes': { if (!tr) return; const p = money(w.trains.valueOf(tr)); w.trains.sell(tr.id); if (st.follow === tr.id) st.follow = 0; notice(R.sold(p)); return open(null); }
+      case 'sellYes': { if (!tr) return; const p = money(w.trains.valueOf(tr)), at = w.storage.has(tr) && tr.depot; w.trains.sell(tr.id); if (st.follow === tr.id) st.follow = 0; notice(R.sold(p)); return at ? open('storage', at) : open(null); }
     }
   });
+
+  /** Go to depot: at once, or with the list of depots to choose from. again: it was going to one already (from an alert). */
+  function sendAway(tr, again = false) { if (goToDepot(world(), tr, notice, again) === 'choose') open('toDepot', tr.id); else if (st.id === tr.id && st.mode !== 'list') { st.mode = 'train'; show(); } else show(); }
+  /** With that list open, a tap on a depot in the world or on the map chooses it. */
+  function chosen(px, py) {
+    const w = world(), tr = w.trains.list.get(st.id), cam = getCam(), c = tr && choiceAt(w, cam, tr, px, py, cam.W / (document.getElementById('game').clientWidth || cam.W) * FINGER); if (!c) return false;
+    if (sendTo(w, tr, c.id, notice)) open('train', tr.id); return true;
+  }
 
   const finder = createFinder({ getWorld: world, getCam, place: at => place(at), notice });
   /** With a train's Route open, a station tapped is its next stop. */
   function addStop(s) {
-    const w = world(), tr = w.trains.list.get(st.id); if (!tr) return;
+    const w = world(), tr = w.trains.get(st.id); if (!tr) return;
     notice(w.orders.add(tr, s.id) ? T.orders.added(tr.orders.length, s.name) : T.orders.full); show();
   }
   /** With "Via point" on, the track tapped is where it must go over next. */
   function addVia(px, py) {
-    const w = world(), tr = w.trains.list.get(st.id), q = trackNear(w, getCam(), px, py), ok = q && tr && w.orders.addVia(tr, q.x, q.y, q.p);
+    const w = world(), tr = w.trains.get(st.id), q = trackNear(w, getCam(), px, py), ok = q && tr && w.orders.addVia(tr, q.x, q.y, q.p);
     notice(ok ? T.orders.viaAdded(tr.orders.length) : q ? T.orders.full : T.orders.viaNo); if (ok) st.via = false; show(); return true;
   }
   /** A tap on the map view: true if it added a stop or a via point, or opened a station. */
-  function mapTap(px, py) { const w = world(); if (!w) return false; if (st.mode === 'orders' && st.via) return addVia(px, py); const s = w.stations.list.get(onMap(px, py)); if (s) st.mode === 'orders' ? addStop(s) : open('station', s.id); return !!s; }
+  function mapTap(px, py) { const w = world(); if (!w) return false; if (st.mode === 'toDepot') return chosen(px, py); if (st.mode === 'orders' && st.via) return addVia(px, py); const s = w.stations.list.get(onMap(px, py)); if (s) st.mode === 'orders' ? addStop(s) : open('station', s.id); return !!s; }
   /** The open Route, or the track's wear, over the world or the map. */
   function drawOrders(ctx) {
     if (st.mode === 'find') return finder.draw(ctx);
+    if (st.mode === 'toDepot' && world()?.trains.list.has(st.id) && getCam()) return drawChoices(ctx, world(), getCam(), world().trains.list.get(st.id));
     if (st.mode === 'signal' && world() && getCam() && !getCam().isMap && st.id.kind) return signalMark(ctx, world(), getCam(), st.id, '#ffffff', true);
     if (st.mode === 'track' && world() && getCam() && st.look) return drawWear(ctx, world(), getCam(), piecesOnScreen(world(), getCam(), st.look.keys), st.id);
     if (st.mode === 'repair' && world() && getCam()) return drawWear(ctx, world(), getCam());
-    const w = world(), cam = getCam(), tr = w && st.mode === 'orders' && w.trains.list.get(st.id); if (!tr || !cam) return;
+    const w = world(), cam = getCam(), tr = w && st.mode === 'orders' && w.trains.get(st.id); if (!tr || !cam) return;
     const at = new Map(); tr.orders.forEach((o, i) => { const k = o.via ? o.via.join() : o.id; at.set(k, [...(at.get(k) || []), i + 1]); });
     drawRoute(ctx, w, cam, roundOf(w, tr).edges, sharedWith(w, tr).edges, [...at].filter(([id]) => typeof id === 'string' || w.stations.list.has(id)).map(([id, ns]) => ({ at: typeof id === 'string' ? viaMid(w, id.split(',').map(Number)) : stationMid(w, w.stations.list.get(id)), n: ns.join(' · ') })));
   }
@@ -259,8 +277,9 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   function tap(px, py) {
     const w = world(), cam = getCam(); if (!w || !cam || cam.isMap) return false;
     if (st.mode === 'orders' && st.via) return addVia(px, py);
+    if (st.mode === 'toDepot' && chosen(px, py)) return true;
     if (st.mode === 'orders') { const h = pick(w.map, cam, px, py), s = (h && w.stations.stationAt(h.x, h.y)) || labelAt(px, py) || stationNear(w, cam, px, py); if (s) { addStop(s); return true; } }
-    const sign = labelAt(px, py); if (sign) { const p = cam.toWorld(px, py); open('station', sign.id); room.see(...cam.toScreen(...p)); return true; }
+    const sign = st.mode !== 'toDepot' && labelAt(px, py); if (sign) { const p = cam.toWorld(px, py); open('station', sign.id); room.see(...cam.toScreen(...p)); return true; }
     const css = cam.W / (document.getElementById('game').clientWidth || cam.W), t = thingAt(w, cam, px, py, css * (matchMedia('(pointer: coarse)').matches ? FINGER : MOUSE)); if (!t) return false;
     if (t.kind === 'track' && (st.mode === 'orders' || st.mode === 'repair' || [...w.trains.list.values()].some(tr => tr.drive))) return false;       // choosing track or stops, or driving
     const p = cam.toWorld(px, py); open(t.kind, ['signal', 'track'].includes(t.kind) ? t.of : t.of.id); room.see(...cam.toScreen(...p));      // a station's ends have moved the map already (stationends.js)
@@ -298,9 +317,10 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     follow(id) { st.follow = id; },
     /** The player dragged the map: stop following. */
     stopFollow() { room.stop(); if (st.follow) { st.follow = 0; show(); } },
-    get panelOf() { return ['train', 'orders', 'repair'].includes(st.mode) ? st.id : null; },       // the train whose panel is open
+    get panelOf() { return ['train', 'orders', 'repair', 'toDepot'].includes(st.mode) ? st.id : null; },       // the train whose panel is open
     get selected() { return this.panelOf ?? (st.follow || null); },
     /** The station whose panel is open, or null. */
-    get station() { return openStation(); }, get finding() { return st.mode === 'find' && finder.busy; },
+    get station() { return openStation(); }, /** Is a depot being chosen? Then only the depots have names. */
+    get choosing() { return st.mode === 'toDepot'; }, get finding() { return st.mode === 'find' && finder.busy; },
   };
 }

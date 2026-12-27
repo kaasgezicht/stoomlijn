@@ -1,10 +1,11 @@
 // Repair trains (PLAN §26.6, §118.5). The player selects worn track for one; it finds its way there and mends piece by piece, each
-// taking iron by how worn it is. Without iron it stands and waits. It takes up the line while it works. When all is done it goes home.
+// taking iron by how worn it is. Without iron it stands and waits. It takes up the line while it works. When all is done it stands still where it is
+// (PLAN §122.4); one the track office took from storage goes back there. One in storage comes out when it is given work.
 // - The repair engine (STOCK.locos.crane): it stops just before a worn piece, claims it and mends that one, ahead of it, then rolls on over
 //   the new track. Worn track it stands on: it first moves off it (offWay), and comes back for it; without room the crew does it by hand, and so what lies under or behind a train that stands in its way.
 //   It has no route and no wagons, and gets out of the way of other trains (aside.js).
 // - Old saves: any train with a works wagon. It stops with as much of the worn track under it as it can and mends that, rear first; then it goes on with its route.
-// Per train: gang (the track office may send it: trackoffice.js), sent (0, or it did), job (Map piece key -> [x, y, p]), mending (steps spent on the present piece).
+// Per train: gang (the track office may send it: trackoffice.js), sent (0, or it did), home (the depot it took it from), job (Map piece key -> [x, y, p]), mending (steps spent on the present piece).
 import { STOCK, TRACK } from '../data.js';
 import { PIECES, otherSide } from '../track/bits.js';
 import { Wear } from '../track/wear.js';
@@ -23,20 +24,20 @@ export class Repair {
 
   // ---- the selection ----
   /** The train that has this piece in its job, or null. */
-  by(key) { for (const tr of this.world.trains.list.values()) if (tr.job.has(key)) return tr; return null; }
+  by(key) { for (const tr of this.world.trains.all()) if (tr.job.has(key)) return tr; return null; }
   /** Add a piece to a train's job; it sets out at once. False if there is nothing to mend or it is taken. */
   add(tr, key) {
     const w = this.world; if (!canRepair(tr) || w.wear.of(key) < R.least || this.by(key)) return false;
     const p = key % 12, t = (key - p) / 12;
     tr.job.set(key, [t % w.map.w, Math.floor(t / w.map.w), p]);
-    tr.hold = false; tr.sent = 0; if (tr.depotRun === 'stay') tr.depotRun = '';
+    tr.hold = false; tr.sent = tr.home = 0; if (tr.depotRun === 'stay') { tr.depotRun = ''; tr.depotTo = 0; } if (w.storage.has(tr)) tr.out = true;
     w.orders.replan(tr);
     return true;
   }
   /** The repair train to send to these pieces: a free one before one with work before one the player stopped, then the nearest, if it can get there. { tr } or { why: 'train' | 'way' }. */
   nearest(keys) {
     const w = this.world, goals = keys.map(k => { const [x, y, p] = Wear.piece(w, k); return { x, y, p }; }), h = tr => tr.path[tr.path.length - 1], far = tr => Math.min(...goals.map(g => Math.hypot(h(tr).x - g.x, h(tr).y - g.y)));
-    const all = [...w.trains.list.values()].filter(tr => canRepair(tr) && !tr.drive && !tr.broke && !tr.limp).map(tr => ({ tr, busy: tr.hold && !w.trains.inDepot(tr) ? 2 : tr.job.size ? 1 : 0, d: far(tr) })).sort((a, b) => a.busy - b.busy || a.d - b.d || a.tr.id - b.tr.id);
+    const all = w.trains.all().filter(tr => canRepair(tr) && !tr.drive && !tr.broke && !tr.limp).map(tr => ({ tr, busy: tr.hold && !w.trains.inDepot(tr) ? 2 : tr.job.size ? 1 : 0, d: far(tr) })).sort((a, b) => a.busy - b.busy || a.d - b.d || a.tr.id - b.tr.id);
     const go = all.find(({ tr }) => this.reaches(tr, goals)); return go ? { tr: go.tr } : { why: all.length ? 'way' : 'train' };
   }
   /** Can it get to one of these pieces ([{ x, y, p }]), or does it stand on one? */
@@ -46,8 +47,15 @@ export class Repair {
   /** Iron (t) a piece, or a whole job, takes now. */
   iron(key) { return this.world.wear.of(key) * PIECES[key % 12].len * R.iron * this.world.money.costs; }
   need(tr) { let t = 0; for (const k of tr.job.keys()) t += this.iron(k); return t; }
-  /** Something came off the job: plan again; all done and no route: home. */
-  ended(tr) { tr.mending = 0; if (!tr.job.size) tr.sent = 0; if (!tr.job.size && !tr.orders.length && !tr.depotRun) tr.depotRun = 'stay'; this.world.orders.replan(tr); }
+  /** Something came off the job: plan again; all done: back into storage if the track office took it from there, else it stands still. */
+  ended(tr) {
+    tr.mending = 0;
+    if (!tr.job.size) {
+      const w = this.world, h = tr.home; tr.sent = tr.home = 0;
+      if (w.storage.has(tr)) tr.out = false; else if (h && !tr.depotRun && w.stations.depots.has(h)) { tr.depotRun = 'stay'; tr.depotTo = h; }
+    }
+    this.world.orders.replan(tr);
+  }
   /** Lifted track is off the job. */
   prune(tr) {
     const n = tr.job.size;

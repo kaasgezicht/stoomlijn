@@ -99,7 +99,7 @@ export class Money {
     const t = w.tick;
     if (t % TICKS_PER_DAY) return;
     for (const tr of w.trains.list.values()) this.book('running', -runningOf(tr.loco, tr.wagons) * MONEY.paces[this.pace] * this.costs, tr.id);
-    for (const id of this.trains.keys()) if (!w.trains.list.has(id)) this.trains.delete(id);
+    for (const id of this.trains.keys()) if (!w.trains.get(id)) this.trains.delete(id);
     if (t % TICKS_PER_MONTH) return;
     this.book('interest', -this.loan * MONEY.interest / MONTHS_PER_YEAR);
     w.books.month();

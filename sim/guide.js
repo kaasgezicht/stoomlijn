@@ -106,7 +106,7 @@ export class Guide {
       const score = (near.length > 1 ? 1 : 0) + (served.length > 1 ? 2 : 0) + (depot ? 1 : 0) + near.filter(id => want.includes(id)).length * 0.1;
       if (near.length > 1 && (!best || score > best.score)) best = { n, served, near, depot, score };
     }
-    const step = !best ? 'line' : best.served.length < 2 ? 'stations' : !best.depot ? 'depot' : ![...w.trains.list.values()].some(t => !STOCK.locos[t.loco].works) ? 'train' : !w.goals.places.size ? 'run' : 'loop', loops = step === 'loop' ? this.loops(best.n) : [];
+    const step = !best ? 'line' : best.served.length < 2 ? 'stations' : !best.depot ? 'depot' : !w.trains.all().some(t => !STOCK.locos[t.loco].works) ? 'train' : !w.goals.places.size ? 'run' : 'loop', loops = step === 'loop' ? this.loops(best.n) : [];
     const ids = !best ? want : [...best.served, ...best.near.filter(id => want.includes(id)), ...best.near].filter((id, i, l) => l.indexOf(id) === i).slice(0, 2), villages = ids.map(id => this.village(id)).filter(Boolean);
     const places = step === 'stations' ? villages.filter(v => !best.served.includes(v.id)).map(v => this.place(best.n, v)).filter(Boolean) : [];
     return { step: step === 'loop' && !loops.length ? 'end' : step, villages, places, loops, served: best ? best.served.length : 0 };

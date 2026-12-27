@@ -15,6 +15,7 @@ import { upgradeCards } from './upgrades.js';
 import { turnHtml } from './turntable.js';
 import { withInfo } from './stockinfo.js';
 import { art, stockArt } from './portrait.js';
+import { depotName } from './storage.js';
 import { tag, tags, lackOf, lackHtml, buyButton, fig, change } from './shopparts.js';
 
 const D = T.depot, R = T.rail, money = T.build.money;
@@ -24,9 +25,9 @@ const officeArt = cls => art('office', [{ name: 'station.village.door', th: 0 },
 
 export function depotHtml(w, id, stateOf) {
   const d = w.stations.depots.get(id), tr = [...w.trains.list.values()].find(t => w.trains.inDepot(t)?.id === id);
-  return `<h3>${D.title}</h3><div class="scene lawn">${shedArt(d.shed)}</div><p>${d.shed ? D.shed : D.plain}</p>
+  return `<h3>${depotName(w, d)}</h3><div class="scene lawn">${shedArt(d.shed)}</div><p>${d.shed ? D.shed : D.plain}</p>
     ${tr ? `<button class="card in" data-train="${tr.id}"><span class="scene strip">${[tr.loco, ...tr.wagons].map(k => stockArt(k)).join('')}</span><b>${R.train(tr.name)}</b><small>${stateOf(tr)}</small></button>` : `<p><small>${D.empty}</small></p>`}
-    <div class="acts wrap"><button class="main" data-act="store" title="${D.storeTip}">${ICONS.market}${D.store}</button>${w.office.built ? `<button class="ico2" data-act="office">${ICONS.clock}${D.settings}</button>` : ''}</div>`;
+    <div class="acts wrap"><button class="main" data-act="store" title="${D.storeTip}">${ICONS.market}${D.store}</button><button class="ico2" data-act="storage" title="${T.storage.tip}">${ICONS.depot}${T.storage.button(w.storage.at(id).length)}</button>${w.office.built ? `<button class="ico2" data-act="office">${ICONS.clock}${D.settings}</button>` : ''}</div>`;
 }
 
 const best = k => Math.max(...Object.values(STOCK.locos).map(l => l[k]));
@@ -85,7 +86,7 @@ export function editHtml(w, st, tr) {
 
 export function officeHtml(w) {
   const o = w.office, row = (what, list, name) => `<p><small>${D[what]}</small></p><div class="sorts">${list.map(v => `<button data-set="${what}:${v}" class="${o[what] === v ? 'on' : ''}" ${o.on ? '' : 'disabled'}>${name(v)}</button>`).join('')}</div>`;
-  const out = [...w.trains.list.values()].filter(t => t.sent && t.job.size).map(t => t.name);
+  const out = w.trains.all().filter(t => t.sent && t.job.size).map(t => t.name);
   return `<h3>${D.settings}</h3><div class="scene lawn">${officeArt('')}</div><div class="acts"><button data-set="on:${o.on ? 0 : 1}" class="${o.on ? 'on' : ''}" aria-pressed="${o.on}">${o.on ? D.on : D.off}</button></div>
     ${row('stage', [1, 2, 3], v => D.stages(TRACK.kmh[v - 1]))}${row('least', O.least, String)}${row('keep', O.keep, D.tonnes)}
     <p class="live"><small>${D.waiting(o.waiting())} ${out.length ? D.out(out.join(', ')) : o.on && o.why ? D.why[o.why] : ''}</small></p><div class="acts"><button data-act="depot">${D.back}</button></div>`;
@@ -98,7 +99,7 @@ export function storeClick(w, st, b, notice) {
   const buy = (why, done) => { notice(why ? R.why[why] ?? T.build.why[why] : done); return !why; };
   if (b.dataset.act?.startsWith('upgrade:')) { const k = b.dataset.act.slice(8); buy(w.builder.upgrades(k), T.upgrades.bought[k]); return true; }
   switch (b.dataset.act) {
-    case 'depot': case 'store': case 'office': st.mode = b.dataset.act; return true;
+    case 'depot': case 'store': case 'office': case 'storage': st.mode = b.dataset.act; return true;
     case 'buyShed': buy(w.builder.shed(st.id), D.shedBuilt); return true;
     case 'buyPlans': buy(w.builder.plans(st.loco), D.plansBought(R.locos[st.loco])); return true;
     case 'buyOffice': if (buy(w.builder.office(), D.officeBuilt)) st.mode = 'office'; return true;

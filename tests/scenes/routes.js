@@ -34,7 +34,7 @@ export async function run(page, { shot, expect }) {
   await settle(page);
   const spot = id => page.evaluate(async id => { const { stationMid } = await import('./ui/orders.js'), { toScreen } = await import('./render/ghost.js'); const c = game.view.cam, k = innerWidth / c.W; return toScreen(c, ...stationMid(game.world, game.world.stations.list.get(id))).map(v => v * k); }, id);
   await page.evaluate(id => game.trains.open('train', id), ids.t); await frames(page);
-  expect(!(await page.isVisible('#trains [data-act="toDepot"]')) && await page.isVisible('#trains [data-act="sell"]'), 'in the depot it can be sold');
+  expect(await page.isVisible('#trains [data-act="toDepot"]') && await page.isVisible('#trains [data-act="sell"]'), 'in the depot it can be sold, and stored');
   await page.click('#trains [data-act="orders"]');
   for (const k of ['a', 'c', 'b']) { await page.mouse.click(...await spot(ids[k])); await frames(page); }
   const list = () => page.evaluate(id => game.world.trains.list.get(id).orders, ids.t);
@@ -59,7 +59,7 @@ export async function run(page, { shot, expect }) {
   expect(seen.length === 6 && seen.every((s, k) => s === [ids.a, ids.c, ids.b][(i0 + k) % 3]), `runs its list round and round (${seen})`);
   await page.evaluate(({ t }) => { for (const o of [...game.world.trains.list.values()]) if (o.id !== t) game.world.trains.sell(o.id); game.trains.open('train', t); }, ids);
   await page.click('#trains [data-act="toDepot"]');
-  const home = await page.evaluate(({ t }) => { const w = game.world, tr = w.trains.list.get(t); for (let i = 0; i < 6000 && !tr.hold; i++) w.step(); for (let i = 0; i < 100; i++) w.step(); return !!w.trains.inDepot(tr); }, ids);
+  const home = await page.evaluate(({ t }) => { const w = game.world, tr = w.trains.list.get(t); for (let i = 0; i < 6000 && !w.storage.has(tr); i++) w.step(); for (let i = 0; i < 100; i++) w.step(); return w.storage.has(tr); }, ids);
   await page.waitForTimeout(300);
-  expect(home && await page.isVisible('#trains [data-act="sell"]'), 'Go to depot: it stands in the depot, for sale');
+  expect(home && await page.isVisible('#trains [data-act="sell"]'), 'Go to depot: it is stored in the depot, for sale');
 }

@@ -36,11 +36,11 @@ test('a loop too short for the train is known to be, one that fits is not', () =
   for (const [car, cars, short] of [['coach', 2, false], ['longTimber', 10, true]]) { const { w, tr } = build({ n: 90, b: 100 }); tr.wagons = Array(cars).fill(car); tr.len = lengthOf(partsOf(tr.loco, tr.wagons)); const q = [tr.path.at(-1), flipPiece(tr.path[0])], round = Math.min(...q.map(p => w.facing.loop(p))); assert.equal(round < tr.len + 0.5, short, `${tr.len}`); }
 });
 
-test('a depot with a loop behind it: a train sent there stops in it, and goes on', () => {
+test('a depot with a loop behind it: a train sent there goes into it, and on again when sent out; one that is due stops in it', () => {
   {
-    const { w, tr } = build({ ends: 'west', n: 60, depotEnd: true }); for (let i = 0; i < 1500; i++) w.step(); assert.equal(w.stations.depots.size, 2);
-    w.orders.toDepot(tr); let i = 0; for (; i < 6000 && !tr.hold; i++) w.step(); assert.ok(tr.hold && w.trains.inDepot(tr), `it stands in a depot (${i})`);
-    tr.hold = false; tr.wear = 0.9; for (i = 0; i < 9000 && tr.wear > 0.5; i++) w.step(); assert.ok(tr.wear < 0.5, 'overhauled by itself when due');
+    let { w, tr } = build({ ends: 'west', n: 60, depotEnd: true }); for (let i = 0; i < 1500; i++) w.step(); assert.equal(w.stations.depots.size, 2);
+    w.orders.toDepot(tr); let i = 0; for (; i < 6000 && !w.storage.has(tr); i++) w.step(); assert.ok(w.storage.has(tr), `it is stored in a depot (${i})`);
+    w.storage.send(tr); for (i = 0; i < 50 && !w.trains.list.has(tr.id); i++) w.step(); tr = w.trains.list.get(tr.id); tr.wear = 0.9; for (i = 0; i < 9000 && tr.wear > 0.5; i++) w.step(); assert.ok(tr.wear < 0.5, 'overhauled by itself when due');
     const x = tr.path.at(-1).x; let far = 0; for (i = 0; i < 4000; i++) { w.step(); far = Math.max(far, Math.abs(tr.path.at(-1).x - x)); } assert.ok(far > 20, 'and on its way again');
   }
 });

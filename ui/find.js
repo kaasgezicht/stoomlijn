@@ -24,7 +24,7 @@ export function listAll(w, group = 'all') {
   const out = [], on = g => group === 'all' || group === g, by = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true });
   const add = (g, list) => { if (on(g)) out.push(...list().map(q => ({ group: g, ...q }))); };
   add('own', () => w.bookmarks.list.map((b, i) => ({ icon: 'flag', name: b.name, sub: F.kinds.own, x: b.x, y: b.y, i })));
-  add('trains', () => [...w.trains.list.values()].filter(t => t.path.length).map(t => ({ icon: 'trains', name: T.rail.train(t.name), sub: T.rail.locos[t.loco], x: t.path.at(-1).x, y: t.path.at(-1).y })));
+  add('trains', () => w.trains.all().map(t => ({ icon: 'trains', name: T.rail.train(t.name), sub: T.rail.locos[t.loco] + (w.trains.stored.has(t.id) ? ` · ${T.storage.state}` : ''), x: t.path.at(-1).x, y: t.path.at(-1).y })));
   add('stations', () => [...w.stations.list.values()].map(s => { const [X, Y] = stationMid(w, s); return { icon: 'station', name: s.name, sub: T.build.classes[s.cls], x: Math.floor(X / 16), y: Math.floor(Y / 16) }; }).sort(by));
   add('villages', () => (w.map.sites.villages || []).map(v => ({ icon: 'house', name: v.name, sub: T.village.levels[villageLevel(v)], x: Math.floor(v.cx ?? v.x), y: Math.floor(v.cy ?? v.y) })).sort(by));
   add('works', () => placesOf(w.map).filter(p => p.type !== 'village').map(p => ({ icon: PICT[p.type], name: p.i.name || F.works[p.type], sub: nearest(w, p.x, p.y) ? F.worksNear(F.works[p.type], nearest(w, p.x, p.y).v.name) : F.works[p.type], x: Math.floor(p.x), y: Math.floor(p.y) })).sort(by));

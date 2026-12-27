@@ -34,7 +34,7 @@ both('without the office nobody goes by itself; it unlocks by mending by hand, c
 both('it sends a repair train, which mends the stretch with the lighter wear beside it and goes home', () => {
   const { w, key, wear, tr } = setup(); wear(40, 46, 0.55); wear(47, 50, 0.3); wear(70, 72, 0.9);
   run(w, 100); assert.equal(tr.job.size, 11, 'the seven and the four beside them'); assert.equal(tr.job.has(key(70)), false, 'three pieces are too few');
-  run(w, 9000, () => tr.hold); assert.ok(w.trains.inDepot(tr)); for (let x = 40; x <= 50; x++) assert.ok(w.wear.of(key(x)) < 0.05); assert.ok(w.wear.of(key(71)) > 0.8);
+  run(w, 9000, () => w.storage.has(tr)); assert.ok(w.storage.has(tr)); for (let x = 40; x <= 50; x++) assert.ok(w.wear.of(key(x)) < 0.05); assert.ok(w.wear.of(key(71)) > 0.8);
 });
 
 both('the conditions: how worn, how many, iron to keep, on or off, and per train', () => {
@@ -55,8 +55,8 @@ both('a train the player stopped on the line is left alone; why nobody goes is t
 
 both('stuck behind a standing train it gives up, goes home, and tries again later', () => {
   const { w, d, wear, tr } = setup(); run(w, 5); tr.hold = true; const o = setup().w; assert.ok(o);
-  tr.hold = false; w.repair.clear(tr); tr.depotRun = ''; run(w, 3000, () => tr.path.at(-1).x > 40); tr.hold = true; run(w, 200); tr.gang = false; const b = get(w, d); assert.ok(b.id);
-  wear(60, 70, 0.9); run(w, 100); assert.ok(b.job.size, 'sent'); const n = run(w, 6000, () => !b.job.size); assert.ok(n < 6000 && w.wear.of(w.trains.key(65, 20, 0)) > 0.8, 'gave up'); run(w, 3000, () => b.hold); assert.ok(w.trains.inDepot(b), 'home');
+  tr.hold = false; w.repair.clear(tr); tr.depotRun = ''; run(w, 3000, () => tr.path.at(-1).x > 40); tr.hold = true; run(w, 200); tr.gang = false; const b = get(w, d); assert.ok(b.id); b.hold = true;      // waits in the depot, where it belongs
+  wear(60, 70, 0.9); run(w, 100); assert.ok(b.job.size, 'sent'); const n = run(w, 6000, () => !b.job.size); assert.ok(n < 6000 && w.wear.of(w.trains.key(65, 20, 0)) > 0.8, 'gave up'); run(w, 3000, () => w.storage.has(b)); assert.ok(w.storage.has(b), 'home');
   tr.hold = false; run(w, 20000, () => !w.wear.stages[3]); assert.equal(w.wear.stages[3] >= 0, true);
 });
 

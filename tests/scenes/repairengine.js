@@ -1,5 +1,5 @@
 // The repair engine at work (S3, PLAN §118.5, §118.9), on a phone: in the store (main), its panel (-train), worn track chosen with a finger (-panel); on
-// a single line it goes back to its siding to let the passenger train by (-aside), then mends the track before it (-work, close by -work4x) and goes home (-home).
+// a single line it goes back to its siding to let the passenger train by (-aside), then mends the track before it (-work, close by -work4x), stands still when done, and is sent back into its depot (-home).
 export const query = '?seed=7&map=256&speed=0&hour=12&weather=fair&month=4';
 export const device = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -32,8 +32,8 @@ export async function run(page, { shot, expect }) {
   const got = await page.evaluate(() => { const w = game.world, c = C(); let seen = null, i = 0; for (; i < 12000 && c.job.size; i++) { w.step(); if (c.any && c.v < 0.1 && !seen && i > 20) seen = i; if (seen === i) break; } return { seen, i, job: c.job.size }; });
   if (got.seen !== null) { await page.evaluate(() => game.trains.open('train', C().id)); await page.waitForTimeout(300); expect(/Letting another train by/.test(await text()), 'it says that it lets another by'); await page.evaluate(() => game.trains.open(null)); await show(0, 0, '-aside'); }
   expect(got.seen !== null, 'it stood aside once');
-  const end = await run(20000, 'c.hold || (!c.job.size && w.trains.inDepot(c) && c.v === 0)'); expect(end.job === 0, `all mended (${JSON.stringify(end)}, ${JSON.stringify(got)})`);
-  const home = await page.evaluate(() => { const w = game.world; for (let i = 0; i < 6000 && !(w.trains.inDepot(C()) && C().v === 0); i++) w.step(); return { home: !!w.trains.inDepot(C()), worn: w.wear.stages.slice(1), stuck: w.stuck.list.length }; }); expect(home.home && home.worn.every(n => !n) && !home.stuck, `home, nothing worn, nobody stuck (${JSON.stringify(home)})`);
+  const end = await run(20000, '!c.job.size && c.v === 0'); expect(end.job === 0, `all mended (${JSON.stringify(end)}, ${JSON.stringify(got)})`);
+  const home = await page.evaluate(() => { const w = game.world, c = window.CR = C(); for (let i = 0; i < 300; i++) w.step(); const still = !c.v && !c.depotRun && !w.trains.inDepot(c); w.orders.toDepot(c, D); for (let i = 0; i < 6000 && !w.storage.has(c); i++) w.step(); return { home: still && w.storage.at(D)[0] === c, worn: w.wear.stages.slice(1), stuck: w.stuck.list.length }; }); expect(home.home && home.worn.every(n => !n) && !home.stuck, `home, nothing worn, nobody stuck (${JSON.stringify(home)})`);
   const was = await page.evaluate(() => TR.path.at(-1).x); await page.evaluate(() => { for (let i = 0; i < 700; i++) game.world.step(); }); expect(await page.evaluate(x => TR.path.at(-1).x !== x, was), 'the passenger train runs on');
-  await page.evaluate(() => game.trains.open('train', C().id)); await show(1, -60, '-home'); expect(/ready to mend/.test(await text()), 'and waits for work');
+  await page.evaluate(() => { game.trains.open('train', CR.id); window.C = () => CR; }); await show(1, -60, '-home'); expect(/Stored/.test(await text()) && await page.isVisible('#trains [data-act="repair"]') && await page.isVisible('#trains [data-act="sendOut"]'), 'stored, it can be sent out or given work');
 }

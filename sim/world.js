@@ -12,6 +12,7 @@ import { TrackGraph } from './track/graph.js';
 import { Builder } from './build/builder.js';
 import { Stations } from './rail/stations.js';
 import { Trains } from './rail/trains.js';
+import { Storage } from './rail/storage.js';
 import { Passengers } from './rail/passengers.js';
 import { Ratings } from './rail/ratings.js';
 import { Villages } from './villages.js';
@@ -69,6 +70,7 @@ export class World {
     this.claims = new Claims(this);        // what keeps trains apart (§27)
     this.signals = new Signals(this);
     this.trains = new Trains(this);        // trains and switch settings (D2)
+    this.storage = new Storage(this);      // those that stand in a depot, off the line (§122)
     this.passengers = new Passengers(this); // waiting, riding, fares (FT1)
     this.ratings = new Ratings(this);      // what people think of a station (§36)
     this.news = new News(this);

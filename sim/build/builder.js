@@ -120,6 +120,7 @@ export class Builder {
         const old = { ...s, tracks: [...s.tracks] }, routes = this.world.orders.note(s.id);
         this.push({ kind: 'stationGone', old, routes, ...this.booked(() => st.remove(s.id)) }); return 0;
       }
+      if (d && this.world.storage.at(d.id).length) return null;      // trains are stored there
       if (d) { this.push({ kind: 'depotGone', old: { ...d }, ...this.booked(() => st.removeDepot(d.id)) }); return 0; }
     }
     if (this.world.trains?.occupied(x, y)) return null;
@@ -243,7 +244,7 @@ export class Builder {
   demolishInfo(x, y) {
     const st = this.world.stations, s = st?.stationAt(x, y), d = st?.depotAt(x, y);
     const l = this.world.lineside?.at(x, y); if (l) return { pieces: 0, refund: 0, span: null, lineside: l.type };
-    if (s || d) return { pieces: 0, refund: 0, span: null, station: s?.name ?? null, depot: !!d };
+    if (s || d) return { pieces: 0, refund: 0, span: null, station: s?.name ?? null, depot: !!d, stored: d ? this.world.storage.at(d.id).length : 0 };
     if (this.world.trains?.occupied(x, y)) return { pieces: 0, refund: 0, span: null, train: true };
     const sp = this.track.spanAt(x, y), pieces = sp ? [] : piecesOn(this.track, x, y);
     return { pieces: sp ? sp.n : pieces.length, refund: this.refundOf(pieces, sp), span: sp ? sp.kind : null };
@@ -274,7 +275,7 @@ export class Builder {
     if (a.kind === 'plans') { if (this.world.roster.used(a.loco)) return 'plansUsed'; this.undoList.pop(); this.world.roster.owned.delete(a.loco); this.spend(-a.cost, a.bill, -1); return a.kind; }
     if (a.id || a.old?.id) {                              // a station or a depot
       const st = this.world.stations, s = st.list.get(a.id);
-      if (a.kind === 'depot' && [...this.world.trains.list.values()].some(t => t.depot === a.id)) return 'depotUsed';
+      if (a.kind === 'depot' && this.world.trains.all().some(t => t.depot === a.id)) return 'depotUsed';
       this.undoList.pop();
       if (a.kind === 'lineside') { this.world.lineside.drop(a.id); putBack(this.world.map, a.land); }
       else if (a.kind === 'linesideGone') this.world.lineside.put(a.old);

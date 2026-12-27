@@ -2,7 +2,7 @@
 // (sim/save.js calls it for every train): each coach becomes one coach, two short goods wagons one long one, a short one left over a long
 // one too. `settle` does what needs the world, once it is loaded: the money and iron that come back, people beyond the seats, and room for
 // trains that got longer. A long wagon for which there is no room is taken off and paid back; if it is the train's only one, the train is
-// put in a depot instead. What it did is in world.swapped, for the message.
+// stored in the nearest depot instead. What it did is in world.swapped, for the message.
 import { CARGO, STOCK } from '../data.js';
 import { billOf } from '../stores.js';
 import { flipPiece, nextPiece, plen, trim, held } from './path.js';
@@ -56,14 +56,19 @@ function renumber(w, id, to) {
   for (const m of w.bulk.machines.values()) if (m.train === id) { m.wi = -1; m.f = 0; if (m.ph !== 'idle') m.ph = 'raise'; }
 }
 
-/** list: [{ id, to, grown, spill, back }] of the trains with other wagons (from the save's migration). */
+/** list: [{ id, to, grown, spill, back }] of the trains with other wagons (from the save's migration). swapped.stored: trains it put into storage. */
 export function settle(w, list) {
-  const T = w.trains, base = STOCK.wagons, out = { trains: [], paid: 0, iron: 0, off: [] }, before = w.stores.have.iron, cash = w.money.cash;
+  const T = w.trains, base = STOCK.wagons, out = { trains: [], paid: 0, iron: 0, off: [], stored: [] }, before = w.stores.have.iron, cash = w.money.cash;
   const iron = t => { if (t) w.stores.take(billOf([{ iron: t }, w.money.costs]), -1); }, stow = l => { for (const k in l) w.stores.have[k] += l[k]; };
   /** Out of a depot again, engine first, as after Change wagons: one of these that has room for it. */
   const from = (tr, depots) => {
     w.claims.release(tr); T.list.delete(tr.id); T.refreshOcc(); if (depots.some(d => !T.place({ ...tr, load: 0 }, d).why)) return true;
     T.list.set(tr.id, tr); T.refreshOcc(); return false;
+  };
+  /** Its only wagon doesn't fit: into storage in the nearest depot, if there is one. */
+  const store = tr => {
+    const h = tr.path.at(-1), d = [...w.stations.depots.values()].sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y) || a.id - b.id)[0]; if (!d) return false;
+    w.storage.put(tr, d); out.stored.push(tr.name); return true;
   };
   const wait = [], pay = (tr, price, t) => { if (price) w.money.book('trains', w.money.cost(price), tr.id); iron(t); };
   for (const s of list) {
@@ -73,7 +78,7 @@ export function settle(w, list) {
   let spilt = 0; for (const [tr, grown] of wait) {
     for (const wi of [...grown].reverse()) {
       if (fits(w, tr)) break; const at = w.trains.inDepot(tr);
-      if ((at && from(tr, [at])) || (tr.wagons.length === 1 && from(tr, [...w.stations.depots.values()]))) break;       // its only one: any depot
+      if ((at && from(tr, [at])) || (tr.wagons.length === 1 && store(tr))) break;       // its only one
       const k = tr.wagons[wi], l = w.gantry.loadsOf(tr)[wi], kind = base[k].cargo === 'wood' ? 'wood' : l.k; if (l.t) { stow({ [kind]: l.t }); if (kind === 'iron') spilt += l.t; }
       renumber(w, tr.id, tr.wagons.map((_, i) => (i === wi ? -1 : i > wi ? i - 1 : i)));
       w.gantry.loads.get(tr.id).splice(wi, 1); tr.wagons.splice(wi, 1); tr.len -= base[k].parts[0].len + STOCK.gap; pay(tr, base[k].price, base[k].iron); if (!out.off.includes(tr.name)) out.off.push(tr.name);

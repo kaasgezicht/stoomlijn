@@ -3,9 +3,10 @@ const days = d => (d < 1.5 ? 'day' : `${Math.round(d)} days`);
 import { COMPANY } from './strings-company.js';
 import { HELP } from './strings-help.js';
 import { STOCK_TEXT } from './strings-stock.js';
+import { STORAGE_TEXT } from './strings-storage.js';
 
 export const T = {
-  ...COMPANY, ...HELP, ...STOCK_TEXT,
+  ...COMPANY, ...HELP, ...STOCK_TEXT, ...STORAGE_TEXT,
   title: 'Stoomlijn',
   months: ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb'],      // a year of the company begins with spring
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
@@ -198,7 +199,7 @@ export const T = {
     out: n => `Send train ${n} to a depot (Go to depot): its way there is free.`, noOut: 'None of them can get away: add a depot or a passing loop beside them.',
     behind: n => (n === 1 ? 'Another train waits behind them.' : `${n} more trains wait behind them.`),
     held: (n, l, why) => `Train ${n} ${why} and holds up train ${l}.`,
-    why: { hold: 'was stopped by you', failed: 'has failed and waits for the crew', coal: 'has no coal', water: 'has no water', repair: 'is mending track', full: 'is filling up', other: 'stands still' },
+    why: { hold: 'was stopped by you', idle: 'has nothing to mend, so it stands still', nostops: 'has no stops, so it stands still', failed: 'has failed and waits for the crew', coal: 'has no coal', water: 'has no water', repair: 'is mending track', full: 'is filling up', other: 'stands still' },
     lost: (n, s) => `Train ${n} can't find a way to ${s}.`, lostDepot: n => `Train ${n} can't find a way to a free depot.`, failed: (n, m) => `Train ${n} has failed on the line. A crew is on its way from a depot; it costs ${m}. Service engines in an engine shed to prevent it.`, lostJob: n => `Train ${n} can't find a way to the track it should mend.`, via: 'its next point',
     risk: (n, most) => `Trains ${n} share single track and can lock each other in: it is safe with ${most === 1 ? 'one train' : `${most} trains`}.`,
     cure: 'Add a passing loop or a platform, or put one-way signals on the loop, one way on each track.',
@@ -248,7 +249,7 @@ export const T = {
     carLeft: 'Move the chosen car towards the engine', carRight: 'Move the chosen car back', carRemove: 'Take the chosen car off',
     pickCar: 'Tap a coach to move it or take it off.',
     summary: (seats, len, kmh) => `${seats} seats · ${len.toFixed(1)} tiles long · top speed ${kmh} km/h`,
-    change: 'Change wagons', changeTip: 'Change the coaches while the train stands in the depot', apply: 'Apply', cancel: 'Cancel',
+    change: 'Change wagons', changeTip: 'Change its wagons while it is in the depot', apply: 'Apply', cancel: 'Cancel',
     swapped: ({ trains, paid, iron, off }) => { const some = (l, one, more) => `${l.length > 1 ? more : one} ${l.length > 4 ? `${l.slice(0, 4).join(', ')} and ${l.length - 4} more` : l.join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
       return `There is one kind of coach, timber wagon and hopper wagon now: ${some(trains, 'train', 'trains')} got the new ones.${off.length ? ` Not all of them fitted behind ${some(off, 'train', 'trains')}.` : ''}${paid || iron ? ` You get back ${[paid && `£${paid.toLocaleString('en')}`, iron && `${Math.round(iron)} t of iron`].filter(Boolean).join(' and ')}.` : ''}`; },
     changed: c => (c > 0 ? `Wagons changed: paid £${Math.round(c).toLocaleString('en')}.` : c < 0 ? `Wagons changed: £${Math.round(-c).toLocaleString('en')} back.` : 'Wagons changed.'),
@@ -314,7 +315,7 @@ export const T = {
     missing: 'There is no track to the stops in red.', shared: n => `Shares track (orange) with ${n}. Trains that meet there have to turn back: give them passing loops or a line of their own.`,
     added: (n, s) => `Stop ${n}: ${s}.`, full: 'That is already the last stop, or the list is full.',
     lost: s => `No way to ${s}`, noDepot: 'No way to a free depot', filling: s => `Filling up at ${s}`, to: s => `To ${s}`, toDepot: 'To the depot',
-    depot: 'Go to depot', depotOff: 'Don\'t go to depot', depotTip: 'Runs to the nearest free depot and stays there; trains are sold and changed there',
+    depot: 'Go to depot', depotOff: 'Don\'t go to depot',
   },
   // track wear and the repair train (PLAN §26.6)
   repair: {
@@ -322,7 +323,7 @@ export const T = {
     how: 'Drag over worn track to select it; tap a piece to add it or take it off. The train sets out at once, and the line is taken while it works.',
     good: 'lightly worn', slow: v => `${v} km/h`, nothing: 'No track selected.',
     picked: n => `${n} piece${n === 1 ? '' : 's'} to mend`, iron: (n, have) => `takes ${n} t of iron (in store ${have})`,
-    lost: 'No way to the selected track', aside: 'Letting another train by', ready: 'In the depot, ready to mend track', idle: 'No track to mend: waiting',
+    lost: 'No way to the selected track', aside: 'Letting another train by', ready: 'In the depot, ready to mend track', idle: 'Nothing to mend: standing still',
     bought: n => `Train ${n} bought. Now show it what to mend: press Repair track.`,
     state: { way: n => `On its way to mend ${n} piece${n === 1 ? '' : 's'}`, work: n => `Mending the track, ${n} to go`, iron: () => 'Waiting for iron to mend the track' },
     worn: (n, bad) => `Worn track: ${n} piece${n === 1 ? '' : 's'}${bad ? `, ${bad} nearly worn out` : ''}. Trains slow down there. A repair engine, from a depot\'s Store, mends it.`,

@@ -3,6 +3,7 @@
 // for track shared with other trains. render/routeline.js draws the round over the world.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
+import { depotState } from './storage.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { routed, stops } from '../sim/rail/orders.js';
 import { layoutOf } from '../sim/rail/stations.js';
@@ -98,9 +99,10 @@ export function stationNear(w, cam, px, py) {
 /** What a routed train is doing beyond the usual, or null. */
 export function routeState(w, tr) {
   if (w.orders.idle(tr)) return tr.v > 0.1 ? null : O.idle;
+  const go = depotState(w, tr); if (go && !tr.lost && tr.v > 0.1) return go;
   if (!routed(tr)) return null;
   let next = tr.orders[tr.at]; for (let k = 1; next && !stops(next) && k < tr.orders.length; k++) next = tr.orders[(tr.at + k) % tr.orders.length];
-  if (tr.lost) return tr.depotRun ? O.noDepot : O.lost(w.stations.list.get(next?.id)?.name ?? '');
+  if (tr.lost) return tr.depotRun ? (tr.depotRun === 'stay' ? T.storage.lost : O.noDepot) : O.lost(w.stations.list.get(next?.id)?.name ?? '');
   if (tr.calling && tr.orders[tr.at]?.mode === 'full' && !tr.load) return O.filling(w.stations.list.get(tr.station)?.name ?? '');
   if (tr.depotRun && tr.v > 0.1) return O.toDepot;
   return tr.v > 0.1 ? O.to(w.stations.list.get(next?.id)?.name ?? '') : null;

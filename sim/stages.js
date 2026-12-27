@@ -34,7 +34,7 @@ export class Stages {
   // ---- the next one ----
   /** How far condition k is. */
   got(k) {
-    const w = this.world; if (k === 'trains') return [...w.trains.list.values()].filter(t => !STOCK.locos[t.loco].works).length;
+    const w = this.world; if (k === 'trains') return w.trains.all().filter(t => !STOCK.locos[t.loco].works).length;
     return k === 'people' ? w.passengers.carried : k === 'places' ? w.goals.places.size : k === 'logs' ? w.industries.wood : this.ore;
   }
   met(c) { return Object.keys(c).every(k => this.got(k) >= c[k]); }

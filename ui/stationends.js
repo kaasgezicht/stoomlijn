@@ -84,7 +84,7 @@ export class StationEnds {
   html() {
     this.replan();
     const w = this.world(), s = this.station(), p = this.plan;
-    const n = p?.result.len ?? s.len, long = [...w.trains.list.values()].filter(t => t.orders.some(o => !o.via && o.id === s.id) && carsLen(t.loco, t.wagons) > n).map(t => t.name);
+    const n = p?.result.len ?? s.len, long = w.trains.all().filter(t => t.orders.some(o => !o.via && o.id === s.id) && carsLen(t.loco, t.wagons) > n).map(t => t.name);
     const warn = long.length ? `<p class="warn"><small>${E.tooShort(long)}</small></p>` : '';
     if (!p) return `<p><small>${E.hint(STATION_CLASSES[s.cls].maxLen)}</small></p>${warn}`;
     const stop = p.stop ? `<p class="red"><small>${p.kind === 'same' ? '' : `${E.stops} `}${whyText(p.stop.why)}</small></p>` : '';

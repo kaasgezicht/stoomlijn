@@ -51,7 +51,7 @@ export function createMoney({ getWorld, notice, openOne = () => {}, onMarket = (
       return `<h4>${F.worth}</h4><p class="key"><span><i style="background:${BLUE}"></i>${F.value}</span><span><i style="background:${GREEN}"></i>${F.cashLine}</span></p>${a.html}<h4>${long ? F.perYear : F.perMonth}</h4><p><small>${F.earnedTip}.</small></p>${b.html}`;
     },
     trains(w) {
-      const rows = [...w.trains.list.values()].map(tr => { const y = w.books.year(w.books.trains, tr.id) || [0, 0]; return { id: tr.id, name: T.rail.train(tr.name), got: y[0] - y[1], line: (w.books.trains.get(tr.id)?.months || []).map(e => e[0] - e[1]), note: '' }; });
+      const rows = w.trains.all().map(tr => { const y = w.books.year(w.books.trains, tr.id) || [0, 0]; return { id: tr.id, name: T.rail.train(tr.name), got: y[0] - y[1], line: (w.books.trains.get(tr.id)?.months || []).map(e => e[0] - e[1]), note: '' }; });
       return list(rows, 'train', F.noTrains, F.trainsHow);
     },
     stations(w) {

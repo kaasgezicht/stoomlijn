@@ -240,7 +240,7 @@ export function createBuild({ getWorld, getCam }) {
     st.dragSeen.add(k);
     const info = w.builder.demolishInfo(hit.x, hit.y);
     const r = w.builder.demolish(hit.x, hit.y, group);
-    if (info.station || info.depot) { say(info.station ? B.lifted.station(info.station) : B.lifted.depot); return; }
+    if (info.stored) { say(T.storage.full); return; } if (info.station || info.depot) { say(info.station ? B.lifted.station(info.station) : B.lifted.depot); return; }
     if (info.lineside) { say(B.line.lifted[info.lineside]); return; }
     if (info.train) { say(B.underTrain); return; }
     if (r !== null) { st.dragRefund = (group !== null && group === st.dragGroup ? st.dragRefund : 0) + r; st.dragGroup = group; say(B.refunded(B.money(st.dragRefund))); }

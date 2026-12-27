@@ -201,8 +201,8 @@ export class Stations {
     this.putDepot(d);
     return d;
   }
-  putDepot(d) { this.depots.set(d.id, d); this.depotOf.set(this.t(d.x, d.y), d.id); this.changed = true; }
-  dropDepot(id) { const d = this.depots.get(id); if (d) { this.depotOf.delete(this.t(d.x, d.y)); this.depots.delete(id); this.changed = true; } }
+  putDepot(d) { this.depots.set(d.id, d); this.depotOf.set(this.t(d.x, d.y), d.id); this.changed = true; this.world.orders?.depotChanged(d.id); }
+  dropDepot(id) { const d = this.depots.get(id); if (d) { this.depotOf.delete(this.t(d.x, d.y)); this.depots.delete(id); this.changed = true; this.world.orders?.depotChanged(id); } }
   /** Build the engine shed on a depot (PLAN §48). Returns null, or why not. */
   addShed(id) {
     const d = this.depots.get(id), { money: m, stores } = this.world, bill = placeBill(UPKEEP.shed.bill, m.costs), c = m.cost(UPKEEP.shed.price);

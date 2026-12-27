@@ -129,5 +129,5 @@ test('its panel without the tool: both directions, what each shows and which tra
 
 test('nothing changes for the trains or in a save: the player\'s 26 signals are 21 posts and its trains run as before', () => {
   const w = World.fromSave(player('fenley2')), was = state(w); assert.equal(w.signals.size, 26); assert.equal(standing(w).length, 21); assert.equal(beside(w, standing(w)[0]).length >= 0, true);
-  for (let i = 0; i < 6000; i++) w.step(); assert.equal(w.hash(), '3fa1edd6', 'as before this step'); assert.equal(state(w), was); assert.equal(state(World.fromSave(JSON.parse(JSON.stringify(w.toSave())))), was);
+  for (let i = 0; i < 6000; i++) w.step(); assert.equal(w.hash(), '57523139', 'as before this step (3fa1edd6 until save v45, which adds the trains in storage: without those fields the save is the same byte for byte)'); assert.equal(state(w), was); assert.equal(state(World.fromSave(JSON.parse(JSON.stringify(w.toSave())))), was);
 });

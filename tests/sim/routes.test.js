@@ -102,17 +102,17 @@ test('stop modes: wait until full, only unload, neither', () => {
   assert.equal(Math.round(w.gantry.onBoard(tr)), 40, 'a factory passed over keeps the load on');
 });
 
-test('Go to depot: to the nearest and stays; sold only there', () => {
-  const { w, d } = setup(), a = w.stations.add(50, 20, 4), b = w.stations.add(80, 20, 4), tr = w.trains.buy(d.id, 'tank', ['coach']);
+test('Go to depot: into storage in the nearest, and stays; sold only there; out again it goes on', () => {
+  const { w, d } = setup(), a = w.stations.add(50, 20, 4), b = w.stations.add(80, 20, 4); let tr = w.trains.buy(d.id, 'tank', ['coach']);
   w.orders.set(tr, orders(a.id, b.id)); run(w, 1200);
   assert.equal(w.trains.sell(tr.id), false, 'not out on the line');
-  w.orders.toDepot(tr); run(w, 6000, () => tr.hold);
-  assert.ok(tr.hold && w.trains.inDepot(tr), 'in the depot'); run(w, 300); assert.ok(w.trains.inDepot(tr), 'and stays');
-  tr.hold = false; run(w, 3000, () => tr.station === a.id); assert.equal(tr.station, a.id, 'Go: on with the route');
+  w.orders.toDepot(tr); run(w, 6000, () => w.storage.has(tr));
+  assert.ok(w.storage.has(tr) && w.trains.inDepot(tr), 'in the depot'); run(w, 300); assert.ok(w.storage.has(tr), 'and stays'); w.storage.send(tr); run(w, 10); assert.ok(w.trains.list.has(tr.id)); tr = w.trains.get(tr.id);
+  run(w, 3000, () => tr.station === a.id); assert.equal(tr.station, a.id, 'Go: on with the route');
   tr.wear = 0.7; const iron = w.stores.have.iron; run(w, 12000, () => tr.wear < 0.1);
   assert.ok(tr.wear < 0.1 && w.stores.have.iron < iron, 'a worn engine goes for its overhaul by itself'); run(w, 6000, () => tr.station === b.id);
   assert.equal(tr.station, b.id, 'and goes on');
-  w.orders.toDepot(tr); run(w, 6000, () => tr.hold); assert.ok(w.trains.sell(tr.id));
+  w.orders.toDepot(tr); run(w, 6000, () => w.storage.has(tr)); assert.ok(w.trains.sell(tr.id)); assert.equal(w.trains.all().length, 0);
 });
 
 test('no way: lost until there is one; a station taken away leaves the list', () => {

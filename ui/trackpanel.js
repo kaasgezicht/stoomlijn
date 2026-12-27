@@ -31,7 +31,7 @@ export function trackAt(w, cam, px, py, reach) {
 /** The panel for piece `key`: { html, look: what wearHere says } or null when that track is gone. */
 export function trackPanel(w, key) {
   const q = wearHere(w, key); if (!q) return null;
-  const speed = v => (v.kmh ? (v.slow ? S.slow : S.bend)(v.kmh) : S.free), have = Math.floor(w.stores.have.iron), left = q.mend.filter(k => !w.repair.by(k)).length, crew = [...w.trains.list.values()].some(canRepair);
+  const speed = v => (v.kmh ? (v.slow ? S.slow : S.bend)(v.kmh) : S.free), have = Math.floor(w.stores.have.iron), left = q.mend.filter(k => !w.repair.by(k)).length, crew = w.trains.all().some(canRepair);
   const html = `<h3>${S.title}</h3><div class="gauges">${gauge(S.here(pc(q.wear)), q.wear, q.slow)}${gauge(S.worst(pc(q.worst.wear)), q.worst.wear, q.worst.slow)}</div>
     <p class="live"><b class="${q.slow ? 'red' : ''}">${speed(q)}</b>${q.next ? `<br><small>${S.next(Math.round(100 * q.next.from), q.next.kmh)}</small>` : ''}${q.worst.slow && q.worst.kmh !== q.kmh ? `<br><span class="red">${S.worstSlow(q.worst.kmh)}</span>` : ''}</p>
     <p>${q.mend.length ? S.mend(q.mend.length, t1(q.iron), have, q.iron > w.stores.have.iron) : S.fine}</p>

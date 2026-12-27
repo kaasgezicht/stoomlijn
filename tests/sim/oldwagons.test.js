@@ -37,7 +37,7 @@ for (const n of ['people', 'timber', 'hopper']) test(`a v43 save (${n}): every t
   const on = s.game.pax.riders.reduce((m, [, l]) => m + l.reduce((a, g) => a + g[0], 0), 0); let ride = 0; for (const id of T.keys()) ride += w.passengers.onBoard(id); assert.equal(ride, on, 'they all find a seat');
   // the difference: 800 + 1300 + 200 + 3000 for train 5 and 200 for the brake third of train 6 (people: 3000 + 200 for train 9 too), 4 t of iron for each long coach
   const more = n === 'people' ? [8700, 12] : [5500, 8]; assert.equal(w.money.cash - s.game.money.cash, more[0]); assert.equal(w.stores.have.iron - s.game.wood.stores.have.iron, more[1]);
-  assert.deepEqual({ ...w.swapped, trains: w.swapped.trains.length }, { trains: old.length, paid: more[0], iron: more[1], off: [] });
+  assert.deepEqual({ ...w.swapped, trains: w.swapped.trains.length }, { trains: old.length, paid: more[0], iron: more[1], off: [], stored: [] });
   const twin = World.fromSave(structuredClone(s)), again = World.fromSave(JSON.parse(JSON.stringify(w.toSave()))); assert.equal(twin.hash(), w.hash(), 'the same twice'); assert.equal(again.hash(), w.hash(), 'and after saving again'); assert.equal(again.swapped, undefined, 'told once');
   const went = new Set(), paid = w.money.total.freight; let max = 0;
   for (let i = 0; i < 9000; i++) { w.step(); if (i % 5 === 0) apart(w); for (const t of T.values()) { if (t.v > 1) went.add(t.id); max = Math.max(max, ...w.gantry.loadsOf(t).map(l => l.t)); } w.money.cash = Math.max(w.money.cash, 1e4); }
@@ -57,16 +57,16 @@ test('which wagons become which', () => {
   assert.deepEqual(of('brake', 'works', 'bigHopper'), ['coach,works,bigHopper', '1,2,3', '0,1,2', '']); assert.deepEqual(swapWagons(['coach', 'longTimber'], []), { same: true });
 });
 
-test('a short wagon left over, and no room for a long one: taken off and paid back; its only one: the train goes to a depot, whole', () => {
+test('a short wagon left over, and no room for a long one: taken off and paid back; its only one: the train goes into storage, whole', () => {
   for (const [wagons, depots, keep] of [[['coach', 'hopper'], 1, 'coach'], [['hopper'], 2, 'bigHopper'], [['hopper'], 1, '']]) {
     // a train at the end of its line, its tail against the buffers, and out of the depot there
     const map = new TileMap(96, 48); map.heights.fill(4); map.sites = { villages: [], industries: [] }; const a = new World('tight', { map }); layPath(a.track, { x: 5, y: 20, side: 2, h: 0, z: 16 }, '40S'); layPath(a.track, { x: 5, y: 30, side: 2, h: 0, z: 16 }, '40S');
     const d = a.stations.addDepot(5, 20), tr = a.trains.buy(d.id, 'tank', wagons.map(k => (k === 'hopper' ? 'bigHopper' : k))); assert.ok(tr.id); const [x0, x1] = [a.stations.addDepot(5, 30), a.stations.depots.get(d.id)]; a.stations.depots.delete(x1.id); if (depots < 2) a.stations.depots.delete(x0.id);
     const s = JSON.parse(JSON.stringify(a.toSave())); s.v = 43; const t = s.game.rail.trains.trains[0]; t.wagons = wagons; t.d -= 0.65; assert.ok(t.d > 0); s.game.wood.gantry.loads = [[tr.id, wagons.map(k => (k === 'hopper' ? [20, 1, 0, 'iron'] : [0, 0, 0, '']))]];
-    const w = World.fromSave(s, map), n = w.trains.list.get(tr.id), iron = w.stores.have.iron - a.stores.have.iron, cash = w.money.cash - a.money.cash;
+    const w = World.fromSave(s, map), n = w.trains.get(tr.id), iron = w.stores.have.iron - a.stores.have.iron, cash = w.money.cash - a.money.cash;
     assert.equal(n.wagons.join(), keep); assert.deepEqual(w.swapped.off, keep === 'bigHopper' ? [] : [n.name]); assert.deepEqual([cash, iron, w.swapped.iron], keep === 'bigHopper' ? [0, 0, 0] : [2200, 28, 8], `${wagons}`);
-    if (keep === 'bigHopper') { assert.equal(n.path[0].y, 30); assert.equal(w.gantry.onBoard(n), 20); } else assert.equal(w.gantry.onBoard(n), 0);
-    const len = plenOf(n); assert.ok(len >= n.len - 1e-6, `${len} ${n.len}`); for (let i = 0; i < 300; i++) w.step(); assert.equal(World.fromSave(JSON.parse(JSON.stringify(w.toSave())), map).hash(), w.hash());
+    if (keep === 'bigHopper') { assert.ok(w.storage.has(n)); assert.deepEqual(w.swapped.stored, [n.name]); assert.equal(w.stations.depots.get(n.depot).y, 30); assert.equal(w.gantry.onBoard(n), 20); } else assert.equal(w.gantry.onBoard(n), 0);
+    if (w.storage.has(n)) { w.storage.send(n); w.step(); const o = w.trains.list.get(n.id); assert.ok(o && w.gantry.onBoard(o) === 20, 'it comes out whole'); assert.ok(plenOf(o) >= o.len - 1e-6); } else { const len = plenOf(n); assert.ok(len >= n.len - 1e-6, `${len} ${n.len}`); } for (let i = 0; i < 300; i++) w.step(); assert.equal(World.fromSave(JSON.parse(JSON.stringify(w.toSave())), map).hash(), w.hash());
   }
 });
 

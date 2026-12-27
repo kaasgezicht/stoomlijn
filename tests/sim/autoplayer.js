@@ -10,9 +10,9 @@ import { routeSteps } from '../../sim/build/routesteps.js';
 import { PIECES } from '../../sim/track/bits.js';
 import { FLAG } from '../../sim/map.js';
 import { catchment } from '../../sim/rail/stationnames.js';
-import { TICKS_PER_MONTH, TICKS_PER_YEAR } from '../../sim/clock.js';
+import { TICKS_PER_DAY, TICKS_PER_MONTH, TICKS_PER_YEAR } from '../../sim/clock.js';
 import { World } from '../../sim/world.js';
-import { KINDS } from '../../sim/money.js';
+import { KINDS, runningOf } from '../../sim/money.js';
 import assert from 'node:assert/strict';
 import { hasCrane } from '../../sim/rail/repair.js';
 import { MONEY, STOCK } from '../../sim/data.js';
@@ -159,7 +159,7 @@ export class AutoPlayer {
   /** The repair engine of line l, bought when it is first needed, or null as long as there is no money for it. */
   mender(l) {
     if (l.had) return this.mender(l.had);
-    const w = this.w, c = w.trains.list.get(l.crane); if (c) return c; const cost = w.money.cost(MONEY.depot + STOCK.locos.crane.price); if (!l.home && !w.money.can(cost + 1000)) return null;
+    const w = this.w, c = w.trains.get(l.crane); if (c) return c; const cost = w.money.cost(MONEY.depot + STOCK.locos.crane.price); if (!l.home && !w.money.can(cost + 1000)) return null;
     this.stock({ wood: 30 * w.money.costs, iron: 60 * w.money.costs }); l.home ||= w.stations.addDepot(...l.back).id; const r = l.home ? w.trains.buy(l.home, 'crane', []) : {}; l.crane = r.id; return r.id ? r : null;
   }
   /** A second track at both stations of a line and a second train; tried again next month if something is in the way. */
@@ -173,6 +173,10 @@ export class AutoPlayer {
     this.stock({ iron: 60 }); const tr = w.trains.clone(l.train); if (!tr.id) return;
     tr.at = 1; l.grown = true; l.second = tr.id;
   }
+  /** What the trains in storage would have cost this day (PLAN §122: they cost nothing), added up in `saved`. */
+  spare() { const w = this.w; for (const t of w.trains.stored.values()) this.saved = (this.saved || 0) + runningOf(t.loco, t.wagons) * MONEY.paces[w.money.pace] * w.money.costs; }
+  /** A repair engine that is done stands still where it is (PLAN §122.4): the player sends it back into its depot. */
+  tidy() { const T = this.w.trains; for (const t of T.list.values()) if (hasCrane(t) && !t.job.size && !t.depotRun && !T.inDepot(t)) this.w.orders.toDepot(t, t.depot); }
   /** Which platforms trains stand at; and as the message about locked trains asks: a repair train in such a circle gives up its work (next month again). */
   look() {
     for (const s of this.w.stuck.list) if (s.kind === 'circle') { this.jams = (this.jams || 0) + 1; for (const id of s.ids) this.w.repair.clear(this.w.trains.list.get(id)); }
@@ -182,7 +186,7 @@ export class AutoPlayer {
   /** The pieces of the line a train runs on. */
   keysOf(tr) { const out = new Set(); for (const e of this.w.orders.round(tr).edges.values()) for (const [x, y, p] of e.pieces) out.add(this.w.trains.key(x, y, p)); return out; }
 
-  play(ticks) { for (let i = 0; i < ticks; i++) { this.w.step(); if (this.grow && i % 10 === 0) this.look(); if (this.w.tick % TICKS_PER_MONTH === 0) this.month(); } }
+  play(ticks) { for (let i = 0; i < ticks; i++) { this.w.step(); if (this.w.tick % TICKS_PER_DAY === 0) this.spare(); if (i % 10 === 0) this.tidy(); if (this.grow && i % 10 === 0) this.look(); if (this.w.tick % TICKS_PER_MONTH === 0) this.month(); } }
 }
 
 const books = m => KINDS.reduce((s, k) => s + m.total[k], 0);

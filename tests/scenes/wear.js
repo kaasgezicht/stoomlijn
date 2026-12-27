@@ -46,6 +46,6 @@ export async function run(page, { shot, expect }) {
   await page.waitForTimeout(400); await settle(page); expect(mid === 10 && /Mending/.test(await page.textContent('#trains .panel')), `at work (${mid} to go)`); await shot('-work');
   await page.evaluate(() => { game.world.stores.have.iron = 0; for (let i = 0; i < 30; i++) game.world.step(); }); await page.waitForTimeout(300);
   expect(/Waiting for iron/.test(await page.textContent('#trains .panel')), 'without iron it waits');
-  const done = await page.evaluate(() => { const w = game.world, tr = [...w.trains.list.values()][0]; w.stores.have.iron = 100; for (let i = 0; i < 6000 && !tr.hold; i++) w.step(); return { job: tr.job.size, worn: w.wear.stages.slice(1), home: !!w.trains.inDepot(tr) }; });
+  const done = await page.evaluate(() => { const w = game.world, tr = [...w.trains.list.values()][0]; w.stores.have.iron = 100; for (let i = 0; i < 6000 && tr.job.size; i++) w.step(); w.orders.toDepot(tr); for (let i = 0; i < 6000 && !w.storage.has(tr); i++) w.step(); return { job: tr.job.size, worn: w.wear.stages.slice(1), home: w.storage.has(tr) }; });
   expect(done.job === 0 && done.home && done.worn.every(v => v === 0), `all mended, and home (${JSON.stringify(done)})`);
 }

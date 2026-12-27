@@ -19,7 +19,7 @@ export class Roster {
     this.world.money.book('build', -p); this.owned.add(k); return null;
   }
   /** Is there a train with engine k? Then its plans can't be given back. */
-  used(k) { return [...this.world.trains.list.values()].some(t => t.loco === k); }
+  used(k) { return this.world.trains.all().some(t => t.loco === k); }
   export() { return [...this.owned].sort(); }
   import(list) { if (!Array.isArray(list) || list.some(k => !STOCK.locos[k])) throw new Error('an engine it does not know'); this.owned = new Set(list); }
 }

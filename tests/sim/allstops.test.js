@@ -26,7 +26,7 @@ test('a train without stops stays where it is, and the player is told after ten 
 test('a train whose stops are taken off brakes and waits; it can still go to a depot; a repair train without work is no alert', () => {
   const { w, d } = line([20, 60]), tr = w.trains.buy(d.id, 'tank', ['coach']); visitAll(w, tr); run(w, 150); assert.ok(tr.v > 0);
   w.orders.set(tr, []); let most = 0, v = tr.v; for (let i = 0; i < 300; i++) { w.step(); most = Math.max(most, v - tr.v); v = tr.v; } assert.equal(tr.v, 0); assert.ok(most < 0.6, `brakes as when the player stops it (${most})`);
-  w.orders.toDepot(tr); run(w, 3000); assert.ok(w.trains.inDepot(tr) && tr.hold);
+  w.orders.toDepot(tr); run(w, 3000); assert.ok(w.storage.has(tr));
   const q = line([20]), works = oldTrain(q.w, q.d.id, 'tank', ['works']); run(q.w, 300); assert.equal(works.v, 0); assert.equal(q.w.stuck.list.length, 0);
 });
 

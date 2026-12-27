@@ -9,7 +9,7 @@
 import { TRACK } from '../data.js';
 import { placeBill } from '../stores.js';
 import { Wear } from '../track/wear.js';
-import { canRepair } from './repair.js';
+import { canRepair, hasCrane } from './repair.js';
 
 export const O = TRACK.office;
 const EVERY = 50, TOO = 0.2, MOST = 40, STUCK = 600, LATER = 3000;
@@ -47,21 +47,21 @@ export class TrackOffice {
   /** Trains it sent that stand behind another, or have no way: off the job. */
   giveUp() {
     const w = this.world; for (const [k, t] of this.later) if (t <= w.tick) this.later.delete(k);
-    for (const tr of w.trains.list.values()) {
+    for (const tr of w.trains.all()) {
       if (!tr.sent || !tr.job.size) continue;
-      tr.sent = tr.v === 0 && !tr.hold && !tr.depotRun && tr.behind && !w.repair.spot(tr) ? tr.sent + EVERY : 1;
+      tr.sent = w.storage.has(tr) ? tr.sent + EVERY : tr.v === 0 && !tr.hold && !tr.depotRun && tr.behind && !w.repair.spot(tr) ? tr.sent + EVERY : 1;
       if (tr.sent > STUCK || (tr.lost && tr.v === 0 && !tr.depotRun && !w.repair.spot(tr))) { for (const k of tr.job.keys()) this.later.set(k, w.tick + LATER); w.repair.clear(tr); }
     }
   }
   /** Repair trains that can go now. */
   free() {
     const T = this.world.trains;
-    return [...T.list.values()].filter(tr => canRepair(tr) && tr.gang && !tr.drive && !tr.job.size && !tr.broke && !tr.limp && !(tr.hold && !T.inDepot(tr)) && !['visit', 'shed'].includes(tr.depotRun));
+    return T.all().filter(tr => canRepair(tr) && (hasCrane(tr) || T.list.has(tr.id)) && tr.gang && !tr.drive && !tr.job.size && !tr.broke && !tr.limp && !(tr.hold && !T.inDepot(tr)) && !['visit', 'shed'].includes(tr.depotRun));
   }
   /** Worn stretches that meet the conditions, worst first: [[piece keys, from the worst piece out]]. */
   stretches() {
     const w = this.world, taken = new Set(), at = new Map(), out = [], seen = new Set(), W = w.map.w;
-    for (const tr of w.trains.list.values()) { for (const k of tr.job.keys()) taken.add(k); if (tr.v === 0) for (const q of tr.path) taken.add(w.trains.key(q.x, q.y, q.p)); }      // not where a train stands
+    for (const tr of w.trains.all()) { for (const k of tr.job.keys()) taken.add(k); if (tr.v === 0) for (const q of tr.path) taken.add(w.trains.key(q.x, q.y, q.p)); }      // not where a train stands
     const worst = [];
     for (const k of w.wear.tonnes.keys()) {
       const v = w.wear.of(k); if (v < TOO || taken.has(k) || this.later.has(k)) continue;
@@ -86,9 +86,9 @@ export class TrackOffice {
   send() {
     const w = this.world, s = w.wear.stages; let n = 0; for (let i = this.stage; i <= 3; i++) n += s[i];
     this.why = 'none'; if (n < this.least) return;
-    if (![...w.trains.list.values()].some(tr => canRepair(tr) && tr.gang)) { this.why = 'train'; return; }
+    if (!w.trains.all().some(tr => canRepair(tr) && tr.gang)) { this.why = 'train'; return; }
     let free = this.free(); if (!free.length) { this.why = 'busy'; return; }
-    let left = w.stores.have.iron - this.keep; for (const tr of w.trains.list.values()) left -= w.repair.need(tr);       // what others need is spoken for
+    let left = w.stores.have.iron - this.keep; for (const tr of w.trains.all()) left -= w.repair.need(tr);       // what others need is spoken for
     for (const list of this.stretches().slice(0, 3)) {
       let iron = 0, count = 0, k = 0; for (; k < list.length && iron + w.repair.iron(list[k]) <= left; k++) { iron += w.repair.iron(list[k]); if (w.wear.stage(list[k]) >= this.stage) count++; }
       if (count < this.least) { this.why = 'iron'; continue; }
@@ -96,8 +96,9 @@ export class TrackOffice {
       const far = tr => { const h = tr.path[tr.path.length - 1]; return Math.hypot(h.x - g.x, h.y - g.y); };
       const go = free.sort((a, b) => far(a) - far(b) || a.id - b.id).slice(0, 3).find(tr => w.repair.reaches(tr, goals));
       if (!go) { this.why = 'way'; for (const key of keys) this.later.set(key, w.tick + LATER / 2); continue; }
+      const home = go.orders.length ? 0 : w.trains.inDepot(go)?.id || go.home || (go.depotRun === 'stay' && go.depotTo) || 0;      // from storage, or standing in a depot: it goes back there after
       for (const key of keys) w.repair.add(go, key);
-      go.sent = 1; left -= iron; this.why = ''; free = free.filter(tr => tr !== go); if (!free.length) return;
+      go.sent = 1; go.home = home; left -= iron; this.why = ''; free = free.filter(tr => tr !== go); if (!free.length) return;
     }
   }
 

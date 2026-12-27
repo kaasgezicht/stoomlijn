@@ -5,7 +5,16 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S7 on, S1 to S6 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase W, step W1: storage in the depot** (below, "Phase W"; PLAN §122), then W2 coal is never bought by itself and trains stop without it (PLAN §125), W3 the engine in front, also among other trains (PLAN §126), W4 messages that say what is wrong (PLAN §124) and W5 trains that roll in and out of the depot (PLAN §122); the player's questions are answered there. Build §122.6, §124.4, and §125.7 as written unless the player says otherwise. Phase S, W0 and W0b are done.
+**Phase W, step W2: coal is never bought by itself and trains stop without it** (below, "Phase W"; PLAN §125), then W3 the engine in front, also among other trains (PLAN §126), W4 messages that say what is wrong (PLAN §124) and W5 trains that roll in and out of the depot (PLAN §122); the player's questions are answered there. Build §122.6, §124.4, and §125.7 as written unless the player says otherwise. Phase S, W0, W0b and W1 are done.
+
+Handover from W1 Into storage and out again (27 Dec 2026, PLAN §122.7):
+- `sim/rail/storage.js`: `enter`, `send`, `keep`, `why`, `choices`; stored trains are in `trains.stored`. Use `trains.get(id)` and `trains.all()` for what the company has, `trains.list` for what is on the line. A train that comes out is a new object: look it up again by its id.
+- `ui/storage.js` has a depot's Storage, a stored train's panel, the list of depots with its marks, and `depotName`.
+- The repair engine stands still when done. The automatic player sends it back (`tidy` in `tests/sim/autoplayer.js`), as a player would.
+- Saves are v45 (`stored`, `out`, `depotTo`, `home`); `tests/sim/saves/` has one of it.
+- Two checks were changed, neither to let a fault by. `books.test.js`: "no runaway" leaves out what stored engines no longer cost (£11,300 in five years, all of the difference but £97). `upgradepay.test.js`: the brakes are measured from three starts over five years, as PLAN §118.7 says (one to five), instead of one start over four: with a start some steps later the old game gave anything from -£1,380 to £4,449 against a price of £3,250, so it passed by luck.
+- Carried over to W5: `tr.inside`, smoke and sound at the door.
+CHECKS
 
 Handover from W0b One signal for both directions (27 Dec 2026, PLAN §128 "As built"):
 - Two signals of one kind at one joint are drawn, tapped, deleted and changed as one (`posts`, `standing`, `twin` in `sim/build/signalplan.js`). Whoever goes over the signals to draw or to tap uses `standing(world)`, not `world.signals.list`.
@@ -877,6 +886,7 @@ T1 Signals in tight places (27 Dec 2026, PLAN §120): done.
 - Done when: each row of the table in §124.2 has a test with and without its cause; the save told of above earns fares again by doing only what the messages offer; no false alert in six worlds (§124.3); no two messages at once; saves of every version; scenes of each message and of the question at a via point on a phone and a desktop; the guide, How to play and the scenes that show names of works follow.
 
 **W5 In and out through the door.** Refs: §122.2, §122.5, §76, §87. The train rolls into the depot and out of it, wagon by wagon.
+- Carried over from W1: a train appears at the door and goes at once now; `tr.inside` (saved), its smoke and sound until the engine is in. `put` and `leave` in `sim/rail/storage.js` are where it begins and ends.
 - Done when: seen at 1x, 2x and 4x, for depots facing all eight ways, short and long trains, forwards and backwards; nothing shows behind or through the building; the track comes free as the train goes in, and no other train touches it; saved halfway it goes on; pictures looked at; frame time as before.
 
 ## Remaining, after the last step

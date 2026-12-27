@@ -49,7 +49,7 @@ test('lifted track is new when laid again, but not when the lifting is undone', 
   w.builder.demolish(41, 20); layPath(w.track, { x: 41, y: 20, side: 2, h: 0, z: 16 }, 'S'); assert.equal(w.wear.of(key(41)), 0);
 });
 
-test('a repair train mends all of the selected track for iron, then goes home', () => {
+test('a repair train mends all of the selected track for iron, then stands still', () => {
   const { w, d, key, wear } = setup(); wear(30, 50, 0.8);
   const tr = oldTrain(w, d.id, 'tank', ['works']), plain = { ...tr, wagons: ['coach'] };
   assert.equal(w.repair.add(plain, key(30)), false, 'only with a works wagon');
@@ -57,11 +57,12 @@ test('a repair train mends all of the selected track for iron, then goes home', 
   for (let x = 30; x <= 50; x++) assert.ok(w.repair.add(tr, key(x)));
   const need = w.repair.need(tr), iron = w.stores.have.iron;
   assert.ok(Math.abs(need - 21 * 0.8 * TRACK.repair.iron) < 0.01);
+  delete w.orders.idle;      // as in the game: without stops it stands
   const n = run(w, 6000, () => !tr.job.size);
   assert.equal(tr.job.size, 0, `all done (${n} steps)`);
   for (let x = 30; x <= 50; x++) assert.ok(w.wear.of(key(x)) < 0.05, `piece ${x}: ${w.wear.of(key(x))}`);
   assert.ok(Math.abs(iron - w.stores.have.iron - need) < 0.6, 'the iron it said');
-  run(w, 6000, () => tr.hold); assert.ok(tr.hold && w.trains.inDepot(tr), 'home');
+  run(w, 600); assert.equal(tr.v, 0); assert.ok(!tr.depotRun && !tr.hold && !w.trains.inDepot(tr), 'it stands where it was done'); w.orders.toDepot(tr); run(w, 6000, () => w.storage.has(tr)); assert.ok(w.storage.has(tr), 'sent home it is stored');
 });
 
 test('track up to the buffers, behind the train and at the depot is mended too', () => {

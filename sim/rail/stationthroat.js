@@ -58,7 +58,7 @@ function slant(st, tr, s, a, b, e, k, z) {
 export function planThroat(st, s, laid = []) {
   if (isYard(s.cls)) return null;
   const z = st.zAt(...laneTile(s, s.tracks[0], 0), s.axis), base = overlay(st.track), out = { pieces: [], signals: [], joined: 0, short: false, bad: [] };
-  const longest = Math.max(0, ...[...st.world.trains.list.values()].filter(t => t.orders.some(o => o.id === s.id && o.mode !== 'pass')).map(t => t.len)), over = Math.max(1, Math.ceil(longest + MARGIN - s.len));      // a train keeps MARGIN of track behind it
+  const longest = Math.max(0, ...st.world.trains.all().filter(t => t.orders.some(o => o.id === s.id && o.mode !== 'pass')).map(t => t.len)), over = Math.max(1, Math.ceil(longest + MARGIN - s.len));      // a train keeps MARGIN of track behind it
   let any = false; for (const q of laid) base.add(q.x, q.y, q.p, q.za, q.zb);
   for (const e of [-1, 1]) {
     const on = s.tracks.filter(o => runsOn(st, base, s, o, e)), loose = s.tracks.filter(o => !on.includes(o));

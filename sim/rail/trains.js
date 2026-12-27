@@ -13,11 +13,11 @@
 // (an engine for less as it wears), changing wagons pays or refunds the difference; at each station call the passengers get off and on.
 // A train driven by hand (tr.drive): driving.js. Coal, iron, wear and breakdowns are upkeep.js's; an engine that can't hold a gradient crawls over it.
 import { waits } from './meet.js';
+import { partsOf, lengthOf, priceOf, carsLen, G, ROLL, GRADE_PER_Q } from './cars.js';
 import { STOCK } from '../data.js';
 import { RUN_DT, PACE } from '../clock.js';
 import { otherSide, turn } from '../track/bits.js';
 import { SWITCH_KMH } from '../track/graph.js';
-import { MAX_GRADE } from '../track/track.js';
 import { plen, advance, reverse, trim, held } from './path.js';
 import { Switches } from './switches.js';
 import { ironOf, fresh } from './upkeep.js';
@@ -30,36 +30,28 @@ import { DRAW_MS, drawn } from './drawup.js';
 import { freshOrders, routed, stops, TURN_WAIT } from './orders.js';
 
 export { TURN_WAIT };
+export { slopeLoad, partsOf, lengthOf, priceOf, carsLen } from './cars.js';
 export const DWELL = 40, GIVE_UP = 40;   // steps: station stop, blocked before running back (TURN_WAIT: wait before that)
-const G = 9.81, ROLL = 0.002, GRADE_PER_Q = 0.0125;        // a quarter level per tile reads as a 1.25 % grade
 const KMH = 1 / 3.6, TILE_M = 16, CREEP = 8 * KMH;
 export const SIGHT_KMH = 15, SIGHT = SIGHT_KMH * KMH;      // on sight, past a signal at red (driving.js)
-
-/** Tonnes an engine pulls up the steepest slope (track.js MAX_GRADE) without slipping. */
-export const slopeLoad = k => STOCK.locos[k].te / (G * (MAX_GRADE * GRADE_PER_Q + ROLL)) - STOCK.locos[k].mass;
-/** The cars of a consist, front to back: [{ model, len, loco }]. */
-export function partsOf(loco, wagons) {
-  const out = STOCK.locos[loco].parts.map(p => ({ ...p, loco: true }));
-  for (const w of wagons) for (const p of STOCK.wagons[w].parts) out.push({ ...p, loco: false });
-  return out;
-}
-export const lengthOf = parts => parts.reduce((s, p) => s + p.len, 0) + STOCK.gap * (parts.length - 1);
-export const priceOf = (loco, wagons) => STOCK.locos[loco].price + wagons.reduce((s, w) => s + STOCK.wagons[w].price, 0);
-
-/** Length of the wagons alone (tiles): what needs a platform; longer than it, the train stands longer. */
-export const carsLen = (loco, wagons) => (wagons.length ? lengthOf(partsOf(loco, wagons)) - lengthOf(partsOf(loco, [])) - STOCK.gap : 0);
 
 export class Trains extends Switches {
   /** @param {import('../world.js').World} world */
   constructor(world) {
     super();
     this.world = world;
-    this.list = new Map();
+    this.list = new Map();           // the trains on the line
+    this.stored = new Map();         // and those in storage (storage.js)
     this.next = 1;
     this.occ = new Map();            // piece key -> the train on it (rebuilt every step)
     this.left = new Set();           // pieces trains have just left, still in their paths: free to run on, not to lift
     this.rode = new Map();           // tile index -> last world tick a train stood on it
   }
+
+  /** Train number id, on the line or in storage. */
+  get(id) { return this.list.get(id) || this.stored.get(id); }
+  /** All of them: for what counts, names or changes what the company has, not for what moves. */
+  all() { return [...this.list.values(), ...this.stored.values()]; }
 
   key(x, y, p) { return (y * this.world.map.w + x) * 12 + p; }
   occupied(x, y) { for (let p = 0; p < 12; p++) if (this.occ.has(this.key(x, y, p)) || this.left.has(this.key(x, y, p))) return true; return false; }
@@ -93,8 +85,8 @@ export class Trains extends Switches {
     money?.book('trains', -price, tr.id);
     return tr;
   }
-  /** Put train `base` on the line out of depot d (its loco on the depot tile). Returns it or { why }. */
-  place(base, d) {
+  /** Put train `base` on the line out of depot d (its loco on the depot tile). Returns it or { why }. dry: only see if it can. */
+  place(base, d, dry = false) {
     const len = lengthOf(partsOf(base.loco, base.wagons));
     const tr = { ...base, depot: d.id, len, path: [{ x: d.x, y: d.y, p: d.p, s: otherSide(d.p, d.out) }],
       d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0, res: [], behind: 0, atRed: false, pull: 0, drive: null, legs: [0, 0, 0] };
@@ -104,6 +96,7 @@ export class Trains extends Switches {
     trim(tr);
     if (r.end && r.moved < len - 1e-6) return { why: 'noRoom' };
     if (tr.path.some(q => this.world.claims.owner(q, tr.id))) return { why: 'depotBusy' };
+    if (dry) return tr;
     this.list.set(tr.id, tr);
     this.refreshOcc();
     return tr;
@@ -116,10 +109,10 @@ export class Trains extends Switches {
   }
   /**
    * Rebuild a train standing in a depot with other wagons (the wagon editor): it is put back on
-   * the line out of that depot, loco first. Returns { tr, cost (+ paid, - refunded) } or { why }.
+   * the line out of that depot, loco first; a stored one stays in. Returns { tr, cost (+ paid, - refunded) } or { why }.
    */
   recompose(id, wagons) {
-    const tr = this.list.get(id), d = this.inDepot(tr);
+    const tr = this.get(id), d = this.inDepot(tr), stored = this.stored.has(id);
     if (!tr) return { why: 'noTrain' };
     if (!d) return { why: 'notInDepot' };
     if (wagons.some(w => !STOCK.wagons[w])) return { why: 'unknown' };
@@ -130,8 +123,8 @@ export class Trains extends Switches {
     const bill = { iron: this.bill(tr.loco, wagons).iron - this.bill(tr.loco, tr.wagons).iron };
     if (money && !money.can(cost)) return { why: 'money' };
     if (stores.short(bill)) return { why: 'iron' };
-    this.world.claims.release(tr); this.list.delete(id);
-    const r = this.place({ ...tr, load: 0, wagons: [...wagons] }, d);
+    if (!stored) { this.world.claims.release(tr); this.list.delete(id); }
+    const r = stored ? Object.assign(tr, { wagons: [...wagons], len: lengthOf(partsOf(tr.loco, wagons)) }) : this.place({ ...tr, load: 0, wagons: [...wagons] }, d);
     if (r.why) { this.list.set(id, tr); this.refreshOcc(); return r; }
     money?.book('trains', -cost, id); stores.take(bill);
     if (!canRepair(r)) this.world.repair.clear(r);
@@ -143,15 +136,15 @@ export class Trains extends Switches {
   valueOf(tr) { return this.world.money.cost(priceOf(tr.loco, tr.wagons) - STOCK.locos[tr.loco].price * this.world.upkeep.lost(tr)); }
   /** Sell a train that stands in a depot; its iron comes back too. */
   sell(id) {
-    const tr = this.list.get(id); if (!tr || !this.inDepot(tr)) return false;
+    const tr = this.get(id); if (!tr || !this.inDepot(tr)) return false;
     this.world.money?.book('trains', this.valueOf(tr)); this.world.stores.take(this.bill(tr.loco, tr.wagons), -1);
-    this.world.claims.release(tr); this.list.delete(id); this.world.gantry?.forget(id); this.refreshOcc(); return true;
+    this.world.claims.release(tr); this.list.delete(id); this.stored.delete(id); this.world.gantry?.forget(id); this.refreshOcc(); return true;
   }
   /** What a copy of a train has: wagons that can't be bought any more are left out. */
   cloneOf(tr) { return tr.wagons.filter(w => !STOCK.wagons[w].old); }
   /** Buy the same train again at its depot, with the same route. */
   clone(id) {
-    const tr = this.list.get(id), r = tr ? this.buy(tr.depot, tr.loco, this.cloneOf(tr)) : { why: 'noTrain' };
+    const tr = this.get(id), r = tr ? this.buy(tr.depot, tr.loco, this.cloneOf(tr)) : { why: 'noTrain' };
     if (r.id) this.world.orders.set(r, tr.orders);
     return r;
   }
@@ -166,7 +159,7 @@ export class Trains extends Switches {
     this.refreshOcc();
     this.stepping = true; this.traffic = this.world.signals.use = null;       // wayfind.js notes once per step where the trains are
     for (const tr of this.list.values()) this.run(tr);
-    this.stepping = false; this.traffic = this.world.signals.use = null;
+    this.stepping = false; this.traffic = this.world.signals.use = null; this.world.storage.step();
     this.refreshOcc();
   }
 
@@ -285,7 +278,7 @@ export class Trains extends Switches {
   dwell(tr, s) { return Math.round(DWELL * Math.min(3, Math.max(1, s ? carsLen(tr.loco, tr.wagons) / s.len : 1))); }
 
   /** Is piece q in a depot train tr is on its way to? */
-  wanted(tr, q) { const d = this.world.stations.depotAt(q.x, q.y); return !!d && (tr.depotRun !== 'shed' || d.shed); }
+  wanted(tr, q) { const d = this.world.stations.depotAt(q.x, q.y); return !!d && (tr.depotRun !== 'shed' || d.shed) && !(tr.depotRun === 'stay' && tr.depotTo && tr.depotTo !== d.id); }
   /** Standing still: call at the station, turn round at a track end, or wait for the train ahead. */
   arrive(tr, stop, end) {
     if (stop && stop.at > 0.02 && !end) return;              // still pulling away
@@ -298,9 +291,9 @@ export class Trains extends Switches {
     } else if (kind === 'fill') this.world.lineside.call(tr, stop.id);
     else if (kind === 'end' || kind === 'depot') {
       tr.wait = TURN_WAIT; tr.turn = kind === 'end'; tr.blocked = 0;
-      if (!this.inDepot(tr)) return;
-      if (tr.depotRun === 'stay') tr.hold = true;
-      tr.depotRun = '';
+      const d = this.inDepot(tr); if (!d) return;
+      if (tr.depotRun === 'stay') { if (!tr.depotTo || tr.depotTo === d.id) return this.world.storage.enter(tr, d); }      // into storage
+      else tr.depotRun = '';
       this.world.upkeep.depot(tr);
     } else if (kind === 'signal') {                          // it waits for green; a routed one looks for a way round now and then
       tr.behind = stop.id; tr.atRed = true;
@@ -328,18 +321,20 @@ export class Trains extends Switches {
   }
 
   export() {
-    return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(t => ({
+    const save = t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
       flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0, pull: t.pull, legs: [...t.legs], drive: t.drive && { ...t.drive },
-      coal: t.coal, water: t.water, served: t.served, wear: t.wear, broke: t.broke, limp: t.limp, care: t.care, hurt: t.hurt, rescue: t.rescue, auto: t.auto, work: t.work, gang: t.gang, sent: t.sent, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) })) };
+      coal: t.coal, water: t.water, served: t.served, wear: t.wear, broke: t.broke, limp: t.limp, care: t.care, hurt: t.hurt, rescue: t.rescue, auto: t.auto, work: t.work, gang: t.gang, sent: t.sent, home: t.home, res: t.res, behind: t.behind, atRed: t.atRed, ...this.world.orders.export(t) });
+    return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(save), stored: [...this.stored.values()].map(t => ({ ...save(t), out: t.out })) };
   }
   import(o) {
     if (!o) return;
     this.next = o.next;
     this.switches = new Map(o.switches);
-    for (const t of o.trains) {
+    for (const [map, list] of [[this.list, o.trains], [this.stored, o.stored]]) for (const t of list) {
+      if (map === this.stored && !this.world.stations.depots.has(t.depot)) throw new Error(`train ${t.name} is stored in a depot that is gone`);
       const len = lengthOf(partsOf(t.loco, t.wagons));
-      this.list.set(t.id, { ...t, legs: [...t.legs], len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0, odo: 0, ...this.world.orders.import(t) });
+      map.set(t.id, { ...t, legs: [...t.legs], len, path: t.path.map(([x, y, p, s]) => ({ x, y, p, s })), lastMove: 0, odo: 0, ...this.world.orders.import(t) });
     }
     this.refreshOcc(); this.world.claims.restore();
   }

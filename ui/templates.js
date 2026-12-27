@@ -116,7 +116,7 @@ export class TemplateTool {
   roomHtml() {
     if (this.name !== LOOP) return '';
     let n = 0; while (n < STOCK.maxWagons && lengthOf(partsOf('mixed', Array(n + 1).fill('coach'))) <= this.plan.room) n++;
-    const long = [...this.world().trains.list.values()].find(t => t.len + 0.5 > this.plan.ring);
+    const long = this.world().trains.all().find(t => t.len + 0.5 > this.plan.ring);
     return `<div>${long ? `<b class="red">${B.loopShort(long.name)}</b>` : B.loopRoom(n)}</div>`;
   }
 

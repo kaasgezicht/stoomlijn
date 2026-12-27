@@ -23,7 +23,7 @@ export const STOCK_TEXT = {
         real: 'built from 1926, one of the first standard engines of the German state railway. Some were still at work in the 1970s.' },
       mallard: { use: 'For the longest and fastest passenger lines.', good: 'the fastest of all, and sparing with coal.', bad: 'the dearest of all; it needs long, straight lines to show its speed.',
         real: 'on 3 July 1938 it reached 203 km/h (126 mph): still the record for steam.' },
-      crane: { use: 'Mends worn track, with iron from your stores. It leaves its depot when there is work and goes home when it is done.', good: 'does it all alone, lets other trains by on its way, and runs just as fast backwards.', bad: 'takes no wagons and has no route: it earns nothing itself.' },
+      crane: { use: 'Mends worn track, with iron from your stores. It sets out as soon as it has work, and when all is mended it stands still where it is until you send it on or back into a depot.', good: 'does it all alone, lets other trains by on its way, and runs just as fast backwards.', bad: 'takes no wagons and has no route: it earns nothing itself.' },
     },
     cargo: { wood: 'logs', bulk: 'coal or iron ore, one kind at a time' },
     where: { wood: ['the crane of a wood station at a sawmill.', 'the crane of a wood station at a wood workshop.'], bulk: ['the chute of a coal and iron station at a mine.', 'the pit of a coal and iron station at a factory.'] },

@@ -19,9 +19,9 @@ const line = (rules = {}) => {
 };
 
 test('a company grows steadily, not by leaps: every year it is worth more, never much more than the year before', () => {
-  const { w } = play('d1', 5, { lines: 2 }), ms = w.books.months; assert.equal(ms.length, 60); assert.deepEqual(ms.map(e => e.m), [...Array(60).keys()]);
+  const { w, a } = play('d1', 5, { lines: 2 }), ms = w.books.months; assert.equal(ms.length, 60); assert.deepEqual(ms.map(e => e.m), [...Array(60).keys()]);
   const v = [12, 24, 36, 48, 60].map(n => ms[n - 1].value), up = v.slice(1).map((x, i) => x - v[i]); assert.ok(up.every(d => d > 10000), `${v}`);
-  assert.ok(Math.max(...up) < 4 * Math.min(...up) && v.at(-1) < 5.5 * MONEY.start, `no runaway: ${v}`);      // 540,000; 493,000 before the start held 550 t more iron, which it then bought for 56,000 (PLAN §118.4)
+  assert.ok(Math.max(...up) < 4 * Math.min(...up) && v.at(-1) - a.saved < 5.5 * MONEY.start, `no runaway: ${v}, saved ${a.saved}`);      // 540,000; 493,000 before the start held 550 t more iron, which it then bought for 56,000 (PLAN §118.4); what the engines in storage no longer cost (11,300, PLAN §122) is not counted
   // the months add up to the books, and to the cash
   for (const k of KINDS) assert.equal(ms.reduce((s, e) => s + e[k], 0) + w.money.month[k], w.money.total[k], k);
   let cash = MONEY.start; for (const e of ms) { const loan = e.m ? ms[e.m - 1].loan : 0; cash += sum(e) + e.loan - loan; assert.equal(e.cash, cash, `month ${e.m}`); }

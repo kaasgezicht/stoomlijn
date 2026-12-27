@@ -2139,7 +2139,7 @@ After six years, before phase S (`e198cb6`) and now:
 - `data/stock.json`: `crane`, 42 t, 62 kN, 180 kW, 50 km/h both ways, £6,000 and 50 t of iron, £20 a day, not £50 as the tank engine: it stands at home nine tenths of the time. The works wagon is `old`: no card in the store, `buy` refuses it ('old'), Change wagons keeps the one a train has, Clone leaves it out.
 - **It mends the piece ahead of it** and rolls on over new track; it stops just before the piece and claims it (`repair.spot(tr)` → `{ key, q, hand }`). Worn track under it: it rolls off first, the way it has room; without room the crew mends by hand.
 - **Letting others by** (`sim/rail/aside.js`). In nobody's way, it doesn't set out while a train comes along the track it would run onto (`clear`; it goes after about a hundred seconds all the same). Met on the way, it goes to the nearest track off the others' ways: a depot, a siding, the end of the line (`aside`), and returns when they are by. **While it mends it gives way to nobody**: the others wait at their stations until all is mended, as with the works wagon. Making way during the work was tried: with two trains on a line it hardly mended at all, and fares fell to a quarter.
-- When done it goes home to the depot it was bought in, not to the nearest: there it kept trains from their coal.
+- When done it goes home to the depot it was bought in, not to the nearest: there it kept trains from their coal. (Since W1 it stands still when done, §122.4.)
 - **What it can't get at, by hand**: on a single line it and a standing train may never change places. The crew walks up to 12 tiles past a train that stands right before it, and mends there (`beyond`).
 - Its panel opens with Repair track, has no Route and no Change wagons; its state says ready in the depot, on its way, mending, letting another by. The second train's lesson and the guided start don't count it as a train.
 - **Money**, thousands of £ less the loan after six years, before (engine with works wagon) and now. One train on the line: d1 392 and 405, s1 258 and 269, a1 249 and 247, g1 295 and 299. Two trains: d1 161 and 143, s1 150 and 147, a1 128 and 129, g1 166 and 167. In d1 the game before still had 138 worn pieces to mend.
@@ -2417,6 +2417,15 @@ The player: "When trains are sent to the depot, I want them to disappear into th
 2. With Automatic repairs the engine goes back into storage by itself. Reason: the office gave it its order, and otherwise it would be left standing on the line after every job.
 3. A new train comes out of the depot when bought, as now, not into storage. Reason: one buys it to run it.
 4. Send out brings a train out at the depot where it is stored, nowhere else. Reason: trains don't jump over the map.
+
+### 122.7 As built (step W1, 27 Dec 2026)
+- A stored train is one and the same object in `world.trains.stored`, on paper on its depot's tile, facing out. What needs a train in a depot (selling, wagons, overhaul, a copy) then takes it as it is. `trains.get(id)` and `trains.all()` reach both kinds; whatever moves, draws or sounds goes over `trains.list` as before.
+- A train sent out waits as long as a train stands before the door, is on its way in, or work on it isn't done. One comes out of a depot at a time. The player's order to an engine in storage (Repair track) sends it out by itself, and it stays out; so does one that the track office finds outside.
+- The engine that the track office takes from storage, or finds standing in a depot, goes back into that depot. An old train with a works wagon is taken from the line only, not out of storage: it has a route of its own.
+- The names of depots come from the nearest village within 60 tiles, with a number where it has several; far from all villages "Depot 1".
+- While the list of depots is open, only the depots have names in the world and on the map.
+- The player's save of 27 December (`fenley2`) runs 6,000 steps byte for byte as before.
+- Not in this step: rolling in and out through the door (W5), so `tr.inside` is not there yet.
 
 ## 123. Three wagons (planned 27 Dec 2026, step W0)
 The player: "I don't see the added benefit of the longer and first class wagons. They bloat the game without adding any fun. Remove them from the game." Then: "Remove the brake third as well and keep just the longer goods wagons." Asked whether the short goods wagons go: yes.

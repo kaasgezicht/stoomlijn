@@ -1,5 +1,5 @@
 // The repair engine at work (S3, PLAN §118.5, §118.9): it mends the piece ahead of it and rolls on over new track; worn track under it, at the end of a line and behind
-// it too; by hand where it has no room; by hand what a standing train keeps it from; it waits for iron and for green, claims what it works on, gets out of the way on a single line, goes home; it takes no wagons and has no route.
+// it too; by hand where it has no room; by hand what a standing train keeps it from; it waits for iron and for green, claims what it works on, gets out of the way on a single line, stands still when done; it takes no wagons and has no route.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TileMap } from '../../sim/map.js';
@@ -34,12 +34,13 @@ function watch(w, tr, n = 20000, more = () => false) {
   return hand;
 }
 
-test('it mends the piece ahead of it, one by one, rolls on over the new track, takes the iron it said, and goes home', () => {
+test('it mends the piece ahead of it, one by one, rolls on over the new track, takes the iron it said, and stands still', () => {
   const { w, d, key, wear, job } = setup(); wear(30, 50, 0.8); const tr = w.trains.buy(d.id, 'crane', []); assert.ok(tr.id, tr.why); job(tr, 30, 50);
   const need = w.repair.need(tr), iron = w.stores.have.iron, seen = []; assert.ok(Math.abs(need - 21 * 0.8 * TRACK.repair.iron) < 0.01);
   assert.equal(watch(w, tr, 9000, () => { const n = 21 - tr.job.size; if (n && seen.length < n) { seen.push(tr.path.at(-1).x); assert.ok(!tr.job.has(key(tr.path.at(-1).x)), 'what it stands on is new'); } return false; }), 0);
   assert.equal(tr.job.size, 0); for (let x = 30; x <= 50; x++) assert.ok(w.wear.of(key(x)) < 0.05, `piece ${x}`); assert.ok(seen.every((x, i) => !i || x >= seen[i - 1]), `${seen}`);
-  assert.ok(Math.abs(iron - w.stores.have.iron - need) < 0.6); run(w, 6000, () => tr.hold); assert.ok(tr.hold && w.trains.inDepot(tr), 'home');
+  assert.ok(Math.abs(iron - w.stores.have.iron - need) < 0.6); const q = tr.path.at(-1), at = [q.x, tr.d]; run(w, 1200); assert.deepEqual([tr.path.at(-1).x, tr.d, tr.v, tr.hold, tr.depotRun], [...at, 0, false, ''], 'it stands where it was done'); assert.equal(w.stuck.list.length, 0, 'no alert');
+  w.orders.toDepot(tr); run(w, 6000, () => w.storage.has(tr)); assert.deepEqual(w.storage.at(d.id), [tr], 'sent home it is stored'); assert.equal(w.trains.occ.size, 0);
 });
 
 test('worn track under it when it starts, in the depot, behind it and up to the buffers: it moves off it and comes back', () => {
@@ -70,7 +71,7 @@ test('running backwards, at a switch and on both its ways', () => {
   for (const e of w.graph.edges.values()) for (const [x, y, p] of e.pieces) if (x >= 22 && x <= 29) w.wear.set(w.trains.key(x, y, p), TRACK.life * 0.7);
   const ks = [...w.wear.tonnes.keys()].filter(k => w.wear.of(k) > 0.5); assert.ok(ks.length > 10 && [...w.graph.nodes.values()].some(n => n.kind === 'switch'), 'a switch'); for (const k of ks) assert.ok(w.repair.add(tr, k));
   assert.equal(watch(w, tr), 0); assert.equal(tr.job.size, 0); for (const k of ks) assert.ok(w.wear.of(k) < 0.05, `${k}`);
-  run(w, 5000, () => tr.hold); assert.ok(w.trains.inDepot(tr));
+  w.orders.toDepot(tr); run(w, 5000, () => w.storage.has(tr)); assert.ok(w.storage.has(tr));
 });
 
 test('another train is not run into; what lies under one that stands in the way is mended by hand, under one that runs it is not', () => {
@@ -93,8 +94,8 @@ test('on a single line it gets out of the way of the train it meets, and finishe
     const { w, d, wear, job } = setup('90S'), a = w.stations.add(12, 20, 4), b = w.stations.add(82, 20, 4), o = w.trains.buy(d.id, 'tank', ['coach']); w.orders.set(o, [{ id: a.id }, { id: b.id }]); run(w, 6000, () => o.station === b.id);
     if (end === 'far') run(w, 6000, () => o.station === a.id && o.v === 0);
     const tr = w.trains.buy(d.id, 'crane', []); assert.ok(tr.id, `${end}: ${tr.why}`); wear(40, 60, 0.7); job(tr, 40, 60); let calls = 0, was = o.station, stands = 0, most = 0;
-    run(w, 30000, () => { if (o.station && o.station !== was) calls++; was = o.station; stands = o.v ? 0 : stands + 1; most = Math.max(most, stands); return calls > 7 && !tr.job.size && tr.hold; });
-    assert.equal(tr.job.size, 0, `${end}: all mended`); assert.ok(tr.hold && w.trains.inDepot(tr), `${end}: home`); assert.ok(calls > 7 && most < 1500, `${end}: ${calls} calls, stood ${most} steps`); assert.equal(w.stuck.list.length, 0);
+    run(w, 30000, () => { if (o.station && o.station !== was) calls++; was = o.station; stands = o.v ? 0 : stands + 1; most = Math.max(most, stands); if (!tr.job.size && !tr.depotRun && !w.storage.has(tr)) w.orders.toDepot(tr); return calls > 7 && w.storage.has(tr); });
+    assert.equal(tr.job.size, 0, `${end}: all mended`); assert.ok(w.storage.has(tr), `${end}: home`); assert.ok(calls > 7 && most < 1500, `${end}: ${calls} calls, stood ${most} steps`); assert.equal(w.stuck.list.length, 0);
   }
 });
 
@@ -115,13 +116,13 @@ test('a save in the middle of the work, and on its way out of the way, goes on t
   assert.ok(n > 1, `${n} moments`);
 });
 
-test('it goes home to its own depot, not to a nearer one, which others need', () => {
+test('it goes home to the depot it is sent to, not to a nearer one', () => {
   const { w, d, wear, job } = setup('90S'), far = w.stations.addDepot([...w.graph.nodes.values()].filter(n => n.kind === 'end').map(n => n.ends[0].x).find(x => x > 50), 20); assert.ok(far.id, far.why);
-  const tr = w.trains.buy(d.id, 'crane', []); wear(84, 86, 0.7); job(tr, 84, 86); run(w, 9000, () => !tr.job.size); assert.equal(tr.job.size, 0); run(w, 9000, () => tr.hold); assert.equal(w.trains.inDepot(tr)?.id, d.id);
+  const tr = w.trains.buy(d.id, 'crane', []); wear(84, 86, 0.7); job(tr, 84, 86); run(w, 9000, () => !tr.job.size); assert.equal(tr.job.size, 0); w.orders.toDepot(tr, d.id); run(w, 9000, () => w.storage.has(tr)); assert.deepEqual(w.storage.at(d.id), [tr]); assert.deepEqual(w.storage.at(far.id), []);
 });
 
 test('two trains on a single line: they wait for it, all is mended in one go, and they earn nearly what they did', () => {
-  const { w, a } = play('d1', 5, { grow: true }), crane = [...w.trains.list.values()].find(t => t.loco === 'crane'); assert.ok(a.lines[0].grown && crane);
+  const { w, a } = play('d1', 5, { grow: true }), crane = w.trains.all().find(t => t.loco === 'crane'); assert.ok(a.lines[0].grown && crane);
   assert.ok(w.office.mended > 150, `${w.office.mended} mended`); assert.ok(w.wear.stages[3] < 5, `worn out: ${w.wear.stages}`); assert.equal(w.stuck.list.length, 0); const m = w.money.total; assert.ok(m.fares > 150000, `fares ${m.fares}`);
 });
 

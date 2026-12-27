@@ -4,7 +4,7 @@
 // via points: a piece of track to go over ({ via: [x, y, p] }). A stop may name a platform (lane: the y,
 // or x, of its track): the train keeps to it, unless it is blocked for long. It finds its way (wayfind.js), sets the switches as it comes
 // to them, passes other stations without stopping, and turns round where that is the way. "Go to depot" sends
-// it to the nearest free depot: to stay there, or (due for an overhaul) to go on afterwards. A train
+// it to the depot chosen (depotTo), where it is stored (storage.js); for coal or an overhaul (visit, shed) it goes to the nearest free one and on afterwards. A train
 // without orders stands still and waits for some (PLAN §119; stuck.js tells the player).
 // Per train: orders [{ id, mode, lane (or null) } or { id: 0, mode: 'pass', via }], at (index), any (any
 // platform will do now; a repair engine: it gets out of the way, aside.js; others: 2 before they turn back for that, 3 on their way), calling (at its stop now), depotRun ('', 'stay',
@@ -22,7 +22,7 @@ export const MODES = ['auto', 'full', 'unload', 'none', 'pass'], MAX_ORDERS = 24
 const LOOK = 25, LONG = 40, TURN = -1200;                                  // a repair engine lets others by first: steps between looks, and how many before it goes all the same; then it waits for its turn at red (tr.blocked counts up from TURN) and lets nobody by until it is over
 const ROUND = 130, TIMES = 2.5;                              // to have the engine in front a way may be this many times as long as the plain one, and this many tiles more
 export const TURN_WAIT = 10, AGAIN = 25;                    // steps: standing before running back; between tries to fill up
-export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', plan: null, lost: false, job: new Map(), mending: 0 });
+export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', depotTo: 0, home: 0, plan: null, lost: false, job: new Map(), mending: 0 });
 /** Does the train stop for this order? */
 export const stops = o => o.mode !== 'pass';
 /** Does it find its own way? (Not while the player drives it.) */
@@ -75,19 +75,23 @@ export class Orders {
     if (i === tr.at) this.replan(tr);
   }
   goTo(tr, i) { if (tr.orders[i]) { tr.at = i; tr.calling = tr.any = false; this.replan(tr); } }
-  /** To the nearest depot and stay; again: never mind. */
-  toDepot(tr) {
-    if (this.world.trains.inDepot(tr)) { tr.hold = true; return; }
-    tr.depotRun = tr.depotRun === 'stay' ? '' : 'stay'; tr.calling = false; tr.hold = false; this.replan(tr);
+  /** To depot `id` (0: the nearest) and into storage there, at once if it stands in it; again: never mind. */
+  toDepot(tr, id = 0) {
+    const S = this.world.storage, here = this.world.trains.inDepot(tr); if (S.has(tr)) return;
+    if (here && (!id || id === here.id)) return S.enter(tr, here);
+    const off = tr.depotRun === 'stay' && (!id || id === tr.depotTo);
+    tr.depotTo = off ? 0 : id || S.choices(tr).find(c => c.tiles !== null)?.d.id || 0; tr.depotRun = off ? '' : 'stay'; tr.home = 0; tr.calling = tr.any = false; tr.hold = false; this.replan(tr);
   }
+  /** Depot `id` came or went: trains on their way there look again. */
+  depotChanged(id) { for (const tr of this.world.trains.list.values()) if (tr.depotRun && (!tr.depotTo || tr.depotTo === id)) this.replan(tr); }
   replan(tr) { tr.plan = null; tr.lost = false; }
   /** A station went away: out of every list. */
-  forget(id) { for (const tr of this.world.trains.list.values()) if (tr.orders.some(o => o.id === id)) { const gone = tr.orders.slice(0, tr.at).filter(o => o.id === id).length; tr.at -= gone; this.set(tr, tr.orders.filter(o => o.id !== id)); } }
+  forget(id) { for (const tr of this.world.trains.all()) if (tr.orders.some(o => o.id === id)) { const gone = tr.orders.slice(0, tr.at).filter(o => o.id === id).length; tr.at -= gone; this.set(tr, tr.orders.filter(o => o.id !== id)); } }
 
   /** The routes that call at station id, and what `forget` leaves of them, to put back if it returns: [[train, orders, at, left]]. */
-  note(id) { return [...this.world.trains.list.values()].filter(tr => tr.orders.some(o => o.id === id)).map(tr => [tr.id, tr.orders.map(o => ({ ...o })), tr.at, JSON.stringify(tr.orders.filter(o => o.id !== id))]); }
+  note(id) { return this.world.trains.all().filter(tr => tr.orders.some(o => o.id === id)).map(tr => [tr.id, tr.orders.map(o => ({ ...o })), tr.at, JSON.stringify(tr.orders.filter(o => o.id !== id))]); }
   /** Give trains their noted routes back, unless the player changed them since. */
-  restore(list) { for (const [id, orders, at, left] of list) { const tr = this.world.trains.list.get(id); if (tr && JSON.stringify(tr.orders) === left) { tr.at = at; this.set(tr, orders); } } }
+  restore(list) { for (const [id, orders, at, left] of list) { const tr = this.world.trains.get(id); if (tr && JSON.stringify(tr.orders) === left) { tr.at = at; this.set(tr, orders); } } }
 
   // ---- finding the way ----
   /** Tiles from the head to where the plan has the train stop and set back, along pieces ([{ q, at }] of the claims, or its path). Infinity: not there. */
@@ -99,6 +103,7 @@ export class Orders {
   goals(tr, to = tr.orders[tr.at]?.id, lane = null) {
     const { stations: st, track, trains } = this.world;
     if (to === 'job') return this.world.repair.goals(tr);
+    const one = tr.depotRun === 'stay' && tr.depotTo; if (to === 'depot' && one) { const d = st.depots.get(one); return d ? [{ x: d.x, y: d.y, p: d.p }] : []; }      // the one chosen, also while another is on its way into it
     if (to === 'depot') return [...st.depots.values()].filter(d => { if (tr.depotRun === 'shed' && !d.shed) return false; const o = trains.occ.get(trains.key(d.x, d.y, d.p)); return !o || o === tr.id; }).map(d => ({ x: d.x, y: d.y, p: d.p }));
     const s = st.list.get(to), out = [];
     if (s && lane !== null && !this.lanes(s).includes(lane)) lane = null;       // that platform is gone
@@ -121,10 +126,7 @@ export class Orders {
   /** The way for order number `at` (or to the depot or its job): through its via points to the next stop. opts as findWay's. */
   way(tr, opts = {}, at = tr.at, any = tr.any) {
     const w = this.world; if (tr.v > 0) opts = { ...opts, keep: w.claims.kept(tr) };
-    if (tr.depotRun) {                                       // a repair engine goes home, to the depot it was bought in, if it can
-      const all = this.goals(tr, 'depot'), d = hasCrane(tr) && tr.depotRun === 'stay' && w.stations.depots.get(tr.depot), own = d ? all.filter(q => q.x === d.x && q.y === d.y) : [];
-      return (own.length && findWay(w, tr, own, opts)) || findWay(w, tr, all, opts);
-    }
+    if (tr.depotRun) return findWay(w, tr, this.goals(tr, 'depot'), opts);
     if (tr.job.size) return findWay(w, tr, this.goals(tr, 'job'), opts) || w.repair.offWay(tr, opts.turn);
     let way = null;
     for (let n = 0; n < tr.orders.length; n++, at = (at + 1) % tr.orders.length) {
@@ -262,11 +264,11 @@ export class Orders {
   // ---- save ----
   export(tr) {
     const v = this.world.graph.version;
-    return { orders: tr.orders.map(o => [o.id, o.mode, o.lane ?? null, o.via ?? null]), at: tr.at, any: tr.any, calling: tr.calling, depotRun: tr.depotRun,
+    return { orders: tr.orders.map(o => [o.id, o.mode, o.lane ?? null, o.via ?? null]), at: tr.at, any: tr.any, calling: tr.calling, depotRun: tr.depotRun, depotTo: tr.depotTo,
       job: [...tr.job.values()], mending: tr.mending, turns: tr.plan?.version === v ? [...tr.plan.turns] : null, cut: !!tr.plan?.cut, stop: tr.plan?.version === v ? tr.plan.stop || null : null, lost: tr.lost === v ? 1 : tr.lost === -v ? -1 : 0 };
   }
   import(o) {
     const v = this.world.graph.version, key = q => this.world.trains.key(...q);
-    return { job: new Map(o.job.map(q => [key(q), q])), mending: o.mending, orders: o.orders.map(([id, mode, lane, via]) => (via ? { id, mode, via } : { id, mode, lane })), at: o.at, any: o.any, calling: o.calling, depotRun: o.depotRun, plan: o.turns && { version: v, turns: new Map(o.turns), cut: o.cut, stop: o.stop }, lost: o.lost ? o.lost * v : false };
+    return { job: new Map(o.job.map(q => [key(q), q])), mending: o.mending, orders: o.orders.map(([id, mode, lane, via]) => (via ? { id, mode, via } : { id, mode, lane })), at: o.at, any: o.any, calling: o.calling, depotRun: o.depotRun, depotTo: o.depotTo, plan: o.turns && { version: v, turns: new Map(o.turns), cut: o.cut, stop: o.stop }, lost: o.lost ? o.lost * v : false };
   }
 }
