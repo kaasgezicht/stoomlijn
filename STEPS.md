@@ -11,7 +11,8 @@ Handover from Stations on slanting track (28 Dec 2026, PLAN §129):
 - Asked by the player: halts and stations on track that runs straight across or down the screen. `sim/rail/lie.js` holds all of how a station lies; ask it, never `s.axis ? y : x`.
 - Saves are v50 (`half`); `tests/sim/saves/` has one of it. `slant.test.js`, scene `slant`.
 - Open, only if the player wants it: more than one track there, with it junction and grand stations, footbridge, concourse (PLAN §129.2). The lanes are already far enough apart for it.
-- Checks: the full run is under way (28 Dec 2026).
+- The rail survey's group `ends` has 754 cases instead of 670: those that begin at a station on slanting track could not be set up before. All are built.
+- Checks: 1101 tests and all 146 scenes pass (the scenes in a full run; after a last change to the slanting fence at 1x those with stations once more).
 
 Handover from W5 In and out through the door (28 Dec 2026, PLAN §122.8):
 - `sim/rail/storage.js`: `enter`, `atDoor`, `roll`, `comeOut`; `tr.inside` above 0 going in, below 0 coming out. Such a train is still in `trains.list`. `trains.buy` and `clone` put a train on the line at once unless their last argument (`roll`) is true, as the interface passes it.

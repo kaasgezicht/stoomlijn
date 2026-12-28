@@ -11,7 +11,9 @@ import { depotShed, engineShed } from './depot.js';
 
 const ON = [-8, 8], both = { clip: ON }, L = { clip: [-99, 8] }, R = { clip: [-8, 99] }, deck = { soft: { y: ON } };
 const set = (k, T) => ({ [`${k}endL`]: { body: S => B.endPart(S, -1, T), ...L }, [`${k}endR`]: { body: S => B.endPart(S, 1, T), ...R }, [`${k}bay`]: { body: S => B.bayPart(S, T), ...both }, [`${k}door`]: { body: S => B.doorPart(S, T), ...both } });
-const named = (pre, o, turns = 4) => Object.fromEntries(Object.entries(o).map(([k, v]) => [pre + k, { turns, ...v }]));
+// what a station on track that slants over the grid has too (render/slant.js) can be turned by eighths
+const EIGHTHS = /^station\.(slant\.|cap|roofCap|lamp|bench$|luggage|tubs|clock|house|shelter|village\.|town\.|(endL|endR|bay|door)$)/;
+const named = (pre, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [pre + k, { turns: EIGHTHS.test(pre + k) ? 8 : 4, ...v }]));
 
 export const STATIONS = {
   ...named('station.', {
@@ -24,7 +26,7 @@ export const STATIONS = {
     subway: { body: S => G.subway(S, -2.6, 2.6) }, subwaySide: { body: S => G.subway(S, 5, 7.6) },
     ...Object.fromEntries([['', ''], ['Seat', 'seat'], ['Kiosk', 'kiosk']].map(([n, k]) => [`concourse${n}`, { body: S => G.concourse(S, k), soft: { x: ON, y: ON } }])),
     ...Object.fromEntries(Object.entries(SLANT).map(([k, v]) => [`slant.${k}`, v])),
-  }, 8),      // along the grid, and on track that slants over it
+  }),
   ...named('shed.', { girder: { body: S => SHED.girder(S, false), ...both }, column: { body: S => SHED.girder(S, true), ...both },
     ...Object.fromEntries([1, 1.5, 2, 2.5, 3].flatMap(w => [[`rib.${w * 10}`, { body: S => SHED.rib(S, w), ...both }], [`glass.${w * 10}`, { body: S => SHED.glass(S, w), ...both, style: 'bare', glass: 64 }], [`screen.${w * 10}`, { body: S => SHED.screen(S, w), style: 'bare', glass: 64 }], [`bars.${w * 10}`, { body: S => SHED.bars(S, w) }]])) }),
   // the footbridge, R: stairs to the model's +x, L: to -x

@@ -9,7 +9,7 @@ const { Frame } = await import('../../render/frame.js');
 
 test('a station has one sign over its middle, from 1/2 up; a tap on it finds the station', () => {
   const s = { id: 1, name: 'Yarleigh', cls: 'station', axis: 0, x: 10, y: 10, len: 5, tracks: [0, 2] };
-  const world = { stations: { list: new Map([[1, s]]), tiles: (q, o) => Array.from({ length: q.len }, (_, i) => [q.x + i, q.y + o]) }, track: { pieceZ: () => [16, 16] } };
+  const world = { stations: { list: new Map([[1, s]]), tiles: (q, o) => Array.from({ length: q.len }, (_, i) => [q.x + i, q.y + o]), railZ: () => 16 }, track: { pieceZ: () => [16, 16] } };
   const cam = { vis: 1, W: 400, H: 300, isMap: false, x: 0, y: 200, toScreen(X, Y) { return [200 + (X - this.x) * this.vis, 150 + (Y - this.y) * this.vis]; } };
   const words = [], ctx = { save() {}, restore() {}, fillRect() {}, measureText: t => ({ width: t.length * 8 }), fillText: (t, x, y) => words.push([t, x, y]) };
   assert.deepEqual([labelAlpha(2), labelAlpha(1), labelAlpha(0.5), labelAlpha(0.25), labelAlpha(0.1)], [1, 1, 1, 0, 0]);

@@ -8,6 +8,8 @@ import { layPath } from '../../sim/track/lay.js';
 import { cellAt, placeOf, originOf, startAt, frameOf, partAngle, wingTiles, tilesLong, sidesOf } from '../../sim/rail/lie.js';
 import { laneCell } from '../../sim/rail/stations.js';
 import { siteTiles } from '../../sim/rail/stationsite.js';
+import { stationSprites } from '../../render/stations.js';
+import { turnsOf } from '../../render/finemake.js';
 
 const land = (z = 5, f = null) => { const m = new TileMap(128, 128); m.heights.fill(z); if (f) for (let y = 0; y <= 128; y++) for (let x = 0; x <= 128; x++) m.setCorner(x, y, f(x, y)); m.sites = { villages: [], industries: [] }; return m; };
 const world = map => { const w = new World('slant', { map: map || land() }); w.money.cash = 1e6; Object.assign(w.stores.have, { wood: 9000, iron: 9000, coal: 9000 }); return w; };
@@ -74,4 +76,12 @@ test('on a slope the line is laid level for it; a bend, a switch, other track be
   for (let t = 0; t < w.track.bits.length; t++) if (w.track.bits[t]) { const [x, y] = [t % 128, (t - t % 128) / 128], p = w.stations.plan({ x, y, cls: 'halt' }); if (w.stations.track.pieceZ(x, y, Math.log2(w.track.bits[t])).some((z, i, q) => z !== q[0])) { slope++; if (!p.why) { ok++; assert.ok(p.relay); } } }
   assert.ok(slope > 10 && ok > slope / 2, `${ok} of ${slope} on the slope`);
   const w2 = world(); line(w2, 7); const s = middle(line(world(), 7)); layPath(w2.track, { x: s[0] + 1, y: s[1] + 1, side: 1, h: 7, z: 20 }, '6S'); const p = w2.stations.plan({ x: s[0], y: s[1], cls: 'station' }); assert.ok(!p.why, 'other track on one side: the platform goes on the other');
+});
+
+test('all it is drawn with can be turned by eighths, and lies along it', () => {
+  for (const h of [1, 7]) for (const cls of ['halt', 'station']) for (const level of [0, 1, 2]) {
+    const w = world(), [x, y] = middle(line(w, h)); w.map.sites.villages = [{ id: 0, name: 'V', x, y, w: 3, h: 3, cx: x, cy: y, level, pop: 90 }];
+    const s = w.builder.station(w.stations.plan({ x, y, len: 11, cls })), out = [], { A, C, L, at } = frameOf(s), [ox, oy] = at(0, 0); assert.ok(s.id); stationSprites(w, s, o => out.push(o));
+    assert.ok(out.length > 6); for (const o of out) { assert.equal(turnsOf(o.name, 1), 8, o.name); const u = (o.X - ox) * A[0] + (o.Y - oy) * A[1], v = Math.abs((o.X - ox) * C[0] + (o.Y - oy) * C[1]); assert.ok(u >= -1 && u <= L + 1 && v < 17, `${o.name} at ${u}, ${v}`); }
+  }
 });
