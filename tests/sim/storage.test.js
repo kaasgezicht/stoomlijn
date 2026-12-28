@@ -143,5 +143,6 @@ test('names, engines and plans in use count those in storage', () => {
 
 test('the player\'s save: the repair train on its way to the depot goes in, and no longer holds up train 1 (one call in 18,000 steps before); with coal in store, which it has bought by hand since (PLAN §125)', () => {
   const w = World.fromSave(JSON.parse(gunzipSync(readFileSync(new URL('players/fenley.stoom', import.meta.url))))), t = w.trains.get(1), r = w.trains.get(3); assert.equal(r.depotRun, 'stay'); w.stores.have.coal = 200; let calls = 0, was = t.station;
-  run(w, 18000, () => { if (t.station && t.station !== was) calls++; was = t.station; }); assert.ok(w.storage.has(r)); assert.ok(calls >= 8, `${calls} calls`); assert.equal(w.stuck.list.length, 0);
+  run(w, 18000, () => { if (t.station && t.station !== was) calls++; was = t.station; }); assert.ok(w.storage.has(r)); assert.ok(calls >= 8, `${calls} calls`);
+  assert.deepEqual(w.stuck.list.map(a => [a.kind, a.ids, a.reason]), [['unpaid', [1], 'one']]);      // nothing stands in its way; since PLAN §124 it is told that it stops at one station only (wrong.test.js)
 });

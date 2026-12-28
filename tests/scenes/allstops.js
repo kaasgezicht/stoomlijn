@@ -30,6 +30,7 @@ export async function run(page, { shot, expect }) {
   await page.evaluate(() => game.trains.open('list')); await settle(page); await shot('-list');
   await page.tap('#trains [data-route]'); await frames(page); expect(/All suitable stations/.test(await page.textContent('#trains .panel')), 'its Route opens');
   await page.tap('#trains [data-act="allStops"]'); await settle(page); await shot('');
-  const r = await page.evaluate(id => { const w = game.world, tr = w.trains.list.get(id), seen = new Set(); const n = tr.orders.length; for (let i = 0; i < 4000; i++) { w.step(); if (tr.station) seen.add(tr.station); } return { n, seen: seen.size, alerts: w.stuck.list.length }; }, made.id);
-  expect(r.n >= 3 && r.seen === 3 && r.alerts === 0, `it calls at all three (${JSON.stringify(r)})`);
+  // nobody lives beside these three: after a month without a fare it may say so (PLAN §124), and nothing else
+  const r = await page.evaluate(id => { const w = game.world, tr = w.trains.list.get(id), seen = new Set(); const n = tr.orders.length; for (let i = 0; i < 4000; i++) { w.step(); if (tr.station) seen.add(tr.station); } return { n, seen: seen.size, alerts: w.stuck.list }; }, made.id);
+  expect(r.n >= 3 && r.seen === 3 && r.alerts.every(a => a.kind === 'unpaid' && a.reason === 'people'), `it calls at all three (${JSON.stringify(r)})`);
 }

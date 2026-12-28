@@ -73,7 +73,7 @@ export async function run(page, { shot, expect }) {
   await page.waitForSelector('#menu .msg:not(.err)');
   await page.setInputFiles('#menu input[data-act="import"]', await bug.path());
   await page.waitForFunction(() => game.world.seed === 'roundtrip' && !game.menu.isOpen);
-  expect(same(saved, await state(page)), 'a bug report loads the moment it was made');
+  { const s = await state(page); expect(same(saved, s), `a bug report loads the moment it was made (${JSON.stringify([saved, s])})`); }
 
   // 7. damaged saves: a clear message in the menu, not a blank page
   const cases = await page.evaluate(async () => {

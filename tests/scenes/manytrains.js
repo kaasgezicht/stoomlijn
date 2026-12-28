@@ -26,7 +26,8 @@ export async function run(page, { shot, expect }) {
   await settle(page);
   const note = () => page.evaluate(() => { const n = document.getElementById('note'); return n.hidden ? '' : n.textContent; });
   expect(/can lock each other in: it is safe with 2 trains/.test(await note()), `before anything happens, the warning (${await note()})`);
-  await page.evaluate(() => { for (let i = 0; i < 9000; i++) game.world.step(); }); await page.waitForTimeout(700); await settle(page);
+  await page.evaluate(() => { game.world.books.told = true; for (let i = 0; i < 9000; i++) game.world.step(); });       // three months at once, nobody lives here: the message about money (PLAN §124, scene wrong) has been
+  await page.waitForTimeout(700); await settle(page);
   const [p, q] = await page.evaluate(() => game.world.stuck.list[0].ids), last = [1, 2, 3].find(i => i !== p && i !== q);       // which two meet depends on when each sets out
   expect(new RegExp(`^Trains ${p} and ${q} wait on each other.*Another train waits.*Send train \\d to a depot`).test(await note()), `the message names them (${await note()})`);
   expect(await page.textContent('#trains .badge') === '1', 'a red 1 on the Trains button'); await shot('-note');
@@ -55,5 +56,7 @@ export async function run(page, { shot, expect }) {
   // the train it names goes to the depot, with the button: the others go on, the badge goes
   await page.evaluate(() => { game.trains.open('train', game.world.stuck.wayOut(game.world.stuck.list[0])); });
   await page.tap('#trains [data-act="toDepot"]'); await page.evaluate(() => { for (let i = 0; i < 5000; i++) game.world.step(); }); await page.waitForTimeout(400);
-  expect(await page.isHidden('#trains .badge'), 'nothing wrong any more');
+  const left = await page.evaluate(() => game.world.stuck.list.filter(a => a.reason !== 'people')); expect(!left.length, `nothing wrong any more, but that nobody lives here (${JSON.stringify(left)})`);
+  // with people to carry the badge goes too: as if they had paid just now
+  await page.evaluate(() => { const w = game.world; for (const t of w.trains.list.values()) w.stuck.earning.restart(t.id); for (let i = 0; i < 20; i++) w.step(); }); await page.waitForTimeout(400); expect(await page.isHidden('#trains .badge'), 'and the badge is gone');
 }

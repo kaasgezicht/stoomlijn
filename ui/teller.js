@@ -4,7 +4,7 @@ import { T } from './strings.js';
 import { stageText } from './upgrades.js';
 import { callText } from './coal.js';
 
-const RANK = { swapped: 0, stage: 0, low: 1, poor: 1, worn: 1, office: 1, trouble: 2, news: 3 }, ONCE = ['swapped', 'stage', 'low', 'poor', 'worn', 'office'], HOLD = 4000, STALE = 20000;
+const RANK = { swapped: 0, stage: 0, low: 1, worn: 1, office: 1, trouble: 2, poor: 2.5, news: 3 }, ONCE = ['swapped', 'stage', 'low', 'poor', 'worn', 'office'], HOLD = 4000, STALE = 20000;
 
 export class Teller {
   /** @param {(m: { kind, text, ms, tap, good, button }) => void} show */

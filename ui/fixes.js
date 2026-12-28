@@ -14,7 +14,7 @@ const drive = tr => ({ act: 'driveout', arg: tr.id, icon: 'drive', text: `${T.dr
 /** For a train that stands in others' way. */
 function away(w, tr) {
   if (tr.rescue) return []; const go = tr.hold ? [{ act: 'letgo', arg: tr.id, icon: 'play', text: W.go(tr.name), tip: W.goTip }] : w.orders.idle(tr) && !canRepair(tr) ? [route(tr)] : [];
-  return [...go, ...(tr.depotRun === 'stay' ? [] : [depot(tr)]), ...(go.length ? [] : [drive(tr)])];
+  return [...go, ...(tr.depotRun === 'stay' ? [] : [depot(tr)]), drive(tr)];
 }
 /** out: the train that can get to a depot (stuck.wayOut), or 0. */
 export function fixesOf(w, a, out) {
