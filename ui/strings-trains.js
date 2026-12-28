@@ -9,4 +9,19 @@ export const TRAINS_TEXT = {
     none: s => `There is no turning loop near ${s} for it.`,
     show: 'Show',
   },
+  // what is wrong and what helps (PLAN §124.2), in the alerts and messages; who: 'Train 1'
+  wrong: {
+    unpaid: {
+      waits: (n, o, why) => `Train ${n} waits for train ${o}, which ${why}. It has earned nothing for a month.`, red: n => `Train ${n} has waited at a red signal for a month and earns nothing.`,
+      one: (n, s) => `Train ${n} calls at one station only: nobody can travel with it.${s ? ` It drives through ${s} without stopping.` : ''}`, oneGoods: (n, s) => `Train ${n} calls at one station only: its goods have nowhere to go.${s ? ` It drives through ${s} without stopping.` : ''}`,
+      through: (n, s) => `Train ${n} drives through ${s} without stopping, and has earned nothing for a month.`, full: (n, s) => `Train ${n} has waited at ${s} for a month until it is full.`,
+      people: n => `Nobody waits at the stations of train ${n}. It has earned nothing for a month.`, goods: n => `There are no goods at the stations of train ${n}. It has earned nothing for a month.`, other: n => `Train ${n} has earned nothing for a month.`,
+    },
+    shuttle: n => `Trains ${n} send each other back on the same track and get nowhere.`,
+    depot: 'stands in a depot', moving: 'is in its way',
+    stopAt: s => `Stop at ${s}`, go: n => `Go (${n})`, goTip: 'Let this train go on',
+    poor: 'No money has come in for three months. Look what your trains earn.',
+  },
+  // a via point put on a station's track: what is meant?
+  asks: { title: s => `That track is in ${s}. What should the train do?`, stop: s => `Stop at ${s}`, through: 'Only drive through' },
 };

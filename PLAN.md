@@ -2512,6 +2512,18 @@ The player: "How do I get coal now? I'm out of coal? Do my trains stop running? 
 ### 124.4 Choices made while planning, to confirm
 1. A message never stops the game or takes the view elsewhere. Reason: as all others.
 
+### 124.5 As built (W4, 28 Dec 2026)
+- **A train that earns nothing** (`sim/rail/earning.js`, alert `unpaid` in `stuck.js`): a month since it last earned, was given another route or was let go, and after a whole round. Not on its way to a depot, stopped, driven by hand, mending, or waiting for a repair engine at work. While another alert names it, its month doesn't count. Counted from loading, not saved.
+- **The buttons** (`ui/fixes.js`): each alert has them in the list, and its message the first of them. "Stop at Fenley", Route, Go, Go to depot, Drive it out.
+- With one real stop and a station it drives through, the message says both and offers the stop. Two reasons were added: it waits at a station until it is full; and, when none fits, only that it earns nothing.
+- **Go to depot in a jam** sends the train to the nearest depot it can reach past nobody. Before, the message named a train whose way was free, and the button could send it to the depot behind the other one.
+- **Two trains that send each other back** (alert `shuttle`): three times together without either reaching another station; calling again at the same one is not getting on. On a line of 160 tiles told after four minutes. If one of the two stands for good, the alert is that it holds the other up.
+- **Three months without money** (`books.dry`, `told`, saved): one message, a tap opens the Money panel. Only while a train has stops and isn't stopped by the player.
+- **Names:** Factory, Coal Mine, Iron Mine, Wood Workshop; stations at a works follow, unless renamed; so do the boards on the buildings.
+- **The player's save:** told after a month exactly; with "Stop at Fenley" pressed for both trains, both earn and no alert comes in the next half hour.
+- **Differs from the plan:** §124.1's two trains no longer hold each other up in that save since W3, so the alert is tested on a line without a place to pass.
+- Six worlds, three years: no alert.
+
 ## 125. Coal is a resource (planned 27 Dec 2026, step W2)
 The player: "When there is no coal, the trains should stop running, but the game should give early warnings for it. You should buy coal by hand if there is no coal lines going, since those give you coal. I don't want automatic buying of resources in the game right now, because then it's like there is only one resource: money."
 

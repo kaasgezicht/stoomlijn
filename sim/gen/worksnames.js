@@ -1,6 +1,6 @@
 // Names for the mines, sawmills, workshops and factories (Q3, PLAN §114), after where they lie: the nearest village ("Dunmere
-// Colliery"), the land around ("Mill Beck Sawmill": a lake, the coast, a river, a hill, a wood), or the side of the village
-// ("North Dunmere Colliery"). Made with the map from the seed and the land as it was made, so a save needs no room for them.
+// Coal Mine"), the land around ("Mill Beck Sawmill": a lake, the coast, a river, a hill, a wood), or the side of the village
+// ("North Dunmere Coal Mine"). Made with the map from the seed and the land as it was made, so a save needs no room for them.
 import { NAMES } from '../data.js';
 import { FLAG } from '../map.js';
 

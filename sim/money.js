@@ -68,7 +68,7 @@ export class Money {
   earn(amount, train, kind = 'fares', goods = null) {
     amount = Math.round(amount);
     if (amount <= 0 && !goods) return;
-    this.book(kind, amount, train);
+    this.book(kind, amount, train); this.world.stuck.earning.paid.set(train, this.world.tick);
     this.popups.push({ train, amount, tick: this.world.tick, goods });
     if (this.popups.length > POPUPS) this.popups.shift();
   }

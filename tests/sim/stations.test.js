@@ -146,7 +146,7 @@ test('catchment by class; names from villages, directions, places and industries
   w2.map.sites.industries.push({ id: 0, type: 'coalmine', x: 40, y: 40, w: 8, h: 4, rot: 0, z: 4, track: [40, 43, 47, 43] });
   lay(w2, 36, 43, 0, '16S');
   const c = put(w2, { x: 42, y: 43, x2: 45, y2: 43 });
-  assert.deepEqual([c.ind, c.name], [0, 'Ashby Colliery']);
+  assert.deepEqual([c.ind, c.name], [0, 'Ashby Coal Mine']);
   // high above the nearest village: Summit
   const w3 = flat([['Coldridge', 2, 2]]);
   lay(w3, 30, 40, 0, '10S', 16 + 4 * 5);

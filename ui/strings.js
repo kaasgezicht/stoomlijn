@@ -268,7 +268,7 @@ export const T = {
       drawing: n => `Drawing forward at ${n}`, loading: n => `Loading at ${n}`, unloading: n => `Unloading at ${n}`, noWater: 'Out of water: crawling to the next water', water: 'Taking water', broke: s => `Broken down: the crew needs ${s} s more`, failed: s => `Failed: a crew comes from a depot, ${s} s away`, rescued: s => `The crew mends it: ${s} s more`, service: 'Being serviced', limp: 'Limping to a depot after a breakdown', coal: 'Taking coal', overhaul: 'Being overhauled' },
     stationInfo: (cls, len, tracks) => `${cls}, ${len} tiles${tracks > 1 ? `, ${tracks} tracks` : ''}. Trains stop here.`,
     serves: v => `Serves ${v}.`, servesNone: 'No village in reach.', rename: 'Rename', ok: 'OK',
-    industry: { sawmill: 'the sawmill', coalmine: 'the colliery', ironmine: 'the iron mine', workshop: 'the wood yard', factory: 'the ironworks' },
+    industry: { sawmill: 'the sawmill', coalmine: 'the coal mine', ironmine: 'the iron mine', workshop: 'the wood workshop', factory: 'the factory' },
     kmh: v => `${Math.round(v)} km/h`,
     // coal, iron, wear (PLAN §25)
     coalLeft: (t, cap) => `Coal ${t.toFixed(1)} of ${cap} t`, waterLeft: (t, cap) => `Water ${t.toFixed(1)} of ${cap} m³`,
@@ -337,7 +337,7 @@ export const T = {
     have: 'In store', buy: 'Buy', sell: 'Sell', each: p => `${p} a tonne`, tonnes: n => `${n} t`,
     trend: p => (p === 0 ? 'normal price' : p > 0 ? `${p}% dearer than normal` : `${-p}% cheaper than normal`),
     flow: (i, o) => `Last month: ${i} t brought in, ${o} t used`,
-    use: { wood: 'For track, bridges and stations. Bring logs from a sawmill to a wood workshop.', iron: 'For track, trains and repairs. Bring it from an iron mine to a factory.', coal: 'For your engines. Bring it from a colliery to a factory.' },
+    use: { wood: 'For track, bridges and stations. Bring logs from a sawmill to a wood workshop.', iron: 'For track, trains and repairs. Bring it from an iron mine to a factory.', coal: 'For your engines. Bring it from a coal mine to a factory.' },
     note: 'You buy and sell by hand here. Prices rise as you buy and fall as you sell, and go back to normal over the months.',
     bought: (n, k, m) => `Bought ${n} t of ${k} for ${m}.`, sold: (n, k, m) => `Sold ${n} t of ${k} for ${m}.`, short: k => `You don't have that much ${k}.`, kept: n => `${n} t is left of what you started with: that is for your own use, not for sale.`,
   },

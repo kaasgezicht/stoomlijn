@@ -46,7 +46,7 @@ import { thingAt, FINGER, MOUSE } from './worldtap.js';
 import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { NAME_MAX } from '../sim/rail/stations.js';
-import { createRoom } from './makeroom.js'; import { buyCoal } from './coal.js';
+import { createRoom } from './makeroom.js'; import { buyCoal } from './coal.js'; import { stopAt } from './fixes.js';
 import { backHtml } from './facing.js';
 import { storageHtml, storedHtml, storedState, chooserHtml, goToDepot, sendTo, drawChoices, choiceAt } from './storage.js';
 
@@ -169,6 +169,11 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   const place = at => { st.follow = 0; if (innerWidth < 600 && TABS.includes(st.mode)) open(null); goTo(...at); const c = getCam(); if (c) room.see(c.W / 2, c.H / 2); };       // on a phone the list would hide it, and any panel lets it slide into sight
   const show1 = id => { const tr = world().trains.get(id), h = tr?.path.at(-1); if (h) place([h.x, h.y]); };
 
+  /** What a button of an alert or its message does (ui/fixes.js). */
+  function doFix(act, arg) {
+    const w = world(), [id, more] = String(arg).split(',').map(Number), o = w?.trains.list.get(id); if (act === 'buycoal') { buyCoal(w, id, notice); return show(); } if (act === 'route') return open('orders', id); if (!o) return;
+    if (act === 'driveout') { if (!o.drive) onDrive(o); } else if (act === 'todepot') { if (!more || !sendTo(w, o, more, notice)) sendAway(o, true); show(); } else { if (act === 'letgo') o.hold = false; else { stopAt(w, o, more); open('orders', id); } show(); }
+  }
   el.addEventListener('click', e => {
     st.down = false; if (!mine && e.detail) return;
     const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -178,12 +183,9 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (b.dataset.tab && TABS.includes(b.dataset.tab)) return open(b.dataset.tab);
     if (b.dataset.kind) { st.kind = b.dataset.kind; return show(); }
     if (b.dataset.log) return messages.tap(Number(b.dataset.log));
+    for (const k of ['route', 'buycoal', 'driveout', 'todepot', 'letgo', 'stopat']) if (b.dataset[k]) return doFix(k, b.dataset[k]);
     if (b.dataset.sort) { st.sort = b.dataset.sort; return show(); }
-    if (b.dataset.route) return open('orders', Number(b.dataset.route));
-    if (b.dataset.buycoal) { buyCoal(w, Number(b.dataset.buycoal), notice); return show(); }
-    if (b.dataset.driveout) { const o = w.trains.list.get(Number(b.dataset.driveout)); if (o && !o.drive) onDrive(o); return; }
     if (b.dataset.storage) return open('storage', Number(b.dataset.storage));
-    if (b.dataset.todepot) { const o = w.trains.list.get(Number(b.dataset.todepot)); return o && sendAway(o, true); }
     if (b.dataset.depot) { const o = w.trains.list.get(st.id); if (o && sendTo(w, o, Number(b.dataset.depot), notice)) open('train', o.id); return; }
     if (b.dataset.train) return open('train', Number(b.dataset.train));
     if (b.dataset.station) return open('station', Number(b.dataset.station));
@@ -203,6 +205,8 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'ordersClear': if (tr) w.orders.set(tr, []); return show();
       case 'allStops': { if (!tr) return; const r = visitAll(w, tr), O = T.orders; st.via = false; notice(r.n ? O.allDone(r.n, r.left) : r.left ? O.allNoWay : O.allNone); return show(); }
       case 'via': st.via = !st.via; return show();
+      case 'viaStop': { const s = w.stations.list.get(st.via?.id); st.via = false; return s ? addStop(s) : show(); }
+      case 'viaThrough': return st.via?.q && viaAt(st.via.q);
       case 'toDepot': return tr && sendAway(tr);
       case 'sendOut': if (tr) { if (!w.storage.send(tr)) notice(T.storage.sent(tr.name)); } return show();
       case 'keepIn': if (tr) w.storage.keep(tr); return show();
@@ -256,10 +260,14 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     const w = world(), tr = w.trains.get(st.id); if (!tr) return;
     notice(w.orders.add(tr, s.id) ? T.orders.added(tr.orders.length, s.name) : T.orders.full); show();
   }
-  /** With "Via point" on, the track tapped is where it must go over next. */
+  /** With "Via point" on, the track tapped is where it must go over next; in a station it asks first what is meant (PLAN §124.2). */
   function addVia(px, py) {
-    const w = world(), tr = w.trains.get(st.id), q = trackNear(w, getCam(), px, py), ok = q && tr && w.orders.addVia(tr, q.x, q.y, q.p);
-    notice(ok ? T.orders.viaAdded(tr.orders.length) : q ? T.orders.full : T.orders.viaNo); if (ok) st.via = false; show(); return true;
+    const w = world(), q = trackNear(w, getCam(), px, py), s = q && w.stations.stationAt(q.x, q.y); if (s) { st.via = { id: s.id, q }; show(); panel.scrollTop = 0; return true; }
+    viaAt(q); return true;
+  }
+  function viaAt(q) {
+    const w = world(), tr = w.trains.get(st.id), ok = q && tr && w.orders.addVia(tr, q.x, q.y, q.p);
+    notice(ok ? T.orders.viaAdded(tr.orders.length) : q ? T.orders.full : T.orders.viaNo); if (ok) st.via = false; show();
   }
   /** A tap on the map view: true if it added a stop or a via point, or opened a station. */
   function mapTap(px, py) { const w = world(); if (!w) return false; if (st.mode === 'toDepot') return chosen(px, py); if (st.mode === 'orders' && st.via) return addVia(px, py); const s = w.stations.list.get(onMap(px, py)); if (s) st.mode === 'orders' ? addStop(s) : open('station', s.id); return !!s; }
@@ -304,7 +312,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       if (!w) { if (st.mode) open(null); el.hidden = true; return; }
       if (now - lastLive > 250) {
         lastLive = now; show();
-        const n = watch.news(w); if (n && st.mode !== 'list') alert(n.text, () => (n.train ? open('train', n.train) : place(n.at)), false, n.buys);
+        const n = watch.news(w); if (n && st.mode !== 'list') alert(n.text, () => (n.train ? open('train', n.train) : place(n.at)), false, n.buys, n.fix && { text: n.fix.text, act: () => doFix(n.fix.act, n.fix.arg) });
         const e = newsWatch.news(w); if (e && st.mode !== 'news') alert(e.text, () => (e.goal ? onGoals() : place(e.at)), true);
       }
       if (st.mode) turnTick(panel, performance.now());

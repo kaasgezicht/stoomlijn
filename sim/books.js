@@ -6,8 +6,10 @@
 import { MONEY, PRICES, UPKEEP } from './data.js';
 import { MONTHS_PER_YEAR, TICKS_PER_MONTH } from './clock.js';
 import { KINDS } from './money.js';
+import { stops } from './rail/orders.js';
 import { stationCost } from './rail/stationplan.js';
 
+export const DRY = 3;                             // months in a row without any income after which the player is told (PLAN §124.2)
 export const KEEP = 240, KEEP_ONE = 24;           // months kept: of the company, of one train or station
 const HEAD = ['cash', 'loan', 'value'];
 export const STATION = ['on', 'off', 'earned'], TRAIN = ['income', 'costs'];
@@ -20,6 +22,7 @@ export class Books {
     this.months = [];                     // [{ m (which month), cash, loan, value (at its end), ...KINDS }]
     this.stations = new Map();            // station id -> { now: [on, off, earned], months: [the same for the months before, oldest first] }
     this.trains = new Map();              // train id -> { now: [income, costs], months }
+    this.dry = 0; this.told = false; this.calls = 0;      // months in a row that trains ran for nothing; has the player been told; how often he was in this session
   }
   one(map, id, n) { let b = map.get(id); if (!b) map.set(id, b = { now: Array(n).fill(0), months: [] }); return b; }
   /** A train earned (or cost: below 0) this much. */
@@ -42,6 +45,8 @@ export class Books {
   month() {
     const w = this.world, m = w.money;
     push(this.months, { m: w.tick / TICKS_PER_MONTH - 1, cash: m.cash, loan: m.loan, value: this.value(), ...m.month }, KEEP);
+    const none = m.month.fares + m.month.freight <= 0; if (!none) { this.dry = 0; this.told = false; } else if (w.trains.all().some(t => !t.hold && t.orders.some(stops))) this.dry++;
+    if (this.dry >= DRY && !this.told) { this.told = true; this.calls++; }
     for (const [map, list] of [[this.stations, w.stations.list], [this.trains, new Map(w.trains.all().map(t => [t.id, t]))]]) for (const [id, b] of map) {
       if (!list.has(id)) { map.delete(id); continue; }
       push(b.months, b.now.map(Math.round), KEEP_ONE); b.now = b.now.map(() => 0);
@@ -58,9 +63,10 @@ export class Books {
 
   export() {
     const one = map => [...map].map(([id, b]) => [id, b.now, b.months]);
-    return { months: this.months.map(e => [e.m, ...HEAD.map(k => e[k]), ...KINDS.map(k => e[k])]), stations: one(this.stations), trains: one(this.trains) };
+    return { dry: this.dry, told: this.told, months: this.months.map(e => [e.m, ...HEAD.map(k => e[k]), ...KINDS.map(k => e[k])]), stations: one(this.stations), trains: one(this.trains) };
   }
   import(o) {
+    if (!Number.isInteger(o.dry) || typeof o.told !== 'boolean') throw new Error('the books are damaged'); this.dry = o.dry; this.told = o.told;
     const row = (e, n) => { if (!Array.isArray(e) || e.length !== n || !e.every(Number.isFinite)) throw new Error('the books are damaged'); return e; };
     this.months = o.months.map(e => { row(e, 1 + HEAD.length + KINDS.length); return Object.fromEntries(['m', ...HEAD, ...KINDS].map((k, i) => [k, e[i]])); });
     for (const [map, list, n] of [[this.stations, o.stations, 3], [this.trains, o.trains, 2]]) for (const [id, now, months] of list) map.set(id, { now: [...row(now, n)], months: months.map(e => row(e, n)) });

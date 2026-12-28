@@ -76,7 +76,7 @@ export function mill(S) {
   out.push(...shell({ ...b, z1: H, foot: -2 }, wall)); for (const y of [b.y0, b.y1 - 1]) out.push(P([b.x0, y, H, b.x1, y + 1, H + h], (X, Y, Z) => Z - H < tooth(X), (X, Y, Z) => (tooth(X) - Z + H < 0.8 ? 'ashlar' : bricks(X, Z, S)), () => [0, y === b.y0 ? -1 : 1, 0]));
   out.push(P([b.x0 - 0.2, b.y0 + 0.6, H, b.x1 + 0.2, b.y1 - 0.6, H + h + 0.4], (X, Y, Z) => { const t = tooth(Math.min(b.x1 - 0.01, Math.max(b.x0, X))) + 0.1; return Z - H <= t && Z - H > t - 2.4; }, (X, Y, Z) => { const u = ((X - b.x0) / w) % 1; if (u >= 0.82) { const v = (Y + 60) % 1.8; return Z - H < 0.8 || Z - H > h - 0.7 || v < (S >= 4 ? 0.25 : S >= 2 ? 0.5 : 0.4) ? 'paintW' : 'glass'; } return slates(Y, (0.84 - u) * w * 1.2, S); }, (X) => (((X - b.x0) / w) % 1 < 0.83 ? [-h / (0.84 * w), 0, 1] : [1, 0, 0.25])));
   for (const x of [0, 1, 2, 3, 4].map(k => b.x0 + k * w)) out.push(box(x - 0.6, x + 0.6, b.y1, b.y1 + 0.45, 0, H, (X, Y, Z) => (Z < 1.6 ? 'wallB' : Z > H - 0.8 ? 'ashlar' : bricks(X, Z, S))));
-  return [...out, sign(S, 'IRONWORKS', 61.4, b.y1 + 0.46, 11.6, 0.5, { bg: 'paintB', fg: 'paintW' }), ...wallLamp(S, 69.6, b.y1 + 0.1, 9), box(70.8, 76.4, b.y1 + 0.6, b.y1 + 2.4, 0, 1.6, (X, Y, Z) => (S >= 2 && ((Z + 0.01) % 0.8) < 0.3 ? 'soot' : 'steelg'))];
+  return [...out, sign(S, 'FACTORY', 61.4, b.y1 + 0.46, 11.6, 0.5, { bg: 'paintB', fg: 'paintW' }), ...wallLamp(S, 69.6, b.y1 + 0.1, 9), box(70.8, 76.4, b.y1 + 0.6, b.y1 + 2.4, 0, 1.6, (X, Y, Z) => (S >= 2 && ((Z + 0.01) % 0.8) < 0.3 ? 'soot' : 'steelg'))];
 }
 export const stackA = S => chimney(S, 58, -26, 3.2, 61.6, { base: 11 });
 export const stackB = S => chimney(S, 71, -26, 2.8, 51.6, { base: 11 });

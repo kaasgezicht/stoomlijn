@@ -5,7 +5,17 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S7 on, S1 to S6 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase W, step W4: messages that say what is wrong** (below, "Phase W"; PLAN §124), then W5 trains that roll in and out of the depot (PLAN §122); the player's questions are answered there. Build §122.6 and §124.4 as written unless the player says otherwise. Phase S, W0, W0b, W1, W2 and W3 are done.
+**Phase W, step W5: trains that roll in and out of the depot** (below, "Phase W"; PLAN §122.2, §122.5, §76, §87), the last of the plan. Phase S, W0, W0b, W1, W2, W3 and W4 are done.
+
+Handover from W4 Told what is wrong (28 Dec 2026, PLAN §124.5):
+- `sim/rail/earning.js` (`world.stuck.earning`): `unpaid(train, still)` why it earns nothing, `pairs()` trains that send each other back, `throughOf(world, order)` the station an order only leads through. `money.earn` notes when a train was paid.
+- `ui/fixes.js`: what helps with an alert, as data; `doFix` in `ui/trains.js` does it, from the list and from the message. Words: `T.wrong`, `T.asks` in `ui/strings-trains.js`.
+- `orders.stopAt(train, i)` makes a via point in a station, or "Drive through", a stop; `cycle` uses it. `st.via` in the trains panel is `{ id, q }` while the question is open.
+- Saves are v48 (`books.dry`, `told`; new names of stations at works). Saves from before v41 are told again what runs low.
+- On a map without villages and works (most test land) nothing is said of trains that earn nothing.
+- Not as planned: since W3 the player's two trains don't hold each other up any more; that alert has a line of its own in `wrong.test.js`.
+- Nothing is carried over.
+- Checks: still running.
 
 Handover from W3 The engine in front, also among other trains (27 Dec 2026, PLAN §126.4):
 - Most of it was three small faults in the waiting at passing places (`waits`, `comes` in `sim/rail/meet.js`). In all three of the player's saves the two trains locked within the hour before; now they run on, 0 to 2 % of the way with the engine at the back instead of 7 to 19 %, turning 0 to 3 times an hour instead of 13 to 45.

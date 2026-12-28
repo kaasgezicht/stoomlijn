@@ -4,7 +4,7 @@
   "tails": ["by", "bury", "combe", "cote", "dale", "den", "field", "ford", "ham", "hurst", "leigh", "ley", "mere", "moor", "stead", "stow", "thorpe", "ton", "well", "wick", "worth"],
   "before": ["Little", "Great", "Upper", "Lower", "Long", "East", "West", "Nether"],
   "places": { "north": "North", "south": "South", "east": "East", "west": "West", "road": "Road", "halt": "Halt", "summit": "Summit", "bridge": "Bridge" },
-  "industries": { "sawmill": "Sawmill", "coalmine": "Colliery", "ironmine": "Ironstone Pits", "workshop": "Wood Yard", "factory": "Ironworks" },
+  "industries": { "sawmill": "Sawmill", "coalmine": "Coal Mine", "ironmine": "Iron Mine", "workshop": "Wood Workshop", "factory": "Factory" },
   "land": {
     "lake": ["Heron Mere", "Reedmere", "Stillwater", "Swan Mere", "Bittern Mere", "Lily Tarn", "Grey Tarn", "Otter Pool", "Silver Mere", "Moss Tarn", "Long Water", "Teal Pool"],
     "coast": ["Gull Point", "Sandy Cove", "Saltmarsh", "Seal Bay", "Cliff End", "Shingle Bank", "Curlew Sands", "Breakwater", "Lantern Head", "Tern Bay", "Samphire Creek", "Strand End"],

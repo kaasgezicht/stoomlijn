@@ -20,6 +20,8 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v48 (§124): books add dry (months in a row without income) and told
+// v47 (§126): trains add gave (whom they turned back for: [id, version, times, step])
 // v45 (§122): rail.trains.stored: the trains in storage, as those on the line, and out (it waits to come out); trains add depotTo (the depot chosen), home (where the track office took it from)
 // v44 (§123): only coaches, long timber wagons and big hoppers; riders without first class: [n, from, t, stops, village or null]
 // v36 (§92): drive adds turn (it stops to change direction), pass (the signal it may pass at red: its key, or 0), sight (it goes on sight)
@@ -38,16 +40,24 @@
 // v7 (D1-D2): game.rail = { stations: Stations.export(), trains: Trains.export() } (stations, depots, trains, switches)
 import { normGen, PRESETS } from './gen/params.js';
 import { MONEY, STOCK, STORES } from './data.js';
+import { KINDS } from './money.js';
 import { swapWagons } from './rail/oldwagons.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 47;
+export const SAVE_VERSION = 48;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v47 -> v48 (§124): how many months in a row nothing came in (told of at the next month's end); stations at a works that the player didn't rename are called what the works is called now
+  47: s => {
+    const g = s.game, { stations, ...rest } = g.rail.stations, NOW = { Colliery: 'Coal Mine', 'Ironstone Pits': 'Iron Mine', 'Wood Yard': 'Wood Workshop', Ironworks: 'Factory' }, at = i => 4 + KINDS.indexOf(i);
+    let dry = 0; if (g.rail.trains.trains.some(t => t.orders.length)) for (const e of [...g.books.months].reverse()) { if (e[at('fares')] + e[at('freight')] > 0) break; dry++; }
+    const named = q => (q[9] >= 0 && !q[10] ? [q[0], q[1].replace(/(Colliery|Ironstone Pits|Wood Yard|Ironworks)(?=( \d+)?$)/, k => NOW[k]), ...q.slice(2)] : q);
+    return { ...s, v: 48, game: { ...g, books: { ...g.books, dry, told: false }, rail: { ...g.rail, stations: { ...rest, stations: stations.map(named) } } } };
+  },
   // v46 -> v47 (§126): no train has turned back for another yet
   46: s => { const r = s.game.rail, old = t => ({ ...t, gave: [] }); return { ...s, v: 47, game: { ...s.game, rail: { ...r, trains: { ...r.trains, trains: r.trains.trains.map(old), stored: r.trains.stored.map(old) } } } }; },
   // v45 -> v46 (§125): coal is no longer bought by itself; trains learn what their ways take from now on
@@ -71,10 +81,10 @@ const MIGRATIONS = {
   // v41 -> v42 (§118.3): the introductions of new things: none for what is open already
   41: s => ({ ...s, v: 42, game: { ...s.game, intro: { on: null, base: 0, queue: [], told: [], fresh: [], rest: 0, end: null } } }),
   // v40 -> v41 (§118.3, §118.4): game.stages: an older game keeps all it could use: signals, every engine and wagon, coal stages; wood after 200 passengers, iron and
-  // coal together after 200 t of logs, or where such a station stands. All its stores may be sold, and it isn't told that they run low
+  // coal together after 200 t of logs, or where such a station stands. All its stores may be sold
   40: s => {
     const g = s.game, cls = (g.rail.stations.stations || []).map(q => q[2]), open = ['signals'], st = g.wood.stores; if ((g.pax.carried || 0) >= 200 || cls.includes('wood')) open.push('wood'); if ((g.wood.delivered || 0) >= 200 || cls.includes('bulk')) open.push('iron', 'coal');
-    return { ...s, v: 41, game: { ...g, stages: { all: false, wares: true, crane: true, ore: 0, last: null, open: open.map(k => [k, g.tick]) }, wood: { ...g.wood, stores: { ...st, kept: { wood: -1e9, iron: -1e9, coal: -1e9 }, warned: ['wood', 'iron', 'coal'] } } } };
+    return { ...s, v: 41, game: { ...g, stages: { all: false, wares: true, crane: true, ore: 0, last: null, open: open.map(k => [k, g.tick]) }, wood: { ...g.wood, stores: { ...st, kept: { wood: -1e9, iron: -1e9, coal: -1e9 }, warned: [] } } } };
   },
   // v38 -> v39 (§112): trains add stop (where the plan has it stop to set back: [x, y, p, s, tiles into it] or null) and legs ([tiles since the last station, those
   // with the engine at the back, how many legs were mostly so]); game.facing.told: the player has heard that this is slower

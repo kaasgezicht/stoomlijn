@@ -13,6 +13,7 @@ import { stockArt } from './portrait.js';
 import { hasCrane } from '../sim/rail/repair.js';
 import { coalAlert, buyHtml } from './coal.js';
 import { depotName, lostText, storedState } from './storage.js';
+import { fixesOf, fixHtml, unpaidText } from './fixes.js';
 
 const L = T.trainList, R = T.rail, money = T.build.money;
 export const SORTS = ['number', 'profit', 'trouble'];
@@ -21,7 +22,7 @@ const names = (w, ids) => { const all = ids.map(id => w.trains.get(id)?.name ?? 
 const profitOf = (w, id) => { const b = w.money.trains.get(id); return b ? b.year.income - b.year.costs : 0; };
 
 /** Why the train that holds up others stands still. */
-function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.hold : tr?.rescue ? L.why.failed : tr?.coal <= 0 ? L.why.coal : tr?.water <= 0 ? L.why.water : tr?.job.size ? L.why.repair : tr?.calling && tr.orders[tr.at]?.mode === 'full' ? L.why.full : tr && w.orders.idle(tr) && !tr.depotRun ? (hasCrane(tr) ? L.why.idle : L.why.nostops) : L.why.other; }
+function why(w, id) { const tr = w.trains.list.get(id); return tr?.hold ? L.why.hold : tr?.rescue ? L.why.failed : tr?.coal <= 0 ? L.why.coal : tr?.water <= 0 ? L.why.water : tr?.job.size ? L.why.repair : tr?.calling && tr.orders[tr.at]?.mode === 'full' ? L.why.full : tr && w.orders.idle(tr) && !tr.depotRun ? (hasCrane(tr) ? L.why.idle : L.why.nostops) : tr && w.trains.inDepot(tr) ? T.wrong.depot : tr?.v > 0 ? T.wrong.moving : L.why.other; }
 
 /** Which train to send away, looked up again every few seconds of game time. */
 const outs = new Map();
@@ -37,7 +38,8 @@ function cure(w, a) {
 /** An alert (stuck.js) in words. */
 export function alertText(w, a) {
   const behind = a.behind.length ? ' ' + L.behind(a.behind.length) : '';
-  if (a.kind === 'circle') return `${L.circle(names(w, a.ids))}${behind} ${cure(w, a)}`;
+  if (a.kind === 'unpaid') return unpaidText(w, a, why);
+  if (a.kind === 'circle' || a.kind === 'shuttle') return `${(a.kind === 'circle' ? L.circle : T.wrong.shuttle)(names(w, a.ids))}${behind} ${cure(w, a)}`;
   const tr = w.trains.list.get(a.ids[0]);
   if (a.kind === 'coal') return coalAlert(w, a, names(w, a.ids)) + behind;
   if (a.kind === 'nostops') return L.noStops(tr?.name) + behind;
@@ -46,10 +48,8 @@ export function alertText(w, a) {
   const o = tr?.orders[tr.at];
   return (tr?.depotRun ? lostText(w, tr) : tr?.job.size ? L.lostJob(tr.name) : L.lost(tr?.name, w.stations.list.get(o?.id)?.name ?? L.via)) + behind;
 }
-/** "Drive it out": the train of an alert that can get to a depot, or else its first. */
-const driveOut = (w, a) => { const id = wayOut(w, a) || a.ids[0], tr = w.trains.list.get(id); return tr ? `<button class="go" data-driveout="${id}" title="${T.drive.outTip}">${ICONS.drive}<span>${T.drive.out} (${tr.name})</span></button>` : ''; };
-/** "Go to depot": for a train that holds others up, or lost the depot it was going to. */
-const toDepot = (w, a) => { const tr = w.trains.list.get(a.ids[0]), lost = a.kind === 'lost' && tr?.depotRun === 'stay'; return tr && !tr.rescue && (lost || a.kind === 'held' && tr.depotRun !== 'stay') ? `<button class="go" data-todepot="${tr.id}">${ICONS.depot}<span>${lost ? T.storage.other : T.orders.depot} (${tr.name})</span></button>` : ''; };
+/** What helps with an alert: buttons (ui/fixes.js). */
+export const fixes = (w, a) => fixesOf(w, a, ['circle', 'shuttle'].includes(a.kind) ? wayOut(w, a) : 0);
 export const riskText = (w, r) => L.risk(names(w, r.trains), r.most);
 
 let last = { w: null, key: '', list: [] };
@@ -72,7 +72,7 @@ export function listHtml(w, stateOf, sort) {
     const p = profitOf(w, tr.id), run = runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs;
     return `<div class="train"><button class="row ${bad.get(tr.id) === 2 ? 'bad' : ''}" data-train="${tr.id}"><span class="scene pic">${stockArt(tr.loco)}</span><b>${R.train(tr.name)}</b><b class="sum ${p < 0 ? 'red' : 'green'}">${money(p)}</b><small>${stateOf(tr)} · ${R.kmh(w.trains.speedKmh(tr))}</small><small class="sum">${L.running(money(run))}</small></button><button class="goto" data-goto="${tr.id}" title="${L.goto(tr.name)}" aria-label="${L.goto(tr.name)}">${ICONS.goto}</button></div>`;
   }).join('');
-  return `<h3>${R.trains} (${list.length + away.length})</h3>${alerts.map(a => `<div class="jam">${place('red', alertText(w, a), a.at)}${a.kind === 'failed' ? '' : a.kind === 'coal' ? (w.stores.have.coal < 1 ? buyHtml(w) : '') : a.kind === 'nostops' ? `<button class="go" data-route="${a.ids[0]}" title="${T.orders.tip}">${ICONS.route}<span>${T.orders.title}</span></button>` : toDepot(w, a) + driveOut(w, a)}</div>`).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
+  return `<h3>${R.trains} (${list.length + away.length})</h3>${alerts.map(a => `<div class="jam">${place('red', alertText(w, a), a.at)}${a.kind === 'coal' ? (w.stores.have.coal < 1 ? buyHtml(w) : '') : fixes(w, a).map(fixHtml).join('')}</div>`).join('')}${risksOf(w).map(r => place('warn', `${riskText(w, r)} ${L.cure}`, r.at)).join('')}
     ${list.length > 1 ? `<div class="sorts"><small>${L.sort}</small>${SORTS.map(s => `<button data-sort="${s}" class="${s === sort ? 'on' : ''}">${L.sorts[s]}</button>`).join('')}</div>` : ''}${rows}${list.length ? `<p><small>${L.year}</small></p>` : ''}${away.length ? `<h4>${T.storage.section(away.length)}</h4>${away.map(tr => `<div class="train"><button class="row" data-storage="${tr.depot}"><span class="scene pic">${stockArt(tr.loco)}</span><b>${R.train(tr.name)}</b><small>${depotName(w, w.stations.depots.get(tr.depot))} · ${storedState(w, tr)}</small></button></div>`).join('')}` : ''}`;
 }
 
@@ -81,12 +81,12 @@ export class Watch {
   constructor() { this.w = null; this.said = new Map(); }
   news(w) {
     const fresh = this.w !== w; if (fresh) { this.w = w; this.said.clear(); }
-    const now = [...w.stuck.list.map(a => ({ key: a.kind === 'coal' ? 'coal' : `${a.kind} ${[...a.ids].sort((x, y) => x - y)}`, text: () => alertText(w, a), at: a.at, buys: a.kind === 'coal' && w.stores.have.coal < 1 })), ...risksOf(w).map(r => ({ key: `risk ${r.trains} ${r.most}`, text: () => riskText(w, r), at: r.at }))];
+    const now = [...w.stuck.list.map(a => ({ key: a.kind === 'coal' ? 'coal' : `${a.kind} ${[...a.ids].sort((x, y) => x - y)}`, text: () => alertText(w, a), at: a.at, fix: a.kind === 'coal' ? null : fixes(w, a)[0], buys: a.kind === 'coal' && w.stores.have.coal < 1 })), ...risksOf(w).map(r => ({ key: `risk ${r.trains} ${r.most}`, text: () => riskText(w, r), at: r.at }))];
     const keys = new Set(now.map(n => n.key)), news = now.filter(n => !this.said.has(n.key));
     for (const [k, t] of this.said) if (!keys.has(k) && w.tick - t > 600) this.said.delete(k);       // gone for a minute: it may be told again
     for (const n of now) this.said.set(n.key, w.tick);
     const b = !news.length && w.facing.hint && w.trains.list.get(w.facing.hint); w.facing.hint = news.length ? w.facing.hint : 0;
     if (b) return { text: R.backHint(b.name, w.facing.slower(b), STOCK.locos[b.loco].vmax), train: b.id };
-    return news.length ? { text: news[0].text() + (news.length > 1 ? ' ' + L.more(news.length - 1) : ''), at: news[0].at, buys: news[0].buys } : null;
+    return news.length ? { text: news[0].text() + (news.length > 1 ? ' ' + L.more(news.length - 1) : ''), at: news[0].at, buys: news[0].buys, fix: news[0].fix } : null;
   }
 }

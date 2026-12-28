@@ -71,10 +71,17 @@ export class Orders {
   tooShort(tr, wagons = tr.wagons) { const L = carsLen(tr.loco, wagons); return [...new Set(tr.orders.filter(o => stops(o) && this.world.stations.list.get(o.id)?.len < L).map(o => o.id))]; }
   remove(tr, i) { if (i < tr.at) tr.at--; this.set(tr, tr.orders.filter((_, k) => k !== i)); }
   cycle(tr, i) {
-    const o = tr.orders[i]; if (!o || o.via) return;
+    const o = tr.orders[i]; if (!o) return; if (o.via) return this.stopAt(tr, i);
     this.world.passengers.journeys.touch(); o.mode = MODES[(MODES.indexOf(o.mode) + 1) % MODES.length];
     if (!stops(o) && !tr.orders.some(stops)) o.mode = MODES[0];               // one stop must be left
     if (i === tr.at) this.replan(tr);
+  }
+  /** Stop at the station that order i only leads through: a via point on its track, or "Drive through" (PLAN §124.2). True if there is one. */
+  stopAt(tr, i) {
+    const o = tr.orders[i], s = o && (o.via ? this.world.stations.stationAt(o.via[0], o.via[1]) : this.world.stations.list.get(o.id)); if (!s || (!o.via && stops(o))) return false;
+    const n = tr.orders.length, near = k => n > 1 && tr.orders[(i + k + n) % n].id === s.id && stops(tr.orders[(i + k + n) % n]);
+    if (near(-1) || near(1)) this.remove(tr, i); else this.set(tr, tr.orders.map((q, k) => (k === i ? { id: s.id, mode: 'auto', lane: q.lane ?? null } : q)));      // it calls there just before or after already
+    return true;
   }
   goTo(tr, i) { if (tr.orders[i]) { tr.at = i; tr.calling = tr.any = false; this.replan(tr); } }
   /** To depot `id` (0: the nearest) and into storage there, at once if it stands in it; again: never mind. */
@@ -219,7 +226,7 @@ export class Orders {
   // as something has changed (PLAN §126.2): one of them called at a station, or the track or a signal did. Per train: gave [[the other's id, the version of the track then, times, the step of the last]].
   gaveUp(tr) { const g = this.gave(tr); return !!g && g[2] >= TWICE && this.world.tick - g[3] < REST; }
   gave(tr) { return tr.gave.find(([id, v]) => id === tr.behind && v === this.world.graph.version); }
-  gives(tr) { const v = this.world.graph.version, n = (this.gave(tr)?.[2] || 0) + 1; tr.gave = [...tr.gave.filter(g => g[0] !== tr.behind && g[1] === v), [tr.behind, v, n, this.world.tick]]; }
+  gives(tr) { this.world.stuck.earning.turnsBack(tr, tr.behind); const v = this.world.graph.version, n = (this.gave(tr)?.[2] || 0) + 1; tr.gave = [...tr.gave.filter(g => g[0] !== tr.behind && g[1] === v), [tr.behind, v, n, this.world.tick]]; }
   /** Train tr called at another station than before: it has moved on, for all that waited for it. */
   moved(tr) { tr.gave = []; for (const o of this.world.trains.list.values()) if (o.gave.length) o.gave = o.gave.filter(([id]) => id !== tr.id); }
 

@@ -6,6 +6,7 @@ import { ICONS } from './icons.js';
 import { depotState } from './storage.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { routed, stops } from '../sim/rail/orders.js';
+import { throughOf } from '../sim/rail/earning.js';
 import { layoutOf } from '../sim/rail/stations.js';
 import { toScreen } from '../render/ghost.js';
 import { TILE } from '../sim/map.js';
@@ -43,16 +44,17 @@ export function shortHtml(w, ids) {
 /** What a via point is called: the track, or the water tower or coal stage beside it. */
 function viaName(w, via) { const id = w.lineside.pieceOf.get(w.trains.key(...via))?.[0]; return id ? O.viaPlace[w.lineside.list.get(id).type] : O.via; }
 
-/** via: the next tap on track adds a via point; more: further warnings. */
+/** via: the next tap on track adds a via point, or, as { id }, that track lies in station id: stop there or drive through?; more: further warnings. */
 export function ordersHtml(w, tr, via = false, more = '') {
   const { missing } = roundOf(w, tr), shared = sharedWith(w, tr).trains;
   const rows = tr.orders.map((o, i) => {
-    const s = w.stations.list.get(o.id), lanes = s ? w.orders.lanes(s) : [];
-    return `<li class="${i === tr.at && !tr.depotRun ? 'now' : ''}"><button data-stop="${i}" class="n" title="${O.goTip}">${i + 1}</button><span class="${missing.includes(i) ? 'red' : ''}">${o.via ? viaName(w, o.via) : esc(s?.name ?? '?')}</span><span class="how">${lanes.length > 1 ? `<button data-lane="${i}" class="mode" title="${O.laneTip}">${O.lane(lanes.indexOf(o.lane) + 1)}</button>` : ''}${o.via ? '' : `
-      <button data-mode="${i}" class="mode" title="${O.modeTips[o.mode]}">${isYard(s?.cls || 'station') || o.mode !== 'auto' ? O.modes[o.mode] : O.modes.stop}</button>`}</span><button data-drop="${i}" class="x" title="${O.drop}" aria-label="${O.drop}">${ICONS.cancel}</button></li>`;
+    const s = w.stations.list.get(o.id), lanes = s ? w.orders.lanes(s) : [], past = o.via && throughOf(w, o);      // past: a via point in a station
+    return `<li class="${i === tr.at && !tr.depotRun ? 'now' : ''}"><button data-stop="${i}" class="n" title="${O.goTip}">${i + 1}</button><span class="${missing.includes(i) ? 'red' : ''}">${past ? esc(past.name) : o.via ? viaName(w, o.via) : esc(s?.name ?? '?')}</span><span class="how">${lanes.length > 1 ? `<button data-lane="${i}" class="mode" title="${O.laneTip}">${O.lane(lanes.indexOf(o.lane) + 1)}</button>` : ''}${o.via && !past ? '' : `
+      <button data-mode="${i}" class="mode" title="${O.modeTips[o.mode]}">${past ? O.modes.pass : isYard(s?.cls || 'station') || o.mode !== 'auto' ? O.modes[o.mode] : O.modes.stop}</button>`}</span><button data-drop="${i}" class="x" title="${O.drop}" aria-label="${O.drop}">${ICONS.cancel}</button></li>`;
   }).join('');
-  return `<h3>${R.train(tr.name)}: ${O.title}</h3>${rows ? `<ol class="stops">${rows}</ol>` : `<p>${O.none}</p>`}
-    <p><small>${via ? O.viaHint : tr.orders.length === 1 ? O.one : O.hint}</small></p>
+  const at = w.stations.list.get(via?.id), ask = at ? `<div class="asks"><p>${T.asks.title(esc(at.name))}</p><div class="acts"><button class="go" data-act="viaStop">${T.asks.stop(esc(at.name))}</button><button data-act="viaThrough">${T.asks.through}</button></div></div>` : '';
+  return `<h3>${R.train(tr.name)}: ${O.title}</h3>${ask}${rows ? `<ol class="stops">${rows}</ol>` : `<p>${O.none}</p>`}
+    <p><small>${ask ? '' : via ? O.viaHint : tr.orders.length === 1 ? O.one : O.hint}</small></p>
     ${missing.length ? `<p class="red"><small>${O.missing}</small></p>` : ''}${shared.length ? `<p class="warn"><small>${O.shared(shared.map(R.train).join(', '))}</small></p>` : ''}${shortHtml(w, w.orders.tooShort(tr))}${more}
     <div class="acts"><button data-act="allStops" title="${O.allTip}">${O.all}</button></div>
     <div class="acts"><button data-act="via" class="${via ? 'on' : ''}" title="${O.viaTip}">${O.viaButton}</button><button data-act="ordersClear" ${rows ? '' : 'disabled'}>${O.clear}</button><button class="go" data-act="ordersDone">${O.done}</button></div>`;

@@ -10,7 +10,7 @@ export function winder(S) {
   const b = { x0: -62, x1: -39, y0: -29, y1: -11 }, H = 18, R = 7, yc = (b.y0 + b.y1) / 2;
   const w = c => win(c, 4, 3, 9), eye = (q, u, z) => { if (q === 'r' || q === 'l') return undefined; const r = Math.hypot(u - yc, z - H - 1.4); return r > 1.8 ? undefined : r > 1.3 ? 'ashlar' : S >= 2 && (Math.abs(u - yc) < 0.14 || Math.abs(z - H - 1.4) < 0.14) ? 'paintW' : 'glass'; };
   return [...hall(S, { ...b, H, R, piers: [-61.4, -53.9, -47.1, -39.6], extra: eye, corner: null, on: { r: [w(-57.6), { ...w(-50.5) }, w(-43.4)], f: [{ ...w(-24.4), w: 2.6 }, { ...w(-15.6), w: 2.6 }, { t: 'door', c: yc, w: 3, h: 7.4, paint: 'paintG' }], b: [w(-25), w(-20), w(-15)] } }),
-    ...vent(S, -56, -46, yc, H + R + 0.4), sign(S, 'COLLIERY', -50.5, b.y1 + 0.46, H - 2.4, 0.375, { bg: 'paintB', fg: 'paintW' }), ...wallLamp(S, -46.9, b.y1 + 0.4, 8), ...barrel(S, -40.4, b.y1 + 1.6)];
+    ...vent(S, -56, -46, yc, H + R + 0.4), sign(S, 'COAL MINE', -50.5, b.y1 + 0.46, H - 2.4, 0.375, { bg: 'paintB', fg: 'paintW' }), ...wallLamp(S, -46.9, b.y1 + 0.4, 8), ...barrel(S, -40.4, b.y1 + 1.6)];
 }
 
 /** Two boilers side by side under a roof on iron posts, their fronts to the yard; coal to feed them; the chimney. */
