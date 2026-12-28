@@ -47,7 +47,7 @@ test('the repair engine stands still when done or when its work is taken away; t
 });
 
 test('given work in storage and that taken away again: it stays in', () => {
-  const s = setup(), { w, key } = s, tr = s.buy([], 'crane'); w.orders.toDepot(tr); assert.ok(w.storage.has(tr), 'at once: it stood in the depot'); const o = s.buy(); s.wear(40, 42); w.repair.add(tr, key(40)); run(w, 50); assert.ok(w.storage.has(tr) && tr.out, 'another stands before the door');
+  const s = setup(), { w, key } = s, tr = s.buy([], 'crane'); w.orders.toDepot(tr); assert.ok(tr.inside > 0, 'at once: it stood in the depot'); run(w, 100, () => w.storage.has(tr)); assert.ok(w.storage.has(tr)); const o = s.buy(); s.wear(40, 42); w.repair.add(tr, key(40)); run(w, 50); assert.ok(w.storage.has(tr) && tr.out, 'another stands before the door');
   w.storage.keep(tr); assert.equal(tr.job.size, 0); s.go(o); run(w, 900); assert.ok(w.storage.has(tr));
 });
 
@@ -65,7 +65,7 @@ test('sent out: by the door, on with its route, its things as they were', () => 
   assert.equal(w.storage.send(tr), null); tr = w.trains.list.get(was.id); assert.ok(tr); assert.equal(w.trains.stored.size, 0); assert.equal(w.trains.inDepot(tr).id, s.d.id); assert.deepEqual({ wagons: tr.wagons.join(), orders: JSON.stringify(tr.orders), at: tr.at, wear: tr.wear, coal: tr.coal, id: tr.id }, was); assert.equal(tr.name, 'Betsy');
   const calls = new Set(); run(w, 9000, () => { if (tr.station) calls.add(tr.station); return calls.size > 1; }); assert.deepEqual([...calls].sort(), [a.id, b.id].sort());
   // without stops it stands before the depot
-  let n = s.buy(['coach']); w.orders.toDepot(n); if (!w.storage.has(n)) run(w, 10); w.storage.send(n); run(w, 200); n = w.trains.list.get(n.id); assert.ok(n && n.v === 0 && !n.hold);
+  let n = s.buy(['coach']); w.orders.toDepot(n); run(w, 100, () => w.storage.has(n)); w.storage.send(n); run(w, 200); n = w.trains.list.get(n.id); assert.ok(n && n.v === 0 && !n.hold);
 });
 
 test('with the track before the door taken it waits inside, one at a time; it can be called off', () => {
@@ -124,7 +124,7 @@ test('the chosen depot taken away on the way: it stands still and is told of; wi
 
 test('a depot with trains in it is not demolished, nor its buying undone', () => {
   const s = setup(), { w, d } = s, tr = stored(s); assert.equal(w.builder.demolish(d.x, d.y), null); assert.ok(w.stations.depots.has(d.id)); w.trains.sell(tr.id); assert.ok(w.builder.demolish(d.x, d.y) !== null); assert.ok(!w.stations.depots.has(d.id));
-  const u = setup(); layPath(u.w.track, { x: 5, y: 40, side: 2, h: 0, z: 16 }, '30S'); assert.ok(!u.w.builder.depot(5, 40).why); const e = [...u.w.stations.depots.values()].at(-1), t = u.buy(['coach'], 'tank', e); u.w.orders.toDepot(t); run(u.w, 5); assert.ok(u.w.storage.has(t)); assert.equal(u.w.builder.undo(), 'depotUsed'); assert.ok(u.w.stations.depots.has(e.id));
+  const u = setup(); layPath(u.w.track, { x: 5, y: 40, side: 2, h: 0, z: 16 }, '30S'); assert.ok(!u.w.builder.depot(5, 40).why); const e = [...u.w.stations.depots.values()].at(-1), t = u.buy(['coach'], 'tank', e); u.w.orders.toDepot(t); run(u.w, 100, () => u.w.storage.has(t)); assert.ok(u.w.storage.has(t)); assert.equal(u.w.builder.undo(), 'depotUsed'); assert.ok(u.w.stations.depots.has(e.id));
 });
 
 test('a station taken away leaves the list of a stored train; undo brings it back', () => {

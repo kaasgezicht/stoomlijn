@@ -242,7 +242,7 @@ export class WorldView {
       if (s.live) { s.live(frame, x, y, d, m); continue; }
       const q = s.made || s.fine;
       if (s.made) frame.comp(s.made.spr, x, y, d); else if (s.fine) frame.compUp(s.fine, x, y, d, m / 2);
-      if (q) drawLive(frame, s.gear(), q.th, x, y, d, m, PALETTE, darkOf(q.shade)); else frame.compUp(s.spr, x, y, d, m, s.xray ? XRAY : null);
+      if (q) drawLive(frame, s.gear(), q.th, x, y, d, m, PALETTE, darkOf(q.shade), s.cut); else frame.compUp(s.spr, x, y, d, m, s.xray ? XRAY : null);
     }
     const keep = lit >= 0 ? this.light.shiner(lit) : null;
     for (const s of this.extra) if (s.glass) { if (s.S === m) frame.tint(s.spr, ...at(s), s.glass, keep); else frame.tintUp(s.spr, ...at(s), s.glass, m / s.S, keep); }

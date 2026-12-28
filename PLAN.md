@@ -2427,6 +2427,15 @@ The player: "When trains are sent to the depot, I want them to disappear into th
 - The player's save of 27 December (`fenley2`) runs 6,000 steps byte for byte as before.
 - Not in this step: rolling in and out through the door (W5), so `tr.inside` is not there yet.
 
+### 122.8 As built (step W5, 28 Dec 2026)
+- `tr.inside`: above 0 while a train goes in (tiles from its head; its track comes free behind it), below 0 while it comes out (tiles from its tail; it has all the track before the door from the start), 0 on the line. 15 km/h through the door. Saves are v49.
+- A train that backs up to a depot rolls in backwards. A bought or copied train rolls out too, not only a stored one.
+- Sprites are cut by the plane of the door (`render/doorcut.js`), so nothing of the train is drawn beyond it, whatever the way the depot faces. Smoke stops when the chimney is under the roof, sound when the engine is inside.
+- The depots had to grow. Their doorway was 13 units high and an engine is up to 22, so it went through the brickwork. Now the arch is high enough, the walls and doors with it, and a lean-to at the back covers the posts of the buffer stop that stuck through the wall.
+- Not as planned: a train that stands across a depot, or comes to it through its back, is put in at once as before: there is no door on that side.
+- While a train goes in it can't be driven, turned or sent elsewhere. One that comes out can be sent back in.
+- The player's saves: `fenley2` runs 6,000 steps byte for byte as before. In `fenley` one train goes into a depot; its wheels have rolled 3.25 tiles further, all else (money, passengers, works) is the same. Frame time with 100 trains is as before.
+
 ## 123. Three wagons (planned 27 Dec 2026, step W0)
 The player: "I don't see the added benefit of the longer and first class wagons. They bloat the game without adding any fun. Remove them from the game." Then: "Remove the brake third as well and keep just the longer goods wagons." Asked whether the short goods wagons go: yes.
 

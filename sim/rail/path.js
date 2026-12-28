@@ -35,8 +35,18 @@ export function along(tr, back) {
   while (t < 0 && i > 0) { i--; t += plen(tr.path[i]); }
   return { i, t: Math.max(0, t) };
 }
-/** World point `back` tiles behind the head. */
-export function pointBack(track, tr, back) { const { i, t } = along(tr, back); return worldAt(track, tr.path[i], t); }
+/**
+ * World point `back` tiles behind the head. A train that rolls through a depot's door (tr.inside, storage.js) stands that much further on than its path says, or
+ * less far while it comes out; what is past the end of the track lies on in the same direction.
+ */
+export function pointBack(track, tr, back) {
+  if (!tr.inside) { const { i, t } = along(tr, back); return worldAt(track, tr.path[i], t); }
+  let i = tr.path.length - 1, t = tr.d - back + tr.inside; while (t < 0 && i > 0) { i--; t += plen(tr.path[i]); }
+  const q = tr.path[i], L = plen(q); if (t >= 0 && t <= L) return worldAt(track, q, t);
+  const a = worldAt(track, q, 0), b = worldAt(track, q, L), f = t / L; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, t < 0 ? a[2] : b[2]];
+}
+/** The length of a train that is on the track still: less while it goes into a depot. */
+export const outside = tr => (tr.inside > 0 ? tr.len - tr.inside : tr.len);
 
 /**
  * Move the head `dist` tiles forward. Stops at a track end (returns { moved, end: true }).
@@ -59,14 +69,14 @@ export function advance(world, tr, dist) {
 /** The first piece of its path that a train holds: those further back it has left, by GAP, and they are free for others (PLAN §121). */
 export function held(tr) {
   let i = tr.path.length - 1, back = tr.d;                 // from the head to where piece i starts
-  while (i > 0 && back < tr.len + GAP - 1e-9) back += plen(tr.path[--i]);
+  while (i > 0 && back < outside(tr) + GAP - 1e-9) back += plen(tr.path[--i]);
   return i;
 }
 
 export function trim(tr) {
   let c = tr.d;
   for (let i = tr.path.length - 2; i >= 0; i--) {
-    if (c >= tr.len + MARGIN) { tr.path.splice(0, i + 1); return; }
+    if (c >= outside(tr) + MARGIN) { tr.path.splice(0, i + 1); return; }
     c += plen(tr.path[i]);
   }
 }

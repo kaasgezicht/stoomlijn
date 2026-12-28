@@ -77,6 +77,7 @@ export class TrainAudio {
     const near = [];
     if (world) for (const tr of world.trains.list.values()) {
       const loco = carsOf(world, tr, (1 - alpha) * tr.lastMove).find(c => c.loco);
+      if (loco.in === 'gone') continue;                                // inside a depot
       const h = hearing(cam, loco.X, loco.Y, loco.Z), fresh = !this.seen.has(tr.id);
       this.seen.add(tr.id);
       if (h.gain > 0.004) near.push({ tr, h, fresh });

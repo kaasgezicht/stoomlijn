@@ -20,11 +20,13 @@ import { PIT, PIT_R, pitPose } from '../models/wood/pit.js';
 import { siteFrame, tripOf } from './woodwork.js';
 import { WOOD_TYPES } from '../sim/rail/industries.js';
 import { mendOf, TIMES } from './mending.js';
+import { before } from './doorcut.js';
 import { HIT } from '../models/life/crew.js';
 
 const SPARK_DECEL = 0.9;            // m/s² of falling speed that strike sparks
 const COLOURS = { smoke: [225, 225, 230], hearth: [206, 208, 218], soot: [96, 94, 98], steam: [250, 251, 255], valve: [252, 252, 255], dust: [226, 190, 122], earth: [158, 126, 92], chaff: [228, 204, 142] };
 
+const gone = (p, c, k) => before(p, c.X + Math.cos(c.th) * k, c.Y + Math.sin(c.th) * k) < 15;      // under the roof: only the doorway's own depth from the back wall counts
 const DRIFT = 16;                   // how fast (units a second) a full wind carries smoke and steam along
 const BILLOW = ['smoke', 'hearth', 'soot', 'steam', 'valve', 'earth', 'chaff'];
 
@@ -52,6 +54,7 @@ export class Steam {
     const R = Math.random, tr = this.mending, thin = world.upgrades.has('firing') ? 0.6 : 1, add = p => this.parts.push({ age: 0, vx: 0, vy: 0, vz: 0, ...p });
     for (const t of world.trains.list.values()) {
       const cars = carsFor(t); if (!cars) continue;         // far off the screen
+      if (cars.plane && gone(cars.plane, cars.find(c => c.loco), STOCK.locos[t.loco].chimney || 12)) continue;      // its chimney is inside a depot
       const loco = cars.find(c => c.loco), spec = STOCK.locos[t.loco], acc = this.seen.get(t.id)?.acc || 0;
       const fx = Math.cos(loco.th), fy = Math.sin(loco.th), k = spec.chimney || 12;
       const standing = t.v < 0.3, at = (d, side = 0, z = 0) => ({ X: loco.X + fx * d - fy * side, Y: loco.Y + fy * d + fx * side, Z: loco.Z + z });

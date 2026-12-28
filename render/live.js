@@ -10,11 +10,12 @@ const shades = (mat, li) => { const n = mat.r.length, i = Math.floor((li - 0.24)
  * parts at heading th, their origin at frame pixel (sx, sy), dOff added to the depth, S pixels a unit. dark(side, x, z) -> 0..1:
  * how much of the engine's body stands between a place on the gear and the sun (render/finemake.js), or null.
  */
-export function drawLive(frame, parts, th, sx, sy, dOff, S, pal, dark = null) {
+export function drawLive(frame, parts, th, sx, sy, dOff, S, pal, dark = null, cut = null) {
   const { W, H, FB, FD } = frame, { MAT, MI } = pal, c = Math.cos(th), s = Math.sin(th), bx = Math.round(sx), by = Math.round(sy);
   // towards the viewer the ray goes (dx, dy, 1) in the model; t is the height z it passes
   const dx = c + s, dy = c - s, lx = LG[0] * c + LG[1] * s, ly = -LG[0] * s + LG[1] * c, lz = LG[2], front = dy >= 0 ? 1 : -1, dxOn = Math.abs(dx) > 1e-6, dyOn = Math.abs(dy) > 1e-6;
   const face = 0.45 + 0.6 * Math.max(0, front * ly) + 0.2 * Math.max(0, front * c);                // a side of the engine, in the sun
+  const ca = cut && cut[0] * c + cut[1] * s, cb = cut && cut[1] * c - cut[0] * s;                    // cut [nx, ny, c]: nothing where nx x + ny y < c (render/doorcut.js)
   const lift = 1.1;                                                                                  // so far behind a nearer part: a dark line round that one
   const step = 0.7 / S / Math.max(Math.abs(dx), Math.abs(dy), 0.7);
   const mark = frame.LV && frame.LV.length === W * H ? frame.LV : (frame.LV = new Uint8Array(W * H)), own = []; let part = 0;      // which part a pixel shows
@@ -43,7 +44,7 @@ export function drawLive(frame, parts, th, sx, sy, dOff, S, pal, dark = null) {
       const top = 2 * v + dOff;
       if (top + 3 * t1 <= FD[k]) continue;                                          // all of it behind what is there
       for (let t = t1 - 1e-4, first = flat; t >= t0; t -= step, first = false) {
-        const mx = x + dx * t, m = p.f(mx, t); if (!m) continue;
+        const mx = x + dx * t, m = p.f(mx, t); if (!m || (cut && ca * mx + cb * (y + dy * t) < cut[2])) continue;
         const D = top + 3 * t; if (D <= FD[k]) break;
         let li = face;
         if (!first) {                                                               // its edge

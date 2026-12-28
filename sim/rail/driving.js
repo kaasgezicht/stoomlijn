@@ -28,7 +28,7 @@ export class Driving {
 
   /** The player takes over. A moving train runs on at half regulator, by the way it had planned. */
   take(tr) {
-    const cur = this.current; if (cur === tr) return; if (cur) this.give(cur);
+    const cur = this.current; if (cur === tr || tr.inside > 0) return; if (cur) this.give(cur);
     if (tr.turn) { tr.turn = false; tr.wait = 0; }
     tr.drive = { reg: tr.v > 0 ? 2 : 0, brake: 0, since: tr.station ? 0 : FAR, guard: '', turn: false, pass: 0, sight: false };
     tr.plan = { version: this.world.graph.version, turns: new Map(tr.plan?.turns), cut: false };

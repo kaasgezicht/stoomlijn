@@ -50,7 +50,7 @@ export function thingAt(w, cam, px, py, reach) {
   const add = (kind, of, d, r, z) => { if (d < r && z > front - 12) small.push({ kind, of, d }); if (z > front - 12 || !big.length) far.push({ kind, of, d }); };
   for (const { g, x, y, foot, lamp } of signalSpots(w, cam)) if (near(x, y, 1)) add('signal', g, toLine(px, py, foot, lamp), 8 * v, (g.x + g.y + 1) * 16 + 14);
   for (const tr of w.trains.list.values()) for (const c of carsOf(w, tr)) {
-    if (st.depotAt(Math.floor(c.X / 16), Math.floor(c.Y / 16))) continue;
+    if (c.in === 'gone' || st.depotAt(Math.floor(c.X / 16), Math.floor(c.Y / 16))) continue;
     const l = c.len * 8 - 2, dx = Math.cos(c.th) * l, dy = Math.sin(c.th) * l, a = toScreen(cam, c.X - dx, c.Y - dy, c.Z + 6); if (near(...a, 2)) add('train', tr, toLine(px, py, a, toScreen(cam, c.X + dx, c.Y + dy, c.Z + 6)), 8 * v, c.X + c.Y + c.Z + 6);
   }
   for (const o of w.lineside.list.values()) { const [x, y] = toScreen(cam, (o.x + 0.5) * 16, (o.y + 0.5) * 16, w.map.corner(o.x, o.y) * 8); if (near(x, y, 3)) add('place', o, Math.max(0, toLine(px, py, [x, y], [x, y - 28 * v]) - 4 * v), 5 * v, (o.x + o.y + 1) * 16 + 14); }

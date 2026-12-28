@@ -5,7 +5,16 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S7 on, S1 to S6 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase W, step W5: trains that roll in and out of the depot** (below, "Phase W"; PLAN §122.2, §122.5, §76, §87), the last of the plan. Phase S, W0, W0b, W1, W2, W3 and W4 are done.
+**Nothing is open: phase W is done, and with it the plan.** Phase S and W0 to W5 are done. The next step is what the player asks for.
+
+Handover from W5 In and out through the door (28 Dec 2026, PLAN §122.8):
+- `sim/rail/storage.js`: `enter`, `atDoor`, `roll`, `comeOut`; `tr.inside` above 0 going in, below 0 coming out. Such a train is still in `trains.list`. `trains.buy` and `clone` put a train on the line at once unless their last argument (`roll`) is true, as the interface passes it.
+- `render/doorcut.js` cuts sprites, shadows, wheels and crane at the plane of the door. `carsOf` gives `.plane`, and `car.in`: 'gone', 'cut' or ''.
+- `models/stations/depot.js`: both depots are higher and have a lean-to at the back. An engine taller than 22 units needs a higher arch (`SPRING`, `RISE`).
+- Saves are v49 (`inside`); `tests/sim/saves/` has one of it. The fixed hash in `signalpair.test.js` is new only because of that field.
+- Scene `repairengine` starts 65 steps later, so that the two trains meet during the work: the engine now needs time to roll out. The checks are the same.
+- Nothing is carried over.
+- Checks: @@CHECKS@@
 
 Handover from W4 Told what is wrong (28 Dec 2026, PLAN §124.5):
 - `sim/rail/earning.js` (`world.stuck.earning`): `unpaid(train, still)` why it earns nothing, `pairs()` trains that send each other back, `throughOf(world, order)` the station an order only leads through. `money.earn` notes when a train was paid.

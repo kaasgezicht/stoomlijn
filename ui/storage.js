@@ -68,12 +68,12 @@ export function chooserHtml(w, tr) {
 export function sendTo(w, tr, id, say) {
   if (!choices(w, tr).some(c => c.d.id === id && c.tiles !== null)) { say(S.noWay); return false; }
   if (!(tr.depotRun === 'stay' && tr.depotTo === id)) w.orders.toDepot(tr, id);
-  say((w.storage.has(tr) ? S.stored : S.going)(tr.name, nameOf(w, id))); return true;
+  say((w.storage.has(tr) ? S.stored : tr.inside ? S.rolls : S.going)(tr.name, nameOf(w, id))); return true;
 }
 /** The button Go to depot: goes at once where there is one depot in reach, calls it off if it was going (again: false), says that there is none. Returns 'choose' if the player has to pick one. */
 export function goToDepot(w, tr, say, again = false) {
   if (tr.depotRun === 'stay' && !again) { w.orders.toDepot(tr); say(S.offed(tr.name)); return ''; }
-  const here = w.trains.inDepot(tr); if (here) { w.orders.toDepot(tr); say(S.stored(tr.name, nameOf(w, here.id))); return ''; }
+  const here = w.trains.inDepot(tr); if (here) { w.orders.toDepot(tr); say((w.storage.has(tr) ? S.stored : S.rolls)(tr.name, nameOf(w, here.id))); return ''; }
   last = {}; const list = choices(w, tr), can = list.filter(c => c.tiles !== null); if (!list.length) { say(S.noneHere); return ''; }
   if (can.length !== 1) return 'choose';
   sendTo(w, tr, can[0].d.id, say); return '';

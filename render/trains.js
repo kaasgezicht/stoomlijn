@@ -31,13 +31,14 @@ import { hasJib, cranes } from './jib.js';
 import { mendSprites } from './mendsprites.js';
 import { mendOf } from './mending.js';
 import { hoseSprites } from './hoses.js';
+import { planeOf, before, carAt, cutEntry } from './doorcut.js';
 import { REST } from '../models/locos/cranetank.js';
 import { DETAILED, detailOf } from '../models/detailed.js';
 import { isYard } from '../sim/rail/yardplan.js';
 
 const RAIL = 1.5;                                  // model origin above the track height (world units)
 
-/** Every car of a train as drawn now: [{ model, X, Y, Z, th, loco, len }]. back0: how far the drawing lags the head. */
+/** Every car of a train as drawn now: [{ model, X, Y, Z, th, loco, len, in }]. back0: how far the drawing lags the head. in: 'gone', it is inside a depot, or 'cut', its far wall hides part of it (doorcut.js). */
 export function carsOf(world, tr, back0 = 0) {
   const parts = partsOf(tr.loco, tr.wagons), out = [], gap = STOCK.gap;
   let c = 0;
@@ -48,6 +49,7 @@ export function carsOf(world, tr, back0 = 0) {
     out.push({ model: p.model, X: (f[0] + b[0]) / 2, Y: (f[1] + b[1]) / 2, Z: (f[2] + b[2]) / 2 + RAIL, th: Math.atan2(f[1] - b[1], f[0] - b[0]), loco: p.loco, len: p.len, wheel: p.wheel });
     c += p.len + gap;
   }
+  const p = planeOf(world, tr, depotPart); if (p) { out.plane = p; for (const q of out) q.in = carAt(p, q); }
   return out;
 }
 
@@ -108,9 +110,10 @@ export function railSprites(world, atlas, cam, alpha) {
     if (!trainNear(world, cam, t)) { trolleySprite(world, t, alpha, add); continue; }
     const lag = (1 - alpha) * t.lastMove, ph = wheelPhase(t, lag);
     trolleySprite(world, t, alpha, add);
-    const cs = carsOf(world, t, lag); doorSprites(world, t, cs, alpha, person);
-    const m = res >= 1 ? mendOf(world, t, alpha, cs) : null; for (const c of cs) { if (hasJib(c.model)) mendSprites(cranes.pose ? { pose: cranes.pose(world, t), men: [] } : m || { pose: REST, men: [] }, c, res, close, out); add(c.model, c.th, c.X, c.Y, c.Z, c.loco ? ph : wheelPhase(t, lag, c.wheel || WHEEL), rolled(t, lag)); }
-    if (res >= 2 && world.upgrades.has('brakes')) hoseSprites(cs, out);
+    const all = carsOf(world, t, lag), cs = all.filter(c => c.in !== 'gone'); if (!cs.length) continue; doorSprites(world, t, all, alpha, person); let from = out.length;
+    const cut = c => { if (c.in) for (; from < out.length; from++) out[from] = cutEntry(out[from], all.plane); from = out.length; };
+    const m = res >= 1 ? mendOf(world, t, alpha, cs) : null; for (const c of cs) { if (hasJib(c.model)) mendSprites(cranes.pose ? { pose: cranes.pose(world, t), men: [] } : m || { pose: REST, men: [] }, c, res, close, out); add(c.model, c.th, c.X, c.Y, c.Z, c.loco ? ph : wheelPhase(t, lag, c.wheel || WHEEL), rolled(t, lag)); cut(c); }
+    if (res >= 2 && world.upgrades.has('brakes')) hoseSprites(cs, out, all.plane);
     if (m && !cs.some(c => hasJib(c.model))) mendSprites(m, null, res, close, out);
   }
   return out;
@@ -128,7 +131,7 @@ export class RailOverlay {
     if (fade > 0) { ctx.globalAlpha = fade; this.flat(ctx, world, cam, alpha, selected); ctx.globalAlpha = 1; } else this.map.drop();
     if (!cam.isMap) {
       this.steam.draw(ctx, world, cam, dt, t => trainNear(world, cam, t) && carsOf(world, t, (1 - alpha) * t.lastMove), hour, farms);
-      drawPopups(ctx, world, cam, id => { const t = world.trains.list.get(id); return t ? carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco) : null; });
+      drawPopups(ctx, world, cam, id => { const t = world.trains.list.get(id); return t ? carsOf(world, t, (1 - alpha) * t.lastMove).find(c => c.loco && c.in !== 'gone') : null; });
     } else this.steam.clear();
     if (claims) this.claimed(ctx, world, cam, world.trains.list.get(claims));         // not while only following it
     this.switches(ctx, world, cam);
@@ -140,9 +143,9 @@ export class RailOverlay {
     this.map.draw(ctx, world, cam); const w = Math.max(4, 10 * cam.vis), long = 2 * TILE * cam.vis > 6;
     for (const t of world.trains.list.values()) {
       if (!trainNear(world, cam, t)) continue;
-      const lag = (1 - alpha) * t.lastMove;
+      const lag = (1 - alpha) * t.lastMove; if (t.inside && carsOf(world, t, lag).every(c => c.in === 'gone')) continue;
       if (!long) { const [p, q] = [0, 1].map(b => toScreen(cam, ...pointBack(world.track, t, lag + b * Math.min(1, t.len)))); trainMark(ctx, ...p, p[0] - q[0], p[1] - q[1], t.id === selected); continue; }
-      const cars = carsOf(world, t, lag).map(c => { const dx = Math.cos(c.th) * c.len * 7, dy = Math.sin(c.th) * c.len * 7; return { loco: c.loco, pts: [toScreen(cam, c.X - dx, c.Y - dy, c.Z), toScreen(cam, c.X + dx, c.Y + dy, c.Z)] }; });
+      const cars = carsOf(world, t, lag).filter(c => c.in !== 'gone').map(c => { const dx = Math.cos(c.th) * c.len * 7, dy = Math.sin(c.th) * c.len * 7; return { loco: c.loco, pts: [toScreen(cam, c.X - dx, c.Y - dy, c.Z), toScreen(cam, c.X + dx, c.Y + dy, c.Z)] }; });
       for (const c of cars) pxEdge(ctx, c.pts, w); for (const c of cars) pxLine(ctx, c.pts, t.id === selected ? GOLD : c.loco ? TRAIN : COACH, w);
     }
   }

@@ -86,7 +86,7 @@ export class Orders {
   goTo(tr, i) { if (tr.orders[i]) { tr.at = i; tr.calling = tr.any = false; this.replan(tr); } }
   /** To depot `id` (0: the nearest) and into storage there, at once if it stands in it; again: never mind. */
   toDepot(tr, id = 0) {
-    const S = this.world.storage, here = this.world.trains.inDepot(tr); if (S.has(tr)) return;
+    const S = this.world.storage, here = this.world.trains.inDepot(tr); if (S.has(tr) || tr.inside > 0) return;
     if (here && (!id || id === here.id)) return S.enter(tr, here);
     const off = tr.depotRun === 'stay' && (!id || id === tr.depotTo);
     tr.depotTo = off ? 0 : id || S.choices(tr).find(c => c.tiles !== null)?.d.id || 0; tr.depotRun = off ? '' : 'stay'; tr.home = 0; tr.calling = tr.any = false; tr.hold = false; this.replan(tr);

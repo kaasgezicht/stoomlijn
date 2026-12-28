@@ -73,7 +73,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
   const planned = () => ends.plan || tracks.plan, unplan = () => { ends.forget(); tracks.forget(); };
 
   function stateOf(tr) {
-    const w = world(); if (w.storage.has(tr)) return storedState(w, tr);
+    const w = world(); if (w.storage.has(tr)) return storedState(w, tr); if (tr.inside) return tr.inside > 0 ? T.storage.going2 : T.storage.coming;
     const rests = hasCrane(tr) && !tr.job.size && !tr.drive && tr.v < 0.1 && w.trains.inDepot(tr);      // at home until there is work
     if (tr.hold && !rests) return R.state.held;
     const ail = ailState(w, tr); if (ail) return ail;
@@ -105,14 +105,14 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (st.mode === 'train') {
       const tr = w.trains.get(st.id); if (!tr) { st.mode = null; return ''; } if (w.storage.has(tr)) return storedHtml(w, tr, st.selling);
       const b = w.money.trains.get(tr.id), ly = w.money.trains.has(tr.id) && (b.last.income || b.last.costs) ? money(b.last.income - b.last.costs) : null;
-      const inside = !!w.trains.inDepot(tr), home = tr.depotRun === 'stay', seats = seatsOf(tr.wagons), riding = w.passengers.inside(tr.id), crane = hasCrane(tr), rests = crane && !tr.job.size && !tr.depotRun && !inside, again = w.trains.cloneOf(tr), clone = w.trains.price(tr.loco, again), lack = lackOf(w, clone, w.trains.bill(tr.loco, again)), mend = canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: rests ? '' : 'go', tip: T.repair.tip }) : '', depot = act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : rests ? 'go' : '', tip: T.storage.goTip(riding) });
+      const inside = !!w.trains.inDepot(tr), home = tr.depotRun === 'stay', seats = seatsOf(tr.wagons), riding = w.passengers.inside(tr.id), crane = hasCrane(tr), rests = crane && !tr.job.size && !tr.depotRun && !inside, again = w.trains.cloneOf(tr), clone = w.trains.price(tr.loco, again), lack = lackOf(w, clone, w.trains.bill(tr.loco, again)), mend = canRepair(tr) ? act('repair', 'wrench', T.repair.button + (tr.job.size ? ` (${tr.job.size})` : ''), { cls: rests ? '' : 'go', tip: T.repair.tip }) : '', depot = act('toDepot', 'depot', home ? T.orders.depotOff : T.orders.depot, { cls: home ? 'on' : rests ? 'go' : '', tip: T.storage.goTip(riding), off: tr.inside > 0 });
       if (st.selling && !w.trains.sellable(tr)) st.selling = false;
       return `<h3>${R.train(tr.name)}</h3><div class="scene strip" title="${consist(tr)}">${[tr.loco, ...tr.wagons].map(k => stockArt(k)).join('')}</div>
         <p class="live state">${stateOf(tr)} · <b>${R.kmh(w.trains.speedKmh(tr))}</b></p>${w.orders.idle(tr) && !canRepair(tr) ? `<p class="warn"><small>${T.orders.none}</small></p>` : ''}${backHtml(w, tr)}
         <div class="gauges">${goodsHtml(w, tr)}${seats ? gauge(R.riders(riding, seats) + doorsText(w, tr), riding / seats) : ''}${conditionHtml(tr)}</div>
         <p><small>${R.running(money(runningOf(tr.loco, tr.wagons) * MONEY.paces[w.money.pace] * w.money.costs))} · ${R.profit(money(b ? b.year.income - b.year.costs : 0), ly)}</small></p>${trainGoing(w, tr)}
         <div class="acts wrap">${rests ? depot : ''}${crane ? mend : act('orders', 'route', T.orders.title + (tr.orders.length ? ` (${tr.orders.length})` : ''), { cls: 'go', tip: T.orders.tip })}${rests ? '' : depot}${crane ? '' : mend}
-        ${act('drive', 'drive', jammed(w, tr) ? T.drive.out : T.drive.button, { tip: jammed(w, tr) ? T.drive.outTip : T.drive.tip, cls: tr.drive ? 'on' : 'go' })}${tr.drive ? '' : act('hold', tr.hold ? 'play' : 'pause', tr.hold ? R.go : R.stop, { cls: tr.hold ? 'go' : '' }) + act('turn', 'round', R.turn, { tip: R.turnTip, off: tr.v > 0.05 })}${act('follow', 'eye', st.follow === tr.id ? R.unfollow : R.follow, { cls: st.follow === tr.id ? 'on' : '' })}${act('whistle', 'whistle', R.whistle)}${act('clone', 'clone', R.clone, { tip: lack || money(clone), dear: !!lack })}${inside ? (crane ? '' : act('change', 'seats', R.change, { tip: R.changeTip })) + act('sell', 'coin', R.sell) : w.trains.sellable(tr) ? act('sell', 'coin', R.sell, { tip: T.coal.sellHere }) : ''}${overhaulHtml(w, tr)}</div>
+        ${act('drive', 'drive', jammed(w, tr) ? T.drive.out : T.drive.button, { tip: jammed(w, tr) ? T.drive.outTip : T.drive.tip, cls: tr.drive ? 'on' : 'go', off: tr.inside > 0 })}${tr.drive ? '' : act('hold', tr.hold ? 'play' : 'pause', tr.hold ? R.go : R.stop, { cls: tr.hold ? 'go' : '' }) + act('turn', 'round', R.turn, { tip: R.turnTip, off: tr.v > 0.05 })}${act('follow', 'eye', st.follow === tr.id ? R.unfollow : R.follow, { cls: st.follow === tr.id ? 'on' : '' })}${act('whistle', 'whistle', R.whistle)}${act('clone', 'clone', R.clone, { tip: lack || money(clone), dear: !!lack })}${inside ? (crane ? '' : act('change', 'seats', R.change, { tip: R.changeTip })) + act('sell', 'coin', R.sell) : w.trains.sellable(tr) ? act('sell', 'coin', R.sell, { tip: T.coal.sellHere }) : ''}${overhaulHtml(w, tr)}</div>
         ${st.selling ? `<div class="sure"><span>${R.confirmSell(money(w.trains.valueOf(tr)))}</span><button class="bad" data-act="sellYes">${R.sell}</button><button data-act="sellNo">${R.keep}</button></div>` : ''}`;
     }
     if (st.mode === 'toDepot') { const tr = w.trains.list.get(st.id); if (!tr) { st.mode = w.trains.get(st.id) ? 'train' : null; return html(); } return chooserHtml(w, tr); }
@@ -220,7 +220,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'rating': st.rated = !st.rated; show(); return;
       case 'rename': st.renaming = true; show(); panel.querySelector('input')?.select(); return;
       case 'buy': {
-        const r = w.trains.buy(st.id, st.loco, st.ed.wagons);
+        const r = w.trains.buy(st.id, st.loco, st.ed.wagons, true);
         if (r.why) return notice(R.why[r.why]);
         notice((STOCK.locos[st.loco].works ? T.repair.bought : R.boughtFirst)(r.name), 8000); return open('train', r.id);
       }
@@ -239,7 +239,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'overhaul': { if (!tr) return; const why = w.upkeep.overhaul(tr); notice(why ? R.why[why] : R.overhauled); return show(); }
       case 'drive': if (tr) onDrive(tr); return show();
       case 'whistle': if (tr) onWhistle(tr.id); return;
-      case 'clone': { if (!tr) return; const r = w.trains.clone(tr.id); if (r.why) return notice(R.why[r.why]); notice(R.bought(r.name)); return open('train', r.id); }
+      case 'clone': { if (!tr) return; const r = w.trains.clone(tr.id, true); if (r.why) return notice(R.why[r.why]); notice(R.bought(r.name)); return open('train', r.id); }
       case 'sell': st.selling = true; show(); return panel.querySelector('.sure')?.scrollIntoView({ block: 'nearest' });
       case 'sellNo': st.selling = false; return show();
       case 'sellYes': { if (!tr) return; const p = money(w.trains.valueOf(tr)), at = w.storage.has(tr) && tr.depot; w.trains.sell(tr.id); if (st.follow === tr.id) st.follow = 0; notice(R.sold(p)); return at ? open('storage', at) : open(null); }
