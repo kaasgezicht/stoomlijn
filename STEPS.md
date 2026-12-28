@@ -13,8 +13,9 @@ Handover from W5 In and out through the door (28 Dec 2026, PLAN §122.8):
 - `models/stations/depot.js`: both depots are higher and have a lean-to at the back. An engine taller than 22 units needs a higher arch (`SPRING`, `RISE`).
 - Saves are v49 (`inside`); `tests/sim/saves/` has one of it. The fixed hash in `signalpair.test.js` is new only because of that field.
 - Scene `repairengine` starts 65 steps later, so that the two trains meet during the work: the engine now needs time to roll out. The checks are the same.
+- Crash after release, mended (28 Dec 2026): an engine with a works wagon going in engine first. What is drawn from the cars of a train must do without its engine, or get all cars (`all`, not `cs`, in `railSprites`). `tests/sim/players/works.stoom` is the player's save of that moment.
 - Nothing is carried over.
-- Checks: 1093 tests and all 144 scenes pass (run in parts, all of `tools/check.sh`).
+- Checks: 1093 tests and all 145 scenes pass (run in parts, all of `tools/check.sh`).
 
 Handover from W4 Told what is wrong (28 Dec 2026, PLAN §124.5):
 - `sim/rail/earning.js` (`world.stuck.earning`): `unpaid(train, still)` why it earns nothing, `pairs()` trains that send each other back, `throughOf(world, order)` the station an order only leads through. `money.earn` notes when a train was paid.

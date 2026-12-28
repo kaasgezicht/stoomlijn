@@ -76,9 +76,10 @@ export function hammer(t, m, hits = HITS) {
   let up = null; for (const [h, who] of hits) { if (who !== m || t < h - 0.09 || t > h + 0.07) continue; const v = t < h ? Math.min(1, (h - t) / FALL) : Math.min(1, (t - h) / RISE); up = up === null ? v : Math.min(up, v); } return up;
 }
 
+/** cars: all of the train's, also those already inside a depot; nothing is mended from there. */
 export function mendOf(world, tr, alpha = 1, cars) {
   if (!canRepair(tr)) return null;
-  const crane = hasCrane(tr), loco = cars.find(c => c.loco), dir = tr.flip ? -1 : 1, way = loco.th + (dir < 0 ? PI : 0), lag = (1 - alpha) * tr.lastMove, R = world.repair, spot = tr.v > 0 ? null : R.spot(tr);
+  const crane = hasCrane(tr), loco = cars.find(c => c.loco), dir = tr.flip ? -1 : 1, way = loco.th + (dir < 0 ? PI : 0), lag = (1 - alpha) * tr.lastMove, R = world.repair, spot = tr.v > 0 || tr.inside ? null : R.spot(tr);
   const short = !!spot && world.stores.short({ iron: R.iron(spot.key) }), still = short || tr.wait > 0 || tr.load || tr.broke > 0, t = spot ? R.part(tr, still ? 1 : alpha) : null, crews = world.upgrades.has('crew') ? 2 : 1;
   const out = { t, short: !!short, pose: REST, rail: null, men: [], patch: null, place: null, hits: hitsOf(world, spot?.hand), key: spot?.key ?? null, hand: !!spot?.hand };
   if (!crane && !spot) return null;

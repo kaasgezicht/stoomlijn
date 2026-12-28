@@ -161,3 +161,4 @@
 - 2026-12-27 W3: trains wait properly at passing places (three small faults), turn back for the same train twice and then wait, bring the engine to the front when the line is free, the panel says where a train turns round or why a loop is of no use to it, Show beside the panel, save v47.
 - 2026-12-28 W4: a train that earns nothing for a month is told of with the reason and a button that helps, trains that send each other back, three months without money, a via point in a station asks, works are called what the texts call them, save v48.
 - 2026-12-28 W5: trains roll into the depot and out of it by the door, wagon by wagon, cut at the doorway from all eight sides, also bought ones; depots high enough for their engines; save v49.
+- 2026-12-28 Crash mended: an old repair train going into a depot engine first; scene doorall takes every kind of train through the door.

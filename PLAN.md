@@ -2435,6 +2435,7 @@ The player: "When trains are sent to the depot, I want them to disappear into th
 - Not as planned: a train that stands across a depot, or comes to it through its back, is put in at once as before: there is no door on that side.
 - While a train goes in it can't be driven, turned or sent elsewhere. One that comes out can be sent back in.
 - The player's saves: `fenley2` runs 6,000 steps byte for byte as before. In `fenley` one train goes into a depot; its wheels have rolled 3.25 tiles further, all else (money, passengers, works) is the same. Frame time with 100 trains is as before.
+- Mended the same day, after the player's crash report: an old repair train (an engine with a works wagon) going in engine first stopped the game, as `mendOf` looked for the engine among the cars still outside. It now gets all cars, and nothing is mended from a train in the door. Scene doorall drives every engine through the door both ways, and the player's own save.
 
 ## 123. Three wagons (planned 27 Dec 2026, step W0)
 The player: "I don't see the added benefit of the longer and first class wagons. They bloat the game without adding any fun. Remove them from the game." Then: "Remove the brake third as well and keep just the longer goods wagons." Asked whether the short goods wagons go: yes.

@@ -112,7 +112,7 @@ export function railSprites(world, atlas, cam, alpha) {
     trolleySprite(world, t, alpha, add);
     const all = carsOf(world, t, lag), cs = all.filter(c => c.in !== 'gone'); if (!cs.length) continue; doorSprites(world, t, all, alpha, person); let from = out.length;
     const cut = c => { if (c.in) for (; from < out.length; from++) out[from] = cutEntry(out[from], all.plane); from = out.length; };
-    const m = res >= 1 ? mendOf(world, t, alpha, cs) : null; for (const c of cs) { if (hasJib(c.model)) mendSprites(cranes.pose ? { pose: cranes.pose(world, t), men: [] } : m || { pose: REST, men: [] }, c, res, close, out); add(c.model, c.th, c.X, c.Y, c.Z, c.loco ? ph : wheelPhase(t, lag, c.wheel || WHEEL), rolled(t, lag)); cut(c); }
+    const m = res >= 1 ? mendOf(world, t, alpha, all) : null; for (const c of cs) { if (hasJib(c.model)) mendSprites(cranes.pose ? { pose: cranes.pose(world, t), men: [] } : m || { pose: REST, men: [] }, c, res, close, out); add(c.model, c.th, c.X, c.Y, c.Z, c.loco ? ph : wheelPhase(t, lag, c.wheel || WHEEL), rolled(t, lag)); cut(c); }
     if (res >= 2 && world.upgrades.has('brakes')) hoseSprites(cs, out, all.plane);
     if (m && !cs.some(c => hasJib(c.model))) mendSprites(m, null, res, close, out);
   }
