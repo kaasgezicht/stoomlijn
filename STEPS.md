@@ -15,7 +15,7 @@ Handover from W4 Told what is wrong (28 Dec 2026, PLAN §124.5):
 - On a map without villages and works (most test land) nothing is said of trains that earn nothing.
 - Not as planned: since W3 the player's two trains don't hold each other up any more; that alert has a line of its own in `wrong.test.js`.
 - Nothing is carried over.
-- Checks: still running.
+- Checks: 1088 tests pass; 142 of 143 scenes in the full run, the last one (`finding`, a tap that timed out) passed three times after it on the same code. Scene `menu` failed once in an earlier run (bug report, `same`) and not in five runs after; it now prints both states. If either comes back, look for a race in the scene first.
 
 Handover from W3 The engine in front, also among other trains (27 Dec 2026, PLAN §126.4):
 - Most of it was three small faults in the waiting at passing places (`waits`, `comes` in `sim/rail/meet.js`). In all three of the player's saves the two trains locked within the hour before; now they run on, 0 to 2 % of the way with the engine at the back instead of 7 to 19 %, turning 0 to 3 times an hour instead of 13 to 45.
