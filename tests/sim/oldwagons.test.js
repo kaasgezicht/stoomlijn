@@ -41,7 +41,8 @@ for (const n of ['people', 'timber', 'hopper']) test(`a v43 save (${n}): every t
   const twin = World.fromSave(structuredClone(s)), again = World.fromSave(JSON.parse(JSON.stringify(w.toSave()))); assert.equal(twin.hash(), w.hash(), 'the same twice'); assert.equal(again.hash(), w.hash(), 'and after saving again'); assert.equal(again.swapped, undefined, 'told once');
   const went = new Set(), paid = w.money.total.freight; let max = 0;
   for (let i = 0; i < 9000; i++) { w.step(); if (i % 5 === 0) apart(w); for (const t of T.values()) { if (t.v > 1) went.add(t.id); max = Math.max(max, ...w.gantry.loadsOf(t).map(l => l.t)); } w.money.cash = Math.max(w.money.cash, 1e4); }
-  assert.ok([5, 6, 7, 8].every(id => went.has(id)), `they run (${[...went]})`); assert.ok(max <= 40 + 1e-6); assert.ok(w.money.total.freight > paid, 'and bring goods'); assert.equal(w.stuck.list.length, 0);
+  assert.ok([5, 6, 7, 8].every(id => went.has(id)), `they run (${[...went]})`); assert.ok(max <= 40 + 1e-6); assert.ok(w.money.total.freight > paid, 'and bring goods');
+  assert.deepEqual(w.stuck.list.map(a => [a.kind, a.ids, a.behind]), n === 'people' ? [['held', [9], [5]]] : []);      // 9 stands on the line, stopped by hand, and 5 turns back for it again and again: told of since PLAN §124
 });
 
 test('people beyond the new seats get off without paying; a load that has no room goes into the stores', () => {
