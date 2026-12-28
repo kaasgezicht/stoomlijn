@@ -15,6 +15,8 @@ import { seatsOf } from './passengers.js';
 import { carsLen } from './trains.js';
 import { findWay } from './wayfind.js';
 import { aside, clear } from './aside.js';
+import { originOf, tilesLong } from './lie.js';
+import { laneCell } from './stations.js';
 import { hasCrane } from './repair.js';
 import { PIECES, otherSide } from '../track/bits.js';
 
@@ -61,14 +63,14 @@ export class Orders {
     this.set(tr, [...tr.orders, { via: [x, y, p] }]); return true;
   }
   /** The platforms of a station: the y (or x) of each of its tracks. */
-  lanes(s) { return s.tracks.map(o => o + (s.axis ? s.x : s.y)).sort((a, b) => a - b); }
+  lanes(s) { const c = originOf(s)[1]; return s.tracks.map(o => o + c).sort((a, b) => a - b); }
   /** Any platform, the first, the second, ... */
   nextLane(tr, i) {
     const o = tr.orders[i], s = o && this.world.stations.list.get(o.id); if (!s) return;
     const all = [null, ...this.lanes(s)]; o.lane = all[(all.indexOf(o.lane) + 1) % all.length]; if (i === tr.at) { tr.any = false; this.replan(tr); }
   }
   /** Stations (ids) this train stops at with a platform shorter than its wagons (or those it would have). */
-  tooShort(tr, wagons = tr.wagons) { const L = carsLen(tr.loco, wagons); return [...new Set(tr.orders.filter(o => stops(o) && this.world.stations.list.get(o.id)?.len < L).map(o => o.id))]; }
+  tooShort(tr, wagons = tr.wagons) { const L = carsLen(tr.loco, wagons); return [...new Set(tr.orders.filter(o => stops(o) && tilesLong(this.world.stations.list.get(o.id) || { len: Infinity }) < L).map(o => o.id))]; }
   remove(tr, i) { if (i < tr.at) tr.at--; this.set(tr, tr.orders.filter((_, k) => k !== i)); }
   cycle(tr, i) {
     const o = tr.orders[i]; if (!o) return; if (o.via) return this.stopAt(tr, i);
@@ -116,7 +118,7 @@ export class Orders {
     if (to === 'depot') return [...st.depots.values()].filter(d => { if (tr.depotRun === 'shed' && !d.shed) return false; const o = trains.occ.get(trains.key(d.x, d.y, d.p)); return !o || o === tr.id; }).map(d => ({ x: d.x, y: d.y, p: d.p }));
     const s = st.list.get(to), out = [];
     if (s && lane !== null && !this.lanes(s).includes(lane)) lane = null;       // that platform is gone
-    if (s) for (const [x, y] of st.tiles(s)) if (lane === null || (s.axis ? x : y) === lane) { const p = s.axis ? 1 : 0; if (track.bitsAt(x, y) & (1 << p)) out.push({ x, y, p, whole: true }); }
+    if (s) for (const o of s.tracks) if (lane === null || originOf(s)[1] + o === lane) for (let i = 0; i < s.len; i++) { const [x, y, p] = laneCell(s, o, i); if (track.bitsAt(x, y) & (1 << p)) out.push({ x, y, p, whole: true }); }
     if (s && lane !== null) out.beside = this.goals(tr, to);      // it would stop at the other platforms too, so no way leads through them
     return out;
   }

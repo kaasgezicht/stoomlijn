@@ -49,11 +49,12 @@ export function pxPoly(ctx, pts, fill, rim = RIM) {
 }
 /** An arrow head at (x, y) pointing along (ux, uy), r long. */
 export function pxArrow(ctx, x, y, ux, uy, r, fill, rim = RIM) { pxPoly(ctx, [[x + ux * r, y + uy * r], [x - ux * r * 0.6 - uy * r * 0.9, y - uy * r * 0.6 + ux * r * 0.9], [x - ux * r * 0.6 + uy * r * 0.9, y - uy * r * 0.6 - ux * r * 0.9]], fill, rim); }
-const BOTH = ['####.......', '###........', '#.###......', '....###....', '......###.#', '........###', '.......####'];
-/** The sign on a handle that can be dragged both ways along the track, which slopes down to the right (or up). */
+const BOTH = ['####.......', '###........', '#.###......', '....###....', '......###.#', '........###', '.......####'], FLAT = ['...#...#...', '..##...##..', '.#########.', '###########', '.#########.', '..##...##..', '...#...#...'];
+/** The sign on a handle that can be dragged both ways along the track, which slopes down to the right (up: true: up to it) or runs straight ('-', '|'). */
 export function pxBothWays(ctx, x, y, up, cell, colour) {
   const X = snap(x - 5.5 * cell), Y = snap(y - 3.5 * cell); ctx.fillStyle = colour;
-  BOTH.forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') ctx.fillRect(X + (up ? 10 - i : i) * cell, Y + j * cell, cell, cell); }));
+  if (up === '|') return FLAT.forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') ctx.fillRect(snap(x - 3.5 * cell) + j * cell, snap(y - 5.5 * cell) + i * cell, cell, cell); }));
+  (up === '-' ? FLAT : BOTH).forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') ctx.fillRect(X + (up === true ? 10 - i : i) * cell, Y + j * cell, cell, cell); }));
 }
 /** Pixel letters around (x, y). */
 export function pxText(ctx, text, x, y, colour, size = 18.7) {

@@ -82,7 +82,7 @@ export function stationName(world, s, stations) {
   if (served) return free([served.name, `${served.name} ${P[direction(served.cx, served.cy, cx, cy)]}`, `${served.name} ${P.road}`], stations, s);
   const v = nearestVillage(world, cx, cy);
   if (!v) return free([NAMES.pool[stations.named++ % NAMES.pool.length]], stations, s);
-  const [x, y] = laneTile(s, s.tracks[0], 0), level = stations.zAt(x, y, s.axis) / 4;
+  const level = stations.railZ(s) / 4;
   const word = s.cls === 'halt' ? P.halt : level - m.corner(Math.round(v.cx), Math.round(v.cy)) >= SUMMIT ? P.summit : P.road;
   return free([`${v.name} ${word}`, `${v.name} ${P[direction(v.cx, v.cy, cx, cy)]}`], stations, s);
 }

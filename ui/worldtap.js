@@ -39,7 +39,7 @@ export function thingAt(w, cam, px, py, reach) {
   }
   const hit = pick(w.map, cam, px, py), under = hit && st.stationAt(hit.x, hit.y);
   for (const s of st.list.values()) {
-    const ts = st.tiles(s), Z = w.track.pieceZ(...ts[0], s.axis)[0] * 2, at = ([x, y]) => toScreen(cam, (x + 0.5) * 16, (y + 0.5) * 16, Z + 4), a = at(ts[0]), b = at(ts.at(-1)); if (toLine(px, py, a, b) > reach + 240 * v) continue;
+    const ts = st.tiles(s), Z = st.railZ(s) * 2, at = ([x, y]) => toScreen(cam, (x + 0.5) * 16, (y + 0.5) * 16, Z + 4), a = at(ts[0]), b = at(ts.at(-1)); if (toLine(px, py, a, b) > reach + 240 * v) continue;
     const t = { kind: 'station', of: s }; let z = under === s ? (hit.x + hit.y + 1) * 16 + Z : null;
     if (!isYard(s.cls)) stationSprites(w, s, o => { const k = onPicture(cam, o, px, py); if (k !== null && (z === null || k > z)) z = k; });
     else for (let up = 0; up <= YARD_HIGH && z === null; up += 6) { const h = pick(w.map, cam, px, py + up * v); if (h && st.stationAt(h.x, h.y) === s) z = (h.x + h.y + 1) * 16 + Z; }

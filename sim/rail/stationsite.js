@@ -11,6 +11,7 @@ import { FLAG } from '../map.js';
 import { STATION_CLASSES } from '../data.js';
 import { planTerraform } from '../build/terraform.js';
 import { laneTile, layoutOf } from './stations.js';
+import { slanting, piecesFor, wingTiles } from './lie.js';
 import { bridgeAt } from './footbridge.js';
 import { across, concTiles, endRow } from './terminus.js';
 
@@ -26,7 +27,7 @@ export const siteTiles = (s, b) => (b?.head ? endRow(s, b.head, 1).slice(b.a, b.
 const siteOwn = (s, b) => (b?.stair ? [...siteTiles(s, b), ...siteTiles(s, { ...b, a: bridgeAt(s), n: 2 })] : siteTiles(s, b));
 
 /** And the concourse: every tile the station levels and marks as built. */
-export const siteAll = (s, b) => [...siteOwn(s, b), ...concTiles(s)];
+export const siteAll = (s, b) => [...siteOwn(s, b), ...concTiles(s), ...wingTiles(s)];
 
 /** Can a building stand on tile (x, y)? */
 function free(st, x, y) {
@@ -48,20 +49,20 @@ export function levelled(st, tiles, level) {
 /** The best site for station s (not on the map now): { site, land } (land: the earthworks), site null when nothing fits. */
 export function pickSite(st, s, level = true) {
   if (STATION_CLASSES[s.cls].industries) return { site: null, land: null };        // yard machinery instead (render/gantry.js, render/bulk.js)
-  const want = s.cls === 'halt' ? 1 : Math.min({ junction: 7, grand: 9 }[s.cls] || 5, Math.max(1, s.len - 2)), side = layoutOf(s).bside, sides = s.tracks.length < 2 ? [side] : s.cls === 'grand' ? [-1, 1] : [side, -side], fits = [], lanes = layoutOf(s).lanes;
+  const slant = slanting(s.axis), want = slant ? (s.cls === 'halt' ? 2 : Math.min(piecesFor(s.axis, 5) + 1, Math.max(2, s.len - 2))) : s.cls === 'halt' ? 1 : Math.min({ junction: 7, grand: 9 }[s.cls] || 5, Math.max(1, s.len - 2)), side = layoutOf(s).bside, sides = s.tracks.length < 2 ? [side] : s.cls === 'grand' ? [-1, 1] : [side, -side], fits = [], lanes = layoutOf(s).lanes;
   const tryAt = (sd, n, lo, hi, stair) => { for (const sh of [0, 1, -1]) { const a = ((lo + hi - n) >> 1) + sh, site = { a, n, side: sd, stair, head: 0 }; if (a >= lo && a + n <= hi && siteOwn(s, site).every(([x, y]) => free(st, x, y))) fits.push(site); } };
   const [, wide] = across(s);
   if (s.conc && wide > 2 && (s.cls === 'junction' || s.cls === 'grand')) for (let n = Math.min(wide, s.cls === 'grand' ? 9 : 7); n > 2; n--) {      // across the tracks, behind the concourse
     const site = { a: (wide - n) >> 1, n, side, stair: false, head: s.conc }; if (siteTiles(s, site).every(([x, y]) => free(st, x, y))) fits.push(site);
   }
   for (const sd of sides) {
-    const far = (sd > 0 ? lanes[lanes.length - 1] : lanes[0]).side !== sd && !s.conc && s.cls !== 'grand', at = bridgeAt(s);      // the track there has its platform on the far side: room for the footbridge first
+    const far = (sd > 0 ? lanes[lanes.length - 1] : lanes[0]).side !== sd && !s.conc && s.cls !== 'grand' && !slant, at = bridgeAt(s);      // the track there has its platform on the far side: room for the footbridge first
     if (far) for (let n = Math.min(want, at); n >= 1; n--) tryAt(sd, n, 0, at, true);
-    for (let n = want; n >= 1; n--) tryAt(sd, n, 0, s.len, false);
+    for (let n = want; n >= (slant ? 2 : 1); n--) tryAt(sd, n, 0, s.len, false);      // on a slant one part of a building takes two pieces at least
   }
-  const [x, y] = laneTile(s, s.tracks[0], 0), z = st.track.bitsAt(x, y) ? Math.floor(st.zAt(x, y, s.axis) / 4) : -1;
+  const [x, y] = laneTile(s, s.tracks[0], 0), z = st.track.bitsAt(x, y) ? Math.floor(st.railZ(s) / 4) : -1;
   if (level && z >= 0) for (const site of fits) { const land = levelled(st, siteAll(s, site), z); if (land) return { site, land }; }
-  return { site: fits[0] || null, land: level && s.conc && z >= 0 ? levelled(st, concTiles(s), z) : null };
+  return { site: fits[0] || null, land: level && (s.conc || slant) && z >= 0 ? levelled(st, [...concTiles(s), ...wingTiles(s)], z) : null };
 }
 
 /** The building takes its tiles (on) or leaves them. */

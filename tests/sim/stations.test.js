@@ -46,7 +46,8 @@ test('placing: curves, switches and depots stop it; a slope is laid level, a sho
   assert.equal(w.stations.build(up).why, 'notLevel', 'only the builder lays track');
   assert.equal(put(w, { x: 6, y: 10, x2: 20, y2: 10 }).len, 7, 'the drag goes on to the end of the line');
   const w2 = flat(); lay(w2, 5, 10, 0, '3S R 4S');
-  assert.equal(plan(w2, { x: 8, y: 10 }).why, 'slants');
+  assert.equal(plan(w2, { x: 8, y: 10 }).result.axis, 2, 'on a straight that slants (PLAN §129)');
+  { const b = flat(); lay(b, 5, 10, 0, '3S R R 4S'); const p = plan(b, { x: 8, y: 10 }); assert.ok(!p.why && p.relay.lay.length && p.relayCost > 0, 'one piece in a bend: the line is laid anew for it, for a price'); }
   assert.equal(plan(w2, { x: 6, y: 20 }).why, 'noTrack');
   const w3 = flat(); lay(w3, 5, 10, 0, 'S');
   { const p = plan(w3, { x: 5, y: 10 }); assert.ok(!p.why && p.result.len === 2 && p.relay.lay.length === 1); }

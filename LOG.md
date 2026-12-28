@@ -162,3 +162,4 @@
 - 2026-12-28 W4: a train that earns nothing for a month is told of with the reason and a button that helps, trains that send each other back, three months without money, a via point in a station asks, works are called what the texts call them, save v48.
 - 2026-12-28 W5: trains roll into the depot and out of it by the door, wagon by wagon, cut at the doorway from all eight sides, also bought ones; depots high enough for their engines; save v49.
 - 2026-12-28 Crash mended: an old repair train going into a depot engine first; scene doorall takes every kind of train through the door.
+- 2026-12-28 Stations on slanting track: halts and stations also where the line runs straight across or down the screen, with platforms, buildings, people and handles at that angle; save v50.

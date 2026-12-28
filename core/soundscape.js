@@ -9,6 +9,7 @@ import { Wear } from '../sim/track/wear.js';
 import { strokesOf } from '../render/mending.js';
 import { coverAt, iceAt } from '../render/snow.js';
 import { isYard } from '../sim/rail/yardplan.js';
+import { frameOf } from '../sim/rail/lie.js';
 import { MINES } from '../sim/rail/industries.js';
 
 const QUIET = { cloud: 0, dull: 0, rain: 0, snow: 0, fog: 0, wind: 0 }, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -52,7 +53,7 @@ export function scapeOf(world, { cam, hour = 12, stage = 8, weather = QUIET, t =
     hum('crowd', X, Y, Z, talk * about * (0.08 + 0.25 * big)); call(calls, 'dog', X, Y, Z, 1.6, 0.22); call(calls, 'hammer', X, Y, Z, 5 * about, 0.1);
     if (rings && map.objectsIn(v.x, v.y, v.x + v.w - 1, v.y + v.h - 1).some(o => o.kind === 'church')) for (let k = 0; k < (toll === 12 ? 6 : 4); k++) now.push({ name: 'bell', gain: h.gain * 0.4, pan: h.pan, after: k * 1.7 });
   }
-  for (const s of world.stations.list.values()) if (!isYard(s.cls)) { const half = s.len / 2, X = (s.x + (s.axis ? 0.5 : half)) * TILE, Y = (s.y + (s.axis ? half : 0.5)) * TILE; hum('crowd', X, Y, landZ(map, X, Y), talk * Math.min(0.5, 0.07 * Math.sqrt(world.passengers.standingAt(s.id)))); }
+  for (const s of world.stations.list.values()) if (!isYard(s.cls)) { const f = frameOf(s), [X, Y] = f.at(f.L / 2, 0); hum('crowd', X, Y, landZ(map, X, Y), talk * Math.min(0.5, 0.07 * Math.sqrt(world.passengers.standingAt(s.id)))); }
   if (!paused) for (const m of engines) hum('traction', m.X, m.Y, m.Z, 0.3);
   // works and yards, only while they move
   const yards = new Map(), signals = new Map(), carry = new Map(); for (const s of world.stations.list.values()) if (isYard(s.cls)) yards.set(s.ind, s);

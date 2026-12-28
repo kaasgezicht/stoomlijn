@@ -12,6 +12,7 @@ import { planThroat } from './stationthroat.js';
 import { concStop } from './terminus.js';
 import { UPGRADES } from './upgrades.js';
 import { isYard } from './yardplan.js';
+import { slanting } from './lie.js';
 
 /** The offsets of n new lanes on side dir (+1/-1) of station s. */
 export function newLanes(s, dir, n) {
@@ -30,7 +31,8 @@ export function newLanes(s, dir, n) {
  */
 export function planTracks(st, s, dir, n, join = false) {
   if (isYard(s.cls)) return null;
-  const add = newLanes(s, dir, n), r = { ...s, tracks: [...s.tracks, ...add] }, l = layoutOf(r), z = st.zAt(...laneTile(s, s.tracks[0], 0), s.axis);
+  if (slanting(s.axis)) return { ...finish(st, 'tracks', s, s, []), pieces: [], signals: [], islands: [], throat: null, bad: [], why: s.cls === 'halt' ? 'haltOneTrack' : 'slantOneTrack' };
+  const add = newLanes(s, dir, n), r = { ...s, tracks: [...s.tracks, ...add] }, l = layoutOf(r), z = st.railZ(s);
   const islands = l.islands.filter(o => !layoutOf(s).islands.includes(o)), tiles = [], pieces = [], bad = [];
   if (r.tracks.length > C[s.cls].tracks) return { ...finish(st, 'tracks', s, r, []), pieces, islands, bad, why: s.cls === 'halt' ? 'haltOneTrack' : 'tracksFull' };
   withoutSite(st, s, () => {
@@ -50,5 +52,5 @@ export function planTracks(st, s, dir, n, join = false) {
 /** The next class up for station s: { kind: 'upgrade', result, cost, why } or null at the top. */
 export function planUpgrade(st, s) {
   const cls = CLASS_ORDER[CLASS_ORDER.indexOf(s.cls) + 1]; if (isYard(s.cls) || !cls) return null;
-  return { ...finish(st, 'upgrade', s, { ...s, cls }, []), why: UPGRADES.includes(cls) && !st.world.upgrades.has(cls) ? `${cls}Locked` : null };
+  return { ...finish(st, 'upgrade', s, { ...s, cls }, []), why: slanting(s.axis) && cls !== 'station' ? 'slantClass' : UPGRADES.includes(cls) && !st.world.upgrades.has(cls) ? `${cls}Locked` : null };
 }

@@ -16,6 +16,7 @@ import { MONEY, STOCK, STATION_CLASSES } from '../data.js';
 import { TICKS_PER_DAY, RUN_DT } from '../clock.js';
 import { nextPiece, plen, pointBack } from './path.js';
 import { TILE } from '../map.js';
+import { tilesLong } from './lie.js';
 import { catchment, stationRect } from './stationnames.js';
 import { Journeys, demand } from './journeys.js';
 
@@ -26,7 +27,7 @@ const LOOK = 4000;                             // how far to look for the next s
 /** Seats of a train. */
 export const seatsOf = wagons => wagons.reduce((n, k) => n + (STOCK.wagons[k].seats || 0), 0);
 /** Most passengers that wait at a station. */
-export const crowdCap = s => P.crowd * s.len * s.tracks.length;
+export const crowdCap = s => Math.round(P.crowd * tilesLong(s) * s.tracks.length);
 export const centre = s => { const [x0, y0, x1, y1] = stationRect(s); return [(x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2]; };
 
 /** The average speed from station a to b after `steps` on the way, as the crow flies. */

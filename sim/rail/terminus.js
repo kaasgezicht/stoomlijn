@@ -9,6 +9,7 @@ import { levelled } from './stationsite.js';
 import { laneTile } from './stations.js';
 import { past, runsOn } from './stationthroat.js';
 import { isYard } from './yardplan.js';
+import { slanting } from './lie.js';
 
 /** The station's outermost lanes: [lowest offset, tiles across]. */
 export const across = s => { const lo = Math.min(...s.tracks); return [lo, Math.max(...s.tracks) - lo + 1]; };
@@ -25,13 +26,13 @@ export function concStop(st, r, own = null) {
   for (const [x, y] of tiles) if (!mine.has(st.t(x, y))) {
     if (st.track.inside(x, y) && st.track.bitsAt(x, y)) bad.push({ why: 'terminusStub', at: [x, y] }); else if (!islandFree(st, x, y)) bad.push({ why: 'terminusRoom', at: [x, y] });
   }
-  if (!bad.length && tiles.length && !levelled(st, tiles, Math.floor(st.zAt(...laneTile(r, r.tracks[0], 0), r.axis) / 4))) bad.push({ why: 'terminusLand', at: tiles[0] });
+  if (!bad.length && tiles.length && !levelled(st, tiles, Math.floor(st.railZ(r) / 4))) bad.push({ why: 'terminusLand', at: tiles[0] });
   return bad;
 }
 
 /** Make station s a terminus, or (off) take its concourse away: { kind: 'terminus', off, result, tiles, bad, cost, why }; null where a line goes on at both ends. */
 export function planTerminus(st, s) {
-  if (isYard(s.cls) || s.cls === 'halt') return null;
+  if (isYard(s.cls) || s.cls === 'halt' || slanting(s.axis)) return null;
   if (s.conc) { const p = finish(st, 'terminus', s, { ...s, conc: 0 }, []); return { ...p, off: true, cost: p.cost * MONEY.refund, islands: [], bad: [], why: null }; }
   const ends = [-1, 1].filter(e => !s.tracks.some(o => runsOn(st, st.track, s, o, e))).map(e => { const r = { ...s, conc: e }; return { r, bad: concStop(st, r, s) }; }); if (!ends.length) return null;
   const { r, bad } = ends.find(q => !q.bad.length) || ends[0];

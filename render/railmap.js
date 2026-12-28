@@ -94,7 +94,7 @@ export function aside(b, m) {
 /** The middle of a station's platforms (world units). */
 export function middle(world, s) {
   const st = world.stations, t = s.tracks.map(o => st.tiles(s, o)), a = t[0][0], b = t.at(-1).at(-1);
-  return [(a[0] + b[0] + 1) / 2 * TILE, (a[1] + b[1] + 1) / 2 * TILE, world.track.pieceZ(a[0], a[1], s.axis)[0] * 2 + 3];
+  return [(a[0] + b[0] + 1) / 2 * TILE, (a[1] + b[1] + 1) / 2 * TILE, st.railZ(s) * 2 + 3];
 }
 
 /** A plate on the grid of 2 px: a station wide and blue with a pale edge, a depot small and brown. small: without the pale edge. */

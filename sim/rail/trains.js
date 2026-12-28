@@ -14,6 +14,7 @@
 // A train driven by hand (tr.drive): driving.js. Coal, iron, wear and breakdowns are upkeep.js's; an engine that can't hold a gradient crawls over it.
 import { waits } from './meet.js';
 import { DOOR_MS } from './storage.js';
+import { tilesLong } from './lie.js';
 import { partsOf, lengthOf, priceOf, carsLen, G, ROLL, GRADE_PER_Q } from './cars.js';
 import { STOCK } from '../data.js';
 import { RUN_DT, PACE } from '../clock.js';
@@ -279,7 +280,7 @@ export class Trains extends Switches {
   }
 
   /** Steps a train stands at station s at least: longer when it is longer than the platform. */
-  dwell(tr, s) { return Math.round(DWELL * Math.min(3, Math.max(1, s ? carsLen(tr.loco, tr.wagons) / s.len : 1))); }
+  dwell(tr, s) { return Math.round(DWELL * Math.min(3, Math.max(1, s ? carsLen(tr.loco, tr.wagons) / tilesLong(s) : 1))); }
 
   /** Does train tr come to stay in the depot on piece q, by its door? Then it doesn't stop before it. */
   goesIn(tr, q) { return tr.depotRun === 'stay' && !tr.drive && this.wanted(tr, q) && q.s === this.world.stations.depotAt(q.x, q.y).out; }

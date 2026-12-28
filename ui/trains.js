@@ -45,7 +45,7 @@ import { carsOf } from '../render/trains.js';
 import { thingAt, FINGER, MOUSE } from './worldtap.js';
 import { pick, toScreen } from '../render/ghost.js';
 import { catchment } from '../sim/rail/stationnames.js';
-import { NAME_MAX } from '../sim/rail/stations.js';
+import { NAME_MAX } from '../sim/rail/stations.js'; import { sizeOf } from '../sim/rail/lie.js';
 import { createRoom } from './makeroom.js'; import { buyCoal } from './coal.js'; import { stopAt } from './fixes.js';
 import { backHtml } from './facing.js';
 import { storageHtml, storedHtml, storedState, chooserHtml, goToDepot, sendTo, drawChoices, choiceAt } from './storage.js';
@@ -135,7 +135,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       if (tracks.plan) return `${name}${tracks.html()}`;
       const length = ends.html(); if (ends.plan) return `${name}${length}`;                       // a new length: only that, so the station stays in view
       const rate = w.passengers.rateAt(s.id), n = w.passengers.standingAt(s.id);
-      return `${name}<p>${R.stationInfo(T.build.classes[s.cls], s.len, s.tracks.length)}${serves.length ? ` ${R.serves(serves.join(', '))}` : ''}</p>
+      return `${name}<p>${R.stationInfo(T.build.classes[s.cls], sizeOf(s), s.tracks.length)}${serves.length ? ` ${R.serves(serves.join(', '))}` : ''}</p>
         <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>${rate || n ? stationGoing(w, s) + ratingHtml(w, s, st.rated) : ''}${length}
         <div class="acts wrap">${act('rename', 'pen', R.rename)}${tracks.buttons()}</div>`;
     }
@@ -216,7 +216,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'endsCancel': case 'tracksCancel': unplan(); return show();
       case 'addTrack': case 'upgrade': case 'joinTracks': case 'terminus': unplan(); tracks.start({ addTrack: 'tracks', joinTracks: 'join', terminus: 'terminus', upgrade: 'upgrade' }[b.dataset.act]); show(); return ends.reveal(panel);
       case 'tracksBuild': { const { what } = tracks, r = tracks.build(); notice(r.why ? whyText(r.why) : what === 'upgrade' ? T.stationTracks.upgraded(r.name, T.build.classes[r.cls]) : what === 'join' ? T.stationTracks.connected(r.name) : what === 'terminus' ? T.stationTracks[r.conc ? 'closed' : 'opened'](r.name) : T.stationTracks.done(r.name, r.tracks.length)); onBuilt(); show(); return ends.reveal(panel); }
-      case 'endsBuild': { const r = ends.build(); notice(r.why ? whyText(r.why) : T.stationEnds.done(r.name, r.len)); onBuilt(); show(); return ends.reveal(panel); }
+      case 'endsBuild': { const r = ends.build(); notice(r.why ? whyText(r.why) : T.stationEnds.done(r.name, sizeOf(r))); onBuilt(); show(); return ends.reveal(panel); }
       case 'rating': st.rated = !st.rated; show(); return;
       case 'rename': st.renaming = true; show(); panel.querySelector('input')?.select(); return;
       case 'buy': {

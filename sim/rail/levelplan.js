@@ -13,6 +13,7 @@ import { PIECES, DX, DY, opposite, otherSide, headingOut, turn, piecesOf } from 
 import { NONE, maxRise } from '../track/track.js';
 import { pieceFor } from '../track/lay.js';
 import { checkPlan, overlay, yardLevel } from '../build/plan.js';
+import { axisOf, placeOf, alongOf, cellAt, originOf, sidesOf, piecesFor } from './lie.js';
 import { planStation, joinable } from './stationplan.js';
 import { isYard, rowIndustry } from './yardplan.js';
 
@@ -94,11 +95,11 @@ function rejoin(st, from, old, z) {
 }
 
 /** The line with tiles lo..hi of a row level at z: { keep, lift, lay, tiles } or null. nat: the straight there is now, `ends`: is it a line's end there. */
-function relay(st, { axis, at, nat, ends }, lo, hi, z) {
+function relay(st, { axis, cell, nat, ends }, lo, hi, z) {
   const keep = [], lift = [], lay = [];
-  for (let k = lo; k <= hi; k++) { const [x, y] = at(k); (k >= nat[0] && k <= nat[1] ? keep : lay).push({ x, y, p: axis, za: z, zb: z }); }
+  for (let k = lo; k <= hi; k++) { const [x, y, p] = cell(k); (k >= nat[0] && k <= nat[1] ? keep : lay).push({ x, y, p, za: z, zb: z }); }
   for (const sg of [-1, 1]) {
-    const far = sg < 0 ? lo : hi, edge = nat[sg < 0 ? 0 : 1], head = k => { const [x, y] = at(k + sg); return { x, y, side: axis ? (sg < 0 ? 1 : 3) : sg < 0 ? 0 : 2, h: (axis ? 2 : 0) + (sg < 0 ? 4 : 0) }; };
+    const far = sg < 0 ? lo : hi, edge = nat[sg < 0 ? 0 : 1], head = k => { const [x, y, p] = cell(k + sg), { into, h } = sidesOf(axis, p, sg); return { x, y, side: into, h }; };
     if (sg * (far - edge) <= 0) { const r = ramp(st, head(far), z); if (!r) return null; keep.push(...r); continue; }
     if (ends[sg < 0 ? 0 : 1]) continue;                                             // past the end of a line
     const r = rejoin(st, head(far), head(edge), z), on = r && (r.loose ? [] : ramp(st, r.head, r.z)); if (!on) return null;
@@ -115,15 +116,15 @@ function* windows(k, n, a, b) {
 
 /** The plan of a station for spec, with the line levelled or lengthened for it, or `plain` (planStation's) when that isn't what stops it. */
 export function planLevelled(st, spec, plain = planStation(st, spec)) {
-  const drag = spec.x2 !== undefined, { x, y, cls = 'station' } = spec, tr = st.track, b = tr.bitsAt(x, y), axis = b === 1 ? 0 : b === 2 ? 1 : -1;
-  if (axis < 0 || st.blocks(x, y)) return plain;
-  const along = (px, py) => (axis ? py : px), across = axis ? x : y, at = k => (axis ? [across, k] : [k, across]), k0 = along(x, y), end = drag ? along(spec.x2, spec.y2) : k0;
-  const got = plain.why ? 0 : plain.result.len, asked = Math.min(Math.abs(end - k0) + 1, C[cls].maxLen);
+  const drag = spec.x2 !== undefined, { x, y, cls = 'station' } = spec, tr = st.track, b = tr.bitsAt(x, y), axis = axisOf(b);
+  if (axis < 0 || st.blocks(x, y) || (axis > 1 && isYard(cls))) return plain;
+  const along = (px, py) => alongOf(axis, px, py), [k0, across] = placeOf(axis, x, y, piecesOf(b)[0]), cell = k => cellAt(axis, k, across), at = k => cell(k).slice(0, 2), end = drag ? along(spec.x2, spec.y2) : k0;
+  const got = plain.why ? 0 : plain.result.len, asked = Math.min(Math.abs(end - k0) + 1, piecesFor(axis, C[cls].maxLen));
   if (plain.why ? !MENDS.has(plain.why) : !drag || got >= asked || plain.kind !== 'new') return plain;
-  const axial = k => { const [i, j] = at(k); return tr.inside(i, j) && tr.bitsAt(i, j) === 1 << axis && !st.blocks(i, j); };
+  const axial = k => { const [i, j, p] = cell(k); return tr.inside(i, j) && tr.bitsAt(i, j) === 1 << p && !st.blocks(i, j); };
   const nat = [k0, k0]; while (axial(nat[0] - 1)) nat[0]--; while (axial(nat[1] + 1)) nat[1]++;
-  const isEnd = (k, sg) => { const [i, j] = at(k); return !tr.sideUsed(i + (axis ? 0 : sg), j + (axis ? sg : 0), axis ? (sg < 0 ? 1 : 3) : sg < 0 ? 0 : 2) || !piecesOf(tr.bitsAt(i + (axis ? 0 : sg), j + (axis ? sg : 0))).some(p => PIECES[p].sides.includes(axis ? (sg < 0 ? 1 : 3) : sg < 0 ? 0 : 2)); };
-  const row = { axis, at, nat, ends: [isEnd(nat[0], -1), isEnd(nat[1], 1)] }, min = C[cls].minLen, heights = (lo, hi) => { const s = []; for (let k = Math.max(lo, nat[0]); k <= Math.min(hi, nat[1]); k++) s.push(...tr.pieceZ(...at(k), axis)); return s; };
+  const isEnd = (k, sg) => { const [i, j, p] = cell(k + sg), { into } = sidesOf(axis, p, sg); return !tr.sideUsed(i, j, into) || !piecesOf(tr.bitsAt(i, j)).some(q => PIECES[q].sides.includes(into)); };
+  const row = { axis, cell, nat, ends: [isEnd(nat[0], -1), isEnd(nat[1], 1)] }, min = piecesFor(axis, C[cls].minLen), most = piecesFor(axis, C[cls].maxLen), heights = (lo, hi) => { const s = []; for (let k = Math.max(lo, nat[0]); k <= Math.min(hi, nat[1]); k++) s.push(...tr.pieceZ(...cell(k))); return s; };
 
   /** Tiles lo..hi at height z (null: the best): the station's plan with the relay, or null. */
   const attempt = (lo, hi, want = null) => {
@@ -151,7 +152,7 @@ export function planLevelled(st, spec, plain = planStation(st, spec)) {
   // a station it would join: that one's height, and all the way to it or beside it
   const j = spec.separate ? null : joinable(st, { axis, across, lo: Math.min(k0, end), hi: Math.max(k0, end) }), s = j?.s || j;
   if (s) {
-    const a0 = axis ? s.y : s.x, a1 = a0 + s.len - 1, z = st.zAt(...st.tiles(s)[0], axis);
+    const a0 = originOf(s)[0], a1 = a0 + s.len - 1, z = st.railZ(s);
     const [lo, hi] = j.how === 'track' ? [a0, a1] : k0 < a0 ? [Math.min(k0, end), a0 - 1] : [a1 + 1, Math.max(k0, end)];
     return (lo >= nat[0] && hi <= nat[1] && attempt(lo, hi, z)) || plain;
   }
@@ -159,7 +160,7 @@ export function planLevelled(st, spec, plain = planStation(st, spec)) {
     for (let n = asked; n > Math.max(got, min - 1); n--) { const lo = dir < 0 ? k0 - n + 1 : k0, hi = lo + n - 1; if (lo < nat[0] || hi > nat[1]) continue; const p = attempt(lo, hi); if (p) return p; }
     if (got) return plain;
   }
-  const want = drag ? min : Math.max(min, Math.min(spec.len ?? C[cls].defLen, C[cls].maxLen, nat[1] - nat[0] + 1));
+  const want = drag ? min : Math.max(min, Math.min(spec.len ?? piecesFor(axis, C[cls].defLen), most, nat[1] - nat[0] + 1));
   for (let n = want; n >= min; n--) for (const lo of windows(k0, n, ...room)) { const p = attempt(lo, lo + n - 1); if (p) return p; }
   for (const lo of windows(k0, min, k0 - min + 1, k0 + min - 1)) { const p = attempt(lo, lo + min - 1); if (p) return p; }      // into the curves
   return { why: plain.why === 'tooShort' ? 'noLonger' : plain.why === 'notLevel' ? 'noLevel' : plain.why, at: plain.at };

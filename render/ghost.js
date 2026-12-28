@@ -3,6 +3,7 @@
 // and the tile under the demolish cursor. Also picking: screen point -> tile on the land.
 import { pxLine, pxEdge, pxRimmed, pxRing, pxArrow, RIM } from './marks.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
+import { laneCell } from '../sim/rail/stations.js';
 import { PIECES, MID, HEAD } from '../sim/track/bits.js';
 import { spanPieces } from '../sim/track/spans.js';
 import { tilePoints, headLeaving } from '../sim/build/pieces.js';
@@ -105,6 +106,18 @@ export function tileOutline(ctx, cam, x, y, fill, map = null) {
   ctx.beginPath(); ctx.moveTo(...p[0]); for (const q of p.slice(1)) ctx.lineTo(...q); ctx.closePath();
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   pxLine(ctx, p, ctx.strokeStyle, ctx.lineWidth, { closed: true });
+}
+
+/** Lane o, piece i of a station (or a plan of one): its tile, or on a slant the strip of land its half piece takes. */
+export function laneOutline(ctx, cam, s, o, i, fill, z) {
+  const [x, y, p] = laneCell(s, o, i); if (p < 2) return tileOutline(ctx, cam, x, y, fill, z);
+  const q = pieceStrip(cam, x, y, p, z, z);
+  ctx.beginPath(); q.forEach((a, k) => (k ? ctx.lineTo(...a) : ctx.moveTo(...a))); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } pxLine(ctx, q, ctx.strokeStyle, ctx.lineWidth, { closed: true });
+}
+/** The four corners on the screen of the strip of a slanting piece: sides 0-1 and 2-3 run along the track, 1-2 is its second end; za, zb: heights at its ends. */
+export function pieceStrip(cam, x, y, p, za, zb) {
+  const [[ax, ay], [bx, by]] = PIECES[p].sides.map(s => MID[s]), nx = (by - ay) / 2, ny = (ax - bx) / 2;
+  return [[ax + nx, ay + ny, za], [bx + nx, by + ny, zb], [bx - nx, by - ny, zb], [ax - nx, ay - ny, za]].map(([i, j, z]) => toScreen(cam, (x + i) * TILE, (y + j) * TILE, z + 1));
 }
 
 /** Tunnels as dotted centre lines from portal to portal (they are hidden in the hill). */

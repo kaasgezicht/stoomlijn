@@ -10,6 +10,7 @@ import { layoutOf } from '../sim/rail/stations.js';
 import { stairsOf } from './walkers.js';
 import { MONEY } from '../sim/data.js';
 import { TILE } from '../sim/map.js';
+import { frameOf, partAngle, slanting } from '../sim/rail/lie.js';
 import { textWidth, glyphAt } from './font.js';
 import { toScreen } from './ghost.js';
 
@@ -36,6 +37,7 @@ export function figure(k, th, step = null) { if (step !== null) step -= Math.flo
  */
 export function crowdSprites(world, s, n, t, add) {
   const st = world.stations, { lanes, islands } = layoutOf(s), stairs = stairsOf(s), show = Math.min(n, PER_TILE * s.len * lanes.length);
+  if (slanting(s.axis)) return slantCrowd(world, s, n, t, add);
   for (let k = 0; k < show; k++) {
     const r = j => hash(s.id * 977 + k, j), lane = lanes[k % lanes.length], tiles = st.tiles(s, lane.o);
     const [x, y] = tiles[Math.floor(r(1) * tiles.length) % tiles.length];
@@ -48,12 +50,35 @@ export function crowdSprites(world, s, n, t, add) {
   }
 }
 
+/** People at the doors of a train at such a platform. */
+function slantDoors(world, s, tr, b, cars, alpha, add) {
+  const { A, L, at } = frameOf(s), [ox, oy] = at(0, 0), per = MONEY.passengers.door / b.doors.length / 10, offT = b.off * per, endT = offT + b.on * per, now = (world.tick - 1 + alpha - b.t) / 10, Z = world.stations.railZ(s) * 2 + PLATFORM_TOP, th = Math.atan2(A[1], A[0]);
+  for (const i of b.doors) {
+    const c = cars[i]; if (!c) continue; const mid = (c.X - ox) * A[0] + (c.Y - oy) * A[1];
+    for (let j = Math.max(0, Math.floor((now - WALK_S) / EVERY_S) - 1); j * EVERY_S < Math.min(endT, now + WALK_S); j++) {
+      const r = n => hash(b.t * 31 + i * 7 + j * 131, tr.id * 17 + n), when = j * EVERY_S + r(1) * 0.3, out = when < offT, f = (out ? now - when : when - now) / WALK_S; if (f < 0 || f > 1 || when > endT) continue;
+      const way = r(3) < 0.5 ? -1 : 1, u = Math.min(L - 2, Math.max(2, mid + (Math.floor(r(2) * 4) - 1.5) * 5.3 + way * WALK * f)), [X, Y] = at(u, s.side * (5.4 + 2 * Math.min(1, f * 3)));
+      add(figure(Math.floor(r(4) * KINDS) % KINDS, th + ((way > 0) === out ? 0 : Math.PI), (now * 2.5 + r(5)) % 1), X, Y, Z);
+    }
+  }
+}
+
+/** The same on a platform that slants over the grid. */
+function slantCrowd(world, s, n, t, add) {
+  const { L, at } = frameOf(s), show = Math.min(n, Math.round(PER_TILE * L / TILE)), Z = world.stations.railZ(s) * 2 + PLATFORM_TOP, track = partAngle(s.axis, s.side) - Math.PI / 2;
+  for (let k = 0; k < show; k++) {
+    const r = j => hash(s.id * 977 + k, j), [X, Y] = at(1.5 + r(2) * (L - 3), s.side * (ACROSS + (r(3) - 0.5) * 2.2)), away = Math.sin(t * 0.25 + r(5) * 40) > 0.9 ? 1 : 0;
+    add(figure(Math.floor(r(4) * KINDS) % KINDS, track + ((r(6) < 0.45 ? 0 : Math.floor(r(7) * 4)) + away) * Math.PI / 2), X, Y, Z);
+  }
+}
+
 /**
  * People at the doors of a standing train (passengers.js `boarding`): a stream per coach along the
  * platform, out of its compartments and off along the platform, then in from it. cars: carsOf(tr).
  */
 export function doorSprites(world, tr, cars, alpha, add) {
   const b = world.passengers.boarding.get(tr.id), s = b && world.stations.list.get(b.id); if (!s) return;
+  if (slanting(s.axis)) return slantDoors(world, s, tr, b, cars, alpha, add);
   const head = tr.path[tr.path.length - 1], lane = layoutOf(s).lanes.find(l => (s.axis ? s.x + l.o === head.x : s.y + l.o === head.y)); if (!lane) return;
   const per = MONEY.passengers.door / b.doors.length / 10, offT = b.off * per, endT = offT + b.on * per, now = (world.tick - 1 + alpha - b.t) / 10;
   const lo = (s.axis ? s.y : s.x) * TILE + 2, hi = lo + s.len * TILE - 4, Z = world.track.pieceZ(head.x, head.y, s.axis)[0] * 2 + PLATFORM_TOP;

@@ -2,7 +2,8 @@
 // tile is asked what a tap there would give (Stations.plan), a few per frame, those in view first; the answers are kept until track or
 // stations change. For a yard's station the row beside each yard shows, also when no track lies there yet.
 import { pxLine } from '../render/marks.js';
-import { toScreen } from '../render/ghost.js';
+import { toScreen, pieceStrip } from '../render/ghost.js';
+import { PIECES, DX, DY } from '../sim/track/bits.js';
 import { TILE, LEVEL_Z } from '../sim/map.js';
 import { canStand } from '../sim/rail/levelplan.js';
 import { isYard } from '../sim/rail/yardplan.js';
@@ -13,10 +14,10 @@ const BUDGET = 3, FILL = 'rgba(255, 208, 80, 0.38)', LINE = '#ffd24a', EMPTY = '
 export class StationSpots {
   constructor() { this.world = null; this.rev = 0; }
 
-  /** The tiles that may be asked: [x, y, axis]. */
+  /** The tiles that may be asked: [x, y, their piece]. */
   collect(w, cls) {
     const out = [], tr = w.track;
-    if (!isYard(cls)) { for (let t = 0; t < tr.bits.length; t++) if ((tr.bits[t] === 1 || tr.bits[t] === 2) && !tr.bits1[t]) out.push([t % tr.w, (t - t % tr.w) / tr.w, tr.bits[t] - 1]); return out; }
+    if (!isYard(cls)) { for (let t = 0; t < tr.bits.length; t++) if (tr.bits[t] && tr.bits[t] < 64 && !(tr.bits[t] & (tr.bits[t] - 1)) && !tr.bits1[t]) out.push([t % tr.w, (t - t % tr.w) / tr.w, Math.log2(tr.bits[t])]); return out; }
     for (const i of w.map.sites?.industries || []) {
       if (!STATION_CLASSES[cls].industries.includes(i.type) || w.stages.waits(i.type) || [...w.stations.list.values()].some(s => s.cls === cls && s.ind === i.id)) continue;
       const [x0, y0, x1, y1] = i.track; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push([x, y, i.rot ? 1 : 0]);
@@ -44,6 +45,12 @@ export class StationSpots {
     const list = this.spots(w, cam, cls, separate), has = new Set(list.map(q => q.y * w.map.w + q.x));
     ctx.save();
     for (const { x, y, z: [a, b], axis, ok } of list) {
+      if (axis > 1) {                                          // a half piece of slanting track: the strip along it
+        const q = pieceStrip(cam, x, y, axis, a, b), W = Math.max(2, 2 * cam.vis), [m, n] = PIECES[axis].sides.map(s => has.has((y + DY[s]) * w.map.w + x + DX[s]));
+        ctx.beginPath(); q.forEach((p, k) => (k ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath(); ctx.fillStyle = FILL; ctx.fill();
+        pxLine(ctx, [q[0], q[1]], LINE, W); pxLine(ctx, [q[2], q[3]], LINE, W); if (!m) pxLine(ctx, [q[3], q[0]], LINE, W); if (!n) pxLine(ctx, [q[1], q[2]], LINE, W);
+        continue;
+      }
       const at = (i, j) => toScreen(cam, (x + i) * TILE, (y + j) * TILE, ((axis ? j : i) ? b : a) + 1), p = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
       ctx.beginPath(); ctx.moveTo(...p[0]); for (const q of p.slice(1)) ctx.lineTo(...q); ctx.closePath(); ctx.fillStyle = ok ? FILL : EMPTY; ctx.fill();
       const edge = (i, j, dx, dy) => { if (!has.has((y + dy) * w.map.w + x + dx)) pxLine(ctx, [p[i], p[j]], LINE, Math.max(2, 2 * cam.vis), ok ? {} : { dash: [6, 6] }); };

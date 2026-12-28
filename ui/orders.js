@@ -74,7 +74,7 @@ export function ordersClick(w, tr, b) {
 /** The middle of a station in world units: [X, Y, Z]. */
 export function stationMid(w, s) {
   const o = layoutOf(s).lanes[0].o, t = w.stations.tiles(s, o), a = t[0], b = t[t.length - 1];
-  return [(a[0] + b[0] + 1) / 2 * TILE, (a[1] + b[1] + 1) / 2 * TILE, w.track.pieceZ(a[0], a[1], s.axis)[0] * 2];
+  return [(a[0] + b[0] + 1) / 2 * TILE, (a[1] + b[1] + 1) / 2 * TILE, w.stations.railZ(s) * 2];
 }
 /** The middle of a via point's piece in world units. */
 export function viaMid(w, [x, y, p]) {

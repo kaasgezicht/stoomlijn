@@ -806,7 +806,7 @@ U3a, menus, Money and Market:
 - V12a: apple trees show apples or blossom, and chestnuts their candles, all year until the seasons come (L1b). Reason: they are known by it.
 - V12a: crowns don't move in the wind. Reason: a wood would have to be drawn anew each frame at 2x and 4x; moved to L2.
 - 23 Dec 2026, the player's report: faults in building rails (phase R) come before the jump in size (V12b) and the rest of V12. Reason: they stop you from playing.
-- R1: a station on a slanting straight counts as rightly refused; R3 lights up the tiles where one can go and gives the true reason. Reason: slanting platforms would need new models for every class.
+- (No longer so since §129.) R1: a station on a slanting straight counts as rightly refused; R3 lights up the tiles where one can go and gives the true reason. Reason: slanting platforms would need new models for every class.
 - R1: known faults are tests that must fail, and the counts may only go down. Reason: the check stays green, and it tells when a fault is gone or a new one comes.
 - R2: switches and crossings may lie on a slope; the step said they stay level. Reason: real railways do it, and on a hill every branch would otherwise need a level shelf in a line that is there. The heights still have to agree: at a switch the far ends lie at most half a level apart.
 - R2: a slanting piece or a turn climbs a quarter level at most, a straight along the grid two. Reason: a slanting piece is 0.7 tile long, so this is already steeper than an easy slope on a straight.
@@ -829,7 +829,7 @@ U3a, menus, Money and Market:
 - R3b: switches, bridges, other stations and trains keep their height; where the line can't be back at its own height before them, the tool says so. Reason: moving a junction would move every line at it.
 - R3b: a tap on a stretch that is level already still gives the short station that fits there; a drag gets its whole length, also over a slope. Reason: a tap should cost nothing extra where it needn't.
 - R3b: a loose end of a line close by a curve moves along when the straight is made longer. Reason: with so little track there is nothing to come back to.
-- R3b: tracks that slant still take no station; the sentence says why. Reason: platforms lie along the grid.
+- (No longer so since §129.) R3b: tracks that slant still take no station; the sentence says why. Reason: platforms lie along the grid.
 - R3b: beside a yard the track keeps to the yard's height whatever slope is chosen, and says so. Reason: next to its buildings the land can't move.
 - R4: the lines also show rails behind a hill or a bridge's girder, not only behind trees and buildings. Reason: the wish is to see where the rails run; one rule for all that hides them.
 - R4: not with the Land tool, and not over a train or a crane in front. Reason: Land is no rail tool; what moves should stay whole.
@@ -1477,7 +1477,7 @@ A test player (`tests/sim/railplayer.js`) builds with every tool, with the calls
 
 **The tests.** `rails1.test.js` has a small case for each fault, which must fail until it is mended and then says so. `rails2` and `rails3` run a short survey and compare with `railrecord.json`: nothing may get worse. After mending: `node tools/rails.js --record`.
 
-Judged as rightly refused, so not in the table: stations on slanting straights (there are no slanting platforms), track through churches, farms and yards, earthworks that would undermine houses or other track, water without a far bank, strokes that end in water.
+Judged as rightly refused, so not in the table: track through churches, farms and yards, earthworks that would undermine houses or other track, water without a far bank, strokes that end in water.
 ### 82.2 Zooming
 A train suddenly grows when its detailed model comes in. Up to 1x baked sprites are shown, from 2x sprites made on the device (`render/trains.js`), for some engines from another recipe (`express.js` and `dr01.js`), and until the fine one is ready the coarse one stays, enlarged. The player's idea, which V12b follows: only the detailed models, with the smaller sizes made from them; also for tractors, stations and houses.
 
@@ -2743,3 +2743,24 @@ The player: "For the block signal when tapped, add a button to make it bidirecti
 - The panel without the tool has one line for each direction, told apart by an arrow as the track lies on the screen.
 - **On a phone** the buttons of the tool take two rows now instead of one.
 - The player's save shows 21 posts for its 26 signals.
+
+---
+
+## 129. Stations on track that runs straight across or down the screen
+
+The player (28 Dec 2026): "Why can't I build a station on this track? … I want to be able to build stations on straight track, not just diagonal ones." On the screen the grid is what lies diagonally; a line that looks straight there slants over the grid, and was refused (R1, R3b). That was the wrong call: most of what a player draws straight is such track. In the player's saves 273 pieces of it, none of which took a station; now about 265 do.
+
+### 129.1 What works
+- Halt and Station tool on it, the same way: the track lights up, a tap, a drag, joining and lengthening, the gold handles, undo. On a slope the line is laid level, too short a straight made longer (§85).
+- Platform, roof, fence, furniture, name board, building (it grows with its village), people, trains, sounds, night, map, save.
+- **Length:** a piece of such track is 0.71 tile. A station has whole pieces, the text says tiles (4.2 for a tap); price, room for trains and for people go by tiles.
+- **Room:** the platform reaches a little over the half tiles beside the track. Those must be free, on one side at least, and are held by the station.
+
+### 129.2 What doesn't, yet
+One track, so no Add track, Connect or Terminus, and no junction or grand station; the panel says so when tapped. Stations at works stand on the works' own row as ever. The guided start proposes its stations along the grid only.
+
+### 129.3 How it is built
+- `sim/rail/lie.js`: how a station lies. `axis` 2 (down the screen, +x +y) and 3 (across it, +x -y); a place on a line is (k, c), `cellAt` gives its tile and piece, `frameOf` the world units along and across, `wingTiles` what the platform reaches over. `laneCell` in `stations.js` is `laneTile` with the piece; `railZ(s)` the height of the rails. New code about a station asks these, never `s.axis ? y : x`.
+- Lanes lie two half lines apart (22.6 units), so no two share a tile: room is left for a second track.
+- `models/stations/slant.js` platform, fence and roof cut to 11.3 units; the other parts are the grid's own at eight headings. `render/slant.js` puts them.
+- Save v50: `half` at the end of a station that begins with the far half of its tile.

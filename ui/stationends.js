@@ -5,11 +5,12 @@
 import { pxDisc, pxBothWays } from '../render/marks.js';
 import { T } from './strings.js';
 import { TILE } from '../sim/map.js';
-import { toScreen, tileOutline, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
-import { laneTile, layoutOf } from '../sim/rail/stations.js';
+import { toScreen, tileOutline, laneOutline, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
+import { layoutOf } from '../sim/rail/stations.js';
 import { siteTiles } from '../sim/rail/stationsite.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { STATION_CLASSES } from '../sim/data.js';
+import { frameOf, originOf, tilesLong, sizeOf } from '../sim/rail/lie.js';
 import { carsLen } from '../sim/rail/trains.js';
 import { goodsList } from './market.js';
 
@@ -41,10 +42,10 @@ export class StationEnds {
   handles() {
     const w = this.world(), cam = this.cam(), s0 = this.station();
     if (!w || !cam || cam.isMap || !s0 || isYard(s0.cls)) return [];
-    const s = this.plan?.result || s0, Z = w.stations.zAt(...laneTile(s0, s0.tracks[0], 0), s0.axis) * 2 + 3, o = (Math.min(...s.tracks) + Math.max(...s.tracks) + 1) / 2;
+    const s = this.plan?.result || s0, Z = w.stations.railZ(s0) * 2 + 3, f = frameOf(s), v = (Math.min(...s.tracks) + Math.max(...s.tracks)) / 2 * TILE;
     return [-1, 1].map(end => {
-      const i = end > 0 ? s.len + 0.75 : -0.75, at = k => toScreen(cam, ...(s.axis ? [(s.x + o) * TILE, (s.y + k) * TILE] : [(s.x + k) * TILE, (s.y + o) * TILE]), Z);
-      const [x, y] = at(i), [x2, y2] = at(i + end); return { end, x, y, u: Math.atan2(y2 - y, x2 - x) };
+      const i = end > 0 ? f.L + 12 : -12, at = u => toScreen(cam, ...f.at(u, v), Z);
+      const [x, y] = at(i), [x2, y2] = at(i + end * TILE); return { end, x, y, u: Math.atan2(y2 - y, x2 - x) };
     });
   }
   /** Move the map so both ends lie clear of the panel (below it on a phone, left of it elsewhere) and the build bar, if they don't. */
@@ -55,10 +56,10 @@ export class StationEnds {
     if (hs.every(h => h.x / k > x0 + m && h.x / k < x1 - m && h.y / k > y0 + m && h.y / k < y1 - m)) return;
     cam.pan((hs[0].x + hs[1].x) / 2 - (x0 + x1) / 2 * k, (hs[0].y + hs[1].y) / 2 - (y0 + y1) / 2 * k);
   }
-  /** How far along the station's axis (tiles) a screen point lies, on the plane of its rails. */
+  /** How far along the station (in pieces of its track) a screen point lies, on the plane of its rails. */
   along(px, py) {
-    const s = this.station(), [wx, wy] = this.cam().toWorld(px, py), Z = this.world().stations.zAt(...laneTile(s, s.tracks[0], 0), s.axis) * 2;
-    return (wy + Z + (s.axis ? -wx : wx) / 2) / TILE;
+    const s = this.station(), [wx, wy] = this.cam().toWorld(px, py), Z = this.world().stations.railZ(s) * 2;
+    const { A, P } = frameOf(s), g = wy + Z; return ((g + wx / 2) * A[0] + (g - wx / 2) * A[1]) / P;
   }
 
   /** A drag over the world: true if it is a handle's. */
@@ -73,7 +74,7 @@ export class StationEnds {
     }
     if (!this.grab) return false;
     if (!this.station() || phase === 'cancel') { this.forget(); return true; }
-    if (phase === 'move') { const n = Math.max(0, Math.min(24, this.grab.n + Math.round(this.end * (this.along(px, py) - this.grab.at)))); if (n !== this.want) { this.want = n; this.replan(); } }
+    if (phase === 'move') { const n = Math.max(0, Math.min(34, this.grab.n + Math.round(this.end * (this.along(px, py) - this.grab.at)))); if (n !== this.want) { this.want = n; this.replan(); } }
     if (phase === 'end') { this.grab = null; if (this.plan?.kind === 'same' && !this.plan.stop) this.forget(); else if (this.plan) this.want = Math.max(1, Math.min(this.want, this.plan.result.len + 1)); }
     return true;
   }
@@ -84,30 +85,30 @@ export class StationEnds {
   html() {
     this.replan();
     const w = this.world(), s = this.station(), p = this.plan;
-    const n = p?.result.len ?? s.len, long = w.trains.all().filter(t => t.orders.some(o => !o.via && o.id === s.id) && carsLen(t.loco, t.wagons) > n).map(t => t.name);
+    const r = p?.result || s, n = tilesLong(r), long = w.trains.all().filter(t => t.orders.some(o => !o.via && o.id === s.id) && carsLen(t.loco, t.wagons) > n).map(t => t.name);
     const warn = long.length ? `<p class="warn"><small>${E.tooShort(long)}</small></p>` : '';
     if (!p) return `<p><small>${E.hint(STATION_CLASSES[s.cls].maxLen)}</small></p>${warn}`;
     const stop = p.stop ? `<p class="red"><small>${p.kind === 'same' ? '' : `${E.stops} `}${whyText(p.stop.why)}</small></p>` : '';
-    return `<p class="live">${p.kind === 'same' ? E.size(n) : E.sizes(s.len, n)}${p.kind === 'same' ? '' : ` ${priceHtml(p)}`}</p>${stop}${p.why ? `<p class="red"><small>${B.reasons[p.why] || p.why}</small></p>` : ''}${warn}
+    return `<p class="live">${p.kind === 'same' ? E.size(sizeOf(r)) : E.sizes(sizeOf(s), sizeOf(r))}${p.kind === 'same' ? '' : ` ${priceHtml(p)}`}</p>${stop}${p.why ? `<p class="red"><small>${B.reasons[p.why] || p.why}</small></p>` : ''}${warn}
       <div class="acts"><button data-act="endsCancel">${E.cancel}</button>${p.kind === 'same' ? '' : `<button class="${short(p) ? 'dear' : 'go'}" data-act="endsBuild" ${p.why ? 'disabled' : ''}>${E.build}</button>`}</div>`;
   }
 
   /** The handles and the ghost. */
   draw(ctx) {
     const w = this.world(), cam = this.cam(), s = this.station(), hs = this.handles(); if (!hs.length) return;
-    const p = this.plan, st = w.stations, Z = st.zAt(...laneTile(s, s.tracks[0], 0), s.axis) * 2;
+    const p = this.plan, st = w.stations, Z = st.railZ(s) * 2;
     ctx.save(); ctx.lineWidth = Math.max(1, cam.vis);
     if (p) {
-      const r = p.result, lanes = [...s.tracks, ...layoutOf(s).islands], k0 = q => (q.axis ? q.y : q.x);
+      const r = p.result, lanes = [...s.tracks, ...layoutOf(s).islands], k0 = q => originOf(q)[0];
       const longer = p.kind === 'extend', red = !!p.why, a = longer ? r : s, b = longer ? s : r, look = longer && !red ? 'green' : 'red';
       ctx.strokeStyle = STATUS_LINE[look];
-      if (p.kind !== 'same') for (const o of lanes) for (let i = 0; i < a.len; i++) { const k = k0(a) + i; if (k < k0(b) || k >= k0(b) + b.len) tileOutline(ctx, cam, ...laneTile(a, o, i), STATUS_FILL[look], Z); }
+      if (p.kind !== 'same') for (const o of lanes) for (let i = 0; i < a.len; i++) { const k = k0(a) + i; if (k < k0(b) || k >= k0(b) + b.len) laneOutline(ctx, cam, a, o, i, STATUS_FILL[look], Z); }
       if (longer) for (const [x, y] of siteTiles(r, r.site)) tileOutline(ctx, cam, x, y, 'rgba(200, 120, 80, 0.4)', Z);
       if (p.stop?.at) { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = Math.max(2, 2 * cam.vis); tileOutline(ctx, cam, ...p.stop.at, null, Z); }
     }
     const R = Math.max(16, 8 * cam.vis);
     for (const h of hs) {
-      pxDisc(ctx, h.x, h.y, R, p && p.end === h.end ? '#fff3c2' : '#ddb954'); pxBothWays(ctx, h.x, h.y, Math.sin(h.u) * Math.cos(h.u) < 0, 2 * Math.max(1, Math.floor(R / 16)), '#26140c');
+      pxDisc(ctx, h.x, h.y, R, p && p.end === h.end ? '#fff3c2' : '#ddb954'); pxBothWays(ctx, h.x, h.y, s.axis > 1 ? (s.axis === 3 ? '-' : '|') : Math.sin(h.u) * Math.cos(h.u) < 0, 2 * Math.max(1, Math.floor(R / 16)), '#26140c');
     }
     ctx.restore();
   }

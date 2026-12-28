@@ -15,7 +15,7 @@ export const labelAlpha = vis => Math.max(0, Math.min(1, (vis - FROM) / (FULL - 
 export function labelSpot(world, cam, s) {
   const st = world.stations, os = s.tracks, tiles = [Math.min(...os), Math.max(...os)].map(o => { const t = st.tiles(s, o); return [t[0], t[t.length - 1]]; }).flat(), n = tiles.length;
   const X = (tiles.reduce((a, t) => a + t[0], 0) / n + 0.5) * TILE, Y = (tiles.reduce((a, t) => a + t[1], 0) / n + 0.5) * TILE;
-  return toScreen(cam, X, Y, world.track.pieceZ(...st.tiles(s, os[0])[0], s.axis)[0] * 2 + (ROOF[s.cls] ?? HOUSE));
+  return toScreen(cam, X, Y, st.railZ(s) * 2 + (ROOF[s.cls] ?? HOUSE));
 }
 
 export function drawLabels(ctx, world, cam) {

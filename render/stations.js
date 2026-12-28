@@ -9,6 +9,8 @@ import { concTiles, across } from '../sim/rail/terminus.js';
 import { past } from '../sim/rail/stationthroat.js';
 import { servedLevel } from '../sim/rail/stationnames.js';
 import { landAt } from './ghost.js';
+import { slantSprites } from './slant.js';
+import { slanting } from '../sim/rail/lie.js';
 import { boardOf } from '../models/stations/index.js';
 import { FLOOR } from '../models/stations/base.js';
 
@@ -26,9 +28,10 @@ export function shedSpans(s) {
 }
 
 export function stationSprites(world, s, put) {
+  if (slanting(s.axis)) return slantSprites(world, s, put);
   const st = world.stations, tr = world.track, l = layoutOf(s), grand = s.cls === 'grand', big = s.cls === 'junction', lo = big ? 1 : Math.floor(s.len / 3), hi = grand || s.cls === 'halt' ? 0 : s.len - lo, br = bridgeOf(s);
   const under = i => br && (i === br.i || (!br.subway && i === br.i + 1));
-  const Z = tr.pieceZ(...laneTile(s, s.tracks[0], 0), s.axis)[0] * 2, add = (name, th, x, y, z = Z, glass = 0) => put({ name, th, ...mid(x, y), Z: z, glass });
+  const Z = st.railZ(s) * 2, add = (name, th, x, y, z = Z, glass = 0) => put({ name, th, ...mid(x, y), Z: z, glass });
   const row = { s, put, Z, lo, hi, under, mine: new Set(world.stations.building(s)?.tiles.map(([x, y]) => `${x},${y}`)) };
   for (const { o, side } of l.lanes) platforms(row, st.tiles(s, o), angle(s.axis, side), l.islands.includes(o + side) ? 'edge' : 'side', s.axis ? [side, 0] : [0, side]);
   for (const o of l.islands) platforms(row, st.tiles(s, o), angle(s.axis, 1), 'island');

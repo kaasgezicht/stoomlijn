@@ -46,6 +46,7 @@ export class StationTracks {
     this.replan(); const p = this.plan, s = this.station(), w = this.world(); if (!p) return '';
     const acts = `<div class="acts"><button data-act="tracksCancel">${S.cancel}</button><button class="${short(p) ? 'dear' : 'go'}" data-act="tracksBuild" ${p.why ? 'disabled' : ''}>${S.build}</button></div>`;
     const why = p.why ? `<p class="red"><small>${p.why === `${p.result.cls}Locked` ? S.locked(B.classes[p.result.cls], T.upgrades.goals.level(GOAL[GOALS.upgrades[p.result.cls].goal].need), w.upgrades.locked(p.result.cls)) : whyText(p.why)}</small></p>` : '';
+    if (p.why === 'slantOneTrack' || p.why === 'slantClass') return `${why}<div class="acts"><button data-act="tracksCancel">${S.cancel}</button></div>`;
     if (this.what === 'upgrade') { const c = STATION_CLASSES[p.result.cls]; return `<p>${S.becomes(B.classes[p.result.cls], c.tracks, c.maxLen, c.reach)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`; }
     if (this.what === 'join') return `<p>${this.joins(p)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
     if (this.what === 'terminus') return `<p>${p.off ? S.opens : `${S.closes}${p.result.site?.head ? ` ${S.across}` : ''}`}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
@@ -65,7 +66,7 @@ export class StationTracks {
 
   draw(ctx, cam) {
     const p = this.plan, w = this.world(), s = this.station(); if (!p || !w || !s || !cam || cam.isMap || this.what === 'upgrade') return;
-    const Z = w.stations.zAt(...laneTile(s, s.tracks[0], 0), s.axis) * 2, r = p.result, look = p.why ? 'red' : 'green';
+    const Z = w.stations.railZ(s) * 2, r = p.result, look = p.why ? 'red' : 'green';
     ctx.save(); ctx.lineWidth = Math.max(1, cam.vis); ctx.strokeStyle = STATUS_LINE[look];
     for (const [x, y] of p.tiles) tileOutline(ctx, cam, x, y, STATUS_FILL[look].replace(/[\d.]+\)$/, '0.35)'), Z);
     for (const o of p.islands) for (let i = 0; i < r.len; i++) tileOutline(ctx, cam, ...laneTile(r, o, i), 'rgba(230, 220, 200, 0.4)', Z);

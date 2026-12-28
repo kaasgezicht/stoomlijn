@@ -121,8 +121,9 @@ export class Guide {
     const dist = ([a, b], [c, d]) => Math.hypot(a - c, b - d); let pair = null;
     for (const a of on) for (const b of on) { const d = dist(mid(a), mid(b)); if (a.id < b.id && d > (pair?.d || 0)) pair = { a, b, d }; }
     if (!pair) return [];
-    const out = [], away = (s, o) => { const [x, y] = mid(s), [ox, oy] = mid(o); return s.axis ? [0, Math.sign(y - oy) || 1] : [Math.sign(x - ox) || 1, 0]; };
+    const out = [], away = (s, o) => { const [x, y] = mid(s), [ox, oy] = mid(o); return s.axis === 1 ? [0, Math.sign(y - oy) || 1] : s.axis ? null : [Math.sign(x - ox) || 1, 0]; };
     for (const [s, o] of [[pair.a, pair.b], [pair.b, pair.a]]) {
+      if (!away(s, o) || !away(o, s)) continue;                                  // on a slant: the line beyond it is looked at by hand
       const [dx, dy] = away(o, s).map(d => -d), [x, y] = st.tiles(o)[0];      // from the other station towards this one: does a train come back?
       if (w.facing.loop({ x, y, p: o.axis ? 1 : 0, s: dx > 0 ? 2 : dx < 0 ? 0 : dy > 0 ? 3 : 1 }) < Infinity) continue;
       const p = this.loopAt(s, away(s, o)); if (p) out.push({ ...p, v: catchment(w, s).villages[0]?.id });
@@ -156,7 +157,7 @@ export class Guide {
   place(n, v) {
     const w = this.world, free = w.stations.depotEnds().map(({ from }) => from); let best = null;
     for (const [x, y] of tilesNear(w, n, v)) {
-      const p = w.stations.plan({ x, y, cls: 'station' }); if ((p.why && !SHORT.includes(p.why)) || !p.result || catchment(w, p.result).villages[0]?.id !== v.id) continue;
+      const p = w.stations.plan({ x, y, cls: 'station' }); if ((p.why && !SHORT.includes(p.why)) || !p.result || p.result.axis > 1 || catchment(w, p.result).villages[0]?.id !== v.id) continue;
       const s = p.result, ends = [w.stations.tiles(s)[0], w.stations.tiles(s).at(-1)], open = free.some(([i, j]) => w.stations.tiles(s).some(([a, b]) => a === i && b === j));
       const bad = Math.hypot((ends[0][0] + ends[1][0]) / 2 - v.cx, (ends[0][1] + ends[1][1]) / 2 - v.cy) + (open ? 20 : 0) + (4 - s.len) * 5;
       if (!best || bad < best.bad) best = { x, y, v: v.id, bad };

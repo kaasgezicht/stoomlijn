@@ -7,10 +7,11 @@
 // the mouse the tap-sized ghost follows the pointer before any press.
 import { pxLine } from '../render/marks.js';
 import { T } from './strings.js';
-import { pick, tileOutline, toScreen, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
+import { pick, tileOutline, laneOutline, toScreen, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
 import { TILE } from '../sim/map.js';
 import { catchment } from '../sim/rail/stationnames.js';
 import { layoutOf } from '../sim/rail/stations.js';
+import { sizeOf } from '../sim/rail/lie.js';
 import { goodsList } from './market.js';
 import { StationSpots } from './stationspots.js';
 import { isYard, rowIndustry } from '../sim/rail/yardplan.js';
@@ -76,7 +77,7 @@ export class StationTool {
     const w = this.world(), s = p.result, old = p.id && w.stations.list.get(p.id);
     const row = isYard(s.cls) && rowIndustry(w, this.press.x, this.press.y, s.cls);
     const served = row ? [row.name || T.rail.industry[row.type]] : catchment(w, s).villages.map(v => v.name);
-    const what = old ? B.stnJoin[p.kind](old.name, s.len) : B.stnNew(B.classes[s.cls], s.len);
+    const what = old ? B.stnJoin[p.kind](old.name, sizeOf(s)) : B.stnNew(B.classes[s.cls], sizeOf(s));
     const serves = served.length ? B.serves(served.join(', ')) : B.servesNone;
     const go = this.fixed ? '' : ` <span class="cost">${B.stnPress}</span>`;
     return `<b class="green">${B.status.green}</b> ${what} ${p.relay ? `${B.relays[p.relay.lay.length ? 'longer' : 'level'](B.money(p.relayCost ?? 0))} ` : ''}${serves} <span class="cost"><b>${[`${B.cost.total} ${B.money(p.cost)}`, goodsList(p.bill || {})].filter(Boolean).join(' · ')}</b></span>${go}`;
@@ -100,9 +101,9 @@ export class StationTool {
     for (const v of c.villages) drawRect(ctx, cam, m, [v.x, v.y, v.x + v.w - 1, v.y + v.h - 1], 'rgba(140, 210, 255, 0.9)', null);
     ctx.strokeStyle = STATUS_LINE.green;
     const fill = STATUS_FILL.green.replace(/[\d.]+\)$/, '0.3)');
-    const Z = (p.relay ? p.relay.z : st.zAt(...st.tiles(s)[0], s.axis)) * 2;      // the platforms lie at rail height
+    const Z = (p.relay ? p.relay.z : st.railZ(s)) * 2;      // the platforms lie at rail height
     if (p.relay) this.drawRelay(ctx, cam, p.relay, st.tiles(s));
-    for (const [x, y] of st.tiles(s)) tileOutline(ctx, cam, x, y, fill, Z);
+    for (const o of s.tracks) for (let i = 0; i < s.len; i++) laneOutline(ctx, cam, s, o, i, fill, Z);
     for (const isl of layoutOf(s).islands) for (const [x, y] of st.tiles(s, isl)) tileOutline(ctx, cam, x, y, 'rgba(230, 220, 200, 0.35)', Z);
     const b = st.building(s);
     if (b) for (const [x, y] of b.tiles) tileOutline(ctx, cam, x, y, 'rgba(200, 120, 80, 0.4)', m);
