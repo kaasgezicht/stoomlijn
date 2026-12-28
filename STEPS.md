@@ -14,7 +14,7 @@ Handover from W5 In and out through the door (28 Dec 2026, PLAN §122.8):
 - Saves are v49 (`inside`); `tests/sim/saves/` has one of it. The fixed hash in `signalpair.test.js` is new only because of that field.
 - Scene `repairengine` starts 65 steps later, so that the two trains meet during the work: the engine now needs time to roll out. The checks are the same.
 - Nothing is carried over.
-- Checks: @@CHECKS@@
+- Checks: 1093 tests and all 144 scenes pass (run in parts, all of `tools/check.sh`).
 
 Handover from W4 Told what is wrong (28 Dec 2026, PLAN §124.5):
 - `sim/rail/earning.js` (`world.stuck.earning`): `unpaid(train, still)` why it earns nothing, `pairs()` trains that send each other back, `throughOf(world, order)` the station an order only leads through. `money.earn` notes when a train was paid.
