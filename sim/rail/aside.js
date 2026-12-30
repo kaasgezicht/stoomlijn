@@ -20,16 +20,16 @@ function along(e, dir) {
 export function aside(world, tr) { return hasCrane(tr) || !world.signals.size ? find(world, tr) : find(world, tr, true) || find(world, tr); }
 /** strict: a place that leaves the signal blocks on their way free as well. */
 function find(world, tr, strict = false) {
-  const { claims, orders, trains } = world, need = new Set(), key = q => claims.key(q), crew = hasCrane(tr);
+  const { claims, orders, trains } = world, need = new Set(), met = [], key = q => claims.key(q), crew = hasCrane(tr);
   for (const o of trains.list.values()) {                    // those it waits for, and those that wait for it
     if (o === tr || o.hold || !orders.routed(o) || !(o.id === tr.behind || o.behind === tr.id || (tr.behind && o.behind === tr.behind) || tr.any === 2)) continue;
-    if (!crew) { if (o.any > 1 || hasCrane(o)) continue; for (const leg of onward(world, o)) for (const [e, dir, off, at] of leg) for (const [q, t] of along(e, dir)) if (t + PIECES[q.p].len > off + 1e-6 && t < at - 1e-6) need.add(key(q)); continue; }
+    if (!crew) { if (o.any > 1 || hasCrane(o)) continue; met.push(o); for (const leg of onward(world, o)) for (const [e, dir, off, at] of leg) for (const [q, t] of along(e, dir)) if (t + PIECES[q.p].len > off + 1e-6 && t < at - 1e-6) need.add(key(q)); continue; }
     const goal = orders.goal(o);                             // it runs on to the far end of the platform
     for (const [e, dir, off, at] of orders.way(o, { turn: o.v === 0, free: true })?.edges || []) for (const [q, t] of along(e, dir)) if (t + PIECES[q.p].len > off + 1e-6 && (t < at - 1e-6 || (goal && world.stations.stationAt(q.x, q.y)?.id === goal))) need.add(key(q));
   }
   const parts = strict && world.signals.parts(), blocks = strict && new Set([...need].map(k => parts.get(k))), shut = q => strict && blocks.has(parts.get(key(q)));
   const inWay = q => need.has(key(q)) || claims.crossing(q).some(p => need.has(key({ ...q, p })));
-  if (!crew && tr.any !== 2 && (tr.v > 0 || tr.path.slice(held(tr)).every(q => { const e = world.graph.at.get(key(q))?.e; return e && passing(world, e); }))) return null;      // it stands where others can pass
+  if (!crew && tr.any !== 2 && (tr.v > 0 || (tr.path.slice(held(tr)).every(q => { const e = world.graph.at.get(key(q))?.e; return e && passing(world, e); }) && met.every(o => orders.way(o, { avoid: true })?.turnNow === false)))) return null;      // it stands where others can pass, and they can: its nose isn't on the switch where they come in
   if (!need.size || !tr.path.slice(held(tr)).some(inWay)) return null;
   const goals = [], runs = new Map();
   for (const e of world.graph.edges.values()) {

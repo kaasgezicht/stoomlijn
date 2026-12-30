@@ -74,10 +74,10 @@ export const COMPANY = {
   growth: {
     names: { signals: 'Signals', wood: 'Wood', iron: 'Iron', coal: 'Coal' }, next: n => `Next: ${n}`, or: 'or', and: ' and ', orElse: ', or ', soon: 'Ready: it opens in a few minutes.',
     need: { people: n => `carry ${n.toLocaleString('en')} passengers`, trains: n => `have ${n} trains`, places: n => `serve ${n} villages`, logs: n => `bring ${n} t of logs to a wood workshop`, ore: n => `bring ${n} t of iron ore to a factory` },
-    brings: { signals: 'Signals, so that trains can share a line', wood: 'Wood stations, timber wagons and a goods engine', iron: 'Iron stations, hopper wagons and the repair engine', coal: 'Coal stations, coal stages and the heavy engines' },
-    opened: { signals: 'Signals are open: with them more trains can share a line.', wood: 'Wood is open: a new trade, and a goods engine in the Store.', iron: 'Iron is open: half of what you bring is yours to build with.', coal: 'Coal is open: for your engines, and for the factories.' },
-    plans: l => `New in the Store: plans for ${l.join(', ')}.`, waits: (n, how) => `${n} is not open yet. To open it: ${how}.`,
-    all: 'Everything open from the start', allTip: 'For who knows the game: signals, wood, iron, coal and all engines are there at once, instead of one after another',
+    brings: { signals: 'Signals, so that trains can share a line', wood: 'Wood stations and timber wagons', iron: 'Iron stations, hopper wagons and the repair engine', coal: 'Coal stations and coal stages' },
+    opened: { signals: 'Signals are open: with them more trains can share a line.', wood: 'Wood is open: a new trade, and timber wagons in the Store.', iron: 'Iron is open: half of what you bring is yours to build with.', coal: 'Coal is open: for your engines, and for the factories.' },
+    away: { signals: 'Signals are open.', wood: 'No wood works on this map: on to what comes next.', iron: 'The repair engine is in the Store now: it mends worn track.', coal: 'Coal stages are open: they fill up engines along the line.' }, waits: (n, how) => `${n} is not open yet. To open it: ${how}.`,
+    all: 'Everything open from the start', allTip: 'For who knows the game: signals, wood, iron and coal are there at once, instead of one after another',
   },
   // a works' own panel
   works: {
@@ -95,9 +95,9 @@ export const COMPANY = {
   },
   // a depot, its store and the track office (PLAN §48)
   depot: {
-    figs: { speed: 'Speed', pull: 'Pull', power: 'Power', range: 'Coal' }, kmh: v => `${v} km/h`, kn: v => `${v} kN`, kw: v => `${v} kW`, coal: v => `${v} t`,
+    figs: { speed: 'Speed', pull: 'Pull', power: 'Power', thrift: 'Economy', range: 'Coal' }, sorted: 'Engines, from least to most powerful', bars: 'Green: good at it. Red: not. Economy: how little it costs to run.', aDay: m => `${m}/day`, kmh: v => `${v} km/h`, kn: v => `${v} kN`, kw: v => `${v} kW`, coal: v => `${v} t`,
     plans: 'Plans', plansFirst: m => `Once for all depots; then ${m} each.`, buyPlans: 'Buy plans', plansBought: n => `Plans bought: ${n}. Now it can be built in every depot.`,
-    turnTip: 'Drag to turn it', engines: 'Engines', wagons: 'Add wagons', train: 'Your train', newTrain: 'New train (not bought yet)', alone: 'It works alone: it takes no wagons. Bought, it waits before this depot until there is track to mend.', chosen: 'Chosen', takeOff: 'Take off', seats: n => `${n} seats`, load: n => `${n} t`, mends: 'mends track', lack: s => `${s} short`,
+    turnTip: 'Drag to turn it', wagons: 'Add wagons', train: 'Your train', newTrain: 'New train (not bought yet)', alone: 'It works alone: it takes no wagons. Bought, it waits before this depot until there is track to mend.', chosen: 'Chosen', takeOff: 'Take off', seats: n => `${n} seats`, load: n => `${n} t`, mends: 'mends track', lack: s => `${s} short`,
     now: 'Now', then: 'With it', breaks: 'Breakdowns', wears: 'Wear', bill: 'Overhaul bill', time: 'Overhaul time', nowSend: 'You pick the worn track and send a train.', thenSend: 'Repair trains go when your conditions are met.', locked: 'Locked',
     title: 'Depot', plain: 'A plain depot: fuel, water and overhauls.', shed: 'With an engine shed: engines are serviced here, and overhauled cheaper and quicker.',
     store: 'Store', storeTip: 'Buy trains and upgrades', tabs: { trains: 'Trains', upgrades: 'Upgrades' }, inside: 'In the depot', empty: 'No train is in.', back: 'Back',

@@ -9,10 +9,10 @@ import { UPGRADES } from '../../sim/rail/upgrades.js';
 test('on: everything can be paid and is unlocked; off: the company is as rich as before', () => {
   const map = new TileMap(32, 32); map.heights.fill(4);
   const w = new World('test', { map, open: false }), cash = w.money.cash, have = { ...w.stores.have };
-  assert.ok(!w.stages.has('iron') && !w.stages.sells('mallard') && w.stores.free('iron') === 0 && w.upgrades.locked(UPGRADES[0]) && w.office.locked);
+  assert.ok(!w.stages.has('iron') && !w.stages.sells('bigHopper') && w.stores.free('iron') === 0 && w.upgrades.locked(UPGRADES[0]) && w.office.locked);
   setUnlimited(w, true);
   assert.equal(w.money.cash, FULL.cash); assert.equal(w.stores.have.iron, FULL.goods);
-  assert.deepEqual([w.stages.has('iron'), w.stages.sells('mallard'), w.stores.free('iron') > 0, w.upgrades.locked(UPGRADES[0]), w.office.locked], [true, true, true, false, false]);
+  assert.deepEqual([w.stages.has('iron'), w.stages.sells('bigHopper'), w.stores.free('iron') > 0, w.upgrades.locked(UPGRADES[0]), w.office.locked], [true, true, true, false, false]);
   w.money.book('build', -500); w.stores.take({ iron: 40 }); setUnlimited(w, true);
   assert.equal(w.money.cash, FULL.cash, 'filled up again'); assert.equal(w.stores.have.iron, FULL.goods);
   const saved = [w.money.export().cash, w.stores.export().have]; assert.deepEqual(saved, [cash, have], 'a save holds the real ones');

@@ -254,7 +254,11 @@ export class Orders {
     return !!way;
   }
   /** Long before a red signal: another way on that has no train on it, if there is one. */
-  detour(tr) { if (hasCrane(tr)) return this.giveUp(tr); if (!this.gaveUp(tr) && this.makeRoom(tr)) return; const way = this.way(tr, { avoid: true }, tr.at, true) || (tr.depotRun && this.way(tr, { avoid: true, turn: true }, tr.at, true)); if (way) { tr.any = true; this.follow(tr, way); } }
+  detour(tr) {
+    if (hasCrane(tr)) return this.giveUp(tr); if (!this.gaveUp(tr) && this.makeRoom(tr)) return;
+    const way = this.way(tr, { avoid: true }, tr.at, true) || (tr.depotRun && this.way(tr, { avoid: true, turn: true }, tr.at, true)); if (way) { tr.any = true; this.follow(tr, way); return; }
+    const o = this.world.trains.list.get(tr.behind); if (o && o.behind === tr.id && o.v === 0 && !o.hold && !aside(this.world, o)) this.giveUp(tr);      // each waits for the other, and neither has a place near: back the way it came, and round (PLAN §130.1)
+  }
 
   /** The next stop where riders may get off (an id), or null. */
   nextFor(tr) {

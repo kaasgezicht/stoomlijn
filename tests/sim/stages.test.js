@@ -47,7 +47,7 @@ test('works that are not on the map, or are of no use without another, are passe
   const no = (types, id) => { const { w } = site(types); return !w.stages.possible(STAGES.list.find(s => s.id === id)); };
   assert.ok(no([], 'wood') && no(['sawmill'], 'wood') && no(['workshop'], 'wood') && no(['ironmine', 'coalmine'], 'iron') && no(['ironmine', 'coalmine'], 'coal') && no(['factory', 'coalmine'], 'iron')); assert.ok(!no(['factory', 'coalmine'], 'coal'));
   const { w } = site(['ironmine', 'factory']); w.passengers.carried = 50; steps(w, 10); assert.equal(w.stages.next().stage.id, 'iron', 'wood is not awaited'); w.passengers.carried = 4000; steps(w, 2 * GAP + 20); assert.ok(w.stages.has('iron'));
-  assert.ok(w.stages.sells('goods'), 'who has no sawmill still gets the goods engine, by passengers'); assert.ok(!w.stages.tool('wood'), 'but no tool for works that are not there'); assert.ok(w.stages.tool('bulk')); assert.equal(w.stages.next(), null);
+  assert.ok(w.stages.sells('longTimber'), 'who has no sawmill still gets the timber wagon, by passengers'); assert.ok(!w.stages.tool('wood'), 'but no tool for works that are not there'); assert.ok(w.stages.tool('bulk')); assert.equal(w.stages.next(), null);
   const none = site([]).w; none.passengers.carried = 10000; steps(none, 5 * GAP); assert.ok(STAGES.list.every(s => none.stages.has(s.id))); assert.ok(!none.stages.tool('wood') && !none.stages.tool('bulk') && none.stages.tool('coalStage'));
 });
 
@@ -60,9 +60,9 @@ test('what is not open can\'t be built, and iron comes before coal at one kind o
 
 test('engines, their plans and wagons come with their stage; every kind has its place', () => {
   const { w } = site(), d = w.stations.addDepot(5, 20), buy = (l, c = []) => w.trains.buy(d.id, l, c).why; w.stores.have.iron = 5000;
-  for (const k of Object.keys(STAGES.wares)) assert.ok(STOCK.locos[k] || STOCK.wagons[k], k); for (const k of ['tank', 'terrier', 'mixed', 'coach']) assert.ok(w.stages.sells(k), k);
-  assert.equal(buy('tank', ['longTimber']), 'locked'); assert.equal(buy('crane'), 'locked'); assert.equal(w.roster.buy('goods'), 'locked'); assert.equal(w.roster.buy('mallard'), 'locked');
-  for (const s of STAGES.list) { met(w, s.id); steps(w, GAP + 10); } for (const k of [...Object.keys(STOCK.locos), ...Object.keys(STOCK.wagons)]) assert.ok(w.stages.sells(k), k); assert.equal(w.roster.buy('mallard'), null);
+  for (const k of Object.keys(STAGES.wares)) assert.ok(STOCK.locos[k] || STOCK.wagons[k], k); for (const k of [...Object.keys(STOCK.locos).filter(k => k !== 'crane'), 'coach']) assert.ok(w.stages.sells(k), `${k} from the start (PLAN §130.2)`);
+  assert.equal(buy('tank', ['longTimber']), 'locked'); assert.equal(buy('crane'), 'locked'); assert.equal(buy('mallard'), 'plans', 'only its plans to buy'); w.money.cash = 1e6; assert.equal(w.roster.buy('mallard'), null);
+  for (const s of STAGES.list) { met(w, s.id); steps(w, GAP + 10); } for (const k of [...Object.keys(STOCK.locos), ...Object.keys(STOCK.wagons)]) assert.ok(w.stages.sells(k), k);
 });
 
 test('the repair engine comes as soon as any track is half worn, whatever the stage, and stays', () => {
@@ -71,7 +71,7 @@ test('the repair engine comes as soon as any track is half worn, whatever the st
 });
 
 test('everything open: a switch for a new game; and the testing switch, for as long as it is on', () => {
-  const a = site(ALL, { open: true }).w; assert.equal(open(a).length, STAGES.list.length); assert.ok(a.stages.tool('bulk') && a.stages.sells('mallard')); assert.equal(a.stages.next(), null); a.passengers.carried = 5000; steps(a, 20); assert.equal(a.news.list.filter(e => e.kind === 'stage').length, 0, 'nothing to tell');
+  const a = site(ALL, { open: true }).w; assert.equal(open(a).length, STAGES.list.length); assert.ok(a.stages.tool('bulk') && a.stages.sells('bigHopper')); assert.equal(a.stages.next(), null); a.passengers.carried = 5000; steps(a, 20); assert.equal(a.news.list.filter(e => e.kind === 'stage').length, 0, 'nothing to tell');
   const { w } = site(); w.real = { cash: 1, have: { ...w.stores.have } }; assert.ok(w.stages.has('coal') && w.stages.sells('bigHopper')); w.real = null; assert.ok(!w.stages.has('coal'));
 });
 

@@ -23,7 +23,7 @@ export function buyButton(act, label, lack) { return `<button class="${lack ? 'd
 export const act = (name, icon, label, { cls = '', tip = '', off = false, dear = false } = {}) => `<button class="ico2 ${dear ? 'dear' : cls}" data-act="${name}"${tip ? ` title="${tip}"` : ''}${off || dear ? ' disabled' : ''}>${ICONS[icon]}<span>${label}</span></button>`;
 export const lackHtml = lack => (lack ? `<small class="lack red">${lack}</small>` : '');
 
-/** One figure as a bar: v of max. */
-export const fig = (name, v, max, text) => `<span class="fig"><small>${name}</small><span class="bar"><i style="width:${Math.round(100 * v / max)}%"></i></span><small>${text}</small></span>`;
+/** One figure as a bar: v of max. cls: 'good' or 'bad'. */
+export const fig = (name, v, max, text, cls = '') => `<span class="fig ${cls}"><small>${name}</small><span class="bar"><i style="width:${Math.round(100 * v / max)}%"></i></span><small>${text}</small></span>`;
 /** Before and after of one figure: 1 is as it is now. */
 export const change = (name, after) => `<span class="ba"><small>${name}</small><span class="bar"><i style="width:100%"></i></span><span class="to">${ICONS.carRight}</span><span class="bar after"><i style="width:${Math.round(after * 100)}%"></i></span><b>−${Math.round((1 - after) * 100)}%</b></span>`;

@@ -86,6 +86,7 @@ const moneyPanel = createMoney({ getWorld: () => (session.backdrop ? null : sess
   onMarket: () => { const c = session.wv?.cam; if (c && !c.isMap) zoomButton('map'); market.show(); }, onPlace: (x, y) => showTile(x, y) });
 const trains = createTrains({ onMap: (x, y) => railOverlay.map.stationAt(x, y), getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, notice: (t, ms = 3500) => hud.notice(t, ms),
   alert: (text, tap, good, buys, button) => teller.tell({ kind: good ? 'news' : 'trouble', text, tap, good, buys, button }, performance.now()), goTo: (x, y) => showTile(x, y), onBuilt: () => build.refresh(), onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); }, onDrive: tr => (tr.drive ? cab.giveBack() : cab.take(tr.id)), onGoals: () => moneyPanel.show('goals'), messages });
+build.onStation(id => trains.open('station', id));
 const cab = createCab({ getWorld: () => (session.backdrop ? null : session.world), getCam: () => session.wv?.cam, trains, notice: (t, ms = 3500) => hud.notice(t, ms), onTake: () => { while (build.cancel()); }, onWhistle: id => { audio.whistle(session.world, id); railOverlay.steam.toot(id); } });
 /** Bring a tile into the middle of the view, at least at half size. */
 function showTile(x, y) { const c = session.wv?.cam; if (!c) return; const h = session.world.map.corner(x, y) * 8; c.lookAtTile(x + 0.5, y + 0.5, Math.min(c.zoom, 2)); c.y -= h; c.clamp(); c.moved = true; }

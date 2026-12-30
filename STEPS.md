@@ -7,6 +7,13 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 ## Next up
 **Nothing is open: phase W is done, and with it the plan.** Phase S and W0 to W5 are done. The next step is what the player asks for.
 
+Handover from Backing off, all engines, bigger stations (30 Dec 2026, PLAN §130):
+- `sim/rail/aside.js`: a train backs off also where tracks lie side by side, if its nose keeps the others from passing. `detour` in `orders.js`: neither has a place near, one goes back the way it came. `tests/sim/players/fenton.stoom`, last test in `heldup.test.js`.
+- `data/stages.json` `wares` holds no train engines any more. `ui/store.js`: `SHELF`, `strengths`.
+- "Make it bigger" in a station's panel: `growHtml` in `ui/stationtracks.js`, `longer`, `step`, `other` in `ui/stationends.js`. Scene `bigger`.
+- Open, only if the player wants it: more tracks and higher classes on slanting track (PLAN §129.2).
+- Checks: CHECKS
+
 Handover from Stations on slanting track (28 Dec 2026, PLAN §129):
 - Asked by the player: halts and stations on track that runs straight across or down the screen. `sim/rail/lie.js` holds all of how a station lies; ask it, never `s.axis ? y : x`.
 - Saves are v50 (`half`); `tests/sim/saves/` has one of it. `slant.test.js`, scene `slant`.

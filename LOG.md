@@ -163,3 +163,4 @@
 - 2026-12-28 W5: trains roll into the depot and out of it by the door, wagon by wagon, cut at the doorway from all eight sides, also bought ones; depots high enough for their engines; save v49.
 - 2026-12-28 Crash mended: an old repair train going into a depot engine first; scene doorall takes every kind of train through the door.
 - 2026-12-28 Stations on slanting track: halts and stations also where the line runs straight across or down the screen, with platforms, buildings, people and handles at that angle; save v50.
+- 2026-12-30 Trains nose to nose beside a station: one backs off. All engines in the store from the start, by power, with bars. "Make it bigger" in a station's panel.

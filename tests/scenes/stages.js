@@ -28,7 +28,7 @@ export async function run(page, { shot, expect }) {
   // the store before wood, with only what is open
   const id = await page.evaluate(async () => { const { layPath } = await import('./sim/track/lay.js'), w = game.world; for (let y = 100; y < 130; y++) for (let x = 100; x < 150; x++) { w.map.setCorner(x, y, 5); w.map.setFlags(x, y, 0); w.map.setGround(x, y, 0); } layPath(w.track, { x: 104, y: 110, side: 2, h: 0, z: 20 }, '30S'); w.money.cash = 1e6; const d = w.stations.addDepot(104, 110); game.trains.open('store', d.id); return d.id; });
   await wait(page, 900); const shop = () => page.evaluate(() => [[...document.querySelectorAll('#trains [data-loco]')].map(e => e.dataset.loco), [...document.querySelectorAll('#trains [data-add]')].map(e => e.dataset.add)]);
-  let [l, c] = await shop(); expect(same([...new Set(l)], ['tank', 'terrier', 'mixed']) && c.length && c.every(k => /oach|irst/.test(k)), `three engines, coaches only (${l} | ${c})`); await shot('-store'); await page.evaluate(() => game.trains.open(null));
+  let [l, c] = await shop(); expect(same([...new Set(l)], ['terrier', 'tank', 'goods', 'mixed', 'stirling', 'heavy', 's36', 'express', 'mallard']) && c.length && c.every(k => /oach|irst/.test(k)), `every engine from the start, the weakest first; coaches only (${l} | ${c})`); await shot('-store'); await page.evaluate(() => game.trains.open(null));
 
   // wood, iron, coal: each a message, a button more
   const next = async (set, n, word, plus, label) => {

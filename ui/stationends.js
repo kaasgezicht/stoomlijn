@@ -2,6 +2,7 @@
 // gold handle stands at each end. Drag one along the track: the ghost shows the tiles that come (green)
 // or go (red) and the tile that stops it; the panel gives the price, with Build and Cancel. Mouse and one
 // finger; a handle is easier to hit than it looks.
+import { ICONS } from './icons.js';
 import { pxDisc, pxBothWays } from '../render/marks.js';
 import { T } from './strings.js';
 import { TILE } from '../sim/map.js';
@@ -10,10 +11,11 @@ import { layoutOf } from '../sim/rail/stations.js';
 import { siteTiles } from '../sim/rail/stationsite.js';
 import { isYard } from '../sim/rail/yardplan.js';
 import { STATION_CLASSES } from '../sim/data.js';
-import { frameOf, originOf, tilesLong, sizeOf } from '../sim/rail/lie.js';
+import { frameOf, originOf, tilesLong, sizeOf, piecesFor } from '../sim/rail/lie.js';
 import { carsLen } from '../sim/rail/trains.js';
 import { goodsList } from './market.js';
 
+const LIMIT = new Set(['tooLong', 'haltLong']);           // as long as its class allows
 const E = T.stationEnds, B = T.build, GRAB = 26;                // screen px (canvas) round a handle
 
 /** Why something about a station can't be, in words. */
@@ -78,6 +80,15 @@ export class StationEnds {
     if (phase === 'end') { this.grab = null; if (this.plan?.kind === 'same' && !this.plan.stop) this.forget(); else if (this.plan) this.want = Math.max(1, Math.min(this.want, this.plan.result.len + 1)); }
     return true;
   }
+  /** One tile longer, at the end where there is room; at neither: the far end, with what stops it. False if its class allows no more. */
+  longer() {
+    const s = this.station(), b = this.world().builder, ps = [1, -1].map(end => ({ end, p: b.planResize(s.id, end, s.len + 1) })), to = ps.find(q => q.p?.kind === 'extend') || ps.find(q => q.p?.stop && !LIMIT.has(q.p.stop.why));
+    this.forget(); if (!to || LIMIT.has(to.p.stop?.why)) return false;
+    this.id = s.id; this.end = to.end; this.want = s.len + 1; this.replan(); return true;
+  }
+  /** The − and + of its length, and the other end. */
+  step(d) { const s = this.station(); if (!this.plan) return; this.want = Math.max(1, Math.min(this.plan.result.len + d, piecesFor(s.axis, STATION_CLASSES[s.cls].maxLen) + 1)); this.replan(); if (this.plan?.kind === 'same' && !this.plan.stop) this.want = s.len; }
+  other() { const n = Math.max(this.station().len + 1, this.want); this.end = -this.end; this.want = n; this.replan(); }
   /** Build what is planned: the station or { why }. */
   build() { const { id, end, plan } = this; this.forget(); return this.world().builder.resize(id, end, plan.result.len); }
 
@@ -87,9 +98,11 @@ export class StationEnds {
     const w = this.world(), s = this.station(), p = this.plan;
     const r = p?.result || s, n = tilesLong(r), long = w.trains.all().filter(t => t.orders.some(o => !o.via && o.id === s.id) && carsLen(t.loco, t.wagons) > n).map(t => t.name);
     const warn = long.length ? `<p class="warn"><small>${E.tooShort(long)}</small></p>` : '';
-    if (!p) return `<p><small>${E.hint(STATION_CLASSES[s.cls].maxLen)}</small></p>${warn}`;
+    if (!p) return warn;
     const stop = p.stop ? `<p class="red"><small>${p.kind === 'same' ? '' : `${E.stops} `}${whyText(p.stop.why)}</small></p>` : '';
-    return `<p class="live">${p.kind === 'same' ? E.size(sizeOf(r)) : E.sizes(sizeOf(s), sizeOf(r))}${p.kind === 'same' ? '' : ` ${priceHtml(p)}`}</p>${stop}${p.why ? `<p class="red"><small>${B.reasons[p.why] || p.why}</small></p>` : ''}${warn}
+    const max = LIMIT.has(p.stop?.why) && p.kind !== 'shorten', up = max && w.builder.planUpgrade(s.id);
+    return `<div class="sizer"><button data-act="endsLess" title="${E.less}" aria-label="${E.less}">−</button><b>${E.size(sizeOf(r))}</b><button data-act="endsMore" title="${E.more}" aria-label="${E.more}" ${p.stop && p.kind !== 'shorten' ? 'disabled' : ''}>+</button><button data-act="endsOther">${E.other}</button></div>
+      <p class="live">${p.kind === 'same' ? '' : `${E.sizes(sizeOf(s), sizeOf(r))} ${priceHtml(p)}`}</p>${stop || `<p><small>${E.drag}</small></p>`}${up ? `<div class="acts"><button data-act="upgrade">${ICONS.up}${E.first(B.classes[up.result.cls])}</button></div>` : ''}${p.why ? `<p class="red"><small>${B.reasons[p.why] || p.why}</small></p>` : ''}${warn}
       <div class="acts"><button data-act="endsCancel">${E.cancel}</button>${p.kind === 'same' ? '' : `<button class="${short(p) ? 'dear' : 'go'}" data-act="endsBuild" ${p.why ? 'disabled' : ''}>${E.build}</button>`}</div>`;
   }
 

@@ -17,7 +17,7 @@ export async function run(page, { shot, expect }) {
   await page.addStyleTag({ content: '#note, #toasts { display: none !important; }' }); await settle(page);
   const state = () => page.evaluate(() => ({ locked: [...document.querySelectorAll('#trains .engine.locked')].map(b => b.dataset.loco).join(), shades: document.querySelectorAll('#trains .engine .shade').length, plans: !!document.querySelector('#trains [data-act="buyPlans"]'), buy: !!document.querySelector('#trains [data-act="buy"]'), wide: (p => p.scrollWidth - p.clientWidth)(document.querySelector('#trains .panel')) }));
   await page.click('#trains [data-loco="goods"]'); await frames(page);
-  let s = await state(); expect(s.locked === 'stirling,goods,heavy,s36,express,mallard' && s.shades === 6 && s.plans && !s.buy && s.wide === 0, `six silhouettes, plans to buy (${JSON.stringify(s)})`); await shot('-locked');
+  let s = await state(); expect(s.locked === 'goods,stirling,heavy,s36,express,mallard' && s.shades === 6 && s.plans && !s.buy && s.wide === 0, `six silhouettes, plans to buy (${JSON.stringify(s)})`); await shot('-locked');
   await page.click('#trains [data-act="buyPlans"]'); await frames(page); s = await state(); expect(s.locked === 'stirling,heavy,s36,express,mallard' && s.buy && !s.plans, `plans bought with the mouse (${JSON.stringify(s)})`);
   for (let i = 0; i < 4; i++) await page.click('#trains [data-add="bigHopper"]'); await shot('-store'); await page.click('#trains [data-act="buy"]'); await frames(page);
   expect(await page.evaluate(() => [...game.world.trains.list.values()].some(t => t.loco === 'goods')), 'the 0-6-0 is on the line');

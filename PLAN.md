@@ -2764,3 +2764,25 @@ One track, so no Add track, Connect or Terminus, and no junction or grand statio
 - Lanes lie two half lines apart (22.6 units), so no two share a tile: room is left for a second track.
 - `models/stations/slant.js` platform, fence and roof cut to 11.3 units; the other parts are the grid's own at eight headings. `render/slant.js` puts them.
 - Save v50: `half` at the end of a station that begins with the far half of its tile.
+
+## 130. Backing off, all engines, bigger stations (30 Dec 2026)
+The player: "Make it so existing stations can be extended, right now it's very confusing. Also, there used to be more locomotives in the game? At least the Mallard is gone? Bring them back. Also sort the locomotives based on performance and show with bars what they're good at and not. Oh, these trains got stuck, but one of them should just back off a bit to let the other pass?"
+
+### 130.1 One backs off
+- `tests/sim/players/fenton.stoom`: two trains nose to nose on the switches beside Fenton, for ever. All the track there lies side by side, so `passing` held for both, and `aside.js` took "it stands where others can pass" for "it is not in the way". Now that only counts if the ones it waits for have a way round it (`orders.way` with `avoid`, no turning).
+- Neither has such a place near, each waits for the other at a red signal: one turns back the way it came and comes round (`detour` in `orders.js`), with the limits of §126.2.
+- Tried and left out: waiting earlier on the long track before short ones (`meet.js`): no gain. Standing still for five seconds after backing off: fewer turns, no more calls. Going back into a siding with one end: 186 of 456 lines locked instead of 172.
+
+MEASURED
+
+### 130.2 All engines in the store, by what they can do
+- Since §118.3 six engines came with the stages, so a company before coal didn't see the heavy, S 3/6, 01 and Mallard at all. All engines are now there from the start; their plans (§54) are what they cost. Only the repair engine still comes with iron or worn track. `wares` in `data/stages.json` keeps wagons and the crane.
+- The shelf runs from the least to the most powerful (kW), the repair engine last. On each card four bars beside the best of all: Speed, Pull, Power, Economy (longer is cheaper to run). Green from 60 %, red below 35 %, else gold. The showroom has the figures, and the coal.
+
+### 130.3 Make it bigger
+- In the player's save two of three stations are as long as a station can be and the third has switches at both ends; the panel only said "Drag a gold arrow", which then did nothing.
+- A station's panel has three cards under "Make it bigger": **Longer** (6 of 8 tiles, from £400), **More tracks** (1 of 2), **Upgrade** (to what, its price). At its class's most, Longer and More tracks lead to the upgrade, which says why; its plans are bought right there.
+- Longer: − and +, "Other end", the ghost and the price; it starts at the end that has room, and names what is in the way. The gold arrows stay.
+- A tap with the Halt or Station tool on a station it can do nothing with opens this panel, instead of "can't be longer".
+- Not there: more tracks and higher classes on slanting track (§129.2); the cards say so.
+- Scene bigger.

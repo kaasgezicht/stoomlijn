@@ -208,15 +208,16 @@ export const T = {
   },
   // longer and shorter by the handles at a station's ends (F1)
   stationEnds: {
-    hint: n => `Drag a gold arrow at either end to make it longer (up to ${n} tiles) or shorter.`, size: n => `${n} tiles`, sizes: (a, b) => `${a} → ${b} tiles`, stops: 'It stops there:',
+    less: 'One tile shorter', more: 'One tile longer', other: 'Other end', drag: 'Or drag a gold arrow on the map.', first: c => `Upgrade to a ${c.toLowerCase()}`, size: n => `${n} tiles`, sizes: (a, b) => `${a} → ${b} tiles`, stops: 'It stops there:',
     back: m => `${m} back`, track: (n, m) => `with ${n} new piece${n === 1 ? '' : 's'} of track: ${m}`, build: 'Build', cancel: 'Cancel', done: (name, n) => `${name} is ${n} tiles long now.`,
     tooShort: ns => `${ns.length === 1 ? `Train ${ns[0]} is` : `Trains ${ns.slice(0, 4).join(', ')}${ns.length > 4 ? ` and ${ns.length - 4} more` : ''} are`} longer than its platforms: loading takes longer.`,
     why: { taken: 'Another station or a depot is in the way.', notPlain: 'A switch, crossing, bridge or tunnel is in the way.', slope: 'The track there is on a slope or at another height.', minLen: 'A station is at least 2 tiles long.', trainOn: 'A train stands there.',
-      tooLong: 'This is as long as its class allows.', haltLong: 'A halt is at most 4 tiles long: make it a station with the Station tool.', height: 'The track nearby is at another height.', island: 'The island platform\'s tile is not clear.' },
+      tooLong: 'This is as long as its class allows.', haltLong: 'A halt is at most 4 tiles long: upgrade it to a station first.', height: 'The track nearby is at another height.', island: 'The island platform\'s tile is not clear.' },
   },
   // more tracks and a higher class (F2a)
   stationTracks: {
-    add: 'Add track', addTip: 'One or two more tracks with their platforms', full: 'It has as many tracks as its class allows: upgrade it first.', upgrade: 'Upgrade', upgradeTip: 'Make it a bigger class of station',
+    grow: 'Make it bigger', longer: 'Longer', add: 'More tracks', upgrade: 'Upgrade', ofMost: (n, m) => `${n} of ${m}`, from: m => `from ${m}`, choose: 'Pick a side', most: 'The most there is', plans: 'Needs plans', buyPlans: m => `Buy the plans: ${m}`, slant: 'Not on slanted track',
+    upFirst: c => `As ${c.toLowerCase()}`, stuck: 'See what is in the way', fullLen: (c, n) => `A ${c.toLowerCase()} is at most ${n} tiles long.`,
     count: n => (n === 1 ? '1 track' : '2 tracks'), sides: [{ '-1': 'Behind', 1: 'In front' }, { '-1': 'Left side', 1: 'Right side' }],
     gives: (n, isl) => `${n === 1 ? 'A new track' : 'Two new tracks'}${isl ? ' with an island platform' : ' with a side platform'}.`, join: 'Join its ends to the line with the Track tool.',
     signals: c => `, signals: ${c}`,
@@ -227,7 +228,7 @@ export const T = {
     closes: 'A concourse across the end of the tracks: people walk round to every platform, without a footbridge. The line can\'t go on here while it stands.', across: 'The building moves behind it.',
     opens: 'The concourse goes, and the line can go on here. Half its price comes back.', closed: n => `${n} is a terminus now.`, opened: n => `${n} is open at the end again.`,
     becomes: (c, t, l, r) => `Becomes a ${c.toLowerCase()}: up to ${t} tracks and ${l} tiles long, and it serves villages ${r} tiles away.`,
-    locked: (c, goal, early) => (early ? `The plans for a ${c.toLowerCase()} come with a milestone: ${goal[0].toLowerCase()}${goal.slice(1)}.` : `Buy the plans for a ${c.toLowerCase()} first: tap a depot, then Store, Upgrades.`),
+    locked: (c, goal, early) => (early ? `The plans for a ${c.toLowerCase()} come with a milestone: ${goal[0].toLowerCase()}${goal.slice(1)}.` : `The plans for a ${c.toLowerCase()} are not yours yet: once for all stations.`),
     build: 'Build', cancel: 'Cancel', done: (n, k) => `${n} has ${k} tracks now.`, upgraded: (n, c) => `${n} is a ${c.toLowerCase()} now.`,
   },
   rating: {

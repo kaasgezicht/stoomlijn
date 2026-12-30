@@ -295,7 +295,7 @@ export function createBuild({ getWorld, getCam }) {
       return true;
     },
     cancel,
-    setTool,
+    setTool, onStation(f) { stn.onStation = id => { while (cancel()); f(id); }; },
     get state() { return st; },
     get route() { return route; },
     /** The guided start (ui/guide.js): near(px, py) is its ring there, between(start, x, y) its waypoints, loop(px, py) the loop it proposes there, signal(px, py) the signal. */

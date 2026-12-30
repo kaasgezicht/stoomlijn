@@ -33,7 +33,7 @@ export async function run(page, { shot, expect }) {
     for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i / 8, y: y + dy * i / 8 }] }); await frames(page); }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await frames(page);
   };
-  expect(/Drag a gold arrow/.test(await panel()) && /longer than its platforms/.test(await panel()), `the panel says how, and that the train is too long (${await panel()})`);
+  expect(/Make it bigger/.test(await panel()) && /longer than its platforms/.test(await panel()), `the panel says how, and that the train is too long (${await panel()})`);
   await shot('-handles');
   const cam0 = await page.evaluate(() => [game.view.cam.x, game.view.cam.y]);
   await finger(1, 3);

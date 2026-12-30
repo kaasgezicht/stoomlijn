@@ -30,21 +30,28 @@ export function depotHtml(w, id, stateOf) {
     <div class="acts wrap"><button class="main" data-act="store" title="${D.storeTip}">${ICONS.market}${D.store}</button><button class="ico2" data-act="storage" title="${T.storage.tip}">${ICONS.depot}${T.storage.button(w.storage.at(id).length)}</button>${w.office.built ? `<button class="ico2" data-act="office">${ICONS.clock}${D.settings}</button>` : ''}</div>`;
 }
 
-const best = k => Math.max(...Object.values(STOCK.locos).map(l => l[k]));
+const TRAINS = Object.values(STOCK.locos).filter(l => !l.works), best = k => Math.max(...TRAINS.map(l => l[k])), least = Math.min(...TRAINS.map(l => l.running));
+/** The engines by what they can do, the weakest first; the repair engine, which pulls no train, last (PLAN §130.2). */
+const SHELF = Object.keys(STOCK.locos).sort((a, b) => !!STOCK.locos[a].works - !!STOCK.locos[b].works || STOCK.locos[a].power - STOCK.locos[b].power);
+/** What an engine is good at and what not, as bars beside the best of all: longer is better, also for what it costs to run. short: without the figures. */
+function strengths(w, k, short = false) {
+  const l = STOCK.locos[k], F = D.figs;
+  return `<span class="figs${short ? ' short' : ''}">${[[F.speed, l.vmax / best('vmax'), D.kmh(l.vmax)], [F.pull, l.te / best('te'), D.kn(l.te)], [F.power, l.power / best('power'), D.kw(l.power)], [F.thrift, least / l.running, D.aDay(money(w.money.cost(l.running)))]].map(([n, v, t]) => fig(n, Math.min(1, v), 1, short ? '' : t, v >= 0.6 ? 'good' : v < 0.35 ? 'bad' : '')).join('')}</span>`;
+}
 function engineCard(w, k, on) {
   const l = STOCK.locos[k], own = w.roster.has(k), p = own ? w.money.cost(l.price) : w.roster.price(k);
   return withInfo('loco', k, `<button class="card engine${on ? ' on' : ''}${own ? '' : ' locked'}" data-loco="${k}" aria-pressed="${on}" title="${R.locoInfo[k]}"><span class="scene">${stockArt(k, own ? '' : 'shade')}${own ? '' : '<i class="ico lock"></i>'}</span><b>${R.locos[k]}</b>
-    ${own ? '' : `<small>${D.plans}</small>`}${tag(money(p), !w.money.can(p))}</button>`);
+    ${l.works ? '' : strengths(w, k, true)}${own ? '' : `<small>${D.plans}</small>`}${tag(money(p), !w.money.can(p))}</button>`);
 }
 /** The chosen engine on the turntable, what it is and what it can do, beside the best of each. */
-function showroom(k) {
-  const l = STOCK.locos[k], F = D.figs;
-  return `<div class="showroom">${turnHtml(k)}<div><h4>${R.locos[k]}</h4><p>${R.locoInfo[k]}</p>${fig(F.speed, l.vmax, best('vmax'), D.kmh(l.vmax))}${fig(F.pull, l.te, best('te'), D.kn(l.te))}${fig(F.power, l.power, best('power'), D.kw(l.power))}${fig(F.range, l.bunker, best('bunker'), D.coal(l.bunker))}</div></div>`;
+function showroom(w, k) {
+  const l = STOCK.locos[k];
+  return `<div class="showroom">${turnHtml(k)}<div><h4>${R.locos[k]}</h4><p>${R.locoInfo[k]}</p>${strengths(w, k)}${fig(D.figs.range, l.bunker, best('bunker'), D.coal(l.bunker))}</div></div>`;
 }
 /** The first counter: an engine, its wagons, and the till. */
 function trainsHtml(w, st) {
   st.ed.loco = st.loco;
-  const shelf = `${showroom(st.loco)}<h4>${D.engines}</h4><div class="shelf engines">${Object.keys(STOCK.locos).filter(k => w.stages.sells(k)).map(k => engineCard(w, k, k === st.loco)).join('')}</div>`;
+  const shelf = `${showroom(w, st.loco)}<h4>${D.sorted}</h4><p><small>${D.bars}</small></p><div class="shelf engines">${SHELF.filter(k => w.stages.sells(k)).map(k => engineCard(w, k, k === st.loco)).join('')}</div>`;
   if (!w.roster.has(st.loco)) {                          // its plans first: what it is, and the till for those
     const p = w.roster.price(st.loco), lack = lackOf(w, p);
     return `${shelf}

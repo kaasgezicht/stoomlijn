@@ -9,10 +9,12 @@ import { T } from './strings.js';
 import { tileOutline, toScreen, pointWorld, STATUS_FILL, STATUS_LINE } from '../render/ghost.js';
 import { laneTile } from '../sim/rail/stations.js';
 import { PIECES } from '../sim/track/bits.js';
+import { slanting, sizeOf, piecesFor } from '../sim/rail/lie.js';
 import { siteTiles } from '../sim/rail/stationsite.js';
 import { concTiles } from '../sim/rail/terminus.js';
 import { STATION_CLASSES, GOALS } from '../sim/data.js';
 import { GOAL } from '../sim/goals.js';
+import { lackOf, buyButton } from './shopparts.js';
 import { priceHtml, whyText, short } from './stationends.js';
 
 const S = T.stationTracks, B = T.build;
@@ -35,19 +37,29 @@ export class StationTracks {
   /** Build it: the station or { why }. */
   build() { const { id, what, dir, n } = this, b = this.world().builder; this.forget(); return what === 'upgrade' ? b.upgrade(id) : what === 'join' ? b.join(id) : what === 'terminus' ? b.terminus(id) : b.addTracks(id, dir, n, this.join); }
 
-  /** The buttons in the station's panel. */
+  /** "Make it bigger" (PLAN §130.3): longer, more tracks, the next class; on each what it has and may have, what it costs, or why not. */
+  growHtml() {
+    const w = this.world(), s = this.station(), b = w.builder, c = STATION_CLASSES[s.cls], slant = slanting(s.axis), max = sizeOf({ ...s, len: piecesFor(s.axis, c.maxLen) });
+    const up = b.planUpgrade(s.id), full = s.tracks.length >= c.tracks, ends = [1, -1].map(e => b.planResize(s.id, e, s.len + 1)), more = ends.find(p => p?.kind === 'extend'), atMax = s.len >= piecesFor(s.axis, c.maxLen), next = up && B.classes[up.result.cls];
+    const card = (act, icon, name, has, note, off = false) => `<button class="card" data-act="${act}"${off ? ' disabled' : ''}>${ICONS[icon]}<b>${name}</b><small>${has}</small><small class="note">${note}</small></button>`;
+    const from = p => S.from(B.money(p.cost)), first = up && !up.why?.startsWith('slant') ? S.upFirst(next) : S.most;
+    return `<h4 class="tight">${S.grow}</h4><div class="grow">${card('longer', 'twoDirs', S.longer, S.ofMost(sizeOf(s), max), atMax ? first : more ? from(more) : S.stuck, atMax && first === S.most)}${
+      card(full && first !== S.most ? 'upgrade' : 'addTrack', 'pieces', S.add, S.ofMost(s.tracks.length, slant ? 1 : c.tracks), slant && s.cls !== 'halt' ? S.slant : full ? first : S.choose, slant && s.cls !== 'halt' || full && first === S.most)}${
+      up ? card('upgrade', 'up', S.upgrade, next, up.why?.startsWith('slant') ? S.slant : up.why?.endsWith('Locked') ? S.plans : from(up), !!up.why?.startsWith('slant')) : ''}</div>`;
+  }
+  /** The other buttons in the station's panel. */
   buttons() {
-    const w = this.world(), s = this.station(), up = w.builder.planUpgrade(s.id);
-    const full = s.tracks.length >= STATION_CLASSES[s.cls].tracks;
-    return `<button class="ico2" data-act="addTrack" ${full ? `disabled title="${S.full}"` : `title="${S.addTip}"`}>${ICONS.pieces}<span>${S.add}</span></button>${s.tracks.length > 1 && w.builder.planJoin(s.id) ? `<button class="ico2" data-act="joinTracks" title="${S.connectTip}">${ICONS.junction}<span>${S.connect}</span></button>` : ''}${s.conc || w.builder.planTerminus(s.id) ? `<button class="ico2" data-act="terminus" title="${s.conc ? S.openTip : S.terminusTip}">${ICONS.buffer}<span>${s.conc ? S.open : S.terminus}</span></button>` : ''}${up ? `<button class="ico2" data-act="upgrade" title="${S.upgradeTip}">${ICONS.up}<span>${S.upgrade}</span></button>` : ''}`;
+    const w = this.world(), s = this.station();
+    return `${s.tracks.length > 1 && w.builder.planJoin(s.id) ? `<button class="ico2" data-act="joinTracks" title="${S.connectTip}">${ICONS.junction}<span>${S.connect}</span></button>` : ''}${s.conc || w.builder.planTerminus(s.id) ? `<button class="ico2" data-act="terminus" title="${s.conc ? S.openTip : S.terminusTip}">${ICONS.buffer}<span>${s.conc ? S.open : S.terminus}</span></button>` : ''}`;
   }
   /** The panel while it is open. */
   html() {
     this.replan(); const p = this.plan, s = this.station(), w = this.world(); if (!p) return '';
-    const acts = `<div class="acts"><button data-act="tracksCancel">${S.cancel}</button><button class="${short(p) ? 'dear' : 'go'}" data-act="tracksBuild" ${p.why ? 'disabled' : ''}>${S.build}</button></div>`;
+    const plans = p.why?.endsWith('Locked') && !w.upgrades.locked(p.result.cls) && w.upgrades.price(p.result.cls), dear = plans && lackOf(w, plans.money, plans.bill);
+    const acts = `<div class="acts"><button data-act="tracksCancel">${S.cancel}</button>${plans ? buyButton(`upgrade:${p.result.cls}`, S.buyPlans(B.money(plans.money)), dear) : ''}<button class="${short(p) ? 'dear' : 'go'}" data-act="tracksBuild" ${p.why ? 'disabled' : ''}>${S.build}</button></div>`;
     const why = p.why ? `<p class="red"><small>${p.why === `${p.result.cls}Locked` ? S.locked(B.classes[p.result.cls], T.upgrades.goals.level(GOAL[GOALS.upgrades[p.result.cls].goal].need), w.upgrades.locked(p.result.cls)) : whyText(p.why)}</small></p>` : '';
     if (p.why === 'slantOneTrack' || p.why === 'slantClass') return `${why}<div class="acts"><button data-act="tracksCancel">${S.cancel}</button></div>`;
-    if (this.what === 'upgrade') { const c = STATION_CLASSES[p.result.cls]; return `<p>${S.becomes(B.classes[p.result.cls], c.tracks, c.maxLen, c.reach)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`; }
+    if (this.what === 'upgrade') { const c = STATION_CLASSES[p.result.cls]; return `<p>${s.len >= piecesFor(s.axis, STATION_CLASSES[s.cls].maxLen) ? `${S.fullLen(B.classes[s.cls], STATION_CLASSES[s.cls].maxLen)} ` : ''}${S.becomes(B.classes[p.result.cls], c.tracks, c.maxLen, c.reach)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`; }
     if (this.what === 'join') return `<p>${this.joins(p)}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
     if (this.what === 'terminus') return `<p>${p.off ? S.opens : `${S.closes}${p.result.site?.head ? ` ${S.across}` : ''}`}</p><p class="live">${priceHtml(p)}</p>${why}${acts}`;
     const side = d => S.sides[s.axis][d], on = (a, b) => (a === b ? 'on' : '');

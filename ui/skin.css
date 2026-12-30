@@ -301,3 +301,8 @@ canvas.turn { flex: none; image-rendering: pixelated; touch-action: pan-y; curso
 /* coal as a resource (PLAN §125): orange below six months, red below two; the button in a message */
 #hud .soon b, #money .purse.soon b, #money .lasts.soon { color: #ffb04a; } #money .lasts.low { color: #ff8a7e; } #money .lasts { margin: 6px 0; font-size: 15px; } #money .row.pict { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; } #money .row.pict span { flex: 1; }
 #note button { flex: none; margin-left: auto; min-height: 40px; white-space: nowrap; }
+/* what an engine is good at and what not; a station made bigger (PLAN §130) */
+#trains .fig.good .bar i { background: #7dbd5a; } #trains .fig.bad .bar i { background: #dd6450; }
+.figs { display: grid; gap: 2px; width: 100%; } .figs.short { box-sizing: border-box; padding: 2px 4px 0; } .figs.short .fig { grid-template-columns: 56px 1fr; } .figs.short .fig small:last-child { display: none; } .showroom .fig { grid-template-columns: 56px 1fr 58px; }
+.grow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } #trains .grow .card { flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-height: 0; padding: 4px; text-align: center; white-space: normal; } .grow .card svg { width: 24px; height: 24px; } #trains h4.tight { margin: 4px 0; } #trains .grow .note { color: #7a3d12; }
+.sizer { display: grid; grid-template-columns: 52px 1fr 52px auto; gap: 6px; align-items: center; margin: 6px 0; } .sizer b { text-align: center; font-weight: 400; } #trains .sizer button { min-height: 48px; }

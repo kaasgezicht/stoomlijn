@@ -136,7 +136,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       const length = ends.html(); if (ends.plan) return `${name}${length}`;                       // a new length: only that, so the station stays in view
       const rate = w.passengers.rateAt(s.id), n = w.passengers.standingAt(s.id);
       return `${name}<p>${R.stationInfo(T.build.classes[s.cls], sizeOf(s), s.tracks.length)}${serves.length ? ` ${R.serves(serves.join(', '))}` : ''}</p>
-        <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>${rate || n ? stationGoing(w, s) + ratingHtml(w, s, st.rated) : ''}${length}
+        <p class="live">${rate || n ? `${R.waiting(n, crowdCap(s))}${rate ? ` · ${R.perDay(rate)}` : ''}` : R.noPassengers}</p>${rate || n ? stationGoing(w, s) + ratingHtml(w, s, st.rated) : ''}${length}${tracks.growHtml()}
         <div class="acts wrap">${act('rename', 'pen', R.rename)}${tracks.buttons()}</div>`;
     }
     return '';
@@ -191,7 +191,7 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
     if (b.dataset.station) return open('station', Number(b.dataset.station));
     if (b.dataset.loco) { chooseLoco(st, b.dataset.loco); return show(); }
     if (consistClick(st.ed, b) || (tracks.plan && tracks.click(b))) return show();
-    if (['depot', 'store', 'office', 'storage'].includes(st.mode) && storeClick(w, st, b, notice)) return show();
+    if ((['depot', 'store', 'office', 'storage'].includes(st.mode) || b.dataset.act?.startsWith('upgrade:')) && storeClick(w, st, b, notice)) return show();
     const tr = w.trains.get(st.id);
     if (st.mode === 'orders' && tr && ordersClick(w, tr, b)) return show();
     switch (b.dataset.act) {
@@ -213,6 +213,9 @@ export function createTrains({ getWorld, getCam, notice, alert = () => {}, goTo 
       case 'allStored': return tr && open('storage', tr.depot);
       case 'list': return st.mode === 'list' ? open(null) : open('list');
       case 'close': return open(null);
+      case 'longer': unplan(); if (!ends.longer()) tracks.start('upgrade'); show(); return ends.reveal(panel);
+      case 'endsMore': case 'endsLess': ends.step(b.dataset.act === 'endsMore' ? 1 : -1); return show();
+      case 'endsOther': ends.other(); return show();
       case 'endsCancel': case 'tracksCancel': unplan(); return show();
       case 'addTrack': case 'upgrade': case 'joinTracks': case 'terminus': unplan(); tracks.start({ addTrack: 'tracks', joinTracks: 'join', terminus: 'terminus', upgrade: 'upgrade' }[b.dataset.act]); show(); return ends.reveal(panel);
       case 'tracksBuild': { const { what } = tracks, r = tracks.build(); notice(r.why ? whyText(r.why) : what === 'upgrade' ? T.stationTracks.upgraded(r.name, T.build.classes[r.cls]) : what === 'join' ? T.stationTracks.connected(r.name) : what === 'terminus' ? T.stationTracks[r.conc ? 'closed' : 'opened'](r.name) : T.stationTracks.done(r.name, r.tracks.length)); onBuilt(); show(); return ends.reveal(panel); }

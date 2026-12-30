@@ -2,7 +2,7 @@
 // milestones that open them (sim/goals.js) as a page of the Money panel, with how far each is.
 import { T } from './strings.js';
 import { ICONS } from './icons.js';
-import { GOALS, STAGES, STOCK, TRACK } from '../sim/data.js';
+import { GOALS, STOCK, TRACK } from '../sim/data.js';
 import { STAGE } from '../sim/stages.js';
 import { GOAL, GOAL_LIST, opensOf } from '../sim/goals.js';
 import { UPGRADES, MADE } from '../sim/rail/upgrades.js';
@@ -77,7 +77,7 @@ function nextHtml(w) {
 /** The track office, as long as it can't be bought: how much is mended. */
 const officeNext = w => (w.office.locked && !w.office.built && w.office.mended ? `<div class="goal"><i class="ico clock"></i><div><b>${D.office}</b><small>${D.officeLocked(w.office.mended, TRACK.office.unlock)}</small><span class="bar"><i style="width:${Math.round(100 * w.office.mended / TRACK.office.unlock)}%"></i></span></div></div>` : '');
 /** The news of a stage that opened. there: its works are on this map. */
-export const stageText = (id, there) => (there ? T.growth.opened[id] : T.growth.plans(Object.keys(STOCK.locos).filter(k => STAGES.wares[k] === id && !STOCK.locos[k].works).map(k => T.rail.locos[k])));
+export const stageText = (id, there) => T.growth[there ? 'opened' : 'away'][id];
 /** When the works of this type can be used: words for its panel, or '' when it is open. */
 export const waitsText = (w, type) => stageWaits(w.stages.waits(type));
 /** When stage id opens, in words; '' for none. */

@@ -22,6 +22,7 @@ export class StationTool {
   constructor({ world, cam, onChange = () => {} }) {
     this.world = world; this.cam = cam; this.lit = new StationSpots();
     this.near = () => null;                                      // the guided start's ring near a point
+    this.onStation = () => {};
     this.cls = 'station'; this.separate = false; this.shift = false;
     this.press = null; this.plan = null; this.fixed = false;   // fixed: chosen by a tap or drag (not just hovering)
     const shift = e => { if (e.key === 'Shift' && this.shift !== (e.type === 'keydown')) { this.shift = e.type === 'keydown'; this.replan(); onChange(); } };
@@ -53,10 +54,15 @@ export class StationTool {
       if (!h || !w.track.bitsAt(h.x, h.y)) return false;
       this.press = { x: h.x, y: h.y }; this.fixed = true;
     } else if (h && phase === 'move' && (h.x !== this.press.x || h.y !== this.press.y)) this.press = { ...this.press, x2: h.x, y2: h.y };
-    this.replan();
+    this.replan(); if (phase === 'end') this.toPanel();
     return true;
   }
-  tap(px, py) { const h = this.tileAt(px, py); if (!h) return; this.press = { x: h.x, y: h.y }; this.fixed = true; this.replan(); }
+  tap(px, py) { const h = this.tileAt(px, py); if (!h) return; this.press = { x: h.x, y: h.y }; this.fixed = true; this.replan(); this.toPanel(); }
+  /** A tap on a station it can do nothing with: its panel, where it can be made bigger (PLAN §130.3). */
+  toPanel() {
+    const p = this.press, own = p && p.x2 === undefined && this.world().stations.stationAt(p.x, p.y);
+    if (own && this.plan?.why && !this.separate && !isYard(own.cls)) { this.forget(); this.onStation(own.id); }
+  }
 
   /** The plan as the build bar shows it: status, price. */
   get result() {
