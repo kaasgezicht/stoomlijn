@@ -29,7 +29,10 @@ function find(world, tr, strict = false) {
   }
   const parts = strict && world.signals.parts(), blocks = strict && new Set([...need].map(k => parts.get(k))), shut = q => strict && blocks.has(parts.get(key(q)));
   const inWay = q => need.has(key(q)) || claims.crossing(q).some(p => need.has(key({ ...q, p })));
-  if (!crew && tr.any !== 2 && (tr.v > 0 || (tr.path.slice(held(tr)).every(q => { const e = world.graph.at.get(key(q))?.e; return e && passing(world, e); }) && met.every(o => orders.way(o, { avoid: true })?.turnNow === false)))) return null;      // it stands where others can pass, and they can: its nose isn't on the switch where they come in
+  if (!crew && tr.any !== 2) {                                // it stands where others can pass, whole on one track; or over switches, and they have a way past it all the same
+    if (tr.v > 0) return null; const on = new Set(tr.path.slice(held(tr)).map(q => world.graph.at.get(key(q))?.e));
+    if ([...on].every(e => e && passing(world, e)) && (on.size === 1 || met.every(o => orders.way(o, { avoid: true })?.turnNow === false))) return null;
+  }
   if (!need.size || !tr.path.slice(held(tr)).some(inWay)) return null;
   const goals = [], runs = new Map();
   for (const e of world.graph.edges.values()) {

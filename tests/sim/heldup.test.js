@@ -114,7 +114,7 @@ test('the player\'s save fenton: two trains nose to nose beside a station, one g
   for (const k of [-1, 12, 16]) {                              // as saved; and twice with one held up for a while: 12 and 16 meet where the tank engine comes out of the siding
     const w = load('fenton'), t = [1, 2].map(i => w.trains.list.get(i)); if (k < 0) assert.ok(t[0].behind === 2 && t[1].behind === 1, 'they wait for each other');
     else { for (let i = 0; i < 3000 && t.some(q => q.behind); i++) w.step(); for (let i = 0; i < k * 137; i++) w.step(); t[k % 2].hold = true; for (let i = 0; i < 60 + k * 90; i++) w.step(); t[k % 2].hold = false; }
-    const st = t.map(q => q.station), last = [0, 0], calls = [0, 0]; for (let i = 0; i < 9000; i++) { w.step(); w.stores.have.coal = 5000; if (i % 50 === 0) assert.deepEqual(touching(w), []); t.forEach((q, j) => { if (q.station && q.station !== st[j]) { calls[j]++; last[j] = i; } st[j] = q.station; }); }
-    assert.ok(calls.every(c => c >= 2) && last.every(i => i > 5000), `${k}: calls ${calls}, the last at ${last}`);
+    const st = t.map(q => q.station), last = [0, 0], calls = [0, 0]; for (let i = 0; i < 14000; i++) { w.step(); w.stores.have.coal = 5000; if (i % 50 === 0) assert.deepEqual(touching(w), []); t.forEach((q, j) => { if (q.station && q.station !== st[j]) { calls[j]++; last[j] = i; } st[j] = q.station; }); }
+    assert.ok(calls.every(c => c >= 2) && last.every(i => i > 10000), `${k}: calls ${calls}, the last at ${last}`);
   }
 });

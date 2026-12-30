@@ -2770,7 +2770,8 @@ The player: "Make it so existing stations can be extended, right now it's very c
 
 ### 130.1 One backs off
 - `tests/sim/players/fenton.stoom`: two trains nose to nose on the switches beside Fenton, for ever. All the track there lies side by side, so `passing` held for both, and `aside.js` took "it stands where others can pass" for "it is not in the way". Now that only counts if the ones it waits for have a way round it (`orders.way` with `avoid`, no turning).
-- Neither has such a place near, each waits for the other at a red signal: one turns back the way it came and comes round (`detour` in `orders.js`), with the limits of §126.2.
+- That only counts for a train over switches; one that is whole on one track stays, as before.
+- One of the two comes out of a siding with its tail still on it, and has no place near: the other turns back the way it came and comes round (`fromSiding`, `detour` in `orders.js`), with the limits of §126.2. For every pair at red it was too much: trains in real jams went to and fro and the player was never told.
 - Tried and left out: waiting earlier on the long track before short ones (`meet.js`): no gain. Standing still for five seconds after backing off: fewer turns, no more calls. Going back into a siding with one end: 186 of 456 lines locked instead of 172.
 
 MEASURED

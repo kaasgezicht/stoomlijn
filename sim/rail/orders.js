@@ -15,6 +15,7 @@ import { seatsOf } from './passengers.js';
 import { carsLen } from './trains.js';
 import { findWay } from './wayfind.js';
 import { aside, clear } from './aside.js';
+import { held } from './path.js';
 import { originOf, tilesLong } from './lie.js';
 import { laneCell } from './stations.js';
 import { hasCrane } from './repair.js';
@@ -253,11 +254,13 @@ export class Orders {
     if (way) tr.plan = { version: this.world.graph.version, turns: way.turns, cut: way.cut, stop: null };
     return !!way;
   }
+  /** Is it coming out of a siding, a track with one end, with its tail still on it? */
+  fromSiding(tr) { const g = this.world.graph, e = g.at.get(this.world.claims.key(tr.path[held(tr)]))?.e, ends = e ? [e.a, e.b].filter(n => g.nodes.get(n).kind === 'end') : []; return ends.length === 1 && e.len < 2 * tr.len; }
   /** Long before a red signal: another way on that has no train on it, if there is one. */
   detour(tr) {
     if (hasCrane(tr)) return this.giveUp(tr); if (!this.gaveUp(tr) && this.makeRoom(tr)) return;
     const way = this.way(tr, { avoid: true }, tr.at, true) || (tr.depotRun && this.way(tr, { avoid: true, turn: true }, tr.at, true)); if (way) { tr.any = true; this.follow(tr, way); return; }
-    const o = this.world.trains.list.get(tr.behind); if (o && o.behind === tr.id && o.v === 0 && !o.hold && !aside(this.world, o)) this.giveUp(tr);      // each waits for the other, and neither has a place near: back the way it came, and round (PLAN §130.1)
+    const o = this.world.trains.list.get(tr.behind); if (o && o.behind === tr.id && o.v === 0 && !o.hold && this.fromSiding(o) && !aside(this.world, o)) this.giveUp(tr);      // each waits for the other, and that one has only a siding behind it: this one goes back the way it came (PLAN §130.1)
   }
 
   /** The next stop where riders may get off (an id), or null. */
