@@ -12,7 +12,7 @@ Handover from Backing off, all engines, bigger stations (30 Dec 2026, PLAN §130
 - `data/stages.json` `wares` holds no train engines any more. `ui/store.js`: `SHELF`, `strengths`.
 - "Make it bigger" in a station's panel: `growHtml` in `ui/stationtracks.js`, `longer`, `step`, `other` in `ui/stationends.js`. Scene `bigger`.
 - Open, only if the player wants it: more tracks and higher classes on slanting track (PLAN §129.2).
-- Checks: pending
+- Checks: 1102 tests pass. Of 147 scenes 129 passed in the full run; the other 18 (timeouts on a slow machine, and `slant` and `rollingstock`, fitted to the new panel and shelf) passed afterwards, with all scenes of trains again after the last change to `orders.js`.
 
 Handover from Stations on slanting track (28 Dec 2026, PLAN §129):
 - Asked by the player: halts and stations on track that runs straight across or down the screen. `sim/rail/lie.js` holds all of how a station lies; ask it, never `s.axis ? y : x`.

@@ -26,6 +26,7 @@ export async function run(page, { shot, expect }) {
   // in one go: the panel may draw itself anew between finding a picture and measuring it
   const boxOf = sel => page.evaluate(s => { const { x, y, width, height } = document.querySelector(s).getBoundingClientRect(); return { x, y, width, height }; }, sel);
   const k0 = await at(big); await page.waitForFunction(([s, k]) => document.querySelector(s).dataset.k !== k, [big, k0]); expect(true, 'it turns by itself');
+  await page.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), big); await frames(page);      // the shelf goes by power: the express is far down
   const box = await boxOf(big), k1 = Number(await at(big)), h1 = await pixels(big);
   await page.mouse.move(box.x + 60, box.y + 80); await page.mouse.down(); await page.mouse.move(box.x + 60 + 70, box.y + 84, { steps: 7 }); const k2 = Number(await at(big)); await page.mouse.up();
   expect(((k1 - k2 + 128) % 64) >= 18 && ((k1 - k2 + 128) % 64) <= 22 && h1 !== await pixels(big), `a drag turns it (${k1} to ${k2})`);

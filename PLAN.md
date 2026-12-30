@@ -2774,7 +2774,12 @@ The player: "Make it so existing stations can be extended, right now it's very c
 - One of the two comes out of a siding with its tail still on it, and has no place near: the other turns back the way it came and comes round (`fromSiding`, `detour` in `orders.js`), with the limits of §126.2. For every pair at red it was too much: trains in real jams went to and fro and the player was never told.
 - Tried and left out: waiting earlier on the long track before short ones (`meet.js`): no gain. Standing still for five seconds after backing off: fewer turns, no more calls. Going back into a siding with one end: 186 of 456 lines locked instead of 172.
 
-MEASURED
+| | Before | Now |
+|---|---|---|
+| the player's save, 40 minutes: calls of train 1 and 2 | 0 and 0 | 12 and 15 |
+| the same with the trains meeting at 21 other moments: stuck | not measured | 0 |
+| 456 lines with two or three trains: locked, calls | 172, 13,021 | 172, 13,021 |
+| 144 random networks with 8 trains: trains standing at the end | 552 | 553 |
 
 ### 130.2 All engines in the store, by what they can do
 - Since §118.3 six engines came with the stages, so a company before coal didn't see the heavy, S 3/6, 01 and Mallard at all. All engines are now there from the start; their plans (§54) are what they cost. Only the repair engine still comes with iron or worn track. `wares` in `data/stages.json` keeps wagons and the crane.
