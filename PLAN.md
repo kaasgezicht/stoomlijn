@@ -2792,3 +2792,109 @@ The player: "Make it so existing stations can be extended, right now it's very c
 - A tap with the Halt or Station tool on a station it can do nothing with opens this panel, instead of "can't be longer".
 - Not there: more tracks and higher classes on slanting track (§129.2); the cards say so.
 - Scene bigger.
+
+## 131. Over and under, seeing depth, shaping the land, turning the view (planned 2 Jan 2027, phase X)
+The player: "I needed to cross two rails and wanted to either build a bridge or tunnel beneath it. I tried and tried but haven't been able to make it work. Also, the interface for going underground is very confusing, I think it needs a grid for that view so you can actually see where you are … Also for above ground being able to see the mesh of the terrain is probably useful. … The mesh/grid view should be toggle able. … Also, make tunnels 50% cheaper … make terrain manipulation work better etc. Also plan to allow the camera to rotate to four sides to get a better idea of depth. That's only an option if you can guarantee consistency and continuity between the different perspectives."
+
+### 131.1 What is wrong now (tried on 2 Jan 2027, before any change)
+- **Two rails side by side on level ground, the tool in front of them, Bridge or Tunnel pressed: refused, always,** from 1, 3 and 6 tiles away, on level land, on a slope, on a ridge and in a cutting. "Nothing to cross here", "No hill to tunnel through here": with two rails in plain sight. No ghost is shown. `planSpan` only looks at the land ahead; track that is there is no reason for a bridge to it.
+- It can be done by hand, by who knows how: for a bridge five pieces Up at steep, starting exactly five tiles before, then a *falling* Bridge; for a tunnel six pieces steep Down, seven tiles before, then a *rising* Tunnel. Of 1,560 sequences of that kind tried on level land 40 gave a bridge and 41 a tunnel; over a ridge none gave a bridge. The bar has only gentle slopes as buttons. **Nobody finds this.**
+- Draw and Route go across with a level crossing (£2,900) and never say that they do, nor offer another way.
+- The tunnel in the ghost is one dotted line over the picture: no depth, no place on the land above it.
+- Heights are seen only by a shade of green. The Land tool has a grid on the chosen tiles alone, and it says no heights before and after.
+- Tests and the scene `bridges` cover bridges over *valleys* with a line in them, which work. Nobody tested two rails on a flat field. `railcases.js` gets that group first, failing.
+
+### 131.2 What other games do
+| Game | Over and under | Seeing depth | What we take |
+|---|---|---|---|
+| OpenTTD | Tunnel: one click on a slope, its whole way shown in white first, the other end found by the game and its slope made fit. Bridge: drag from start to end, then a list of types. Both need slopes at their ends, so the land is shaped first. Shift shows the price only. | See-through per kind of thing (trees, houses, bridges …), one key for all. No view of tunnels mentioned in its manual. | One action, the whole thing shown before it is bought. Not its weak point: that the player must shape the land first |
+| RollerCoaster Tycoon 2 / OpenRCT2 | Piece by piece with slopes, a ghost of the next piece | Grid on the land, height numbers on land and track, underground view (the land dark), cut-away view (all above a height hidden), each a switch. The grid comes on by itself while a tool needs it (it counts who asks for it) | Grid and heights as switches, on by themselves with the tools |
+| The same, its players | | They find the underground view hard to read for lack of perspective, and advise the cut-away view and stepping with arrows | A see-through land alone is not enough: **our underground view needs its own floor, plumb lines and numbers** |
+| Parkitect | Tubes by height of a preview piece | No marks; players can't tell how deep a tube must go to stay under hills and lakes, or how high an existing one lies | Say depth and height in numbers, of what exists too |
+| Mashinky | Bridges quick and cheap, tunnels dearer but one can build on top | | The same trade-off, both must work |
+| Transport Fever 2 | Its manual could not be read; its players made mods for a least bridge height and tunnel depth | | − and + for the height of the deck or tunnel |
+
+OpenRCT2 turns its view in four steps: places, slopes of a tile and the picture of a thing are each looked up by the turn (`Paint.Surface.cpp`), and every thing has a picture for each side.
+Sources: wiki.openttd.org Manual (Tunnels, Building bridges, Landscaping, Transparency options) · github.com/OpenRCT2/OpenRCT2 (`Paint.Surface.cpp`, `Viewport.h`, discussion 21700) · forums.openrct2.org topics 3342 and 2555 · steamcommunity.com Parkitect discussion 2872668702541970613, Transport Fever 2 file 2030394734 · gamepressure.com/mashinky.
+
+### 131.3 Over and Under (step X1)
+- **Bridge and Tunnel become whole actions: "get me to the other side".** One press looks ahead up to 24 tiles for what is to be crossed: track, water, a valley, a hill. It lays everything as one step: the climb, the bridge, the way down to the ground; or the way down, the tunnel, the climb out. One press of Back takes it all off.
+- **What is ahead decides the words.** Status line: "Bridge over 2 tracks: 17 tiles, £3,770", with what is crossed marked in the picture. Nothing ahead: "Nothing to cross within 24 tiles."
+- **The slope is the gentlest that fits** between the head and the first rail; steep only if there is no room, and then it says so ("steep: heavy trains go slowly up here").
+- **Too close:** with an own, plain line behind the head, the climb starts further back in it: those pieces are laid anew, shown, with their price (`relay.js` does this for stations). On open ground the head moves back. Only if neither can be done is it red, with the number: "5 tiles are needed before the rails, there are 3."
+- **− and +** beside the button: deck or tunnel a level higher or lower. Changing Bridge into Tunnel is one tap, with both prices on the buttons: what it costs is known before choosing.
+- **How:** `heights.js` already finds heights with ground, bridge and tunnel for Draw and Route, clearance over track included. X1 uses it on the straight line ahead with one thing forbidden: meeting the track in question on its own level. The old rules of `planSpan` stay for water and valleys where they work, so that nothing that could be built can't be any more.
+- **To think of:** rails at different heights; a slanting line over a straight one and the other way round (all 8 headings); three and more tracks; track on the other side so close that the way down has no room (the deck stays up and goes on over that too, or it says why); switches and signals under a deck (allowed); a station under it (not over roofs: refused by name); land at level 0 or beside water, where there is no room below (Tunnel grey, with why); a tunnel already below; earth that would undermine the rails being crossed (walls instead, §90); the limits of each bridge type, and iron and wood in store.
+- **Tunnels 50 % cheaper:** a tile £350 instead of £700, a portal £200 instead of £400, and half the materials too. The weights of Route (`prefs.js`) go with it, or "cheapest" would still avoid them. Tunnels already built give back half of the new price. The balance runs are done again: a goal must not be reached much sooner through it.
+- **Done when:** over and under two rails in one press from 1 to 20 tiles away, in all 8 headings, on level, sloping, ridged and sunk land, or a sentence with the number of tiles that are missing; the new group in `railcases.js` has no "wrong"; trains with every engine run over and under without touching; scene `overunder` with real taps on desktop and phone; the survey's counts (`railrecord.json`) no higher.
+
+### 131.4 Draw and Route: how to cross (step X2)
+- Each place where the line crosses other track gets a mark in the ghost: level, over or under. A tap on it changes it, with the price of each.
+- One choice in the bar for the whole line: **Level / Over / Under**. Level stays the first choice: it is the cheapest, and often right on a quiet line. The status line names it: "2 level crossings: trains wait for each other here."
+- **To think of:** two crossings close together are one bridge; Over at one and Under at the next has to fit the slopes, else the nearest that fits, said in words; the search takes longer with three choices, measured on a phone.
+- **Done when:** the same fields as X1 by Draw and Route; searches no more than 1.5 times as long.
+
+### 131.5 The grid (step X3)
+- **One button by the zoom buttons and a key: Off, Grid, Grid and heights.** It is remembered. With a building tool in hand it comes on by itself and goes when the tool is put away; who switches it off while building keeps it off.
+- The lines run over the land along the tile borders, bent with it, hidden behind hills like everything else (drawn with depth, as the rails behind trees are, §86). Where the land is a level higher the line is brighter: contour lines, every fourth one thick. So a slope is read from how close they lie.
+- Heights: numbers on the land, as many as can be read (at 2x each 4 tiles, at 1x each 8), and always under the pointer or finger: "Height 12, 2 above the line".
+- Trees become faint while the grid is on. At 1/2 only the contour lines, at 1/4 and in the map view only colour by height.
+- **To think of:** it must be seen on grass, snow, rock, water and by night (light line with a dark edge, as with the rails); colour-blind eyes (bright and thick, not red and green); cost: about 6,000 lines on a large screen at 1x, kept as an image and made anew only when the view or land changes, at most 1 ms a frame.
+- **Done when:** the switch works by tap and key, pictures on five grounds by day and night, frame time within the limit.
+
+### 131.6 Below the ground (step X4)
+- It comes on by itself as soon as the planned line goes under the land, and has its own switch to look at what is there already.
+- What is seen: **the land as a dark, see-through mesh; below it a bright floor with a grid at the depth of the head**; the tunnel as real track on it, with its portals, in the colour of the plan; **plumb lines** from it up to the land, a number on each fourth ("6 below"); its shadow on the land above, so that the place on the surface is known; the rails, water and other tunnels it passes, each with the room between them, red where that is too little.
+- Other tunnels are solid too, with their trains in them. What is above the ground is faint, never gone: one must know where one is.
+- The profile (a button today) is shown by itself with Bridge and Tunnel: the same line from the side, with the rails crossed as marks, and the point under the pointer marked in both.
+- **Left out on purpose:** hiding all land above a chosen height (the cut-away view that players of the other game like). It would draw every piece of land again at each step of the height. The floor and plumb lines answer the same question; if the pictures of X4 don't, it comes after all.
+- **Done when:** in a scene a person who sees only the picture can say how deep the tunnel is and under which rail (I judge the pictures, and the player does); tapping picks the right tile on the floor; switching takes under 100 ms.
+
+### 131.7 Shaping the land (step X5)
+- **Pull a corner, an edge or a tile up and down:** hold and drag, with its height beside the finger ("12 → 15, £340"). On a phone − and + as well.
+- **Level to a height I choose:** the first tile's height stays the start, with − and + beside it, or "to this line's height".
+- **A slope between two points:** tap low, tap high, a width; made even. For ramps to a bridge and to get down a hill.
+- **Do what can be done:** now one tile too close to track makes the whole choice red. Then the rest is done, and what is left out is marked with its reason.
+- Before and after: the ghost shows the land as it will be, as a mesh, with cut in one colour and pattern and fill in another; price, and levels moved. Going on with a drag is one step for Undo.
+- **To think of:** the earth over a tunnel must stay thick enough; houses, yards and stations keep their ground; water beside a dug place; a cutting beside track keeps a wall instead of being refused; the work's price, which for a hill is large.
+- **Done when:** each of the four by mouse and touch in a scene, nothing under track, buildings or over tunnels moves, undo gives back the same land to the bit.
+
+### 131.8 Turning the view (steps X6 to X8)
+**Can it be guaranteed? Most likely yes, and it is proved before it is built out.** What speaks for it:
+- Trains, buildings, works, stations and machines are models in three dimensions; their pictures are made from them at any angle. Drawn from all four sides as a trial, the eleven buildings looked at have proper backs: windows, doors, chimneys, all in the right place. Houses stand four ways round in the villages already.
+- The land, track and bridges are drawn by rule from heights and pieces, not painted.
+- The simulation knows nothing of the view. Nothing in it changes; a save is the same from every side.
+
+**How: turn the world before it is drawn, not the drawing.** All drawing goes on as now, looking one way; what it asks ("the height at this corner", "the track on this tile", "where is this train, which way does it face") goes through one small turning layer, which answers as if the map lay a quarter turn round. Side, heading and kind of piece turn with it. So there is one rule for all four views, and a view can't disagree with another by a mistake in one drawing. The other way, four cases in each of the 54 files that work with these sums, is what would make it inconsistent.
+
+**The guarantee, as tests:**
+1. View 1 is the same picture as today, pixel for pixel, in every scene.
+2. **A map that is really turned a quarter, seen from side 1, gives the same picture as the map itself seen from side 2**: land, track, bridges, tunnels, stations, buildings, trains. For all four sides. Noise in textures aside, which is compared by colour per tile.
+3. A tap at a thing finds the same tile, track, train or button from every side; four turns bring back the first picture.
+4. Everything that can be seen is counted from each side: nothing exists in one view only, except what is behind something.
+5. Turning while trains run changes nothing in the game (same hash).
+
+**Continuity:**
+- Q and E, two buttons by the zoom buttons, a small compass. The tile in the middle stays in the middle, or the train that is followed.
+- No free spinning: pictures between the four don't exist for the land. The old picture fades into the new one in about 0.2 s, once the new one is ready, with the compass turning along.
+- Panning, arrows, the slope seen in the profile and "left" and "right" in the track tools go by the screen or by the way of travel, never by the map. A plan being built stays as it is while turning: that is what turning is for.
+- The map view turns too, since it is the same camera; its north is marked.
+
+**To decide, with my choice:**
+- **Light:** it stays top left on the screen, so the sun goes round with the viewer. Every view is then equally bright and clear, and pictures of trains can be shared between views. A sun fixed in the world would be truer, but two of the four views would show mostly shaded sides. The improved lighting follows the same rule.
+
+**What it costs, and the risks:**
+- Each view has its own images of the land. A first turn has to draw a screen of them, about 15 ms each at 1x; that may take a second on a phone. Neighbouring views are made ahead while nothing happens, if the memory (160 MB now) allows. Measured in X6.
+- Small things that are painted flat and not modelled: at 1x animals, people and signals. They need looks for the other sides, or models.
+- Lettering on name boards and signs must read from both sides. Wind, smoke, rain and birds keep their direction in the world.
+- What is hidden now will be seen: back sides of bridges, portals, walls and works nobody has looked at. Each is looked at from four sides.
+- Some 150 scenes look from one side. They stay so; new ones look from four.
+
+**X6, the trial (nothing for the player yet):** the turning layer, land, track, bridges and tunnels, one train, at 1x; tests 1 to 3; time and memory measured on a slowed browser. **It goes on only if:** test 2 passes for all four sides, view 1 is unchanged, no slower, and a turn is ready within 1 s on the slowed browser. If not, the view stays as it is and the reason is written here. No half version comes into the game.
+**X7:** all that stands and moves, at every zoom, taps, tools, marks, grid and underground. Tests 1 to 5.
+**X8:** the buttons, fading, map view, sound from the right side, light and weather, pictures from four sides of everything. Only then does it go to main.
+
+### 131.9 Order
+X1 over and under, tunnels cheaper → X2 Draw and Route → X3 grid → X4 below the ground → X5 shaping the land → X6 trial of turning → X7 → X8. First what is broken, then seeing it, then the large one. X3 is before X4 and X5 because both use the mesh. Each step goes to main by itself when finished, except X6 and X7, which wait for X8.
+
+**To confirm by the player (else built as written):** level crossings stay the first choice in Draw and Route; the sun goes round with the view; the Land tool does what it can and leaves out the rest.
