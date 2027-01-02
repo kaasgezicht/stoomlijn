@@ -2829,8 +2829,11 @@ Sources: wiki.openttd.org Manual (Tunnels, Building bridges, Landscaping, Transp
 - **Done when:** over and under two rails in one press from 1 to 20 tiles away, in all 8 headings, on level, sloping, ridged and sunk land, or a sentence with the number of tiles that are missing; the new group in `railcases.js` has no "wrong"; trains with every engine run over and under without touching; scene `overunder` with real taps on desktop and phone; the survey's counts (`railrecord.json`) no higher.
 
 ### 131.4 Draw and Route: how to cross (step X2)
-- Each place where the line crosses other track gets a mark in the ghost: level, over or under. A tap on it changes it, with the price of each.
-- One choice in the bar for the whole line: **Level / Over / Under**. Level stays the first choice: it is the cheapest, and often right on a quiet line. The status line names it: "2 level crossings: trains wait for each other here."
+The player (2 Jan 2027): "Most of the time I want everything on one plane but if a tunnel or bridge mode is active it should try to bridge over or tunnel underneath."
+- **Level is the rule:** without a mode the line stays on one plane and crosses other track on the level, as now. (Water, deep valleys and high hills still get their bridge or tunnel, as now.)
+- **Bridge and Tunnel are modes in the bar of Draw and Route,** the same two buttons as in the Track tool, one on at a time, a tap puts it off again. While Bridge is on, the line goes over every track it crosses; while Tunnel is on, under it. The button stays lit, so that it is seen which one is on; it goes off when the tool is put away, so that no later line becomes a bridge by surprise.
+- **Where it can't** (no room for the slopes, among switches, a station's roof) that crossing stays level, marked in the ghost, and the status line says which and why: "Over 1 track; 1 stays level: 5 tiles are needed before it, there are 3." Never silently.
+- Every crossing has its mark in the ghost: level, over or under. A tap on it changes that one alone, with its price.
 - **To think of:** two crossings close together are one bridge; Over at one and Under at the next has to fit the slopes, else the nearest that fits, said in words; the search takes longer with three choices, measured on a phone.
 - **Done when:** the same fields as X1 by Draw and Route; searches no more than 1.5 times as long.
 
@@ -2897,4 +2900,4 @@ Sources: wiki.openttd.org Manual (Tunnels, Building bridges, Landscaping, Transp
 ### 131.9 Order
 X1 over and under, tunnels cheaper → X2 Draw and Route → X3 grid → X4 below the ground → X5 shaping the land → X6 trial of turning → X7 → X8. First what is broken, then seeing it, then the large one. X3 is before X4 and X5 because both use the mesh. Each step goes to main by itself when finished, except X6 and X7, which wait for X8.
 
-**To confirm by the player (else built as written):** level crossings stay the first choice in Draw and Route; the sun goes round with the view; the Land tool does what it can and leaves out the rest.
+**Decided by the player:** Draw and Route stay on the level unless the Bridge or Tunnel mode is on (§131.4). **To confirm (else built as written):** the sun goes round with the view; the Land tool does what it can and leaves out the rest.

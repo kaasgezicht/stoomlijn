@@ -7,7 +7,7 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 ## Next up
 **Phase X (PLAN §131, planned 2 Jan 2027, nothing built yet): X1 is next.** One step at a time, in this order; each has its "Done when" in the plan.
 - [ ] **X1** Over and Under: Bridge and Tunnel cross track in one press, slopes included; tunnels 50 % cheaper (§131.1, §131.3). First the failing group "two rails on a flat field" in `tests/sim/railcases.js`.
-- [ ] **X2** Draw and Route: level, over or under at each crossing (§131.4)
+- [ ] **X2** Draw and Route: level as a rule; with Bridge or Tunnel mode on, over or under (§131.4)
 - [ ] **X3** The grid: contour lines, heights, a switch (§131.5)
 - [ ] **X4** Below the ground: floor, plumb lines, depth in numbers (§131.6)
 - [ ] **X5** Shaping the land: pull, level to a height, slope, do what can be done (§131.7)
