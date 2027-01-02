@@ -2953,25 +2953,26 @@ The player: "The trains should be a clearer progression so it's clear that each 
 **As built (Y1, 2 Jan 2027)**
 - Why nothing was found: `findWay` only let a train set back past a switch it came over on the way it was looking for, never one it stands on now. So "10 tiles back, then into the free track" did not exist for it and the nearest place was 459 tiles round. `setBack: 'body'` knows the track under the train.
 - `aside.js`: first along the line alone (as before), then past a switch and forward, then however far; the last only when all stand in a circle, and for the one with the shortest way. It waits until the other stands still, and leaves it to the other if that one has a plain way round. Not onto a track with another train on it. A train that is blocked on its way aside looks again. At its place it only turns if it has to.
-- The repair engine leaves a track where trains pass when one is held up near it, also with work waiting, not while it mends or when the player stopped it (`away`, `sendOff`; `tr.any` 4). Without work it otherwise stands still, as before.
-- **The second hour.** With only the above the save locked again after an hour or so, from 3 of 12 starts. Four more rules, each from a jam looked at:
+- The repair engine leaves a track where trains pass when one is held up near it, also with work waiting (on a line without such a place only if it has no work: it cost the company money there), not while it mends or when the player stopped it (`away`, `sendOff`; `tr.any` 4). Without work it otherwise stands still, as before.
+- **The second hour.** With only the above the save locked again after an hour or so, from 3 of 12 starts. Five more rules, each from a jam looked at:
   - No train drives into the **last free track** of the next passing place while one stands there for a train that comes the other way and needs that track (`full` in `meet.js`; the repair engine too). Where the last track before the line is too short to stand on, it waits one track back.
-  - The repair engine that stands aside **waves the others by**: a signal that is red only because of it lets them pass (`tr.any` 5), and it stays until nobody waits for its block any more.
+  - The repair engine that stands aside **waves the others by**: a signal that is red only because of it lets them pass (`tr.any` 5), and it stays until nobody waits for its block any more, or a train stands right in front of it. It turns round first: then it holds no track behind it.
   - Getting out of the way it passes a signal itself if only standing trains hold that block; never onto track another train has claimed (`taken` in `signals.js`).
-  - It sets back past a switch too, where it drove 464 tiles round the factory's loop for a track 6 tiles away.
+  - **Who has waited longest at a red signal goes first** (`sim/rail/turns.js`, `tr.red`, save v51). Before, a train with a low number that came later could go first again and again: train 8 stood for twelve minutes at the head of the queue.
+  - The repair engine sets back past a switch too, where it drove 464 tiles round the factory's loop for a track 6 tiles away.
 - `sim/rail/backs.js` remembers where; a message the first time at a place; from three times **in three months** (not one: in the player's save it is about once a month) a gold mark on the map and a row in the list of trains, until a season goes by with fewer.
 
 | | Before | Now |
 |---|---|---|
-| the player's save, one hour: calls of trains 6, 7, 8, 10 | 0, 0, 0, 0 | 10, 10, 4, 5 |
-| the same: the company | -£55,000 | +£993,000 (two hours: +£2,822,000) |
+| the player's save, one hour: calls of trains 6, 7, 8, 10 | 0, 0, 0, 0 | 9, 11, 4, 6 |
+| the same: the company | -£55,000 | +£936,000 (two hours: +£1,890,000) |
 | the same, two hours, from 24 different moments: stuck for good | not measured | 0 |
-| 216 lines with a place to pass: locked, calls | 33, 6,236 | 25, 6,386 |
+| 216 lines with a place to pass: locked, calls | 33, 6,236 | 25, 6,394 |
 | 80 networks with 8 trains: trains that stand, calls | 311, 2,119 | 305, 2,173 |
 | 456 lines: locked | 172 | 172 |
-| 144 networks: trains standing at the end | 553 | 555 |
+| 144 networks: trains standing at the end | 553 | 557 |
 
-- **Not as planned:** the 172 stay. They are all lines with three trains, two stations and no place to pass at all: only track helps there, and the player is told. First calls after loading come after 3, 2, 13 and 7 minutes instead of all within 10: train 8 has some 600 tiles to go and waits for the others first; it is on the move.
+- **Not as planned:** the 172 stay. They are all lines with three trains, two stations and no place to pass at all: only track helps there, and the player is told. First calls after loading come after 3, 2, 21 and 5 minutes instead of all within 10: train 8 has some 900 tiles to go to its first stop, through the same single lines as the others.
 
 ### 132.2 Measuring while playing (step Y2)
 - Settings, "Measure performance": a small red dot and the time on the screen. Play on, zoom, stop: one file, to share or save, as with a bug report. At most the last 5 minutes. **Nothing is ever sent by itself;** the page says what is in it: no name, no save unless the player ticks it.

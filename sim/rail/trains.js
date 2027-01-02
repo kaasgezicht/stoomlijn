@@ -13,6 +13,7 @@
 // (an engine for less as it wears), changing wagons pays or refunds the difference; at each station call the passengers get off and on.
 // A train driven by hand (tr.drive): driving.js. Coal, iron, wear and breakdowns are upkeep.js's; an engine that can't hold a gradient crawls over it.
 import { waits } from './meet.js';
+import { inTurn } from './turns.js';
 import { DOOR_MS } from './storage.js';
 import { tilesLong } from './lie.js';
 import { partsOf, lengthOf, priceOf, carsLen, G, ROLL, GRADE_PER_Q } from './cars.js';
@@ -91,7 +92,7 @@ export class Trains extends Switches {
   place(base, d, dry = false) {
     const len = lengthOf(partsOf(base.loco, base.wagons));
     const tr = { ...base, depot: d.id, len, path: [{ x: d.x, y: d.y, p: d.p, s: otherSide(d.p, d.out) }],
-      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0, res: [], behind: 0, atRed: false, pull: 0, drive: null, legs: [0, 0, 0], inside: 0 };
+      d: 0, v: 0, flip: false, wait: 0, turn: false, blocked: 0, red: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, odo: 0, res: [], behind: 0, atRed: false, pull: 0, drive: null, legs: [0, 0, 0], inside: 0 };
     this.refreshOcc();
     if (this.world.claims.owner(tr.path[0], tr.id)) return { why: 'depotBusy' };
     const r = advance(this.world, tr, len);
@@ -161,7 +162,7 @@ export class Trains extends Switches {
   step() {
     this.refreshOcc();
     this.stepping = true; this.traffic = this.world.signals.use = null;       // wayfind.js notes once per step where the trains are
-    for (const tr of this.list.values()) this.run(tr);
+    inTurn(this.world, (tr, turn) => this.run(tr, turn));      // who waits longest at a red signal asks first (turns.js)
     this.stepping = false; this.traffic = this.world.signals.use = null; this.world.storage.step();
     this.refreshOcc();
   }
@@ -223,10 +224,10 @@ export class Trains extends Switches {
     return out;
   }
 
-  run(tr) {
-    if (tr.inside) return this.world.storage.roll(tr);                          // through a depot's door
+  run(tr, turn = false) {                                                      // turn: it asks for the way now, also if this isn't its step
+    if (tr.v > 0) tr.red = 0; else if (tr.atRed) tr.red ||= this.world.tick; if (tr.inside) return this.world.storage.roll(tr);                          // through a depot's door
     const spec = STOCK.locos[tr.loco], w = this.world, brake = w.upgrades.brakeOf(tr), res = tr.res, had = tr.v > 0 ? res : [];
-    if (tr.v === 0 && tr.atRed && tr.behind && !tr.hold && !tr.wait && w.tick % 5 !== tr.id % 5) { tr.blocked++; tr.lastMove = 0; return; }   // at a red signal it asks twice a second
+    if (tr.v === 0 && tr.atRed && tr.behind && !tr.hold && !tr.wait && !turn && w.tick % 5 !== tr.id % 5) { tr.blocked++; tr.lastMove = 0; return; }   // at a red signal it asks twice a second
     w.claims.release(tr); tr.behind = 0; tr.atRed = false;                      // claimed again below, if it goes on
     // a station it has wholly left can be called at again
     if (tr.station && !tr.path.some(q => w.stations.stationAt(q.x, q.y)?.id === tr.station)) tr.station = tr.pull = 0;
@@ -330,7 +331,7 @@ export class Trains extends Switches {
   export() {
     const save = t => ({
       id: t.id, name: t.name, loco: t.loco, wagons: t.wagons, depot: t.depot, path: t.path.map(q => [q.x, q.y, q.p, q.s]), d: t.d, v: t.v,
-      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, station: t.station, load: t.load || 0, pull: t.pull, legs: [...t.legs], drive: t.drive && { ...t.drive },
+      flip: t.flip, hold: t.hold, wait: t.wait, turn: t.turn, blocked: t.blocked, red: t.red, station: t.station, load: t.load || 0, pull: t.pull, legs: [...t.legs], drive: t.drive && { ...t.drive },
       coal: t.coal, nocoal: t.nocoal, from: t.from, burnt: t.burnt, hauls: Object.fromEntries(Object.entries(t.hauls).map(([k, v]) => [k, [...v]])), water: t.water, served: t.served, wear: t.wear, broke: t.broke, limp: t.limp, care: t.care, hurt: t.hurt, rescue: t.rescue, auto: t.auto, work: t.work, gang: t.gang, sent: t.sent, home: t.home, res: t.res, behind: t.behind, atRed: t.atRed, inside: t.inside, ...this.world.orders.export(t) });
     return { next: this.next, switches: [...this.switches], trains: [...this.list.values()].map(save), stored: [...this.stored.values()].map(t => ({ ...save(t), out: t.out })) };
   }

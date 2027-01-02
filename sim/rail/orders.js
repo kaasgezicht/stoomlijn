@@ -182,8 +182,8 @@ export class Orders {
       if (at !== tr.at) { tr.at = at; if (!tr.plan || tr.plan.cut) this.replan(tr); }
     }
     const goal = this.goal(tr), there = still && tr.plan?.stop && this.toStop(tr, tr.path) < 0.1;
-    if (tr.any === WAVES && (++tr.blocked < WAVE || (tr.blocked < MOST && this.waited(tr)))) return true; if (tr.any === WAVES) { tr.any = false; tr.plan = null; tr.blocked = 0; }
-    if (there && hasCrane(tr) && (tr.any === true || tr.any === LEAVES) && this.waited(tr)) { tr.any = WAVES; tr.plan = null; tr.blocked = 0; return true; }
+    if (tr.any === WAVES && !this.barred(tr) && (++tr.blocked < WAVE || (tr.blocked < MOST && this.waited(tr)))) return true; if (tr.any === WAVES) { tr.any = false; tr.plan = null; tr.blocked = 0; }
+    if (there && hasCrane(tr) && (tr.any === true || tr.any === LEAVES) && this.waited(tr)) { tr.any = WAVES; return this.follow(tr, { turnNow: true }); }      // turned it holds no track behind it
     if (tr.any === LEAVES && (there || tr.plan?.version !== w.graph.version)) { tr.any = false; tr.plan = null; return true; }
     if (there && tr.any === 3 && !hasCrane(tr)) { const way = this.way(tr, { turn: true }, tr.at, false); if (way && !way.turnNow) { tr.any = false; return this.follow(tr, way); } }      // it came there forwards
     if (there) return this.follow(tr, { turnNow: true });         // its tail is clear of the switch: back another way
@@ -213,7 +213,7 @@ export class Orders {
   }
   /** Turned round: plan again from here. One that gave up keeps clear of the trains it gave up for, or it would turn straight back. */
   turned(tr) {
-    if (!routed(tr)) return; if (tr.any === LEAVES) { tr.any = false; this.leave(tr, true); return; } if (hasCrane(tr) && tr.any && (this.stepAside(tr, true) || this.stepAside(tr))) return;
+    if (!routed(tr)) return; if (tr.any === WAVES) { tr.plan = null; tr.blocked = 0; return; } if (tr.any === LEAVES) { tr.any = false; this.leave(tr, true); return; } if (hasCrane(tr) && tr.any && (this.stepAside(tr, true) || this.stepAside(tr))) return;
     if (tr.any === 2) { const way = aside(this.world, tr); if (way && !way.turnNow) { tr.any = way.more ? 2 : 3; this.follow(tr, way); return; } }
     if (tr.any === 3) { tr.any = false; this.replan(tr); return; }                 // there, and facing the way it wants to go: it waits (meet.js)
     this.replan(tr); const way = tr.any && this.way(tr, { avoid: true });
@@ -249,14 +249,16 @@ export class Orders {
   /** A repair engine that isn't mending and stands in tr's way, or near it on a track where trains pass: it goes elsewhere. True if one does. */
   sendOff(tr) {
     const h = tr.path.at(-1), w = this.world;
-    for (const o of w.trains.list.values()) if (hasCrane(o) && !o.any && !o.drive && o.v === 0 && !o.hold && !o.wait && !(o.broke > 0) && !w.repair.spot(o)) { const q = o.path.at(-1); if ((o.id === tr.behind || (Math.hypot(q.x - h.x, q.y - h.y) < OFF && inBypass(w, o))) && this.leave(o)) return true; }
+    for (const o of w.trains.list.values()) if (hasCrane(o) && !o.any && !o.drive && o.v === 0 && !o.hold && !o.wait && !(o.broke > 0) && !w.repair.spot(o)) { const q = o.path.at(-1); if (((o.id === tr.behind && !o.job.size) || ((o.id === tr.behind || Math.hypot(q.x - h.x, q.y - h.y) < OFF) && inBypass(w, o))) && this.leave(o)) return true; }
     return false;
   }
   /** Repair engine tr goes to a track nobody needs: without work it stays there. False: there is none. */
   leave(tr, ahead = false) { const way = away(this.world, tr, ahead); if (!way) return false; tr.any = LEAVES; this.follow(tr, way); return true; }
+  /** Does a train stand right in front of it, held by it and not by a signal? */
+  barred(tr) { for (const o of this.world.trains.list.values()) if (o.behind === tr.id && !o.atRed && o.v === 0) return true; return false; }
   /** Does a train at a red signal wait for repair engine tr, or for the block it stands in, or is one on its way through that? */
   waited(tr) {
-    const S = this.world.signals; if (!S.size) return false; const C = this.world.claims, P = S.parts(), b = P.get(C.key(tr.path.at(-1)));
+    const S = this.world.signals; if (!S.size || this.barred(tr)) return false; const C = this.world.claims, P = S.parts(), b = P.get(C.key(tr.path.at(-1)));
     for (const o of this.world.trains.list.values()) {
       if (o === tr || !routed(o) || o.hold) continue; if (o.atRed) { const n = o.behind !== tr.id && S.at(o.path.at(-1)) && nextPiece(this.world, o.path.at(-1), o); if (o.behind === tr.id || (n && P.get(C.key(n)) === b)) return true; }
       else if (o.v > 0 && S.users().get(b)?.has(o)) return true;

@@ -24,8 +24,8 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 - Also open, only if the player wants it: more tracks and higher classes on slanting track (§129.2).
 
 Handover from Y1, backing up (2 Jan 2027, PLAN §132.1):
-- `aside.js` (`aside`, `away`), `setBack: 'body'` in `wayfind.js`, `sendOff` and `otherWay` in `orders.js`, `backs.js`, `tests/sim/backs.test.js`, scene `backs`. No new save version: `tr.any` may be 4 or 5. `full` in `meet.js`: not into the last free track of a passing place. The repair engine waves others past red and passes red itself to make room (`waited`, `taken`).
-- Two points of the plan were not met as written, with the reason in §132.1: the 172 lines without a place to pass still lock, and one of the four trains of the player's save makes its first call after 13 minutes instead of within 10.
+- `aside.js` (`aside`, `away`), `setBack: 'body'` in `wayfind.js`, `sendOff` and `otherWay` in `orders.js`, `backs.js`, `tests/sim/backs.test.js`, scene `backs`. Save v51: `tr.red`, since when a train stands at a red signal; `turns.js` lets the longest go first. `tr.any` may be 4 or 5. `full` in `meet.js`: not into the last free track of a passing place. The repair engine waves others past red and passes red itself to make room (`waited`, `taken`).
+- Two points of the plan were not met as written, with the reason in §132.1: the 172 lines without a place to pass still lock, and one of the four trains of the player's save makes its first call after 21 minutes instead of within 10.
 
 Handover from Backing off, all engines, bigger stations (30 Dec 2026, PLAN §130):
 - `sim/rail/aside.js`: a train backs off also where tracks lie side by side, if its nose keeps the others from passing. `detour` in `orders.js`: neither has a place near, one goes back the way it came. `tests/sim/players/fenton.stoom`, last test in `heldup.test.js`.

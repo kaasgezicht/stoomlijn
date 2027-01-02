@@ -47,7 +47,7 @@ export class Storage {
     const w = this.world, T = w.trains;
     w.claims.release(tr); w.passengers.empty(tr.id); T.list.delete(tr.id);
     tr.job.clear();
-    Object.assign(tr, { depot: d.id, path: [this.door(d)], d: 0, v: 0, flip: false, turn: false, blocked: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, res: [], behind: 0, atRed: false, pull: 0,
+    Object.assign(tr, { depot: d.id, path: [this.door(d)], d: 0, v: 0, flip: false, turn: false, blocked: 0, red: 0, station: 0, calling: false, plan: null, lost: false, lastMove: 0, res: [], behind: 0, atRed: false, pull: 0,
       load: 0, served: 0, drive: null, hold: false, any: false, mending: 0, sent: 0, nocoal: 0, home: 0, depotRun: '', depotTo: 0, out: false, inside: 0 });
     T.stored.set(tr.id, tr); T.refreshOcc(); w.passengers.journeys.touch();
   }

@@ -20,6 +20,7 @@
 // v17 (§26.5.7): orders are [id, mode, lane, via]; trains add any, cut
 // v13 (§26.5): trains have orders, at, calling, depotRun, turns, lost (Orders.export())
 // v23 (§37): game.villages = Villages.export(): [[id, level, [x, y, rot, kind, look, z, ...]]] of those that changed
+// v51 (§132.1): trains add red (the step since which one stands at a red signal; 0: it doesn't)
 // v50 (§129): stations may lie on slanting track (axis 2, 3; sim/rail/lie.js) and then add half (only when 1)
 // v49 (§122.5): trains add inside (how much of one is in a depot while it goes in, below 0 while it comes out; 0: all on the line)
 // v48 (§124): books add dry (months in a row without income) and told
@@ -46,13 +47,15 @@ import { KINDS } from './money.js';
 import { swapWagons } from './rail/oldwagons.js';
 
 export const FORMAT = 'stoomlijn-save';
-export const SAVE_VERSION = 50;
+export const SAVE_VERSION = 51;
 export const SIZES = [256, 512, 1024, 2048];          // offered in the menu; saves accept any multiple of 16 up to 2048
 
 /** A save that can't be used, with a message for the player. */
 export class SaveError extends Error {}
 
 const MIGRATIONS = {
+  // v50 -> v51 (§132.1): whoever stands at a red signal counts from now
+  50: s => { const r = s.game.rail, old = t => ({ ...t, red: 0 }); return { ...s, v: 51, game: { ...s.game, rail: { ...r, trains: { ...r.trains, trains: r.trains.trains.map(old), stored: r.trains.stored.map(old) } } } }; },
   // v49 -> v50 (§129): no station stands on slanting track yet
   49: s => ({ ...s, v: 50 }),
   // v48 -> v49 (§122.5): no train is halfway through a depot's door
