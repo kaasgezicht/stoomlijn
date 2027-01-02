@@ -6,7 +6,7 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 
 ## Next up
 **Phase X (PLAN §131, planned 2 Jan 2027, nothing built yet): X1 is next.** One step at a time, in this order; each has its "Done when" in the plan.
-- [ ] **X1** Over and Under: Bridge and Tunnel cross track in one press, slopes included; by hand piece by piece, Down goes under by itself; the start can always be turned; tunnels 50 % cheaper (§131.1, §131.3, §131.3b, §131.3c). The player's save: `tests/sim/players/under.stoom`. First the failing group "two rails on a flat field" in `tests/sim/railcases.js`.
+- [ ] **X1** Over and Under: Bridge and Tunnel cross track in one press, slopes included; by hand piece by piece, Down goes under by itself; every new start can be turned, also on track; after Build the ghost is one piece and the view stays; tunnels 50 % cheaper (§131.1, §131.3, §131.3b to §131.3d). The player's save: `tests/sim/players/under.stoom`. First the failing group "two rails on a flat field" in `tests/sim/railcases.js`.
 - [ ] **X2** Draw and Route: level as a rule; with Bridge or Tunnel mode on, over or under (§131.4)
 - [ ] **X3** The grid: contour lines, heights, a switch (§131.5)
 - [ ] **X4** Below the ground: floor, plumb lines, depth in numbers (§131.6)

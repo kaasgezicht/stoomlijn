@@ -2840,12 +2840,21 @@ The player (2 Jan 2027): "I do also want to manually build bridges and tunnels o
 - **To think of:** bridges and tunnels are straight today. A bend under the ground would be two joined at an angle without a portal between; whether drawing, trains and the save can do that is tried in X1. If not, it says: "Bends must lie outside the tunnel." One piece of tunnel alone must be allowed while building, if not in the end. Slope may change from one piece to the next.
 - **Done when:** in the player's save the line of 2 January goes under with Down and straight on alone, and with Tunnel lit; the same over it.
 
-### 131.3c Always able to turn the start (also step X1)
-The player: "sometimes I can turn the start of a rail and sometimes I can't. I want to always be able to turn the start of the track."
-- The two Turn buttons are there as long as there is a start, at the same place, never gone.
-- On open ground, also with pieces laid: the whole plan turns round its start, 45 degrees a tap. What doesn't fit in the new direction is red with its reason, not taken away.
-- On track: at an open end the start goes straight on, or bends left or right, by turns; in the middle of a line Turn goes through all ways to leave it there, both directions. It can't point where no rail can go.
-- **Done when:** scene with real taps on a phone: open ground, after three pieces, at an end, on a line; eight taps bring back the first picture.
+### 131.3c Turning the start (also step X1)
+The player: "sometimes I can turn the start of a rail and sometimes I can't. I want to always be able to turn the start of the track", and after the first plan for it: "I do like it that the turn button disappears after you've placed the first piece, otherwise the UI takes too much space."
+- **The Turn buttons are there for every new start, until the first piece is placed; then they go,** as now. Nothing else takes their room.
+- New: also for a start on track, where they never showed. At an open end the start goes straight on, or bends left or right, by turns; in the middle of a line Turn goes through all ways to leave it there, both directions. It can't point where no rail can go.
+- After Build the line just goes on from its end: no Turn buttons, they would come back after each piece. A tap on that end makes it a new start, with them.
+- **Done when:** scene with real taps on a phone: open ground, an end, a line: the buttons are there, turn the start, and are gone after the first piece.
+
+### 131.3d After Build: one piece, and the view stays (also step X1)
+The player: "after youve built some track in one go, the green ghost shows the same track again and moved the camera. I just want it to repeat the first piece, not an entire section."
+- Now `prefill` in `ui/build.js` plans everything that was just built once more from the new end, and `follow` slides the view after it. The same happens at a tap on a new start.
+- **The ghost shows one piece: the first of what was built,** with its slope, at the new end or the new start. Build again lays that one piece, its price on the button. An arrow replaces it with what is pressed, as now.
+- Was the first thing a bridge, a tunnel or a whole crossing, the ghost is one plain straight piece: no second bridge by a tap too many.
+- If that piece can't lie there, no ghost and no red: only the head.
+- **The view doesn't move at Build.** It still slides along when a pressed arrow takes the head out of the picture or under the bar.
+- **Done when:** scene `build`, whose check asks for the whole section today (4 pieces), asks for one piece and the same view before and after Build, on desktop and phone.
 
 ### 131.4 Draw and Route: how to cross (step X2)
 The player (2 Jan 2027): "Most of the time I want everything on one plane but if a tunnel or bridge mode is active it should try to bridge over or tunnel underneath."
