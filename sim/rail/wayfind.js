@@ -91,6 +91,7 @@ function trafficOf(world) {
  * front), want (only ways that arrive with it at the back: true, or in front: false), free (as if there were no other trains).
  * mind: tiles with the engine at the back count for more (a number: that share of it). setBack: it may, once, run past a switch, stop when its tail is clear of it and go
  * back another way (PLAN §112): stop is then [edge, dir, tiles into it], where its head has to stand.
+ * 'body': also past a switch it stands on now, over which the train came before this way begins (PLAN §132.1).
  * Returns null, or { turns: Map (facing end -> the end to take) up to where it first turns round,
  * cut (it turns round on the way), stop, tiles (how long it is), turnNow, cost, node (its last node), edges: [[edge, dir, from, to (tiles into it)] on the whole way] }.
  */
@@ -127,9 +128,10 @@ function search(world, tr, goals, { turn, avoid, from, on, keep, late, want, fre
   const exit = n => { const [x, y, p, s] = n.dir === 0 ? n.e.pieces[n.e.pieces.length - 1] : n.e.pieces[0]; return { x, y, p, out: n.dir === 0 ? otherSide(p, s) : s }; };
   const slow = backSpeed(tr), dislike = +mind * (slow < Infinity ? MIND : MIND_TANK), rate = (e, flip) => Math.max(1, FAST / Math.min(FAST, e.vmax, flip ? slow : FAST)) + (flip ? dislike : 0);
   const turnCost = flip => (flip ? TURN_COST - +mind * (TURN_COST - TO_FRONT) : TURN_COST);                      // flip: the engine is at the back before it turns
+  let under = null;                                          // what lies under the train where its way starts (setBack: 'body')
   const push = (e, dir, off, cost, prev, rev, flip) => {      // flip: the engine is at the back
     cost += meets(e, dir, off) + (beside.has(e.id) ? BESIDE : 0);
-    const n = { e, dir, off, g: cost, prev, rev, flip, goal: false, set: !!prev?.set }, x = exit(n), wall = Math.min(avoid ? blockAt(e, dir, off) : Infinity, wallAt(e, dir, off));
+    const n = { e, dir, off, g: cost, prev, rev, flip, goal: false, set: !!prev?.set, under: prev ? null : under }, x = exit(n), wall = Math.min(avoid ? blockAt(e, dir, off) : Infinity, wallAt(e, dir, off));
     // a goal on this edge, ahead of where the train comes onto it
     let calls = false;                                       // it stops there, whichever way round it comes: no way leads on past it
     for (const [o, L, a, b] of goalOn.get(e.id) || []) {
@@ -147,7 +149,7 @@ function search(world, tr, goals, { turn, avoid, from, on, keep, late, want, fre
     const out = cost + (e.len - off) * rate(e, flip) + (busy.get(e.id)?.some(([, id]) => id !== me) ? BUSY_COST : 0);
     heap.push(out + Math.max(0, Math.hypot(x.x - gx, x.y - gy) - spread - 2), { ...n, exit: x, out });
   };
-  const start = (q, d, cost, rev) => { const at = place(g, q); if (at) push(at.e, at.dir, at.off + d, cost, null, rev, rev ? !tr.flip : tr.flip); };
+  const start = (q, d, cost, rev) => { under = setBack === 'body' ? beneath(g, tr, rev) : null; const at = place(g, q); if (at) push(at.e, at.dir, at.off + d, cost, null, rev, rev ? !tr.flip : tr.flip); };
   if (from) {
     push(from.e, from.dir, from.at, 0, null, false, from.flip);
     if (!on) back(from, tr.len, (e, dir, off) => push(e, dir, off, TURN_COST, null, true, !from.flip));
@@ -176,17 +178,26 @@ function search(world, tr, goals, { turn, avoid, from, on, keep, late, want, fre
   }
 }
 
+/** The node before m, as far as the train lies along it: of its way, or of the track under it where the way starts. */
+const before = m => (m.rev && m.prev ? null : m.prev || m.under || null);
+/** The edges under train tr from its head (rev: from its tail) back, as nodes: each has the next one back in `under`. */
+function beneath(g, tr, rev) {
+  const { i } = along(tr, tr.len), on = rev ? tr.path.slice(i).map(flipPiece) : tr.path.slice(i).reverse(); let first = null, last = null, seen = null;
+  for (const q of on) { const at = place(g, q); if (!at) break; if (at.e === seen) continue; seen = at.e; const n = { e: at.e, dir: at.dir, under: null }; if (last) last.under = n; else first = n; last = n; }
+  return first && first.under;
+}
+
 /** Does the edge of node n start at a switch that leads another way back? (The third arm of a triangle does; the end of a line, past the station, does not.) */
 function branches(g, n) {
-  if (!n.prev?.to || n.rev) return false; const [x, y, p, s] = n.dir === 0 ? n.e.pieces[0] : n.e.pieces.at(-1), pt = g.point(x, y, n.dir === 0 ? s : otherSide(p, s), p), i = pt.ends.findIndex(e => e.x === x && e.y === y && e.p === p);
+  if (!(n.prev?.to && !n.rev) && !n.under) return false; const [x, y, p, s] = n.dir === 0 ? n.e.pieces[0] : n.e.pieces.at(-1), pt = g.point(x, y, n.dir === 0 ? s : otherSide(p, s), p), i = pt.ends.findIndex(e => e.x === x && e.y === y && e.p === p);
   return i >= 0 && pt.partners[i].length > 1;
 }
 
 /** Where on node n's edge the head stands when the tail is just clear of a switch it came over that leads another way back: [tiles into the edge]. */
 function clearOf(g, n, len) {
   const out = []; let s = 0;                                 // tiles from the switch to the start of n's edge
-  for (let m = n; m.prev && !m.rev && s < len; m = m.prev) {
-    const at = len - s; s += m.prev.e.len; if (at <= n.off || at > n.e.len) continue;
+  for (let m = n, b; (b = before(m)) && s < len; m = b) {
+    const at = len - s; s += b.e.len; if (at <= n.off || at > n.e.len) continue;
     if (branches(g, m)) out.push(at);
   }
   return out;
@@ -202,7 +213,7 @@ function bites(n, len) {
 /** Turned round at n.at tiles into n's edge: the head is then `len` back along the way: f(edge, dir, off). */
 function back(n, len, f) {
   let at = n.at, m = n;
-  while (len > at + 1e-6 && m.prev && !m.rev) { len -= at; m = m.prev; at = m.e.len; }
+  for (let b; len > at + 1e-6 && (b = before(m)); m = b, at = b.e.len) len -= at;
   f(m.e, 1 - m.dir, Math.min(m.e.len, m.e.len - at + len));
 }
 

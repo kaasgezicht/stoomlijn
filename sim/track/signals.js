@@ -7,6 +7,7 @@
 // The others are not seen from behind (the train goes by sight). sim/rail/claims.js applies them.
 import { PIECES, otherSide } from './bits.js';
 import { nextPiece, held } from '../rail/path.js';
+import { STOCK } from '../data.js';
 
 export const SIGNALS = ['block', 'path', 'oneway'];
 
@@ -98,10 +99,11 @@ export class Signals {
     return this.use;
   }
   uses(tr, k) { const b = this.parts().get(k), u = this.use.get(b); if (u) u.add(tr); else this.use.set(b, new Set([tr])); }
-  /** Another train than `id` in the block of piece q (its id), or 0. */
+  /** Another train than `id` in the block of piece q (its id), or 0. Not a repair engine that stands aside and waves it by (orders.js: any 5; PLAN §132.1); and for a repair engine that gets out of the way none that stands still: it goes past them by sight, on track nobody has. */
   taken(q, id) {
     const b = this.parts(), c = this.world.claims, block = b.get(c.key(q));
-    for (const tr of this.users().get(block) || []) if (tr.id !== id && (tr.path.slice(held(tr)).some(a => b.get(c.key(a)) === block) || tr.res.some(k => b.get(k) === block))) return tr.id;
+    const me = this.world.trains.list.get(id), by = !!me && !!me.any && me.any !== 5 && !!STOCK.locos[me.loco].works;
+    for (const tr of this.users().get(block) || []) if (tr.id !== id && !((tr.any === 5 || by) && tr.v === 0) && (tr.path.slice(held(tr)).some(a => b.get(c.key(a)) === block) || tr.res.some(k => b.get(k) === block))) return tr.id;
     return 0;
   }
 

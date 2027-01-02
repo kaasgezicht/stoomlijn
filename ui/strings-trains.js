@@ -18,6 +18,8 @@ export const TRAINS_TEXT = {
       people: n => `Nobody waits at the stations of train ${n}. It has earned nothing for a month.`, goods: n => `There are no goods at the stations of train ${n}. It has earned nothing for a month.`, other: n => `Train ${n} has earned nothing for a month.`,
     },
     shuttle: n => `Trains ${n} send each other back on the same track and get nowhere.`,
+    backed: (n, o, s) => `Train ${n} backed up to let ${o ? `train ${o}` : 'another'} pass${s ? ` near ${s}` : ''}. If that happens often, add a track there.`,
+    backs: (s, k) => `Trains keep backing up${s ? ` near ${s}` : ' here'}: ${k} times in the last three months. Another track to pass, or fewer trains, would help.`,
     depot: 'stands in a depot', moving: 'is in its way',
     stopAt: s => `Stop at ${s}`, go: n => `Go (${n})`, goTip: 'Let this train go on',
     poor: 'No money has come in for three months. Look what your trains earn.',

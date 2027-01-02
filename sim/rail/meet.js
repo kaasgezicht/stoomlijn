@@ -64,25 +64,55 @@ function room(world, tr, { e, dir }) {
   return false;
 }
 
+/** The passing place that tr comes to next, other than the one numbered `here`: { part, node (where it comes in) }, or null. */
+function nextPlace(world, tr, here) {
+  const { part } = singleLines(world.graph); let on = false;      // on: it has left that place
+  for (const leg of onward(world, tr)) for (const [e, dir] of leg) { if (!passing(world, e)) { on = true; continue; } const p = part.get(e.a); if (on || p !== here) return { part: p, node: dir === 0 ? e.a : e.b }; }
+  return null;
+}
+/** Would tr take the last free track of the next passing place (from edge e, where it waits), while a train stands there for one that comes the other way and needs it? The id of the one that comes, or 0. */
+function full(world, tr, e) {
+  const g = world.graph, { part } = singleLines(g), here = part.get(e.a), to = nextPlace(world, tr, here); if (!to || to.part === here) return 0;
+  const { occ } = world.trains, { claims, trains: { list } } = world, on = new Set(); let free = 0;
+  for (const o of g.edges.values()) if (o.a !== o.b && part.get(o.a) === to.part && passing(world, o) && o.len >= tr.len) {
+    const ids = o.pieces.map(([x, y, p]) => { const k = claims.key({ x, y, p }); return occ.get(k) ?? claims.res.get(k); }).filter(id => id !== undefined && id !== tr.id); if (ids.length) ids.forEach(id => on.add(id)); else free++;
+  }
+  if (!on.size) return 0; const comes = []; let mine = 0, theirs = 0;
+  for (const o of list.values()) {
+    if (o === tr || o.hold || o.drive || o.lost || !world.orders.routed(o)) continue;
+    if (on.has(o.id)) { const q = nextPlace(world, o, to.part); if (q?.part !== here) mine++; else if (o.v === 0 && !hasCrane(o)) theirs++; continue; }
+    const q = nextPlace(world, o, -1); if (q?.part === to.part && q.node !== to.node) comes.push(o.id);
+  }
+  return comes.length && free <= comes.length && mine && (!theirs || tr.id > comes[0]) ? comes[0] : 0;
+}
+
 /** Where tr has to wait on the pieces ahead (claims.js) because another train comes: { at, v: 0, kind: 'signal', id }, or null. had: the keys it has claimed already. */
 export function waits(world, tr, pieces, had) {
-  if (tr.drive || tr.pull > 0 || hasCrane(tr) || !world.orders.routed(tr) || world.trains.list.size < 2) return null;
-  const g = world.graph, { claims, signals: sig } = world;
+  if (tr.drive || tr.pull > 0 || !world.orders.routed(tr) || world.trains.list.size < 2) return null;
+  const g = world.graph, { claims } = world;
   for (let i = 1; i < pieces.length; i++) {
     const a = place(g, pieces[i - 1].q), b = place(g, pieces[i].q); if (!a || !b || a.e === b.e || had.has(claims.key(pieces[i].q))) continue;
-    if (passing(world, b.e)) continue;
-    if (!passing(world, a.e)) continue;
-    let k = i - 1; while (k > 0 && claims.crossing(pieces[k].q).length) k--;      // clear of the switch
-    if (sig.size) {                                          // and of the block of the line, or the other one would find its signal at red
-      const block = j => sig.parts().get(claims.key(pieces[j].q)), theirs = block(i); let j = k; while (j > 0 && block(j) === theirs && place(g, pieces[j - 1].q)?.e === a.e) j--;
-      if (block(j) !== theirs && place(g, pieces[j].q).off + plen(pieces[j].q) >= tr.len + GAP * 2) k = j;
-    }
-    const fits = at => a.off + at - pieces[i - 1].at >= tr.len + GAP;      // or its tail would be on the line behind it
-    let at = pieces[k].at + plen(pieces[k].q) - GAP;
-    for (let j = k; j >= 0 && place(g, pieces[j].q)?.e === a.e; j--) if (sig.size && sig.at(pieces[j].q)) { const to = pieces[j].at + plen(pieces[j].q) - AT_SIGNAL; if (fits(to)) at = to; break; }      // the signal where it comes in is not one to wait at
-    if (at < -0.01) continue;                                // it stands past it (a hair is rounding)
-    if (!fits(at)) continue;
-    const id = room(world, tr, a) && comes(world, tr, b.e.id); return id ? { at, v: 0, kind: 'signal', id } : null;
+    if (!passing(world, a.e)) continue; let line = b.e.id;
+    if (passing(world, b.e)) { if (b.e.len >= tr.len + GAP * 2 || !(line = after(world, tr, b.e.id))) continue; }      // the next track is too short to stand on: here, if anywhere
+    const at = spot(world, tr, pieces, i, a); if (at === null) continue;
+    const id = (!hasCrane(tr) && room(world, tr, a) && comes(world, tr, line)) || full(world, tr, a.e); return id ? { at, v: 0, kind: 'signal', id } : null;
   }
   return null;
+}
+/** The line that tr comes onto after edge `id`, a short track of a passing place: its id, or 0 if it can stand before that. */
+function after(world, tr, id) {
+  let on = false; for (const [e] of onward(world, tr).next().value || []) { if (on && !passing(world, e)) return e.id; if (on && e.len >= tr.len + GAP * 2) return 0; if (e.id === id) on = true; }
+  return 0;
+}
+/** Where tr stands clear on the track it is on (a: place) before piece i, or null if it doesn't fit there or is past it. */
+function spot(world, tr, pieces, i, a) {
+  const g = world.graph, { claims, signals: sig } = world; let k = i - 1; while (k > 0 && claims.crossing(pieces[k].q).length) k--;      // clear of the switch
+  if (sig.size) {                                          // and of the block of the line, or the other one would find its signal at red
+    const block = j => sig.parts().get(claims.key(pieces[j].q)), theirs = block(i); let j = k; while (j > 0 && block(j) === theirs && place(g, pieces[j - 1].q)?.e === a.e) j--;
+    if (block(j) !== theirs && place(g, pieces[j].q).off + plen(pieces[j].q) >= tr.len + GAP * 2) k = j;
+  }
+  const fits = at => a.off + at - pieces[i - 1].at >= tr.len + GAP;      // or its tail would be on the line behind it
+  let at = pieces[k].at + plen(pieces[k].q) - GAP;
+  for (let j = k; j >= 0 && place(g, pieces[j].q)?.e === a.e; j--) if (sig.size && sig.at(pieces[j].q)) { const to = pieces[j].at + plen(pieces[j].q) - AT_SIGNAL; if (fits(to)) at = to; break; }      // the signal where it comes in is not one to wait at
+  return at < -0.01 || !fits(at) ? null : at;              // it stands past it (a hair is rounding)
 }

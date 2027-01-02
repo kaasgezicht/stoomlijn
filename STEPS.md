@@ -5,8 +5,8 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S7 on, S1 to S6 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phases X and Y (PLAN §131, §132, planned 2 Jan 2027, nothing built yet): Y1 is next.** One step at a time, in this order (Y7 as soon as the player has sent a measurement); each has its "Done when" in the plan.
-- [ ] **Y1** Trains that face each other: one backs up to the last place to pass, and the player is told (§132.1). First the failing test with `tests/sim/players/under.stoom`.
+**Phases X and Y (PLAN §131, §132, planned 2 Jan 2027): Y1 is done, Y2 is next.** One step at a time, in this order (Y7 as soon as the player has sent a measurement); each has its "Done when" in the plan.
+- [x] **Y1** Trains that face each other: one backs up to the last place to pass, and the player is told (§132.1)
 - [ ] **Y2** Measuring performance while playing, a file to send (§132.2)
 - [ ] **X1** Over and Under: Bridge and Tunnel cross track in one press, slopes included; by hand piece by piece, turns in tunnels, Down goes under by itself; every new start can be turned, also on track; after Build the ghost is one piece and the view stays; tunnels 50 % cheaper (§131.1, §131.3, §131.3b to §131.3d). The player's save: `tests/sim/players/under.stoom`. First the failing group "two rails on a flat field" in `tests/sim/railcases.js`.
 - [ ] **X2** Draw and Route: level as a rule; with Bridge or Tunnel mode on, over or under (§131.4)
@@ -22,6 +22,10 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 - [ ] **X7** Turning: all that stands and moves, taps and tools (§131.8)
 - [ ] **X8** Turning: buttons, fade, map, light, then to main (§131.8)
 - Also open, only if the player wants it: more tracks and higher classes on slanting track (§129.2).
+
+Handover from Y1, backing up (2 Jan 2027, PLAN §132.1):
+- `aside.js` (`aside`, `away`), `setBack: 'body'` in `wayfind.js`, `sendOff` and `otherWay` in `orders.js`, `backs.js`, `tests/sim/backs.test.js`, scene `backs`. No new save version: `tr.any` may be 4 or 5. `full` in `meet.js`: not into the last free track of a passing place. The repair engine waves others past red and passes red itself to make room (`waited`, `taken`).
+- Two points of the plan were not met as written, with the reason in §132.1: the 172 lines without a place to pass still lock, and one of the four trains of the player's save makes its first call after 13 minutes instead of within 10.
 
 Handover from Backing off, all engines, bigger stations (30 Dec 2026, PLAN §130):
 - `sim/rail/aside.js`: a train backs off also where tracks lie side by side, if its nose keeps the others from passing. `detour` in `orders.js`: neither has a place near, one goes back the way it came. `tests/sim/players/fenton.stoom`, last test in `heldup.test.js`.

@@ -12,13 +12,14 @@
 import { findWay } from './wayfind.js';
 import { canRepair } from './repair.js';
 import { Earning } from './earning.js';
+import { Backs } from './backs.js';
 
 export const CIRCLE = 600, HELD = 1800, NEAR = 16, NOSTOPS = 100, COLD = 20;          // steps, steps, tiles that count as getting somewhere
 const EVERY = 10;
 
 export class Stuck {
   /** @param {import('../world.js').World} world */
-  constructor(world) { this.world = world; this.notes = new Map(); this.list = []; this.earning = new Earning(world); }      // notes: train id -> { x, y (where it was), circle, held, still (steps) }
+  constructor(world) { this.world = world; this.notes = new Map(); this.list = []; this.earning = new Earning(world); this.backs = new Backs(world); }      // notes: train id -> { x, y (where it was), circle, held, still (steps) }
 
   step(w) { if (w.tick % EVERY === 0) this.look(); }
 

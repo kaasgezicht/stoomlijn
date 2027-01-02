@@ -7,37 +7,39 @@
 // it to the depot chosen (depotTo), where it is stored (storage.js); for coal or an overhaul (visit, shed) it goes to the nearest free one and on afterwards. A train
 // without orders stands still and waits for some (PLAN §119; stuck.js tells the player).
 // Per train: orders [{ id, mode, lane (or null) } or { id: 0, mode: 'pass', via }], at (index), any (any
-// platform will do now; a repair engine: it gets out of the way, aside.js; others: 2 before they turn back for that, 3 on their way), calling (at its stop now), depotRun ('', 'stay',
+// platform will do now; a repair engine: it gets out of the way, aside.js; others: 2 before they turn back for that, 3 on their way; 4: a repair engine on its way off a track others need, 5: it stands aside and its crew waves the others by, past signals that are at red only because of it), calling (at its stop now), depotRun ('', 'stay',
 // 'visit'), job and mending (repair.js), plan { goal, turns } or null, lost.
 import { UPKEEP } from '../data.js';
 import { isYard } from './yardplan.js';
 import { seatsOf } from './passengers.js';
 import { carsLen } from './trains.js';
 import { findWay } from './wayfind.js';
-import { aside, clear } from './aside.js';
-import { held } from './path.js';
+import { aside, away, clear, inBypass } from './aside.js';
+import { held, nextPiece } from './path.js';
 import { originOf, tilesLong } from './lie.js';
 import { laneCell } from './stations.js';
 import { hasCrane } from './repair.js';
 import { PIECES, otherSide } from '../track/bits.js';
 
 export const MODES = ['auto', 'full', 'unload', 'none', 'pass'], MAX_ORDERS = 24;
-const LOOK = 25, LONG = 40, TURN = -1200;                                  // a repair engine lets others by first: steps between looks, and how many before it goes all the same; then it waits for its turn at red (tr.blocked counts up from TURN) and lets nobody by until it is over
+export const WAVES = 5;
+const LEAVES = 4, WAVE = 150, MOST = 3000, LOOK = 25, LONG = 40, TURN = -1200;                                  // a repair engine lets others by first: steps between looks, and how many before it goes all the same; then it waits for its turn at red (tr.blocked counts up from TURN) and lets nobody by until it is over
 const ROUND = 130, TIMES = 2.5;                              // to have the engine in front a way may be this many times as long as the plain one, and this many tiles more
 export const TWICE = 2, REST = 1200, LINE = 30;                    // turning back for the same train: times, and steps before it tries again (long enough for the player to be told); steps between looks for a way that brings the engine to the front
 const ONCE = 0.5;                                            // to a depot or to mend track the engine's side counts for this much of what it does on a route: it runs there once (PLAN §126.2)
+const OFF = 60;                                              // tiles: how near a repair engine has to be for that
 export const TURN_WAIT = 10, AGAIN = 25;                    // steps: standing before running back; between tries to fill up
 export const freshOrders = () => ({ orders: [], at: 0, any: false, calling: false, depotRun: '', depotTo: 0, home: 0, plan: null, lost: false, job: new Map(), mending: 0, gave: [] });
 /** Does the train stop for this order? */
 export const stops = o => o.mode !== 'pass';
 /** Does it find its own way? (Not while the player drives it.) */
-export const routed = tr => !tr.drive && (tr.orders.some(stops) || tr.depotRun !== '' || tr.job.size > 0);
+export const routed = tr => !tr.drive && (tr.orders.some(stops) || tr.depotRun !== '' || tr.job.size > 0 || tr.any === LEAVES || tr.any === WAVES);
 
 const same = (q, s) => q.x === s[0] && q.y === s[1] && q.p === s[2] && q.s === s[3];
 /** The place on a way where the head stops to set back: [x, y, p, s, tiles into that piece], or null. */
 function stopOf(way) {
   if (way.place) return way.place; if (!way.stop || way.turnNow) return null; const [e, dir, at] = way.stop; let d = 0;
-  for (const [x, y, p, s] of dir === 0 ? e.pieces : [...e.pieces].reverse().map(([x, y, p, s]) => [x, y, p, otherSide(p, s)])) { const l = PIECES[p].len; if (d + l >= at - 1e-6) return [x, y, p, s, Math.min(l, at - d)]; d += l; }
+  for (const [x, y, p, s] of dir === 0 ? e.pieces : [...e.pieces].reverse().map(([x, y, p, s]) => [x, y, p, otherSide(p, s)])) { const l = PIECES[p].len; if (d + l >= at - 1e-6) return [x, y, p, s, Math.min(l, Math.round((at - d) * 1e6) / 1e6)]; d += l; }      // rounded: the same in a loaded game, whose edges may run the other way
   return null;
 }
 
@@ -179,8 +181,12 @@ export class Orders {
       let at = tr.at; for (const q of tr.path) at = this.after(tr, at, q);
       if (at !== tr.at) { tr.at = at; if (!tr.plan || tr.plan.cut) this.replan(tr); }
     }
-    const goal = this.goal(tr);
-    if (still && tr.plan?.stop && this.toStop(tr, tr.path) < 0.1) return this.follow(tr, { turnNow: true });         // its tail is clear of the switch: back another way
+    const goal = this.goal(tr), there = still && tr.plan?.stop && this.toStop(tr, tr.path) < 0.1;
+    if (tr.any === WAVES && (++tr.blocked < WAVE || (tr.blocked < MOST && this.waited(tr)))) return true; if (tr.any === WAVES) { tr.any = false; tr.plan = null; tr.blocked = 0; }
+    if (there && hasCrane(tr) && (tr.any === true || tr.any === LEAVES) && this.waited(tr)) { tr.any = WAVES; tr.plan = null; tr.blocked = 0; return true; }
+    if (tr.any === LEAVES && (there || tr.plan?.version !== w.graph.version)) { tr.any = false; tr.plan = null; return true; }
+    if (there && tr.any === 3 && !hasCrane(tr)) { const way = this.way(tr, { turn: true }, tr.at, false); if (way && !way.turnNow) { tr.any = false; return this.follow(tr, way); } }      // it came there forwards
+    if (there) return this.follow(tr, { turnNow: true });         // its tail is clear of the switch: back another way
     if (still && goal && tr.station === goal) { tr.wait = AGAIN; w.trains.callAt(tr, w.stations.list.get(goal)); tr.calling = true; return true; }   // its only stop
     if (tr.any === true && tr.flip && !still && !tr.behind && !hasCrane(tr) && w.tick % LINE === tr.id % LINE) {      // it has the line again: a way that brings the engine to the front, if there is one (PLAN §126.2)
       const way = this.way(tr, {}, tr.at, false); if (way && !way.node.flip) { tr.any = false; return this.follow(tr, way); }
@@ -207,8 +213,8 @@ export class Orders {
   }
   /** Turned round: plan again from here. One that gave up keeps clear of the trains it gave up for, or it would turn straight back. */
   turned(tr) {
-    if (!routed(tr)) return; if (hasCrane(tr) && tr.any && this.stepAside(tr)) return;
-    if (tr.any === 2) { const way = aside(this.world, tr); if (way && !way.turnNow) { tr.any = 3; this.follow(tr, way); return; } }
+    if (!routed(tr)) return; if (tr.any === LEAVES) { tr.any = false; this.leave(tr, true); return; } if (hasCrane(tr) && tr.any && (this.stepAside(tr, true) || this.stepAside(tr))) return;
+    if (tr.any === 2) { const way = aside(this.world, tr); if (way && !way.turnNow) { tr.any = way.more ? 2 : 3; this.follow(tr, way); return; } }
     if (tr.any === 3) { tr.any = false; this.replan(tr); return; }                 // there, and facing the way it wants to go: it waits (meet.js)
     this.replan(tr); const way = tr.any && this.way(tr, { avoid: true });
     if (way) this.follow(tr, way);
@@ -216,13 +222,15 @@ export class Orders {
 
   /** Blocked for long by a train that isn't going on: another way round, else on to the next stop, else wait. */
   giveUp(tr) {
+    if (tr.any === LEAVES) { tr.any = false; this.replan(tr); return; }
     if (hasCrane(tr)) { if (!this.stepAside(tr)) { const way = this.way(tr, { avoid: true }); if (way) this.follow(tr, way); } return; }
-    if (this.gaveUp(tr) || this.makeRoom(tr)) return;
-    const tries = [tr.at, ...(tr.orders.length > 1 && !tr.depotRun && !tr.job.size ? [(tr.at + 1) % tr.orders.length] : [])];
-    for (const at of tries) {
-      const way = this.way(tr, { turn: true, avoid: true }, at, true);
-      if (way) { if (way.turnNow) this.gives(tr); tr.at = at; tr.any = true; this.follow(tr, way); return; }
-    }
+    if (this.gaveUp(tr) || this.makeRoom(tr) || this.sendOff(tr)) return;
+    const r = this.otherWay(tr); if (r) { if (r.way.turnNow) this.gives(tr); tr.at = r.at; tr.any = true; this.follow(tr, r.way); }
+  }
+  /** Another way for a train that is blocked, turning if need be, to this stop or else the next: { way, at } or null. */
+  otherWay(tr) {
+    for (const at of [tr.at, ...(tr.orders.length > 1 && !tr.depotRun && !tr.job.size ? [(tr.at + 1) % tr.orders.length] : [])]) { const way = this.way(tr, { turn: true, avoid: true }, at, true); if (way) return { way, at }; }
+    return null;
   }
 
   // A train that turned back TWICE for the same other one waits for it from then on, engine as it stands, and tries again only after REST steps, or as soon
@@ -235,11 +243,28 @@ export class Orders {
 
   /** On the line with another coming towards it: back to the nearest place where that one can pass (aside.js). False if it needn't, or can't. */
   makeRoom(tr) {
-    if (tr.any > 1) return false; const way = aside(this.world, tr); if (!way) return false;
-    if (way.turnNow) this.gives(tr); tr.any = way.turnNow ? 2 : 3; this.follow(tr, way); return true;
+    const was = tr.any; if (was > 1) tr.any = false; const way = aside(this.world, tr); if (!way) { tr.any = was; return false; }      // also if somebody got in its way there
+    if (way.turnNow) { this.gives(tr); if (was < 2) this.world.stuck.backs.note(tr, tr.behind); } tr.any = way.turnNow ? 2 : 3; this.follow(tr, way); return true;
+  }
+  /** A repair engine that isn't mending and stands in tr's way, or near it on a track where trains pass: it goes elsewhere. True if one does. */
+  sendOff(tr) {
+    const h = tr.path.at(-1), w = this.world;
+    for (const o of w.trains.list.values()) if (hasCrane(o) && !o.any && !o.drive && o.v === 0 && !o.hold && !o.wait && !(o.broke > 0) && !w.repair.spot(o)) { const q = o.path.at(-1); if ((o.id === tr.behind || (Math.hypot(q.x - h.x, q.y - h.y) < OFF && inBypass(w, o))) && this.leave(o)) return true; }
+    return false;
+  }
+  /** Repair engine tr goes to a track nobody needs: without work it stays there. False: there is none. */
+  leave(tr, ahead = false) { const way = away(this.world, tr, ahead); if (!way) return false; tr.any = LEAVES; this.follow(tr, way); return true; }
+  /** Does a train at a red signal wait for repair engine tr, or for the block it stands in, or is one on its way through that? */
+  waited(tr) {
+    const S = this.world.signals; if (!S.size) return false; const C = this.world.claims, P = S.parts(), b = P.get(C.key(tr.path.at(-1)));
+    for (const o of this.world.trains.list.values()) {
+      if (o === tr || !routed(o) || o.hold) continue; if (o.atRed) { const n = o.behind !== tr.id && S.at(o.path.at(-1)) && nextPiece(this.world, o.path.at(-1), o); if (o.behind === tr.id || (n && P.get(C.key(n)) === b)) return true; }
+      else if (o.v > 0 && S.users().get(b)?.has(o)) return true;
+    }
+    return false;
   }
   /** A repair engine in the way of others: to where it isn't (aside.js). False if it needn't, or can't. */
-  stepAside(tr) { const way = aside(this.world, tr); tr.any = !!way; if (way) this.follow(tr, way); return !!way; }
+  stepAside(tr, ahead = false) { const way = aside(this.world, tr, { ahead }); tr.any = way?.more ? 2 : !!way; if (way) this.follow(tr, way); return !!way; }
 
   /** Does a repair engine that wants to set out let others by first? */
   lets(tr) {
@@ -258,7 +283,7 @@ export class Orders {
   fromSiding(tr) { const g = this.world.graph, e = g.at.get(this.world.claims.key(tr.path[held(tr)]))?.e, ends = e ? [e.a, e.b].filter(n => g.nodes.get(n).kind === 'end') : []; return ends.length === 1 && e.len < 2 * tr.len; }
   /** Long before a red signal: another way on that has no train on it, if there is one. */
   detour(tr) {
-    if (hasCrane(tr)) return this.giveUp(tr); if (!this.gaveUp(tr) && this.makeRoom(tr)) return;
+    if (hasCrane(tr)) return this.giveUp(tr); if (!this.gaveUp(tr) && (this.makeRoom(tr) || this.sendOff(tr))) return;
     const way = this.way(tr, { avoid: true }, tr.at, true) || (tr.depotRun && this.way(tr, { avoid: true, turn: true }, tr.at, true)); if (way) { tr.any = true; this.follow(tr, way); return; }
     const o = this.world.trains.list.get(tr.behind); if (o && o.behind === tr.id && o.v === 0 && !o.hold && this.fromSiding(o) && !aside(this.world, o)) this.giveUp(tr);      // each waits for the other, and that one has only a siding behind it: this one goes back the way it came (PLAN §130.1)
   }

@@ -2950,6 +2950,29 @@ The player: "The trains should be a clearer progression so it's clear that each 
 - This replaces "Leave the jam be. It's the player's job" (§119): the game gets out of it, mending the layout stays the player's job.
 - **Done when:** the save runs on by itself, each of the four trains calls within 10 minutes and goes on for an hour; fewer of the 456 lines lock than 172, no more trains stand in the 144 networks than 553; no false messages in the worlds of §124; fenton and the other saves as before.
 
+**As built (Y1, 2 Jan 2027)**
+- Why nothing was found: `findWay` only let a train set back past a switch it came over on the way it was looking for, never one it stands on now. So "10 tiles back, then into the free track" did not exist for it and the nearest place was 459 tiles round. `setBack: 'body'` knows the track under the train.
+- `aside.js`: first along the line alone (as before), then past a switch and forward, then however far; the last only when all stand in a circle, and for the one with the shortest way. It waits until the other stands still, and leaves it to the other if that one has a plain way round. Not onto a track with another train on it. A train that is blocked on its way aside looks again. At its place it only turns if it has to.
+- The repair engine leaves a track where trains pass when one is held up near it, also with work waiting, not while it mends or when the player stopped it (`away`, `sendOff`; `tr.any` 4). Without work it otherwise stands still, as before.
+- **The second hour.** With only the above the save locked again after an hour or so, from 3 of 12 starts. Four more rules, each from a jam looked at:
+  - No train drives into the **last free track** of the next passing place while one stands there for a train that comes the other way and needs that track (`full` in `meet.js`; the repair engine too). Where the last track before the line is too short to stand on, it waits one track back.
+  - The repair engine that stands aside **waves the others by**: a signal that is red only because of it lets them pass (`tr.any` 5), and it stays until nobody waits for its block any more.
+  - Getting out of the way it passes a signal itself if only standing trains hold that block; never onto track another train has claimed (`taken` in `signals.js`).
+  - It sets back past a switch too, where it drove 464 tiles round the factory's loop for a track 6 tiles away.
+- `sim/rail/backs.js` remembers where; a message the first time at a place; from three times **in three months** (not one: in the player's save it is about once a month) a gold mark on the map and a row in the list of trains, until a season goes by with fewer.
+
+| | Before | Now |
+|---|---|---|
+| the player's save, one hour: calls of trains 6, 7, 8, 10 | 0, 0, 0, 0 | 10, 10, 4, 5 |
+| the same: the company | -£55,000 | +£993,000 (two hours: +£2,822,000) |
+| the same, two hours, from 24 different moments: stuck for good | not measured | 0 |
+| 216 lines with a place to pass: locked, calls | 33, 6,236 | 25, 6,386 |
+| 80 networks with 8 trains: trains that stand, calls | 311, 2,119 | 305, 2,173 |
+| 456 lines: locked | 172 | 172 |
+| 144 networks: trains standing at the end | 553 | 555 |
+
+- **Not as planned:** the 172 stay. They are all lines with three trains, two stations and no place to pass at all: only track helps there, and the player is told. First calls after loading come after 3, 2, 13 and 7 minutes instead of all within 10: train 8 has some 600 tiles to go and waits for the others first; it is on the move.
+
 ### 132.2 Measuring while playing (step Y2)
 - Settings, "Measure performance": a small red dot and the time on the screen. Play on, zoom, stop: one file, to share or save, as with a bug report. At most the last 5 minutes. **Nothing is ever sent by itself;** the page says what is in it: no name, no save unless the player ticks it.
 - In it, for each picture: how long since the last, and what the time went to (the simulation, land, trees, buildings, trains, light, weather, panels), the zoom and whether it is moving, pieces of land missing or being made, pictures of trains being made, memory where the browser tells it. Once: screen size, browser, settings, number of trains, version.
