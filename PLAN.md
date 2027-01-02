@@ -2837,8 +2837,9 @@ The player (2 Jan 2027): "I do also want to manually build bridges and tunnels o
 - **Down goes under by itself:** a piece that would lie so deep that other track can stay above it becomes a tunnel piece instead of undermining it, and so does one under a building or under water. In open land it stays a cutting until the tunnel is the cheaper; the ghost shows where it goes in. Up does the same with a bridge over track.
 - At each piece the status line says what matters: "2 levels below the land. Room under the rails: 1 level, 2 are needed."
 - Steep is grey on slanting track, with why.
-- **To think of:** bridges and tunnels are straight today. A bend under the ground would be two joined at an angle without a portal between; whether drawing, trains and the save can do that is tried in X1. If not, it says: "Bends must lie outside the tunnel." One piece of tunnel alone must be allowed while building, if not in the end. Slope may change from one piece to the next.
-- **Done when:** in the player's save the line of 2 January goes under with Down and straight on alone, and with Tunnel lit; the same over it.
+- **Turns in tunnels** (the player, 2 Jan 2027: "I do also want turns in the tunnels"): a must, not a trial. With Tunnel lit all five arrows work, with the same bends as above the ground, and slopes in between; Draw, Route and "Cross under" may use them too. A tunnel in the save is one straight (`spans.js`: start, heading, length, slope); it becomes a row of pieces, each with its turn and slope, with a raised `SAVE_VERSION`; those of old saves are read as they are. Portals only where it meets the open air. To be done with it: what must lie above each piece, price by length, trains, wear, signals and repairs inside, the underground view (§131.6), demolishing one whole. Bridges stay straight.
+- **To think of:** one piece of tunnel alone must be allowed while building, if not in the end. Two bent tunnels may pass over each other with 2 levels between.
+- **Done when:** in the player's save the line of 2 January goes under with Down and straight on alone, and with Tunnel lit; the same over it; a tunnel with a bend each way and one that turns right round are built, run through by every engine, saved, loaded and taken down.
 
 ### 131.3c Turning the start (also step X1)
 The player: "sometimes I can turn the start of a rail and sometimes I can't. I want to always be able to turn the start of the track", and after the first plan for it: "I do like it that the turn button disappears after you've placed the first piece, otherwise the UI takes too much space."
@@ -2929,3 +2930,87 @@ The player (2 Jan 2027): "Most of the time I want everything on one plane but if
 X1 over and under, tunnels cheaper → X2 Draw and Route → X3 grid → X4 below the ground → X5 shaping the land → X6 trial of turning → X7 → X8. First what is broken, then seeing it, then the large one. X3 is before X4 and X5 because both use the mesh. Each step goes to main by itself when finished, except X6 and X7, which wait for X8.
 
 **Decided by the player:** Draw and Route stay on the level unless the Bridge or Tunnel mode is on (§131.4). **To confirm (else built as written):** the sun goes round with the view; the Land tool does what it can and leaves out the rest.
+
+## 132. Backing up, progression, euros, measuring (planned 2 Jan 2027, phase Y)
+The player: "The trains should be a clearer progression so it's clear that each new train is better than the previous … The actual performance of the trains should reflect that. The upgrades should be more expensive than they are now, 2000 is not a lot of money. Also I want the money to be in euros. Add different upgrades for the cargo stations as well (for wood, iron and coal) for faster loading and unloading. I want the track upgrades to show a visible difference. If reasonable, upgrades should make a visual difference. Also, the upgrades should be in a tech tree kind of diagram so you can upgrade one after the other and you don't know what is coming after the first next upgrade. When zooming in and out there are frame drops, make something that measures performance while I use it and I can send it to you … Most of the time when trains are stuck, one just needs to reverse to drive back to the previous bypass. It does need to notify the player when that happens so they realize something needs to be changed."
+
+### 132.1 Back to the last place to pass, and say so (step Y1)
+**The player's save** (`tests/sim/players/under.stoom`), run on for an hour: trains 6, 7, 8 and 10, all with a 2-8-0 and hoppers, stand still the whole hour. No train turns once. The company loses £55,000. Only the timber train runs.
+- Where: three tracks side by side near (653, 448), at the end of a single line of 212 tiles. Train 6 comes off that line with its nose a tile into the middle track, where 10 stands facing it. 7 stands in the left track and waits for 6, 8 behind 7. The third track has only repair engine 9 in it.
+- The game sees it ("Trains 6 and 10 wait on each other and can't go on") but `aside` finds nothing for any of the four.
+- **Tried by hand, on a copy: 6 goes back 10 tiles (5 seconds), then forward into the third track, and all four run again:** ten calls in the next 20 minutes. It only works without engine 9, which blocks that track.
+- So three faults: (1) going back and then *forward into the track beside* is not found: only places reached by going back alone are; (2) the repair engine waits on a track meant for passing; (3) the search ends at 80 tiles, and the place to pass before this one is 212 tiles back.
+- Allowing the set-back (`setBack` in `wayfind.js`) or a longer search alone, or both without engine 9, did not free them: why is the first thing to find out.
+
+**What it becomes**
+- When trains face each other and nothing moves, **one of them goes back: first a few tiles and into a free track beside, else back along the line to the last place to pass, however far.** The one with the shortest way back, of those with nothing behind them; the others wait until it is clear. If a third train is behind it, that one goes first.
+- The repair engine never waits on a track where others pass while another place is in reach, and leaves it when a train needs it.
+- **The player is told each time:** "Train 6 backed up to let train 10 pass, near Ashgrove", with Show. Once for one place; if it happens there three times in a month: "Trains keep backing up here. Another track, or fewer trains, would help", with a mark on the map that stays until it is over. Not a message for each move.
+- No train goes to and fro for ever: after two times (as now, §126.2) it waits and the player is told that it is stuck.
+- This replaces "Leave the jam be. It's the player's job" (§119): the game gets out of it, mending the layout stays the player's job.
+- **Done when:** the save runs on by itself, each of the four trains calls within 10 minutes and goes on for an hour; fewer of the 456 lines lock than 172, no more trains stand in the 144 networks than 553; no false messages in the worlds of §124; fenton and the other saves as before.
+
+### 132.2 Measuring while playing (step Y2)
+- Settings, "Measure performance": a small red dot and the time on the screen. Play on, zoom, stop: one file, to share or save, as with a bug report. At most the last 5 minutes. **Nothing is ever sent by itself;** the page says what is in it: no name, no save unless the player ticks it.
+- In it, for each picture: how long since the last, and what the time went to (the simulation, land, trees, buildings, trains, light, weather, panels), the zoom and whether it is moving, pieces of land missing or being made, pictures of trains being made, memory where the browser tells it. Once: screen size, browser, settings, number of trains, version.
+- At the end a word at once: "Slowest while zooming between 1x and 2x: 34 ms a picture, most of it the land."
+- `tools/perf.js` reads the file: the worst moments and what they have in common. Measuring itself costs under 0.3 ms a picture and nothing when off.
+- What is suspected already (§108): between two zoom steps the picture is made larger than the screen and scaled; 20 to 34 ms at 1.3x on a phone's size, where 16 is the limit; new pieces of land and trees of the next step come at the same moment.
+
+### 132.3 Euros (step Y3)
+- Every £ becomes €, the amounts stay the same, saves too: one is one. The coin in the top bar, the pixel letters (they need a €), texts, pop-ups, graphs, tests. The sign comes from one place in the code from then on.
+
+### 132.4 The tree of upgrades (step Y4)
+- **A diagram in place of the list:** a branch for each thing, from left to right (on a phone from top to bottom), pictures joined by rails. Bought ones are lit, **the next one of each branch is shown with picture, price and what it does; what comes after is not shown at all:** the rail runs on into the dark.
+- Next to the price stands what it still needs (a milestone, as now).
+- **Prices by what a company earns.** The player's company took in £3.8 million in 11 years, some £340,000 a year: £2,000 is two days. An upgrade costs one to three months' income at the time it comes within reach.
+
+| Branch | One after the other, with a first price (today's) |
+|---|---|
+| Track | Treated sleepers 10,000 (2,000) → Stone ballast 30,000 (new) → Steel rails 80,000 (3,000) → Heavy rails 200,000 (new: trains may run faster in bends and wear it less) |
+| Running | Stronger brakes 15,000 (2,500) → Better firing 40,000 (2,500) → Superheating 120,000 (new: more power from the same coal) |
+| Timber yard | Quicker crane 20,000 → Larger grab 60,000 → Second crane 160,000 |
+| Coal | Wider chute 25,000 → Double chute 75,000 → Fast unloading pit 200,000 |
+| Iron | Wider chute 25,000 → Double chute 75,000 → Fast unloading pit 200,000 |
+| Stations | Junction 20,000 (8,000) → Grand station 80,000 (25,000) |
+| Works | Second repair crew 15,000 (2,500) → Steel bridges 50,000 (12,000) |
+| Engines | §132.6 |
+
+- Prices are a first set, tuned with `tools/pace.js` and the automatic player on six worlds: each is bought by a company that does well, none in the first minutes, no company waits more than half an hour for its next one.
+- **Who has an upgrade keeps it.** New ones that come before an owned one in a branch are given. "Faster machinery" (x 1.5 for all) becomes the first step of timber, coal and iron. Nothing is charged afterwards.
+- **To be seen:** today sleepers get darker and rails brighter, which hardly shows. Each step of the track must be told apart at 1x and at 1/2: old (pale, uneven sleepers on brown earth, rusty rails) → dark, even sleepers → a wide bed of light grey stone with a clean edge → bright rails → thicker rails with plates. Also brake hoses, thinner smoke, and for superheating a fatter smokebox. Before and after side by side in the card.
+- **Done when:** scenes of the tree on phone and desktop with none, some and all bought; the page holds no name of what comes later; pictures of the track at each step differ by a measured least at 1x and 1/2; old saves load with what they had.
+
+### 132.5 Faster yards (step Y5)
+- Wood, coal and iron each have their own branch (above): loading and unloading 1.5, 2.25 and 3.5 times as fast. They hold for all yards of that kind.
+- Each is seen: the crane moves quicker; a grab with twice the logs; a second crane that shares the train; a wider spout; two spouts filling two wagons at once; at the pit doors that open wider and two wagons emptied together.
+- **To think of:** two machines at one train must never take the same wagon or touch each other (`bays.js`, `gantry.js`); a yard too short for two cranes: then the one works at double speed and the panel says why; the works must be able to take and give that much, or the train only waits for stock: then the panel says so before one buys.
+- **Done when:** a train of four of each kind, measured with each step, is loaded and emptied so much sooner; scene of each step.
+
+### 132.6 Engines, each better than the last (step Y6)
+- Today they are a mixture: the 4-4-0 pulls less than the cheaper 0-6-0, the Stirling less than the small tank engine, the Mallard less than the 01, and the 2-8-0 is slow. Good for a choice, no feeling of getting on.
+- **One row of nine. Each is better than the one before in speed, pull and power, or the same in one of them; and carries a tonne or a passenger for less.** No engine gets weaker than it is, so no train of a running game does.
+
+| | Engine | km/h (now) | Pull kN (now) | Power kW | Plans € (now) |
+|---|---|---|---|---|---|
+| 1 | Terrier | 50 | 44 | 150 | - |
+| 2 | Tank engine | 60 | 75 | 260 | - |
+| 3 | 0-6-0 | 70 | 150 | 520 | 10,000 (5,000) |
+| 4 | 4-4-0 | 100 | 155 (105) | 620 | 20,000 (0) |
+| 5 | Stirling | 120 | 160 (70) | 720 | 40,000 (8,000) |
+| 6 | 2-8-0 | 120 (80) | 240 | 1,000 | 80,000 (15,000) |
+| 7 | S 3/6 | 125 (120) | 250 (150) | 1,350 | 150,000 (20,000) |
+| 8 | 01 | 135 (130) | 270 (170) | 1,650 | 250,000 (30,000) |
+| 9 | Mallard | 160 | 300 (160) | 2,150 | 400,000 (45,000) |
+
+- This leaves the real engines behind where it must: a Stirling never pulled 160 kN. The i button keeps the true story.
+- The price of an engine and what it costs a day go up along the row too, but less than what it earns. "Economy" becomes what it costs for each tonne carried over ten tiles, so that this bar grows as well.
+- In the store: only those one has and the next one; on its card each bar with what it adds to the best one owned ("+20 km/h"), and how many wagons it pulls up a hill.
+- Engines and plans bought stay. A 4-4-0 needs no plans today: who has one, or a later engine, gets what comes before it.
+- **Done when:** on the two measured lines (§54, 175 tiles flat and over a hill), with as many wagons as it can pull, each engine earns at least 10 % more a year than the one before, with goods and with passengers; the same row with each of the upgrades; a company in `long1.test.js` buys them in this order; no runaway riches.
+
+### 132.7 Smooth zooming (step Y7)
+When the player's file is there: mend what it shows. Limit: 95 of 100 pictures within 20 ms while zooming, measured with the same tool before and after on the player's device.
+
+### 132.8 Order, with phase X
+Y1 (trains stand still and lose money now) → Y2 (the player can measure while the rest is built) → X1, X2 (bridges and tunnels) → Y3 euros → Y4 tree → Y5 yards → Y6 engines → X3 grid → X4 below the ground → X5 land → X6 to X8 turning the view. Y7 as soon as there is a file.

@@ -165,3 +165,4 @@
 - 2026-12-28 Stations on slanting track: halts and stations also where the line runs straight across or down the screen, with platforms, buildings, people and handles at that angle; save v50.
 - 2026-12-30 Trains nose to nose beside a station: one backs off. All engines in the store from the start, by power, with bars. "Make it bigger" in a station's panel.
 - 2027-01-02 Planned phase X (PLAN §131): crossing over and under track, a grid, a view below the ground, shaping the land, turning the view. No code.
+- 2027-01-02 Planned phase Y (PLAN §132): backing up, measuring, euros, a tree of upgrades, faster yards, engines in a row; turns in tunnels added to X1. No code.

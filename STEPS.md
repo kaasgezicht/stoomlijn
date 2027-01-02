@@ -5,12 +5,19 @@ The design is in `PLAN.md`. Each step names the sections it needs ("Refs"); read
 **Progress (26 Dec 2026):** phase S (progression, the repair engine, wear on a tap) is open from S7 on, S1 to S6 are done; phase Q (the player's wishes of 26 Dec 2026, 6 steps) is done; phase P (the player's report of 25 Dec 2026, 5 steps) is done, and all steps before it; phase N (the player's wishes of 24 Dec 2026, 4 steps) too, and phase O (signals, 25 Dec 2026, 2 steps) (A1-A4, B1-B3, C1, C2, C2b, C3, C3b, C4, C5, C6, C6b, D1, D2, D3, D4, D5, E1, E2, E3), the whole Fast track (FT1, FT1b, FT2a, FT2b, FT3), the resources and market of PLAN §26, and with it J1 and J2 (track wear, repair train). Phases A-J are done (J1 and J2 have small leftovers), and J3. Phases U (the interface) and K are done; phase R (building rails, the player's report of 23 Dec 2026) too, with R4; then the steps of phase V (V1, V1b, V2, V3, V4, V5, V6a, V6b, V7a, V7b, V8a, V8b, V9a, V9b, V9c, V9d, V10, V11, V12a, V12b, V12c, V12d, V12e, V13, all done) (the player's wishes, not in that count), then L and M (done).
 
 ## Next up
-**Phase X (PLAN §131, planned 2 Jan 2027, nothing built yet): X1 is next.** One step at a time, in this order; each has its "Done when" in the plan.
-- [ ] **X1** Over and Under: Bridge and Tunnel cross track in one press, slopes included; by hand piece by piece, Down goes under by itself; every new start can be turned, also on track; after Build the ghost is one piece and the view stays; tunnels 50 % cheaper (§131.1, §131.3, §131.3b to §131.3d). The player's save: `tests/sim/players/under.stoom`. First the failing group "two rails on a flat field" in `tests/sim/railcases.js`.
+**Phases X and Y (PLAN §131, §132, planned 2 Jan 2027, nothing built yet): Y1 is next.** One step at a time, in this order (Y7 as soon as the player has sent a measurement); each has its "Done when" in the plan.
+- [ ] **Y1** Trains that face each other: one backs up to the last place to pass, and the player is told (§132.1). First the failing test with `tests/sim/players/under.stoom`.
+- [ ] **Y2** Measuring performance while playing, a file to send (§132.2)
+- [ ] **X1** Over and Under: Bridge and Tunnel cross track in one press, slopes included; by hand piece by piece, turns in tunnels, Down goes under by itself; every new start can be turned, also on track; after Build the ghost is one piece and the view stays; tunnels 50 % cheaper (§131.1, §131.3, §131.3b to §131.3d). The player's save: `tests/sim/players/under.stoom`. First the failing group "two rails on a flat field" in `tests/sim/railcases.js`.
 - [ ] **X2** Draw and Route: level as a rule; with Bridge or Tunnel mode on, over or under (§131.4)
+- [ ] **Y3** Euros (§132.3)
+- [ ] **Y4** The tree of upgrades, dearer, track upgrades that show (§132.4)
+- [ ] **Y5** Faster yards for wood, coal and iron (§132.5)
+- [ ] **Y6** Engines, each better than the last (§132.6)
 - [ ] **X3** The grid: contour lines, heights, a switch (§131.5)
 - [ ] **X4** Below the ground: floor, plumb lines, depth in numbers (§131.6)
 - [ ] **X5** Shaping the land: pull, level to a height, slope, do what can be done (§131.7)
+- [ ] **Y7** Smooth zooming, when the player's measurement is there (§132.7)
 - [ ] **X6** Turning the view, the trial: goes on only if its tests pass (§131.8)
 - [ ] **X7** Turning: all that stands and moves, taps and tools (§131.8)
 - [ ] **X8** Turning: buttons, fade, map, light, then to main (§131.8)
