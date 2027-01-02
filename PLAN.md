@@ -2798,7 +2798,10 @@ The player: "I needed to cross two rails and wanted to either build a bridge or 
 
 ### 131.1 What is wrong now (tried on 2 Jan 2027, before any change)
 - **Two rails side by side on level ground, the tool in front of them, Bridge or Tunnel pressed: refused, always,** from 1, 3 and 6 tiles away, on level land, on a slope, on a ridge and in a cutting. "Nothing to cross here", "No hill to tunnel through here": with two rails in plain sight. No ghost is shown. `planSpan` only looks at the land ahead; track that is there is no reason for a bridge to it.
-- It can be done by hand, by who knows how: for a bridge five pieces Up at steep, starting exactly five tiles before, then a *falling* Bridge; for a tunnel six pieces steep Down, seven tiles before, then a *rising* Tunnel. Of 1,560 sequences of that kind tried on level land 40 gave a bridge and 41 a tunnel; over a ridge none gave a bridge. The bar has only gentle slopes as buttons. **Nobody finds this.**
+- It can be done by hand, by who knows how: for a bridge five pieces Up at steep, starting exactly five tiles before, then a *falling* Bridge; for a tunnel six pieces steep Down, seven tiles before, then a *rising* Tunnel. Of 1,560 sequences of that kind tried on level land 40 gave a bridge and 41 a tunnel; over a ridge none gave a bridge. Steep is a second tap on Up or Down. **Nobody finds this.**
+- **The player's own place** (`tests/sim/players/under.stoom`, 2 Jan 2027, phone): a line slanting straight down the screen on tiles with x - y = 210, to go under the line on row y = 517 (height 24) west of Ravensby, beside a tunnel of the player's that does lie on tiles nearby. Bridge and Tunnel at once: refused from everywhere. **Down, piece after piece, which is what the player did, as in other games: the line digs an ever deeper open cutting, and at the rails it is refused** ("The earthworks would undermine other track", or "The track there lies higher or lower"), from three starts and with both slopes. It never becomes a tunnel. Of 1,482 sequences of Down and Tunnel 6 work (the shortest: 15 pieces down, then a *rising* tunnel), of those of Up and Bridge 10.
+- Steep does nothing on slanting track (one step a piece is the most there), yet the button lights up.
+- **Turn** is there only until the first piece is laid, and never for a start on track (`turn` in `ui/build.js`): it comes and goes without a word.
 - Draw and Route go across with a level crossing (£2,900) and never say that they do, nor offer another way.
 - The tunnel in the ghost is one dotted line over the picture: no depth, no place on the land above it.
 - Heights are seen only by a shade of green. The Land tool has a grid on the chosen tiles alone, and it says no heights before and after.
@@ -2821,12 +2824,28 @@ Sources: wiki.openttd.org Manual (Tunnels, Building bridges, Landscaping, Transp
 - **Bridge and Tunnel become whole actions: "get me to the other side".** One press looks ahead up to 24 tiles for what is to be crossed: track, water, a valley, a hill. It lays everything as one step: the climb, the bridge, the way down to the ground; or the way down, the tunnel, the climb out. One press of Back takes it all off.
 - **What is ahead decides the words.** Status line: "Bridge over 2 tracks: 17 tiles, £3,770", with what is crossed marked in the picture. Nothing ahead: "Nothing to cross within 24 tiles."
 - **The slope is the gentlest that fits** between the head and the first rail; steep only if there is no room, and then it says so ("steep: heavy trains go slowly up here").
-- **Too close:** with an own, plain line behind the head, the climb starts further back in it: those pieces are laid anew, shown, with their price (`relay.js` does this for stations). On open ground the head moves back. Only if neither can be done is it red, with the number: "5 tiles are needed before the rails, there are 3."
+- **Too close:** with an own, plain line behind the head, the climb starts further back in it: those pieces are laid anew, shown, with their price (`relay.js` does this for stations). On open ground the head moves back. (Why tiles are needed: a train needs 2 levels of room under a deck or over a tunnel, and a line climbs a quarter level a tile, steep half a level; so 8 tiles of slope, 4 steep, on slanting track 6.) Only if neither can be done is it red, with the number: "5 tiles are needed before the rails, there are 3."
 - **− and +** beside the button: deck or tunnel a level higher or lower. Changing Bridge into Tunnel is one tap, with both prices on the buttons: what it costs is known before choosing.
 - **How:** `heights.js` already finds heights with ground, bridge and tunnel for Draw and Route, clearance over track included. X1 uses it on the straight line ahead with one thing forbidden: meeting the track in question on its own level. The old rules of `planSpan` stay for water and valleys where they work, so that nothing that could be built can't be any more.
 - **To think of:** rails at different heights; a slanting line over a straight one and the other way round (all 8 headings); three and more tracks; track on the other side so close that the way down has no room (the deck stays up and goes on over that too, or it says why); switches and signals under a deck (allowed); a station under it (not over roofs: refused by name); land at level 0 or beside water, where there is no room below (Tunnel grey, with why); a tunnel already below; earth that would undermine the rails being crossed (walls instead, §90); the limits of each bridge type, and iron and wood in store.
 - **Tunnels 50 % cheaper:** a tile £350 instead of £700, a portal £200 instead of £400, and half the materials too. The weights of Route (`prefs.js`) go with it, or "cheapest" would still avoid them. Tunnels already built give back half of the new price. The balance runs are done again: a goal must not be reached much sooner through it.
 - **Done when:** over and under two rails in one press from 1 to 20 tiles away, in all 8 headings, on level, sloping, ridged and sunk land, or a sentence with the number of tiles that are missing; the new group in `railcases.js` has no "wrong"; trains with every engine run over and under without touching; scene `overunder` with real taps on desktop and phone; the survey's counts (`railrecord.json`) no higher.
+
+### 131.3b By hand, piece by piece (also step X1)
+The player (2 Jan 2027): "I do also want to manually build bridges and tunnels of course."
+- **Bridge and Tunnel are modes here as well:** with one lit, each arrow pressed lays one piece of bridge or tunnel, with the slope chosen, until it is tapped off. Pieces that follow on are one bridge or tunnel in the save and in price. The whole crossing in one press (§131.3) is a button of its own that shows up when there is something ahead to cross: "Cross under: 21 tiles, £…".
+- **Down goes under by itself:** a piece that would lie so deep that other track can stay above it becomes a tunnel piece instead of undermining it, and so does one under a building or under water. In open land it stays a cutting until the tunnel is the cheaper; the ghost shows where it goes in. Up does the same with a bridge over track.
+- At each piece the status line says what matters: "2 levels below the land. Room under the rails: 1 level, 2 are needed."
+- Steep is grey on slanting track, with why.
+- **To think of:** bridges and tunnels are straight today. A bend under the ground would be two joined at an angle without a portal between; whether drawing, trains and the save can do that is tried in X1. If not, it says: "Bends must lie outside the tunnel." One piece of tunnel alone must be allowed while building, if not in the end. Slope may change from one piece to the next.
+- **Done when:** in the player's save the line of 2 January goes under with Down and straight on alone, and with Tunnel lit; the same over it.
+
+### 131.3c Always able to turn the start (also step X1)
+The player: "sometimes I can turn the start of a rail and sometimes I can't. I want to always be able to turn the start of the track."
+- The two Turn buttons are there as long as there is a start, at the same place, never gone.
+- On open ground, also with pieces laid: the whole plan turns round its start, 45 degrees a tap. What doesn't fit in the new direction is red with its reason, not taken away.
+- On track: at an open end the start goes straight on, or bends left or right, by turns; in the middle of a line Turn goes through all ways to leave it there, both directions. It can't point where no rail can go.
+- **Done when:** scene with real taps on a phone: open ground, after three pieces, at an end, on a line; eight taps bring back the first picture.
 
 ### 131.4 Draw and Route: how to cross (step X2)
 The player (2 Jan 2027): "Most of the time I want everything on one plane but if a tunnel or bridge mode is active it should try to bridge over or tunnel underneath."
@@ -2878,7 +2897,7 @@ The player (2 Jan 2027): "Most of the time I want everything on one plane but if
 5. Turning while trains run changes nothing in the game (same hash).
 
 **Continuity:**
-- Q and E, two buttons by the zoom buttons, a small compass. The tile in the middle stays in the middle, or the train that is followed.
+- Two keys (not Q and E, which turn a start and a junction) and two buttons by the zoom buttons, a small compass. The tile in the middle stays in the middle, or the train that is followed.
 - No free spinning: pictures between the four don't exist for the land. The old picture fades into the new one in about 0.2 s, once the new one is ready, with the compass turning along.
 - Panning, arrows, the slope seen in the profile and "left" and "right" in the track tools go by the screen or by the way of travel, never by the map. A plan being built stays as it is while turning: that is what turning is for.
 - The map view turns too, since it is the same camera; its north is marked.
