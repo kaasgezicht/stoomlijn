@@ -104,8 +104,8 @@ export class Session {
   /** Load a .stoom save or a .stoombug report from a File. */
   async importFile(file) {
     const obj = await unpack(new Uint8Array(await file.arrayBuffer()));
-    if (obj && obj.format === 'stoomlijn-bug') {
-      if (!obj.save) throw new SaveError('this bug report has no game in it');
+    if (obj && (obj.format === 'stoomlijn-bug' || obj.format === 'stoomlijn-perf')) {
+      if (!obj.save) throw new SaveError(obj.format === 'stoomlijn-bug' ? 'this bug report has no game in it' : 'this measurement has no game in it');
       return this.startFromData(obj.save);
     }
     return this.startFromData(obj);

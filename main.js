@@ -25,6 +25,9 @@ import { drawLamps } from './render/signals.js';
 import { linesWanted } from './render/raillines.js';
 import { loadSettings, storeSettings } from './ui/settings.js';
 import { installCrashHandler } from './ui/bug.js';
+import { Perf } from './core/perf.js';
+import { watchView, noteView } from './render/perfparts.js';
+import { createMeasure } from './ui/measure.js';
 import { T } from './ui/strings.js';
 import { createBuild } from './ui/build.js';
 import { drawCatchment } from './ui/stationtool.js';
@@ -70,8 +73,9 @@ const hud = createHud({ onNote: (t, tap, good) => { if (session.world && !sessio
   onSpeed: setSpeed, onZoom: z => zoomButton(z), onMenu: () => menu.toggle(), onMoney: () => moneyPanel.toggle(), onGood: k => moneyPanel.good(k), onClosed: () => teller.closed() });
 const teller = new Teller(m => hud.notice(m.text, m.ms, m.tap, m.good, m.button || (m.buys ? buyButton(session.world, t => hud.notice(t, 3500)) : null)), () => hud.closeNotice()), once = new Once();       // one message at a time (ui/teller.js)
 const audio = new TrainAudio(settings, VERSION), ambience = new Ambience(audio, settings), tryout = new Tryout(audio, ambience), music = new Music(audio, settings);
+const perf = new Perf(), measure = createMeasure({ perf, session, settings, onDone: () => menu.open('perf') });       // measuring while playing (PLAN §132.2)
 const menu = createMenu({
-  session, settings, music,
+  session, settings, music, measure,
   onOpen: () => pauseFor('menu'), onNews: () => trains.open('news'),
   onTry: id => tryout.play(id),
   onClose: () => { tryout.stop(); resumeFrom('menu'); if (session.backdrop) menu.open('main'); },
@@ -176,11 +180,12 @@ watchVersion(() => hud.banner(T.newVersion, T.reload, () => location.reload()));
 // ---- frame loop ----
 const frameTimes = [];
 let last = performance.now(), fps = 60, stepsPerSec = 0, secAcc = 0, secSteps = 0;
-let toldWorld = null;
+let toldWorld = null, watched = null, frameNo = 0; const seen = {};      // measuring: the view with clocks on it, and how it was a picture ago
 function frame(now) {
   const realDt = (now - last) / 1000;
   last = now;
-  const n = loop.frame(realDt);
+  perf.picture(now); perf.at('sim');
+  const n = loop.frame(realDt); perf.at('other');
   if (loop.tooMuch) hud.notice(T.slowed);
   secAcc += realDt; secSteps += n;
   if (secAcc >= 1) { stepsPerSec = secSteps / secAcc; secAcc = 0; secSteps = 0; }
@@ -190,18 +195,19 @@ function frame(now) {
   else if (session.wv) {
     if (session.backdrop) { const c = session.wv.cam; c.fx = 14; c.fy = 6; }   // keep drifting
     const wv = session.wv, w = session.world;
-    controls.update(Math.min(realDt, 0.1)); cab.update(now); trains.update(now, loop.alpha); build.prepare(wv); wv?.setLines(linesWanted(settings, build.state.tool));
-    wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
-    if (w && !session.backdrop) setUnlimited(w, settings.unlimited);
+    if (perf.on && (wv !== watched || frameNo++ % 30 === 0)) { watched = wv; watchView(perf, wv, atlas); perf.wrap(session, 'saveData', 'save'); }
+    perf.at('panels'); controls.update(Math.min(realDt, 0.1)); cab.update(now); trains.update(now, loop.alpha); build.prepare(wv); wv?.setLines(linesWanted(settings, build.state.tool));
+    perf.at('trains'); wv.extra = w ? railSprites(w, atlas, wv.cam, loop.alpha) : [];
+    perf.at('other'); if (w && !session.backdrop) setUnlimited(w, settings.unlimited);
     wv.better = settings.sunlight; if (wv.sunny) wv.sun.pace(fps, Math.min(realDt, 0.25)); else wv.fog.pace(fps, Math.min(realDt, 0.25), wv.weather.fog);
     if (monthSet !== null) wv.when = Math.round(monthSet * TICKS_PER_MONTH);
     wv.hour = !settings.night ? null : hourSet ?? (w && !session.backdrop ? lightHour(w.tick) : null);
     wv.weather = !w || !settings.weather ? NONE : sky ? { kind: sky, ...looksOf(sky) } : weatherAt(w.seed, wv.when ?? w.tick); railOverlay.steam.wind = wv.weather.wind; railOverlay.steam.homes = w && loop.speed ? (dt, R) => hearths.puffs(w.map, wv.cam, dt, R, wv.hour, wv.year, now / 1000) : null;
     wv.tick = w ? Math.max(0, w.tick - 1 + loop.alpha) : 0; if (wv.cam.frameAlpha > 0) wv.extra = wv.extra.concat(wv.farms.sprites(atlas, wv.cam.res, wv.cam)); wv.draw();
-    if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null), wv.farms);
-    birds.draw(screen.ctx, wv, wv.weather, wv.clock(), wv.year, wv.hour);
+    perf.at('trains'); if (w) railOverlay.draw(screen.ctx, w, wv.cam, wv.level, loop.alpha, now, trains.selected, wv.hour, trains.panelOf ?? (cab.id || null), wv.farms);
+    perf.at('weather'); birds.draw(screen.ctx, wv, wv.weather, wv.clock(), wv.year, wv.hour);
     skyfall.draw(screen.ctx, wv, wv.weather, Math.min(realDt, 0.1), wv.when ?? wv.tick, wv.hour);
-    if (w) { drawLamps(screen.ctx, w, wv.cam); trains.drawOrders(screen.ctx); }
+    perf.at('panels'); if (w) { drawLamps(screen.ctx, w, wv.cam); trains.drawOrders(screen.ctx); }
     if (w && !session.backdrop) drawAlerts(screen.ctx, w, wv.cam);
     if (w && !build.state.tool) drawCatchment(screen.ctx, wv.cam, w, trains.station);
     if (w && !session.backdrop) { if (!trains.choosing) drawLabels(screen.ctx, w, wv.cam); if (trains.finding || trains.choosing) mapNames.hide(); else mapNames.draw(screen.ctx, w, wv.cam, railOverlay.map, mapLegend.over(now, screen)); }
@@ -209,11 +215,11 @@ function frame(now) {
     build.draw(screen.ctx); if (!menu.isOpen) guide.draw(screen.ctx, now);
     const mapped = !session.backdrop && !menu.isOpen && wv.cam.isMap;
     document.body.classList.toggle('onmap', mapped); mapLegend.update(mapped ? w : null); market.update(performance.now(), mapped);
-    audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
+    perf.at('sound'); audio.update(session.backdrop ? null : w, wv.cam, loop.alpha, loop.speed === 0);
     ambience.update(session.backdrop ? null : w, () => ({ cam: wv.cam, hour: wv.hour ?? 12, stage: wv.year, weather: wv.weather, t: wv.clock(), herd: wv.animals.inEar(wv.cam), engines: wv.farms.running(), speed: loop.speed, paused: loop.speed === 0 }));
   }
-  const listening = menu.tick(); music.update(!session.backdrop && loop.speed === 0 && !listening);
-  frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
+  perf.at('sound'); const listening = menu.tick(); music.update(!session.backdrop && loop.speed === 0 && !listening);
+  perf.at('panels'); frameTimes.push(realDt * 1000); if (frameTimes.length > 600) frameTimes.shift();
   if (session.world) hud.update(session.world, !session.backdrop);
   if (session.world && !session.backdrop) {                // one message at a time, first what the player hears once (PLAN §118.3)
     const w = session.world; if (w !== toldWorld) { toldWorld = w; teller.clear(); }
@@ -233,12 +239,13 @@ function frame(now) {
       `version ${VERSION}`,
     ]);
   }
+  if (perf.on) { if (session.wv) noteView(perf, session.wv, atlas, seen, { menu: menu.isOpen ? 1 : 0, speed: loop.speed }); measure.tick(); } perf.at(null);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // Hook for tests and debugging in the console.
-window.game = { cab, teller,
+window.game = { cab, teller, perf, measure,
   loop, setSpeed, version: VERSION, atlasReady, ready, session, menu, settings, frameTimes,
   get world() { return session.world; },
   get view() { return session.wv; },

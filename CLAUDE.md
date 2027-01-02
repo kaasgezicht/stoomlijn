@@ -14,7 +14,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - `sim/` is deterministic: no canvas, no DOM, no `Math.random()`, no `Date`/`performance`. Randomness via `world.rng` / `rng.fork(label)` only. A test enforces this.
 - `sim/` counts in steps (10 Hz game time). Real time lives in `core/loop.js` only.
 - Files ≤ ~300 lines, one job each (check fails over 350).
-- All player-facing text in `ui/strings.js` (money, villages, news: `ui/strings-company.js`; storage: `ui/strings-storage.js`; coal: `ui/strings-coal.js`; what a train does and why: `ui/strings-trains.js`; find, messages, how to play: `ui/strings-help.js`; engines and wagons in the store: `ui/strings-stock.js`; all one `T`, a test looks for text elsewhere). Panels are HTML in the interface's own style (docs/style.md "The interface"): pixel letters for titles, buttons and prices, the system font for sentences.
+- All player-facing text in `ui/strings.js` (money, villages, news: `ui/strings-company.js`; storage: `ui/strings-storage.js`; coal: `ui/strings-coal.js`; what a train does and why: `ui/strings-trains.js`; measuring: `ui/strings-perf.js`; find, messages, how to play: `ui/strings-help.js`; engines and wagons in the store: `ui/strings-stock.js`; all one `T`, a test looks for text elsewhere). Panels are HTML in the interface's own style (docs/style.md "The interface"): pixel letters for titles, buttons and prices, the system font for sentences.
 - Content is data (`data/*.json`) plus voxel recipes (`models/`).
 - State a step adds goes into `World.toSave`/`fromSave`, with a `SAVE_VERSION` bump and a migration.
 - Every feature gets Node tests (`tests/sim/`) and, if visible, a scene (`tests/scenes/`) with a check picture.
@@ -95,6 +95,7 @@ Isometric pixel-art steam railway game. Plain JS ES modules, **no build step, no
 - the guided start (PLAN §57): `sim/guide.js` steps, the first line proposed (`world.guide`) · `ui/guide.js` card, rings, near taps · the second train's lesson (PLAN §105): `sim/lesson.js` (`world.lesson`), `ui/lesson.js`, scenes lesson, lessonphone
 - `ui/menu.js` menu overlay (PLAN §52) · `ui/backdrop.js` the landscape behind the start screen · `ui/settings.js` · `ui/bug.js` bug report + crash notice
 - the game as an app (PLAN §65): `manifest.json` · `sw.js` service worker, stores a version whole · `core/install.js` starts it, Install offer · `files.json` written by `tools/stamp.js` · `tools/icons.js`, `tools/appshots.js` → `icons/`
+- measuring performance (PLAN §132.2): `core/perf.js` a clock around each part of a picture, only while it runs (`game.perf`) · `render/perfparts.js` which method is which part · `core/perfread.js` the slowest situations · `ui/measure.js` the red dot, the page, the file (words in `ui/strings-perf.js`) · `tools/perf.js <file>` reads it · scenes measure, measuredesk
 - the testing switch (PLAN §60): `sim/testing.js`
 - `demo/ashby.html` original demo (the atlas scene compares against it)
 

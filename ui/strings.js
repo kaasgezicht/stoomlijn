@@ -3,7 +3,7 @@ const days = d => (d < 1.5 ? 'day' : `${Math.round(d)} days`);
 import { COMPANY } from './strings-company.js';
 import { HELP } from './strings-help.js';
 import { STOCK_TEXT } from './strings-stock.js';
-import { STORAGE_TEXT } from './strings-storage.js'; import { COAL_TEXT } from './strings-coal.js'; import { TRAINS_TEXT } from './strings-trains.js';
+import { STORAGE_TEXT } from './strings-storage.js'; import { COAL_TEXT } from './strings-coal.js'; import { TRAINS_TEXT } from './strings-trains.js'; import { PERF_TEXT } from './strings-perf.js';
 
 export const T = {
   ...COMPANY, ...HELP, ...STOCK_TEXT, ...STORAGE_TEXT, ...COAL_TEXT, ...TRAINS_TEXT,
@@ -342,8 +342,8 @@ export const T = {
     note: 'You buy and sell by hand here. Prices rise as you buy and fall as you sell, and go back to normal over the months.',
     bought: (n, k, m) => `Bought ${n} t of ${k} for ${m}.`, sold: (n, k, m) => `Sold ${n} t of ${k} for ${m}.`, short: k => `You don't have that much ${k}.`, kept: n => `${n} t is left of what you started with: that is for your own use, not for sale.`,
   },
-  // bugs and crashes
-  reportBug: 'Report a bug', saveReport: 'Save bug report', reportSaved: 'Bug report downloaded: send that file along with your message.',
+  // bugs and crashes, and measuring
+  perf: PERF_TEXT, reportBug: 'Report a bug', saveReport: 'Save bug report', reportSaved: 'Bug report downloaded: send that file along with your message.',
   bugText: 'This downloads one file with the game, the view, a picture of the screen and your note, so the exact moment can be loaded again.',
   bugPlaceholder: 'What happened? What did you expect?',
   crashTitle: 'Something went wrong.', crashText: 'You can save a bug report, reload, or try to keep playing.', keepGoing: 'Keep playing',

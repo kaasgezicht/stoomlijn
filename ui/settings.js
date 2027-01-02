@@ -11,8 +11,8 @@ export function loadSettings() {
 }
 export function storeSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } }
 
-/** HTML for the settings form. */
-export function settingsHTML(s) {
+/** HTML for the settings form; more: what stands at its end (measuring, ui/measure.js). */
+export function settingsHTML(s, more = '') {
   const chk = (k, label) => `<label class="row sw"><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}> ${label}</label>`;
   return `<h2>${T.settings}</h2>
     <label class="row">${T.autosave}
@@ -25,6 +25,7 @@ export function settingsHTML(s) {
     ${chk('railLines', T.railLines)}
     ${chk('unlimited', T.unlimited)}
     ${chk('pauseHidden', T.pauseHidden)}${chk('edgePan', T.edgePan)}${chk('debug', T.debugInfo)}
+    ${more}
     <p class="credits top">${T.soundCredits}</p><p class="credits">${T.fontCredits}</p>
     <button data-act="back">${T.back}</button>`;
 }

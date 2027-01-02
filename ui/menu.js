@@ -19,7 +19,7 @@ const train = () => ['mixed', 'coach', 'coach', 'coach'].map(k => stockArt(k)).j
 const board = () => `<div class="board"><h1>${T.title}</h1></div><div class="scene front">${train()}</div>`;
 const item = (attrs, icon, text, sub = '') => `<button ${attrs}>${ICONS[icon]}<span>${text}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
 
-export function createMenu({ session, settings, music, onOpen, onClose, onSettings, onTry, onNews = () => {}, onNotice = () => {}, onNewGame = () => {} }) {
+export function createMenu({ session, settings, music, onOpen, onClose, measure, onSettings, onTry, onNews = () => {}, onNotice = () => {}, onNewGame = () => {} }) {
   const el = document.getElementById('menu');
   let view = null, inGame = false, msg = null, doomed = null;      // doomed: the save whose Delete was pressed once
 
@@ -45,7 +45,7 @@ export function createMenu({ session, settings, music, onOpen, onClose, onSettin
         ${item(`data-act="new"${view === 'main' && !latest ? ' class="big"' : ''}`, 'world', T.newGame)}
         ${item(`data-act="loadlist" ${saves.length ? '' : 'disabled'}`, 'load', T.loadGame)}
         ${view === 'pause' ? item('data-act="export"', 'exportFile', T.exportFile) : ''}
-        <label class="btn">${ICONS.importFile}<span>${T.importFile}</span><input type="file" data-act="import" accept=".stoom,.stoombug,.json,.gz" hidden></label>
+        <label class="btn">${ICONS.importFile}<span>${T.importFile}</span><input type="file" data-act="import" accept=".stoom,.stoombug,.stoomperf,.json,.gz" hidden></label>
         ${view === 'pause' ? item('data-act="news"', 'info', T.newsMenu) : ''}
         ${item('data-act="music"', 'note', T.music.title, music.playing && music.list.on ? esc(music.list.piece?.title ?? '') : '')}
         <div class="pair">${item('data-act="settings"', 'gear', T.settings)}${item('data-act="help"', 'help', T.help.title)}</div>
@@ -66,7 +66,9 @@ export function createMenu({ session, settings, music, onOpen, onClose, onSettin
     } else if (view === 'music') {
       panel(tunes.html()); tunes.tick(el);
     } else if (view === 'settings') {
-      panel(settingsHTML(settings));
+      panel(settingsHTML(settings, measure.html(inGame)));
+    } else if (view === 'perf') {
+      panel(measure.page());
     } else if (view === 'help') {
       const H = T.help; panel(`<div class="help"><h2>${H.title}</h2>${H.sections.map(([icon, title, lines]) => `<h3>${ICONS[icon]}${title}</h3><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>`).join('')}
         <h3>${ICONS.help}${H.keysTitle}</h3><dl class="keys">${H.keys.map(([k, what]) => `<dt>${k.split(' ').map(c => `<kbd>${c}</kbd>`).join('')}</dt><dd>${what}</dd>`).join('')}</dl></div><button data-act="back">${T.back}</button>`);
@@ -105,6 +107,10 @@ export function createMenu({ session, settings, music, onOpen, onClose, onSettin
       else if (act === 'news') { close(); onNews(); }
       else if (act === 'back') open(home());
       else if (act === 'new' || act === 'loadlist' || act === 'settings' || act === 'music' || act === 'help' || act === 'bug') open(act);
+      else if (act === 'p:start') { measure.start(); close(); }
+      else if (act === 'p:stop') measure.stop();
+      else if (act === 'p:show') open('perf');
+      else if (act.startsWith('p:')) { if (await measure.send(act.slice(2), el.querySelector('[data-f=withsave]').checked)) msg = { text: T.perf.saved }; render(); }
       else if (act.startsWith('m:')) { tunes.act(act.slice(2), b.dataset.id); tunes.tick(el); }
       else if (act === 'try') onTry(b.dataset.id);
       else if (act === 'soundreset') { soundAsMade(settings, el); onSettings('volume'); }

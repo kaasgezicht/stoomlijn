@@ -167,3 +167,4 @@
 - 2027-01-02 Planned phase X (PLAN §131): crossing over and under track, a grid, a view below the ground, shaping the land, turning the view. No code.
 - 2027-01-02 Planned phase Y (PLAN §132): backing up, measuring, euros, a tree of upgrades, faster yards, engines in a row; turns in tunnels added to X1. No code.
 - 2027-01-02 Y1: trains back up for each other, also over a switch onto the free track beside; the repair engine gets out of the way; the player is told (PLAN §132.1).
+- 2027-01-02 Y2: measuring performance while playing (Settings): a red dot, a word at once, one file to share or save; tools/perf.js reads it (PLAN §132.2).

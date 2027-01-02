@@ -2981,6 +2981,10 @@ The player: "The trains should be a clearer progression so it's clear that each 
 - `tools/perf.js` reads the file: the worst moments and what they have in common. Measuring itself costs under 0.3 ms a picture and nothing when off.
 - What is suspected already (§108): between two zoom steps the picture is made larger than the screen and scaled; 20 to 34 ms at 1.3x on a phone's size, where 16 is the limit; new pieces of land and trees of the next step come at the same moment.
 
+- **As built (2 Jan 2027):** the recorder is `core/perf.js`. Off it does nothing: when measuring starts it puts a clock around the methods that make a picture (`render/perfparts.js`) and takes it off at the end. Measuring costs well under 0.3 ms a picture (test and scene). Also counted: what workers hand in between pictures, the game being saved; what is left over is the browser, the graphics card and waiting for the screen (`rest`).
+- The dot with the time stands above the zoom buttons: at the top it covered messages and the map's legend. The 800 ms after a zoom count as "just after zooming", when the finer land comes in. The line at the end goes by the slowest tenth of each situation, so that a few jerks among many smooth pictures are found too.
+- Share is offered where the browser can share a text file; Save always. The game can also be loaded from a file it was ticked for (Import).
+
 ### 132.3 Euros (step Y3)
 - Every £ becomes €, the amounts stay the same, saves too: one is one. The coin in the top bar, the pixel letters (they need a €), texts, pop-ups, graphs, tests. The sign comes from one place in the code from then on.
 

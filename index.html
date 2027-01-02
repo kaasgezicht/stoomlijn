@@ -10,7 +10,7 @@
 <link rel="icon" href="icons/tab-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/maskable-192.png">
 <!-- stamp:start (written by tools/stamp.js; do not edit by hand) -->
-<meta name="version" content="8ffc941c77">
+<meta name="version" content="915be82398">
 <script type="importmap">
 {
  "imports": {
@@ -21,8 +21,10 @@
   "./core/loop.js": "./core/loop.js?v=3f3f14c2",
   "./core/mixer.js": "./core/mixer.js?v=cac9f2c5",
   "./core/music.js": "./core/music.js?v=6ae25b25",
+  "./core/perf.js": "./core/perf.js?v=398bb5f8",
+  "./core/perfread.js": "./core/perfread.js?v=c903475e",
   "./core/playlist.js": "./core/playlist.js?v=63fef214",
-  "./core/session.js": "./core/session.js?v=5a944332",
+  "./core/session.js": "./core/session.js?v=76893bb3",
   "./core/soundmix.js": "./core/soundmix.js?v=6c48d135",
   "./core/soundscape.js": "./core/soundscape.js?v=1f6f2bfe",
   "./core/storage.js": "./core/storage.js?v=6ba739c3",
@@ -44,7 +46,7 @@
   "./data/track.json": "./data/track.json?v=9a30e348",
   "./data/upkeep.json": "./data/upkeep.json?v=56452886",
   "./data/villages.json": "./data/villages.json?v=3af06d99",
-  "./main.js": "./main.js?v=b4128ab0",
+  "./main.js": "./main.js?v=c71eeeaa",
   "./models/bulk/furnace.js": "./models/bulk/furnace.js?v=9d6610ee",
   "./models/bulk/layout.js": "./models/bulk/layout.js?v=91571c7e",
   "./models/bulk/loading.js": "./models/bulk/loading.js?v=60160895",
@@ -188,6 +190,7 @@
   "./render/objects.js": "./render/objects.js?v=3a474a26",
   "./render/pen.js": "./render/pen.js?v=02093aa9",
   "./render/people.js": "./render/people.js?v=eb436bcf",
+  "./render/perfparts.js": "./render/perfparts.js?v=c9ef1ca0",
   "./render/places.js": "./render/places.js?v=36849341",
   "./render/portal.js": "./render/portal.js?v=eed22e14",
   "./render/props.js": "./render/props.js?v=b88210b0",
@@ -366,7 +369,8 @@
   "./ui/makeroom.js": "./ui/makeroom.js?v=4ec2e2c4",
   "./ui/maplegend.js": "./ui/maplegend.js?v=be38c02d",
   "./ui/market.js": "./ui/market.js?v=bc887c5c",
-  "./ui/menu.js": "./ui/menu.js?v=77fd8391",
+  "./ui/measure.js": "./ui/measure.js?v=3b20df9c",
+  "./ui/menu.js": "./ui/menu.js?v=516a9def",
   "./ui/messages.js": "./ui/messages.js?v=ae07ff27",
   "./ui/money.js": "./ui/money.js?v=fa15ca51",
   "./ui/musicpanel.js": "./ui/musicpanel.js?v=85f2a977",
@@ -380,7 +384,7 @@
   "./ui/rating.js": "./ui/rating.js?v=68cc52ad",
   "./ui/repair.js": "./ui/repair.js?v=2e9d84c9",
   "./ui/route.js": "./ui/route.js?v=51e3248d",
-  "./ui/settings.js": "./ui/settings.js?v=2e57e637",
+  "./ui/settings.js": "./ui/settings.js?v=2700b5df",
   "./ui/shopparts.js": "./ui/shopparts.js?v=7ce94f14",
   "./ui/signalmenu.js": "./ui/signalmenu.js?v=474dff0f",
   "./ui/signalpick.js": "./ui/signalpick.js?v=721be639",
@@ -397,10 +401,11 @@
   "./ui/strings-coal.js": "./ui/strings-coal.js?v=4bb684ef",
   "./ui/strings-company.js": "./ui/strings-company.js?v=f0aa02f6",
   "./ui/strings-help.js": "./ui/strings-help.js?v=99bba175",
+  "./ui/strings-perf.js": "./ui/strings-perf.js?v=748987d3",
   "./ui/strings-stock.js": "./ui/strings-stock.js?v=7d11131b",
   "./ui/strings-storage.js": "./ui/strings-storage.js?v=3b7ed1b7",
   "./ui/strings-trains.js": "./ui/strings-trains.js?v=651005ee",
-  "./ui/strings.js": "./ui/strings.js?v=59f127e6",
+  "./ui/strings.js": "./ui/strings.js?v=b0e270dc",
   "./ui/teller.js": "./ui/teller.js?v=6b87479d",
   "./ui/templates.js": "./ui/templates.js?v=45b5549f",
   "./ui/terraform.js": "./ui/terraform.js?v=04984a7c",
@@ -422,7 +427,7 @@
 }
 </script>
 <!-- stamp:end -->
-<link rel="stylesheet" href="style.css?v=6f9d5bd6">
+<link rel="stylesheet" href="style.css?v=cdf02742">
 <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="ui/skin.css?v=39ab8378">
 </head>
